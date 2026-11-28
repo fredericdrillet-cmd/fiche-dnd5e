@@ -714,3 +714,8 @@ def tooltip_html(key: str, accent: str = "") -> str:
     return "".join(parts)
 
 from . import mechanics as _mechanics  # noqa: E402,F401  (enregistre résistances, potions, sorts complémentaires)
+
+from .class_tiles_mains import EFFECTS as _HAND_EFFECTS  # noqa: E402  (v53 : états des tuiles écrites à la main)
+for _k, _n, _i, _c, _s, _d, _desc, _m in _HAND_EFFECTS:
+    if _k not in EFFECTS:
+        _e(_k, _n, _i, _c, _s, _d, _desc, **_m)

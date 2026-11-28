@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from core.data_loader import Database  # noqa: E402
 from core.engine import Engine  # noqa: E402
+from core.rules import norm  # noqa: E402
 
 DB = Database(ROOT / "data")
 
@@ -1498,29 +1499,53 @@ class NicheFlowsTests(unittest.TestCase):
 
 
 class TuilesGeneriquesTests(unittest.TestCase):
-    """v53 : toute capacité active débloquée a une tuile (génériques lues dans le texte), sans doublon."""
+    """v53 : toute capacité active a une tuile écrite à la main ; le générateur de secours ne produit plus rien."""
 
-    def test_capacite_sans_tuile_recoit_une_tuile_generique(self):
-        eng = _niche("Moine", 17, "Voie de la Miséricorde")
-        names = [t["nom"] for t in _tiles(eng).values()]
-        self.assertIn("Main de l'ultime miséricorde", names)
-        gen = next(t for t in eng.generic_feature_tiles() if t["nom"] == "Main de l'ultime miséricorde")
-        self.assertEqual(gen["cout"], {"ressource": "ki", "n": 5})
+    def test_aucune_tuile_generique_restante(self):
+        for mode in ("2014", "2024"):
+            ch0 = Engine.new_character(DB)
+            ch0.edition_mode = mode
+            db = Engine(DB, ch0).db
+            for cn, c in db.classes.items():
+                for sub in [""] + [x["nom"] for x in c.get("sous_classes", []) or []]:
+                    ch = Engine.new_character(DB)
+                    ch.edition_mode = mode
+                    ch.classes = [{"nom": cn, "niveau": 20, "sous_classe": sub, "pv_jets": []}]
+                    eng = Engine(DB, ch)
+                    eng.normalize()
+                    left = [t["nom"] for t in eng.generic_feature_tiles()]
+                    self.assertEqual(left, [], "{} {} {} : {}".format(mode, cn, sub, left))
+
+    def test_tuiles_a_la_main_dessinees(self):
+        from core.art_capacites import build
+        from core.class_tiles_mains import FORMULES, EFFECT_FORMULES, EFFECTS, tiles
+        for t in tiles():
+            self.assertIn(norm(t["nom"]), FORMULES, t["nom"])
+        for f in list(FORMULES.values()) + list(EFFECT_FORMULES.values()):
+            self.assertTrue(build(f))
+        self.assertEqual({e[0] for e in EFFECTS} - set(EFFECT_FORMULES), set())
 
     def test_pas_de_doublon_avec_une_tuile_ecrite(self):
         eng = _niche("Moine", 11, "Voie de l'Astre intérieur")
         names = [t["nom"] for t in _tiles(eng).values()]
         self.assertIn("Bras du moi astral", names)
         self.assertFalse(any(n.startswith("Bras astra") for n in names))
-        eng = _niche("Moine", 6, "Voie de la Paume")
-        self.assertNotIn("Plénitude physique", [t["nom"] for t in eng.generic_feature_tiles()])
 
-    def test_vol_capacite(self):
-        eng = _niche("Paladin", 20, "Serment de Vengeance")
-        t = next(t for t in eng.generic_feature_tiles() if t["nom"] == "Ange de la vengeance")
-        self.assertEqual(t["effet"], "vol_capacite")
-        eng.add_effect("vol_capacite")
-        self.assertTrue(any("vol" in k.lower() for k in eng.other_speeds()))
+    def test_main_ultime_misericorde(self):
+        eng = _niche("Moine", 17, "Voie de la Miséricorde")
+        t = _tiles(eng)["classe:cap:ultime_misericorde"]
+        self.assertTrue(t["disponible"])
+        before = eng.resource_used("ki")
+        eng.use_turn_action("classe:cap:ultime_misericorde")
+        self.assertEqual(eng.resource_used("ki"), before + 5)          # dépense annexe : 5 ki
+        self.assertEqual(eng.resource_used("cap:ultime_misericorde"), 1)
+        self.assertFalse(_tiles(eng)["classe:cap:ultime_misericorde"]["disponible"])
+
+    def test_vol_capacite_et_vol_des_etats(self):
+        eng = _niche("Magicien", 14, "Magicien du Sang")
+        eng.use_turn_action("classe:cap:avatar_sang")
+        self.assertIn("avatar_sang", eng.ch.effets_actifs)
+        self.assertEqual(eng.other_speeds().get("vol"), 9.0)
 
     def test_frappe_etourdissante(self):
         eng = _niche("Moine", 5, "Voie de la Paume")
@@ -1530,3 +1555,50 @@ class TuilesGeneriquesTests(unittest.TestCase):
         before = eng.resource_used("ki")
         self.assertEqual(eng.apply_on_hit(opts, ["frappe_etourdissante"]), [])
         self.assertEqual(eng.resource_used("ki"), before + 1)
+
+    def test_cout_de_secours_apres_utilisations(self):
+        eng = _niche("Ensorceleur", 18, "Esprit aberrant")
+        tid = "classe:cap:distorsion_implosive"
+        eng.use_turn_action(tid)
+        eng.ch.tour_action = False
+        t = _tiles(eng)[tid]
+        self.assertTrue(t["disponible"])                                          # 5 points de sorcellerie à la place
+        before = eng.resource_used("sorcellerie")
+        eng.use_turn_action(tid)
+        self.assertEqual(eng.resource_used("sorcellerie"), before + 5)
+
+    def test_cout_variable(self):
+        eng = _niche("Moine", 17, "Voie de la Longue Mort")
+        tid = "classe:cap:toucher_longue_mort"
+        var = eng.variable_cost(tid)
+        self.assertEqual((var["min"], var["max"]), (1, 10))
+        eng.variable_n = 4
+        res = eng.use_turn_action(tid)
+        eng.variable_n = None
+        self.assertEqual(eng.resource_used("ki"), 4)
+        self.assertIn("8d10", res["degats"].formula)
+
+    def test_disciplines_elementaires(self):
+        eng = _niche("Moine", 11, "Voie des Quatre Éléments")
+        s = eng.discipline_option_set()
+        self.assertEqual(s["total"], 3)
+        self.assertNotIn("Souffle de l'hiver", s["options"])            # niveau 17
+        eng.ch.options_classe = {"disciplines": ["Poing de l'air"]}
+        tiles = _tiles(eng)
+        self.assertIn("classe:cap:poing_air", tiles)
+        self.assertIn("classe:cap:harmonisation_elementaire", tiles)
+        self.assertNotIn("classe:cap:flammes_phenix", tiles)
+        self.assertEqual(eng.variable_cost("classe:cap:poing_air")["max"], 4)
+
+    def test_phases_lunaires_exclusives(self):
+        eng = _niche("Ensorceleur", 6, "Sorcellerie lunaire")
+        eng.use_turn_action("classe:cap:phase_pleine")
+        eng.use_turn_action("classe:cap:phase_croissant")
+        self.assertIn("phase_croissant", eng.ch.effets_actifs)
+        self.assertNotIn("phase_pleine_lune", eng.ch.effets_actifs)
+
+    def test_armure_givre_a_la_rage(self):
+        eng = _niche("Barbare", 5, "Voie du Colosse des Glaces")
+        msg = eng.on_rage_start()
+        self.assertIn("Armure de givre", msg)
+        self.assertEqual(eng.ch.pv_temporaires, 5)

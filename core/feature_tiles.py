@@ -32,8 +32,8 @@ SYSTEM = re.compile(r"^(source de magie|metamagie|style de combat|invocations oc
                     r"souffle$|ascendance|les bons outils|eclair de genie|ame de l'artifice|"
                     # systèmes dédiés v53 (core/armorer, elixirs, niche…) : tuiles dynamiques ou dialogues
                     r"armure arcanique|modele d'armure|armure parachevee|elixir experimental|liberation de "
-                    r"l'incarnation|manifestation d'un echo|legion a soi seul|presage|torrent arcanique|tir "
-                    r"arcanique|souhait limite|lamentations sepulcrales|recits|incarnation lunaire|carte stellaire)")
+                    r"l'incarnation|manifestation d'un echo|legion a soi seul|presage$|presage superieur|torrent arcanique|tir "
+                    r"arcanique|souhait limite|lamentations sepulcrales|recits\b)")
 STOP = {"action", "actions", "attaque", "attaques", "capacite", "bonus", "votre", "option", "tasha", "niveau",
         "superieur", "superieure", "ameliore", "amelioree", "improved", "divine", "divin", "sacree", "sacre",
         "magique", "magie", "arcanique", "eclair"}
@@ -100,13 +100,19 @@ class FeatureTilesMixin:
         out: list[dict] = []
         from .class_tiles import T, LONG, SHORT, TILES
         hand = {(t["classe"], _first_stem(t["nom"])) for t in TILES if self._tile_level(t)}
+        from .class_tiles_mains import NO_TILE
+        done = {norm(t.get("capacite", "")) for t in TILES if t.get("capacite") and self._tile_level(t)} | {
+            norm(k) for k in NO_TILE}
+        from .subclass_2024 import TILE_FEATURE_2024
+        done |= {norm(v).replace("’", "'") for v in TILE_FEATURE_2024.values()}
         for e in self.ch.classes:
             for f in self.features(e):
                 if not f.get("debloque") or not self.feature_allowed(f["nom"]):
                     continue
                 for name, text in _split_parts(f["nom"], f.get("description", "") or ""):
-                    n, d = norm(name), norm(text)
-                    if SYSTEM.match(n) or not ACTIVE.search(d) or n in covered_norm:
+                    n, d = norm(name).replace("’", "'"), norm(text)
+                    if SYSTEM.match(n) or not ACTIVE.search(d) or n in covered_norm or n in done \
+                            or norm(f["nom"]) in done:
                         continue
                     stems = _stems(name)
                     first = _first_stem(name)
@@ -166,6 +172,7 @@ class FeatureTilesMixin:
                     if kind == "Spécial" and uses is None and not cost and not dmg and not js and not heal:
                         continue                          # déclencheur passif sans coût ni dé : rien à activer
                     t["generique"] = True
+                    t["texte_complet"] = text
                     out.append(t)
                     covered |= stems
         self._generic_cache = (key, out)

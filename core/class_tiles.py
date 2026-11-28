@@ -26,12 +26,14 @@ LONG, SHORT = "repos long", "repos court"
 
 def T(tid, nom, icone, classe, sc, niveau, kind, desc, uses=None, recover=LONG, degats="", type_degats="",
       cout=None, effet="", js="", js_carac="", attaque_arme=False, naturelle=None, par_tour=False, requiert="",
-      soin=False, ui="", jusqua=0):
-    return {"id": "cap:" + tid, "nom": nom, "icone": icone, "classe": classe, "sc": sc, "niveau": niveau,
+      soin=False, ui="", jusqua=0, **extra):
+    """extra (v53) : pv_temp_des (formule lancée et appliquée), concentration (True), bascule (True : l'effet
+    s'active / se termine), soin_fixe, partage (id d'une autre tuile dont les utilisations sont partagées)."""
+    return dict({"id": "cap:" + tid, "nom": nom, "icone": icone, "classe": classe, "sc": sc, "niveau": niveau,
             "type": kind, "description": desc, "uses": uses, "recover": recover, "degats": degats,
             "type_degats": type_degats, "cout": cout or {}, "effet": effet, "js": js, "js_carac": js_carac,
             "attaque_arme": attaque_arme, "naturelle": naturelle, "par_tour": par_tour, "requiert_effet": requiert,
-            "soin": soin, "ui": ui, "jusqua": jusqua}
+            "soin": soin, "ui": ui, "jusqua": jusqua}, **extra)
 
 
 INSP = {"ressource": "inspiration", "n": 1}
@@ -539,6 +541,9 @@ def metamagic_known(level: int) -> int:
     return 0 if level < 3 else 2 if level < 10 else 3 if level < 17 else 4
 
 
+from .class_tiles_mains import tiles as _hand_tiles  # noqa: E402
+TILES += _hand_tiles()                           # v53 : capacités actives restantes, écrites à la main
+
 def _tier(value, level: int):
     """Valeur par paliers {niveau: valeur} : la plus haute atteinte."""
     if isinstance(value, dict):
@@ -555,6 +560,8 @@ class ClassTilesMixin:
         if not e:
             return 0
         if t.get("tasha") and not self.has_tasha(t["tasha"]):      # v52 : option de Tasha (ajout) active
+            return 0
+        if t.get("discipline") and t["discipline"] not in self.known_disciplines():   # v53 : Quatre Éléments
             return 0
         alt = self.tile_feature_2024(t) if t.get("sc") and not t.get("ed") else {}
         if alt.get("masquer") or e["niveau"] < alt.get("niveau", t["niveau"]):   # v52 : niveau 2024 si renommée
@@ -576,6 +583,10 @@ class ClassTilesMixin:
             return self.prof
         if u.startswith("MOD:"):
             return max(1, self.mod(u[4:]))
+        if u.startswith("MOD2:"):                        # v53 : 2 × modificateur (minimum 2)
+            return max(2, 2 * self.mod(u[5:]))
+        if u == "BM2":
+            return 2 * self.prof
         if u.startswith("NIV"):
             return lvl + int(u[4:] or 0) if "+" in u else lvl
         return None
@@ -608,6 +619,9 @@ class ClassTilesMixin:
                 "DEUX_ARTS_MARTIAUX": "2d{}".format(ma), "SOINS_LUNE": "{}d8".format(
                     max(1, (self.smite_levels() or [1])[0])),
                 "MA": str(ma), "MOD_SAG_MIN": str(max(1, self.mod("Sagesse"))),     # v52 : tuiles 2024
+                "MOD_FOR": str(self.mod("Force")), "MOD_CON": str(self.mod("Constitution")),   # v53
+                "MOD_CON_MIN": str(max(1, self.mod("Constitution"))), "MOD_INT_MIN": str(max(1, self.mod("Intelligence"))),
+                "MOD_CHA_MIN": str(max(1, self.mod("Charisme"))), "DOUBLE_NIV": str(2 * lvl),
                 "RAGE_DES": str(max(1, _rage_bonus(self.class_level("Barbare")))),
                 "DE_INSP": next((tr.get("de") or "d6" for tr in self.resource_trackers() if tr["key"] == "inspiration"),
                                 "d6")}
@@ -637,6 +651,8 @@ class ClassTilesMixin:
                 desc += " (DD {} : 8 + maîtrise + mod. de {})".format(8 + self.prof + self.mod(ab), ab)
             cost = dict(t["cout"]) if t["cout"] else ({"ressource": t["id"], "n": 1} if self._uses_total(t, lvl)
                                                        is not None else {})
+            if t.get("partage"):                         # v53 : utilisations partagées avec une autre tuile
+                cost = {"ressource": "cap:" + t["partage"], "n": 1}
             kind = t["type"]
             if t["id"] == "cap:forme_sauvage" and ("lune" in norm((self.ch.find_class("Druide") or {}).get(
                     "sous_classe", "")) or self.sheet_edition == 2024):
@@ -646,11 +662,38 @@ class ClassTilesMixin:
                  "degats": dmg, "type_degats": t["type_degats"], "description": desc, "effet": t["effet"],
                  "soin": t["soin"], "par_tour": t["par_tour"], "attaque_arme": t["attaque_arme"],
                  "requiert_effet": t["requiert_effet"], "ui": t["ui"], "origine_cap": True}
+            if isinstance(t.get("soin_fixe"), str):      # v53 : « {NIV} », « {TROIS_NIV}+1 »
+                a["soin_fixe"] = sum(int(x or 0) for x in re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(
+                    m.group(1), "0"), t["soin_fixe"]).split("+"))
+            for k in ("concentration", "bascule", "pv_temp", "jet", "ou_cout", "depense", "exclut",
+                      "rend", "rend_emplacement", "des_de_vie", "retire", "soin_fixe"):   # v53 : à la main
+                if t.get(k) and k not in a:
+                    a[k] = t[k]
+            if t.get("variable"):                        # v53 : coût variable {min, max, par (dés par point)}
+                v = dict(t["variable"])
+                if v["max"] in ("KI_DISC", "KI_TEMPETE"):   # ki maximal par discipline élémentaire / sort
+                    v["max"] = self.discipline_ki_max() if v["max"] == "KI_DISC" else max(
+                        2, {3: 2, 5: 3, 9: 4, 13: 5, 17: 6}[max(k for k in (3, 5, 9, 13, 17) if k <= lvl)])
+                v["max"] = int(re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "1"), str(_tier(v["max"], lvl))))
+                a["variable"] = v
+                if v.get("par") and a["jet"] == "aucun":
+                    a["jet"] = "degats"                  # dés uniquement par point dépensé (Toucher de la Longue Mort)
+            if t.get("rend_n"):
+                a["rend_n"] = int(re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "1"), str(t["rend_n"])))
+            if t.get("pv_temp_des"):
+                a["pv_temp_des"] = re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "0"), str(_tier(
+                    t["pv_temp_des"], lvl)))
             if t["naturelle"]:
                 a["naturelle"] = t["naturelle"]
                 a["attaque_arme"] = True
             if t["id"] == "cap:champ_defensif":            # v53 : PV temporaires = niveau d'artificier, appliqués
                 a["pv_temp"] = self.class_level("Artificier")
+            if t.get("soin_moitie"):                     # v53 : moitié du maximum de PV (Vengeance ardente…)
+                a["soin_fixe"] = self.hp_max() // 2
+            if t.get("rend_pacte"):
+                a["rend_pacte"] = True
+            if t.get("rend_pacte_tout"):
+                a["rend_pacte_tout"] = True
             if t["id"] == "cap:retablissement_celeste":    # v53 : moitié du maximum de PV
                 a["soin_fixe"] = self.hp_max() // 2
             if t["id"] == "cap:bribes_defunts":

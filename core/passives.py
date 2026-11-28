@@ -244,6 +244,11 @@ class PassivesMixin:
                          ("marche_spectrale", 3.0), ("foulee_crepusculaire", walk), ("vol_capacite", walk)):
             if key in active:                             # v53 : élixir, Génie, Âme divine, Fantôme, Crépuscule
                 out["vol"] = max(out.get("vol", 0.0), val)
+        from .effects import EFFECTS as _FX
+        for key in active:                                # v53 : états à vitesse de vol (« vol » : mètres ou marche)
+            val = (_FX.get(key, {}).get("mods") or {}).get("vol")
+            if val:
+                out["vol"] = max(out.get("vol", 0.0), walk if val == "marche" else float(val))
         for _, spec in self.passive_entries():
             for kind, val in (spec.get("vitesses") or {}).items():
                 v = walk if val == "marche" else float(val)

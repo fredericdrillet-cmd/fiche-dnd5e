@@ -81,3 +81,12 @@ EFFECTS = {
 }
 
 CAP_KEYS = {norm(k): v for k, v in TILES.items()}
+
+
+def _hand_effects():                                    # v53 : états des tuiles écrites à la main
+    from .art_capacites import build
+    from .class_tiles_mains import EFFECT_FORMULES
+    return {k: (lambda f=f: build(f)) for k, f in EFFECT_FORMULES.items()}
+
+
+EFFECTS.update(_hand_effects())

@@ -1297,7 +1297,15 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
+        var = eng.variable_cost(tile_id) if tile_id.startswith("classe:") else None
+        if var and var["max"] > var["min"]:               # v53 : coût variable (Toucher de la Longue Mort…)
+            n = ask_int(win, var["nom"], "Combien de {} dépenser ({} à {}) ?".format(
+                var["unite"], var["min"], var["max"]), var["min"], var["min"], var["max"])
+            if n is None:
+                return
+            eng.variable_n = n
         res = eng.use_turn_action(tile_id, count) if count else eng.use_turn_action(tile_id)
+        eng.variable_n = None
         win.statusBar().showMessage(res["message"], 6000)
         if res.get("sort"):
             from .spell_flow import choose_slot_level, resolve_spell

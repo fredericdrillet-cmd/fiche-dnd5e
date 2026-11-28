@@ -1,0 +1,1571 @@
+"""
+Tuiles écrites à la main (v53) des capacités actives qui n'en avaient pas encore — format `class_tiles.T`.
+
+Chaque tuile porte « capacite » : le nom exact de la capacité qu'elle réalise (plusieurs tuiles peuvent réaliser
+la même capacité : variantes, réaction). NO_TILE liste les capacités sans tuile propre, avec la raison (incluses
+dans une autre tuile ou appliquées automatiquement). Le générateur de secours (core/feature_tiles.py) ignore les
+deux : un test vérifie qu'il ne produit plus rien.
+FORMULES : dessin de chaque tuile (syntaxe de core/art_capacites).
+"""
+from __future__ import annotations
+
+LONG, SHORT = "repos long", "repos court"
+
+
+def _T(tid, nom, icone, classe, sc, niveau, kind, desc, capacite="", ed=0, **kw):
+    from .class_tiles import T
+    t = T(tid, nom, icone, classe, sc, niveau, kind, desc, **kw)
+    t["capacite"] = capacite or nom
+    if ed:
+        t["ed"] = ed
+    return t
+
+
+def KI(n=1):
+    return {"ressource": "ki", "n": n}
+
+
+def SORC(n=1):
+    return {"ressource": "sorcellerie", "n": n}
+
+
+INSP = {"ressource": "inspiration", "n": 1}
+CONDUIT = {"ressource": "conduit", "n": 1}
+SLOT = {"emplacement": True}
+
+
+def tiles() -> list[dict]:
+    return (_artificier() + _barbare() + _barde() + _clerc() + _druide() + _ensorceleur() + _guerrier() + _magicien() + _moine() + _occultiste() + _paladin() + _rodeur() + _roublard() + _complements())
+
+
+# états propres à ces tuiles : (clé, nom, icône, catégorie, source, durée, description, modificateurs)
+# — enregistrés par core/effects.py, dessinés par EFFECT_FORMULES
+EFFECTS = [
+    ("chair_adaptable", "Chair adaptable", "🧬", "Bonus", "Cercle de la Mutation", "1 heure",
+     "Adaptation choisie : vision dans le noir 18 m, ou escalade et nage égales à votre vitesse et respiration "
+     "aquatique, ou armes naturelles magiques (1d8 + Sagesse).", {}),
+    ("forme_ombre", "Forme d'ombre", "🌑", "Bonus", "Magie des ombres", "1 minute",
+     "Résistance à tous les dégâts sauf de force et radiants ; vous traversez créatures et objets (terrain "
+     "difficile ; 5 dégâts de force si vous finissez votre tour dans un objet).",
+     {"resistances": ["acide", "contondant", "feu", "foudre", "froid", "nécrotique", "perforant", "poison",
+                      "psychique", "tonnerre", "tranchant"]}),
+    ("transe_ordre", "Transe d'ordre", "⚙️", "Bonus", "Âme mécanique", "1 minute",
+     "Les attaques contre vous ne peuvent pas avoir l'avantage ; un 9 ou moins au d20 de vos jets d'attaque, "
+     "tests et JS compte comme un 10.", {}),
+    ("phase_pleine_lune", "Phase : pleine lune", "🌕", "Aptitude", "Sorcellerie lunaire", "Jusqu'au repos long",
+     "Sorts de pleine lune ; au niveau 14 : lumière en action bonus, avantage en Investigation et Perception dans "
+     "votre lumière vive.", {}),
+    ("phase_nouvelle_lune", "Phase : nouvelle lune", "🌑", "Aptitude", "Sorcellerie lunaire", "Jusqu'au repos long",
+     "Sorts de nouvelle lune ; au niveau 14 : avantage en Discrétion, désavantage aux attaques contre vous dans "
+     "l'obscurité totale.", {}),
+    ("phase_croissant", "Phase : croissant de lune", "🌙", "Aptitude", "Sorcellerie lunaire", "Jusqu'au repos long",
+     "Sorts de croissant de lune ; au niveau 14 : résistance aux dégâts nécrotiques et radiants.", {}),
+    ("avatar_sang", "Avatar de sang", "🩸", "Bonus", "Magicien du Sang", "1 minute",
+     "Immunité contre effrayé et empoisonné, vol 9 m ; action bonus : drain de 4d8 nécrotiques (JS de Con.).",
+     {"vol": 9}),
+    ("incarnation_element", "Incarnation de l'élément", "🔥", "Bonus", "Liaison élémentaire", "1 minute",
+     "Immunité aux dégâts de votre élément, vol 9 m (stationnaire), résistance aux dégâts contondants, perforants "
+     "et tranchants non magiques ; + Int à un jet de dégâts de votre élément par tour.", {"vol": 9}),
+    ("troisieme_oeil", "Troisième œil", "👁️", "Bonus", "Divination", "Jusqu'au repos",
+     "Avantage choisi : vision dans le noir, vision éthérée, lecture des langues ou vision de l'invisible.", {}),
+    ("corps_vide", "Corps vide", "👻", "Bonus", "Moine niv. 18", "1 minute",
+     "Invisible ; résistance à tous les dégâts sauf de force.",
+     {"resistances": ["acide", "contondant", "feu", "foudre", "froid", "nécrotique", "perforant", "poison",
+                      "psychique", "radiant", "tonnerre", "tranchant"]}),
+    ("avatar_tempete", "Avatar de la tempête", "⛈️", "Bonus", "Voie de la Tempête", "1 minute (concentration)",
+     "Vol égal à votre vitesse, immunité à la foudre, résistance au tonnerre ; au début de vos tours, 2d10 "
+     "tonnerre et recul de 3 m autour de vous (JS de Con.).", {"vol": "marche", "resistances": ["tonnerre"]}),
+    ("aspect_ver", "Aspect du ver", "🐲", "Aura", "Voie du dragon ascendant", "1 minute",
+     "Aura draconique de 3 m : présence terrifiante (action bonus, JS de Sag.) ou résistance à un type de dégâts "
+     "pour vous et vos alliés dans l'aura.", {}),
+    ("lame_affutee", "Lame affûtée", "🗡️", "Bonus", "Voie du Kensei", "1 minute",
+     "Bonus aux jets d'attaque et de dégâts de l'arme de kensei égal aux points de ki dépensés.", {}),
+    ("linceul_ombre", "Linceul d'ombre", "🌑", "Bonus", "Credo de l'Ombre", "1 minute",
+     "Invisible ; vous traversez les espaces occupés (terrain difficile) ; Déluge de coups sans point de "
+     "concentration. Fin si vous terminez votre tour en lumière vive.", {}),
+    ("marche_macabre", "Marche macabre", "👻", "Bonus", "Le Moissonneur", "Jusqu'à la fin du tour",
+     "Semi-intangible : traversée des créatures et objets (terrain difficile), résistance aux dégâts contondants, "
+     "perforants et tranchants, désavantage aux attaques d'opportunité contre vous.",
+     {"resistances": ["contondant", "perforant", "tranchant"]}),
+    ("avatar_mort", "Avatar de la Mort", "💀", "Aura", "Le Moissonneur", "1 minute",
+     "Aura de 3 m : les hostiles ne récupèrent pas de PV ; 3d8 nécrotiques au début de leur tour (JS de Con.) ; "
+     "vos dégâts nécrotiques ignorent la résistance.", {}),
+    ("forme_effroi", "Forme d'effroi", "☠️", "Bonus", "Le Mort-vivant", "1 minute",
+     "Immunité contre l'état effrayé ; une fois par tour, en touchant : JS de Sagesse ou la cible est effrayée.", {}),
+    ("projection_spirituelle", "Projection spirituelle", "👻", "Bonus", "Le Mort-vivant", "1 heure (concentration)",
+     "Résistance aux dégâts contondants, perforants et tranchants ; vol égal à votre vitesse ; sorts d'invocation "
+     "et de nécromancie sans composantes.", {"vol": "marche", "resistances": ["contondant", "perforant",
+                                                                           "tranchant"]}),
+    ("rempart_mortels", "Rempart des mortels", "🛡️", "Bonus", "Serment des Guetteurs", "1 minute",
+     "Vision véritable 36 m ; avantage aux attaques contre aberrations, célestes, élémentaires, fées et fiélons ; "
+     "en les blessant : JS de Charisme ou bannis.", {}),
+    ("martyr_ecarlate", "Avatar du martyr écarlate", "🩸", "Bonus", "Serment du Sang", "1 minute",
+     "Vos PV tombent à 1 au lieu de 0 ; une fois par tour, +2d6 nécrotiques en touchant et vous regagnez autant. "
+     "Un niveau d'épuisement à la fin.", {}),
+    ("brasier_eternel", "Avatar du brasier éternel", "🔥", "Bonus", "Serment des Cendres", "1 minute",
+     "Vol 18 m, immunité au feu, lumière vive 9 m ; 5 feu + 5 radiants aux hostiles qui commencent leur tour à 3 m ; "
+     "vos attaques d'arme ignorent la résistance au feu.", {"vol": 18}),
+    ("seigneur_effroi", "Seigneur de l'effroi", "🌑", "Aura", "Parjure", "1 minute",
+     "Aura de ténèbres de 9 m : 4d10 psychiques aux ennemis effrayés qui y commencent leur tour ; désavantage aux "
+     "attaques (vue) contre vous et vos alliés drapés d'ombre.", {}),
+    ("champion_exalte", "Champion exalté", "👑", "Bonus", "Serment de la Couronne", "1 heure",
+     "Résistance aux dégâts physiques non magiques ; avantage aux JS de Sagesse (vous et vos alliés à 9 m) et "
+     "aux JS contre la mort de vos alliés à 9 m.", {"resistances": ["contondant", "perforant", "tranchant"]}),
+    ("maree_fremissante", "Marée frémissante", "🐝", "Bonus", "Gardien des nuées", "1 minute",
+     "L'essaim vous soulève : vol 3 m, surplace.", {"vol": 3}),
+    ("predateur_ecarlate", "Forme du prédateur écarlate", "🩸", "Bonus", "Traqueur de sang", "1 minute",
+     "Résistance aux dégâts contondants, perforants et tranchants ; avantage en Discrétion dans la pénombre ; une fois "
+     "par tour, 3 m de déplacement pour vous téléporter près d'une créature saignante à 9 m.",
+     {"resistances": ["contondant", "perforant", "tranchant"]}),
+    ("rage_dieux", "Rage des dieux", "😇", "Bonus", "Voie du Zélote", "1 minute",
+     "Forme de guerrier divin : vol égal à votre vitesse, résistance aux dégâts nécrotiques, psychiques et "
+     "radiants ; réaction : une créature à 9 m tombant à 0 PV remonte à votre niveau de barbare en PV.",
+     {"vol": "marche", "resistances": ["nécrotique", "psychique", "radiant"]}),
+    ("defense_superieure", "Défense supérieure", "🛡️", "Bonus", "Moine niv. 18", "1 minute",
+     "Résistance à tous les dégâts sauf de force.",
+     {"resistances": ["acide", "contondant", "feu", "foudre", "froid", "nécrotique", "perforant", "poison",
+                      "psychique", "radiant", "tonnerre", "tranchant"]}),
+    ("camouflage_rodeur", "Camouflage", "🌿", "Bonus", "Rôdeur niv. 10", "Tant que vous restez immobile",
+     "+10 aux tests de Dextérité (Discrétion) tant que vous restez immobile contre une surface.", {}),
+    ("couronne_lumiere", "Couronne de lumière", "👑", "Aura", "Domaine de la Lumière", "1 minute",
+     "Lumière vive sur 18 m (+9 m faible) : vos ennemis dans la lumière vive ont un désavantage aux JS contre les "
+     "sorts de feu ou radiants.", {}),
+]
+
+
+# ====================================================================================================== ARTIFICIER
+def _artificier():
+    A = "Artificier"
+    return [
+        _T("stockage_sort", "Objet de stockage de sort", "🪄", A, "", 11, "Action",
+           "La créature qui tient l'objet produit l'effet du sort stocké (niveau 1 ou 2, temps d'incantation d'une "
+           "action) avec votre DD et votre bonus d'attaque, sans emplacement ni composante. Utilisations : 2 × mod. "
+           "d'Intelligence ; nouveau sort à la fin d'un repos long.", uses="MOD2:Intelligence"),
+        _T("restauration_alchimiste", "Restauration partielle (alchimie)", "⚗️", A, "alchimiste", 9, "Action",
+           "Ingrédients revigorants : lancez Restauration partielle sans emplacement ni préparation, outils "
+           "d'alchimiste comme focaliseur. (Vos élixirs donnent aussi 2d6 + Int PV temporaires : appliqué en les "
+           "buvant.)", capacite="Ingrédients revigorants", uses="MOD:Intelligence"),
+        _T("position_fortifiee", "Position fortifiée", "🏰", A, "artilleur", 15, "Spécial",
+           "À 3 m ou moins d'un de vos canons occultes : vous et vos alliés avez un abri partiel (+2 CA et aux JS de "
+           "Dextérité). Deux canons à la fois, créés par la même action, activés par la même action bonus.",
+           effet="abri_partiel", bascule=True),
+        _T("drone_ordre", "Ordre au drone", "🛸", A, "automaturge", 3, "Action bonus",
+           "Votre drone (CA 14, PV 2 × niveau d'artificier, vol 9 m) se déplace et prend l'action Aider, Chercher, "
+           "Se cacher ou Utiliser un objet. Sans ordre, il Esquive. Il peut délivrer vos sorts de contact à 30 m.",
+           capacite="Concepteur de drones"),
+        _T("drone_sens", "Sens du drone", "👁️", A, "automaturge", 3, "Action bonus",
+           "Jusqu'au début de votre prochain tour, vous percevez par les sens de votre drone (30 m ou moins).",
+           capacite="Concepteur de drones"),
+        _T("protocole_stabilisation", "Protocole : stabilisation", "🩹", A, "automaturge", 3, "Action bonus",
+           "Le drone touche une créature à 0 PV à 1,50 m : elle est stable et récupère 1 PV.",
+           capacite="Protocoles de soutien", uses="BM"),
+        _T("protocole_diversion", "Protocole : diversion", "🌀", A, "automaturge", 3, "Action bonus",
+           "Une créature à 1,50 m du drone : JS de Sagesse ou désavantage à sa première attaque avant le début de "
+           "votre prochain tour.", capacite="Protocoles de soutien", js="INT", js_carac="Sagesse"),
+        _T("surcharge_flash", "Surcharge : flash", "💥", A, "automaturge", 5, "Action",
+           "Drone à 30 m : chaque créature choisie à 3 m de lui fait un JS de Constitution ou est aveuglée jusqu'à "
+           "la fin de votre prochain tour. Le drone ne peut plus se déplacer jusqu'à la fin de votre prochain tour.",
+           capacite="Surcharges de sous-système", uses="BM", js="INT", js_carac="Constitution"),
+        _T("surcharge_decharge", "Surcharge : décharge", "⚡", A, "automaturge", 5, "Action",
+           "Drone à 30 m : chaque créature choisie à 3 m de lui fait un JS de Constitution — dégâts de foudre et "
+           "pas de réaction jusqu'au début de son prochain tour (moitié en cas de réussite).",
+           capacite="Surcharges de sous-système", partage="surcharge_flash", degats={5: "2d8", 11: "3d8"},
+           type_degats="foudre", js="INT", js_carac="Constitution"),
+        _T("singularite_mecanique", "Singularité mécanique", "🌌", A, "automaturge", 15, "Action",
+           "Champ d'absorption de 3 m autour d'un drone, 1 minute (concentration) : les créatures choisies ont "
+           "l'avantage aux JS contre les sorts et la résistance aux dégâts des sorts. Une fois : Contresort niveau 3 "
+           "par le drone sans emplacement. (Sinon : emplacement de niveau 4 ou plus.)", uses=1, concentration=True),
+        _T("tirage_destin", "Tirage du destin", "🃏", A, "cartomancien", 3, "Action bonus",
+           "1d4, 1 minute : 1 Carreau +1 CA — 2 Cœur 1d6 + Int PV temporaires (vous ou une créature à 9 m) — "
+           "3 Pique +1d4 dégâts (feu, froid ou foudre) une fois par tour — 4 Trèfle +1d4 aux JS.",
+           uses="BM", degats="1d4"),
+        _T("carte_piegee", "Carte piégée (Quinte de sorts)", "🎴", A, "cartomancien", 5, "Action",
+           "Imprégnez une carte d'un sort d'artificier (niveau 1+, une action) et posez-la ou lancez-la à 9 m : "
+           "piège 1 heure, déclenché par une créature à 1,50 m ou par votre action bonus. Une carte à la fois. "
+           "(Action Attaquer : une des deux attaques peut être un sort mineur d'artificier.)",
+           capacite="Quinte de sorts", cout=SLOT),
+        _T("main_as", "Main d'as : libérer une carte", "🂡", A, "cartomancien", 9, "Action bonus",
+           "Lancez le sort stocké dans une carte (niveau 1 à 3, emplacement déjà dépensé au repos long), avec votre "
+           "DD et votre bonus d'attaque.", capacite="Main d'as", uses={9: 2, 15: 3}),
+        _T("rouages_efficacite", "Rouages d'efficacité", "⚙️", A, "horloger", 3, "Action bonus",
+           "Une créature consentante à 9 m : +3 m de vitesse et +1 CA pendant 1 minute (une seule à la fois).",
+           uses="BM"),
+        _T("surcharge_temporelle", "Surcharge temporelle", "⏱️", A, "horloger", 5, "Action bonus",
+           "Une créature consentante à 9 m peut, avant la fin de votre prochain tour, utiliser sa réaction pour une "
+           "attaque d'arme : +1d6 dégâts de force par niveau d'emplacement au-delà du 1er.", cout=SLOT),
+        _T("champ_stase", "Champ de stase", "⏸️", A, "horloger", 9, "Action",
+           "Une créature à 18 m : JS de Constitution ou entravée et sans réaction jusqu'à la fin de votre prochain "
+           "tour.", uses="MOD:Intelligence", js="INT", js_carac="Constitution"),
+        _T("champ_stase_reaction", "Champ de stase : projectile figé", "🛑", A, "horloger", 9, "Réaction",
+           "Une attaque à distance vise une créature à 9 m de vous : le projectile est figé, +5 CA contre cette "
+           "attaque.", capacite="Champ de stase", partage="champ_stase"),
+        _T("grande_horloge", "Grande Horloge", "🕰️", A, "horloger", 15, "Action",
+           "Sphère de 9 m centrée sur vous, 1 minute (concentration) : un ennemi qui y entre ou y commence son tour "
+           "fait un JS de Sagesse ou subit Lenteur jusqu'au début de son prochain tour ; vos alliés ont la vitesse "
+           "doublée, +2 CA et l'avantage aux JS de Dextérité. (Sinon : emplacement de niveau 5.)", uses=1,
+           concentration=True, js="INT", js_carac="Sagesse"),
+    ]
+
+
+# ========================================================================================================= BARBARE
+def _barbare():
+    B = "Barbare"
+    return [
+        _T("totem_aigle_foncer", "Foncer (totem de l'aigle)", "🦅", B, "aigle", 3, "Action bonus",
+           "En rage sans armure lourde : action Foncer par une action bonus (et désavantage aux attaques "
+           "d'opportunité contre vous).", capacite="Totem spirituel (Aigle)", effet="foncer", requiert="rage"),
+        _T("harmonisation_loup", "Croc du loup : renverser", "🐺", B, "loup", 14, "Action bonus",
+           "En rage, après avoir touché une créature de taille G ou inférieure au corps à corps : elle est jetée à "
+           "terre.", capacite="Harmonisation totémique (Loup)", requiert="rage"),
+        _T("fureur_contagieuse", "Fureur contagieuse", "🤯", B, "voie de la bete", 10, "Spécial",
+           "En rage, quand vous touchez avec vos armes naturelles : JS de Sagesse. En cas d'échec, elle attaque une "
+           "autre créature de votre choix avec sa réaction, ou subit 2d12 dégâts psychiques.", uses="BM",
+           degats="2d12", type_degats="psychique", js="CON", js_carac="Sagesse", requiert="rage"),
+        _T("hallali", "Hallali", "📯", B, "voie de la bete", 14, "Spécial",
+           "En entrant en rage : jusqu'à mod. de Constitution créatures consentantes à 9 m. Vous gagnez 5 PV "
+           "temporaires par créature ; pendant la rage, chacune inflige 1d6 dégâts supplémentaires une fois par tour "
+           "quand elle touche.", uses="BM", pv_temp_des="5", degats="1d6", requiert="rage"),
+        _T("magie_galvanisante_bonus", "Magie galvanisante : bonus", "✨", B, "magie sauvage", 6, "Action",
+           "Une créature touchée (vous compris), 10 minutes : elle peut ajouter 1d3 à un jet d'attaque ou un test "
+           "de caractéristique.", capacite="Magie galvanisante", uses="BM"),
+        _T("magie_galvanisante_emplacement", "Magie galvanisante : emplacement", "🔮", B, "magie sauvage", 6,
+           "Action", "Une créature touchée récupère un emplacement de sort dépensé de niveau ≤ 1d3.",
+           capacite="Magie galvanisante", partage="magie_galvanisante_bonus", degats="1d3"),
+        _T("onde_choc_meteore", "Impact gravitationnel", "💫", B, "meteore", 3, "Spécial",
+           "En rage, en atterrissant après un saut ou une chute de 3 m ou plus (une fois par tour) : chaque créature "
+           "choisie à 1,50 m fait un JS de Force ; dégâts de force et à terre en cas d'échec.",
+           capacite="Impact gravitationnel", degats="1d6+{MOD_FOR}", type_degats="force", js="CON",
+           js_carac="Force", requiert="rage", par_tour=True),
+        _T("projection_meteoritique", "Projection météoritique", "☄️", B, "meteore", 6, "Action bonus",
+           "En rage : projetez une créature agrippée (M ou moins) ou un objet lourd à 9 m. Chaque créature à 1,50 m "
+           "de l'impact fait un JS de Dextérité (moitié en cas de réussite) ; la créature projetée subit les mêmes "
+           "dégâts et tombe à terre.", uses="BM", degats="2d6", type_degats="contondant", js="CON",
+           js_carac="Dextérité", requiert="rage"),
+        _T("puits_gravite", "Puits de gravité", "🌀", B, "meteore", 10, "Action bonus",
+           "En rage : une créature à 9 m fait un JS de Force ; en cas d'échec, attirée de 4,50 m vers vous et "
+           "incapable de s'éloigner à plus de 4,50 m jusqu'au début de votre prochain tour.", uses="BM", js="CON",
+           js_carac="Force", requiert="rage"),
+        _T("cataclysme_celeste", "Cataclysme céleste", "🌠", B, "meteore", 14, "Action",
+           "En rage : bond de 9 m de haut, retombée à 9 m (sans attaque d'opportunité ni dégâts de chute). Chaque "
+           "créature à 3 m fait un JS de Constitution : dégâts de force et étourdie jusqu'à la fin de votre "
+           "prochain tour en cas d'échec.", uses=1, degats="4d8", type_degats="force", js="CON",
+           js_carac="Constitution", requiert="rage"),
+        _T("riposte_givre", "Riposte de givre", "🧊", B, "colosse des glaces", 3, "Spécial",
+           "Tant que vous avez les PV temporaires de l'Armure de givre éternel (appliqués en entrant en rage) : une "
+           "créature qui vous touche au corps à corps à 1,50 m subit 1d4 dégâts de froid (une fois par tour).",
+           capacite="Armure de givre éternel", degats="1d4", type_degats="froid", par_tour=True, requiert="rage"),
+        _T("avalanche_percutante", "Avalanche percutante", "🏔️", B, "colosse des glaces", 10, "Spécial",
+           "Avec Attaque téméraire : chargez en ligne droite jusqu'à votre vitesse sans attaque d'opportunité. Chaque "
+           "créature G ou moins sur la trajectoire fait un JS de Force ou est repoussée de 1,50 m et jetée à terre.",
+           uses="BM", js="FOR", js_carac="Force"),
+        _T("jugement_blizzard", "Jugement du blizzard", "🌨️", B, "colosse des glaces", 14, "Spécial",
+           "En entrant en rage : blizzard de 3 m qui vous suit, 1 minute (zone légèrement obscurcie, terrain "
+           "difficile et désavantage aux attaques à distance pour vos ennemis). Une créature choisie qui y commence "
+           "son tour subit 2d6 dégâts de froid (JS de Constitution pour moitié).", uses=1, degats="2d6",
+           type_degats="froid", js="CON", js_carac="Constitution", requiert="rage"),
+        _T("fendoir_elementaire", "Fendoir élémentaire", "🪓", B, "voie du geant", 6, "Spécial",
+           "En entrant en rage : une arme tenue inflige acide, froid, feu, tonnerre ou foudre et +1d6 dégâts de ce "
+           "type ; elle gagne la propriété lancer (6/18 m) et revient dans votre main.", degats="1d6",
+           requiert="rage", par_tour=False),
+        _T("impulsion_puissante", "Impulsion puissante", "🫸", B, "voie du geant", 10, "Action bonus",
+           "En rage : déplacez une créature de taille M ou inférieure à votre portée vers un espace libre à 9 m "
+           "(non consentante : JS de Force).", js="FOR", js_carac="Force", requiert="rage"),
+        _T("pointes_armure", "Pointes de l'armure", "🦔", B, "fou de guerre", 3, "Action bonus",
+           "En rage, avec une armure à pointes : attaque au corps à corps avec les pointes (Force), 1d4 perforants. "
+           "Empoignade réussie avec l'action Attaquer : 3 dégâts perforants.",
+           capacite="Armure de rageur de bataille", naturelle=("1d4", "perforant"), requiert="rage"),
+        _T("charge_rageur", "Charge du rageur de bataille", "🏃", B, "fou de guerre", 10, "Action bonus",
+           "En rage : action Foncer par une action bonus.", effet="foncer", requiert="rage"),
+        _T("guerrier_dieux", "Guerrier des dieux", "🙏", B, "zelote", 3, "Action bonus",
+           "Réserve de d12 de soins (4, puis 5 au niveau 6, 6 au niveau 12, 7 au niveau 17) : dépensez-en, lancez-"
+           "les et récupérez autant de PV (un dé par clic).", ed=2024, uses={3: 4, 6: 5, 12: 6, 17: 7},
+           degats="1d12", soin=True),
+    ]
+
+
+NO_TILE = {
+    "Bond instinctif": "inclus dans Rage (message à l'entrée en rage)",
+    "Bond instinctif (option Tasha)": "inclus dans Rage (message à l'entrée en rage)",
+    "Onde de choc": "même capacité qu'Impact gravitationnel",
+}
+
+EFFECT_FORMULES = {
+    "rage_dieux": "ange+flamme", "defense_superieure": "bouclier+etoile", "camouflage_rodeur": "feuille+cape",
+    "maree_fremissante": "insecte+aile", "predateur_ecarlate": "goutte+fantome",
+    "rempart_mortels": "bouclier+oeil", "martyr_ecarlate": "goutte+couronne", "brasier_eternel": "flamme+ange",
+    "seigneur_effroi": "lune+crane", "champion_exalte": "couronne+bouclier",
+    "marche_macabre": "fantome+botte", "avatar_mort": "crane+ondes", "forme_effroi": "crane+masque",
+    "projection_spirituelle": "fantome+aile",
+    "corps_vide": "fantome+etoile", "avatar_tempete": "nuage+eclair", "aspect_ver": "dragon+bouclier",
+    "lame_affutee": "epee+eclat", "linceul_ombre": "fantome+lune",
+    "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
+    "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "transe_ordre": "cerveau+cycle",
+    "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
+    "couronne_lumiere": "couronne+soleil",
+}
+
+FORMULES = {
+    "objet de stockage de sort": "baguette+etoile", "restauration partielle (alchimie)": "fiole+soin",
+    "position fortifiee": "mousquet+bouclier", "ordre au drone": "outil+bulle", "sens du drone": "outil+oeil",
+    "protocole : stabilisation": "outil+soin", "protocole : diversion": "outil+spirale",
+    "surcharge : flash": "outil+explosion", "surcharge : decharge": "outil+eclair",
+    "singularite mecanique": "outil+portail", "tirage du destin": "parchemin+etoile",
+    "carte piegee (quinte de sorts)": "parchemin+explosion", "main d'as : liberer une carte": "parchemin^eclat",
+    "rouages d'efficacite": "outil+botte", "surcharge temporelle": "sablier+epee", "champ de stase": "sablier+chaine",
+    "champ de stase : projectile fige": "fleche+sablier", "grande horloge": "cercle:sablier",
+    "foncer (totem de l'aigle)": "oiseau+botte", "croc du loup : renverser": "bete+fleche",
+    "fureur contagieuse": "cerveau+flamme", "hallali": "foule+note", "magie galvanisante : bonus": "main+etoile",
+    "magie galvanisante : emplacement": "main+gemme", "impact gravitationnel": "meteores+ondes",
+    "projection meteoritique": "meteores+main", "puits de gravite": "spirale+chaine",
+    "cataclysme celeste": "meteores+explosion", "riposte de givre": "flocon+bouclier",
+    "avalanche percutante": "pierres+botte", "jugement du blizzard": "tornade^flocon",
+    "fendoir elementaire": "hache+flamme", "impulsion puissante": "main+fleche_haut",
+    "pointes de l'armure": "armure+lance", "charge du rageur de bataille": "botte+flamme",
+    "guerrier des dieux": "soleil+coeur",
+}
+
+
+# =========================================================================================================== BARDE
+def _barde():
+    B = "Barde"
+    return [
+        _T("capacite_inegalee", "Capacité inégalée", "🎓", B, "college du savoir", 14, "Spécial",
+           "Après un test de caractéristique (avant que le MD annonce le résultat) : ajoutez un dé d'inspiration "
+           "bardique.", cout=INSP, degats="1{DE_INSP}"),
+        _T("magie_guerriere", "Magie guerrière", "🗡️", B, "vaillance", 14, "Action bonus",
+           "Après avoir lancé un sort de barde avec votre action : une attaque avec une arme par une action bonus.",
+           attaque_arme=True),
+        _T("representation_envoutante", "Représentation envoûtante", "💃", B, "seduction", 3, "Spécial",
+           "Après 1 minute de prestation : jusqu'à mod. de Charisme humanoïdes à 18 m font un JS de Sagesse ou sont "
+           "charmés 1 heure (vous idolâtrent). Fin si vous les blessez ou les attaquez.", uses=1, recover=SHORT,
+           js="CHA", js_carac="Sagesse"),
+        _T("majeste_inebranlable", "Majesté inébranlable", "👑", B, "seduction", 14, "Action bonus",
+           "1 minute : la première fois qu'une créature tente de vous attaquer à un tour, JS de Charisme ou elle "
+           "doit choisir une autre cible ; en cas de réussite, désavantage à ses JS contre vos sorts à votre "
+           "prochain tour.", uses=1, recover=SHORT, js="CHA", js_carac="Charisme"),
+        _T("mots_terreur", "Mots de terreur", "😨", B, "murmures", 3, "Spécial",
+           "Après 1 minute de conversation seul à seul avec un humanoïde : JS de Sagesse ou effrayé (par vous ou "
+           "une créature choisie) pendant 1 heure.", uses=1, recover=SHORT, js="CHA", js_carac="Sagesse"),
+        _T("savoir_ombres", "Savoir des ombres", "🤫", B, "murmures", 14, "Action",
+           "Une créature à 9 m qui vous entend et partage une langue : JS de Sagesse ou charmée 8 heures — elle croit "
+           "que vous connaissez son secret le plus honteux et obéit sans se mettre en danger.", uses=1, js="CHA",
+           js_carac="Sagesse"),
+        _T("discours_universel", "Discours universel", "🗣️", B, "eloquence", 6, "Action",
+           "Jusqu'à mod. de Charisme créatures à 18 m vous comprennent, quelle que soit la langue, pendant 1 heure. "
+           "(Ensuite : en dépensant un emplacement de sort.)", uses=1),
+        _T("ordres_tactiques", "Ordres tactiques", "📣", B, "commandants", 3, "Action bonus",
+           "Un allié à 18 m utilise sa réaction : attaque avec une arme (+ dé d'inspiration aux dégâts) ou "
+           "déplacement de la moitié de sa vitesse sans attaque d'opportunité.", cout=INSP, degats="1{DE_INSP}"),
+        _T("prescience_bataille", "Prescience de bataille", "🧭", B, "commandants", 3, "Spécial",
+           "En lançant l'initiative : jusqu'à mod. de Charisme alliés à 9 m ajoutent le dé à leur initiative. (Votre "
+           "mod. de Charisme s'ajoute déjà à votre initiative.)", cout=INSP, degats="1{DE_INSP}"),
+        _T("hymne_ralliement", "Hymne de ralliement", "🎺", B, "commandants", 6, "Action",
+           "Mettez fin à l'état charmé ou effrayé d'un allié à 18 m qui vous entend. (Les détenteurs de vos dés "
+           "d'inspiration ont l'avantage aux JS contre charmé et effrayé.)", cout=INSP),
+        _T("commandement_absolu", "Commandement absolu", "🎖️", B, "commandants", 14, "Action",
+           "Jusqu'à deux alliés à 18 m attaquent avec leur réaction, + dé d'inspiration à l'attaque et aux dégâts. "
+           "Si les deux touchent la même cible : désavantage à son prochain JS avant la fin de votre prochain tour.",
+           cout={"ressource": "inspiration", "n": 2}, degats="1{DE_INSP}"),
+        _T("dissonance_cacophonique", "Dissonance cacophonique", "🔊", B, "discorde", 3, "Action bonus",
+           "Une créature à 18 m qui vous entend : JS de Constitution — dégâts de tonnerre = dé d'inspiration + Cha "
+           "et désavantage à sa prochaine attaque (moitié en cas de réussite).", cout=INSP,
+           degats="1{DE_INSP}+{MOD_CHA}", type_degats="tonnerre", js="CHA", js_carac="Constitution"),
+        _T("crescendo_destructeur", "Crescendo destructeur", "📢", B, "discorde", 14, "Action",
+           "Cône de 9 m, créatures choisies : JS de Constitution — 6d8 tonnerre, assourdies 1 minute et sans "
+           "réaction jusqu'au début de votre prochain tour (moitié en cas de réussite). (Sinon : emplacement de "
+           "niveau 5+.)", uses=1, degats="6d8", type_degats="tonnerre", js="CHA", js_carac="Constitution"),
+    ]
+
+
+# =========================================================================================================== CLERC
+def _clerc():
+    C = "Clerc"
+    return [
+        _T("couronne_lumiere", "Couronne de lumière", "👑", C, "domaine de la lumiere", 17, "Action",
+           "Aura de lumière solaire 1 minute (congédiée par une action) : lumière vive 18 m ; vos ennemis dans la "
+           "lumière vive ont un désavantage aux JS contre les sorts de feu ou radiants.", effet="couronne_lumiere",
+           bascule=True),
+        _T("maitre_nature", "Maître de la nature", "🌿", C, "domaine de la nature", 17, "Action bonus",
+           "Ordonnez verbalement à toutes les créatures charmées par votre Charme des animaux et des plantes ce "
+           "qu'elles feront à leur prochain tour."),
+        _T("replique_amelioree", "Déplacer les répliques", "👥", C, "domaine de la ruse", 17, "Action bonus",
+           "Jusqu'à quatre doubles (Invocation de réplique) : déplacez-en autant que voulu de 9 m chacun (à 36 m de "
+           "vous). Vous pouvez lancer vos sorts depuis n'importe lequel.", capacite="Réplique améliorée"),
+        _T("gardien_ames", "Gardien des âmes", "👻", C, "domaine de la tombe", 17, "Spécial",
+           "Un ennemi visible meurt à 18 m : vous ou une créature à 18 m récupérez autant de PV que ses dés de vie "
+           "(une fois par tour).", par_tour=True),
+        _T("yeux_nuit", "Yeux de la nuit", "🌙", C, "domaine du crepuscule", 1, "Action",
+           "Partagez votre vision dans le noir (90 m) pendant 1 heure avec jusqu'à mod. de Sagesse créatures "
+           "consentantes à 3 m. (Ensuite : en dépensant un emplacement de sort.)", uses=1),
+        _T("benediction_vigilance", "Bénédiction de vigilance", "⏰", C, "domaine du crepuscule", 1, "Action",
+           "Une créature (vous compris) a l'avantage à son prochain jet d'initiative."),
+        _T("incarnation_loi", "Incarnation de la loi", "⚖️", C, "domaine de l'ordre", 6, "Spécial",
+           "Lancez un sort d'enchantement de niveau 1+ (temps d'incantation d'une action) par une action bonus.",
+           uses="MOD:Sagesse"),
+        _T("sens_vie", "Sens de la vie", "💓", C, "domaine du sang", 1, "Action",
+           "1 minute : vous percevez toute créature vivante blessée à 18 m (sauf abri total).", uses="MOD:Sagesse"),
+        _T("marionnette_pantin", "Marionnette de sang : pantin", "🩸", C, "domaine du sang", 6, "Action",
+           "Une créature vivante G ou moins à 9 m : JS de Constitution ou vous la déplacez de la moitié de sa "
+           "vitesse (attaques d'opportunité possibles) et elle perd sa réaction jusqu'au début de votre prochain "
+           "tour.", capacite="Marionnette de sang", cout=CONDUIT, js="SAG", js_carac="Constitution"),
+        _T("marionnette_cadavre", "Marionnette de sang : cadavre", "🧟", C, "domaine du sang", 6, "Action",
+           "Un cadavre M ou moins mort depuis moins d'une minute se relève en zombi sous votre contrôle, 1 minute.",
+           capacite="Marionnette de sang", cout=CONDUIT),
+        _T("transfusion_vasculaire", "Transfusion vasculaire", "💉", C, "domaine du sang", 17, "Action",
+           "Sphère de 6 m à 18 m, créatures choisies : JS de Constitution, 6d8 nécrotiques (moitié en cas de "
+           "réussite). Répartissez la moitié des dégâts infligés en soins entre des créatures à 18 m.", uses=1,
+           degats="6d8", type_degats="necrotique", js="SAG", js_carac="Constitution"),
+    ]
+
+
+NO_TILE.update({
+    "Apparence inspirante": "tuile Manteau d'inspiration (même capacité)",
+    "Apparence majestueuse": "tuile Manteau de majesté (même capacité)",
+    "Créativité concrète": "tuile Représentation de la création (même capacité)",
+    "Prestation dansante": "tuile Représentation animée (même capacité)",
+    "Cercle de mortalité": "soins maximisés appliqués par la règle ; Épargner les mourants est dans l'onglet Magie",
+    "Préservation de la vie": "option de la tuile Conduit divin",
+    "Radiance de l'aube": "option de la tuile Conduit divin",
+    "Invocation de réplique": "option de la tuile Conduit divin",
+    "Troc du filou": "incluse dans l'option Invocation de réplique du Conduit divin",
+    "Frappe guidée": "option de la tuile Conduit divin",
+    "Bénédiction du dieu de la guerre": "option de la tuile Conduit divin",
+})
+
+FORMULES.update({
+    "capacite inegalee": "livre+etoile", "magie guerriere": "epee longue+note",
+    "representation envoutante": "note+coeur", "majeste inebranlable": "couronne+bouclier",
+    "mots de terreur": "bulle+crane", "savoir des ombres": "bulle+oeil_clos", "discours universel": "bulle+etoile",
+    "ordres tactiques": "note+epee", "prescience de bataille": "note+sablier", "hymne de ralliement": "note+chaine_brisee",
+    "commandement absolu": "couronne+epee", "dissonance cacophonique": "note+ondes",
+    "crescendo destructeur": "note+explosion", "couronne de lumiere": "couronne+soleil",
+    "maitre de la nature": "feuille+bulle", "deplacer les repliques": "masque+silhouette",
+    "gardien des ames": "fantome+coeur", "yeux de la nuit": "oeil+lune", "benediction de vigilance": "oeil+sablier",
+    "incarnation de la loi": "balance+eclair", "sens de la vie": "coeur+oeil",
+    "marionnette de sang : pantin": "goutte+chaine", "marionnette de sang : cadavre": "goutte+crane",
+    "transfusion vasculaire": "goutte+explosion",
+})
+
+
+# ========================================================================================================== DRUIDE
+def _druide():
+    D = "Druide"
+    FORME = {"ressource": "forme", "n": 1}
+    return [
+        _T("eclair_tracant_carte", "Éclair traçant (carte stellaire)", "🌟", D, "astres", 2, "Action",
+           "Carte stellaire : lancez Éclair traçant sans emplacement (attaque de sort à distance, 36 m ; avantage à "
+           "la prochaine attaque contre la cible).", capacite="Carte stellaire & Forme stellaire", uses="BM",
+           degats="4d6", type_degats="radiant"),
+        _T("presage_cosmique_fortune", "Présage cosmique : bonne fortune", "🍀", D, "astres", 6, "Réaction",
+           "Résultat pair au dé lancé après le repos long. Une créature visible à 9 m va faire une attaque, un JS ou "
+           "un test : ajoutez 1d6.", capacite="Présage cosmique", uses="BM", degats="1d6"),
+        _T("presage_cosmique_sort", "Présage cosmique : mauvais sort", "🌑", D, "astres", 6, "Réaction",
+           "Résultat impair au dé lancé après le repos long. Une créature visible à 9 m va faire une attaque, un JS "
+           "ou un test : soustrayez 1d6.", capacite="Présage cosmique", partage="presage_cosmique_fortune",
+           degats="1d6"),
+        _T("chemins_secrets", "Chemins secrets", "🌫️", D, "cercle des reves", 10, "Action bonus",
+           "Téléportez-vous jusqu'à 18 m vers un espace libre visible.", uses="MOD:Sagesse"),
+        _T("chemins_secrets_allie", "Chemins secrets : allié", "🧚", D, "cercle des reves", 10, "Action",
+           "Téléportez une créature consentante touchée jusqu'à 9 m.", capacite="Chemins secrets",
+           partage="chemins_secrets"),
+        _T("domination_spores", "Domination des spores", "🍄", D, "cercle des spores", 10, "Action bonus",
+           "Symbiote actif : cube de spores de 3 m à 9 m, 1 minute. Une créature qui y entre ou y commence son tour "
+           "subit les dégâts du Halo (JS de Constitution, une fois par tour). Pas de réaction du Halo tant que le "
+           "cube existe.", degats={10: "1d8", 14: "1d10"}, type_degats="nécrotique", js="SAG",
+           js_carac="Constitution"),
+        _T("chair_adaptable", "Chair adaptable", "🧬", D, "mutation", 2, "Action bonus",
+           "1 heure, sans vous transformer : vision dans le noir 18 m, ou escalade et nage + respiration aquatique, "
+           "ou armes naturelles magiques (1d8 + Sagesse). Adaptation modifiable par une action bonus.",
+           cout=FORME, effet="chair_adaptable", bascule=True),
+        _T("arme_chair_adaptable", "Griffes (chair adaptable)", "🐾", D, "mutation", 2, "Action",
+           "Attaque d'arme naturelle magique (Sagesse possible) : 1d8 + mod. tranchants, perforants ou contondants.",
+           capacite="Chair adaptable", naturelle=("1d8", "tranchant"), requiert="chair_adaptable"),
+        _T("forme_monstrueuse", "Forme monstrueuse", "🐙", D, "mutation", 14, "Action",
+           "Deux utilisations de Forme sauvage : forme d'une aberration ou créature monstrueuse déjà vue, FP ≤ "
+           "niveau / 3 (règles de Forme sauvage ; ni sorts, ni actions légendaires ; recharge une fois).",
+           cout={"ressource": "forme", "n": 2}),
+        _T("lien_fluide_vital", "Lien de fluide vital", "🩸", D, "sangsue", 2, "Spécial",
+           "En lançant avec un emplacement un sort de druide de dégâts ou de soins : sacrifiez 3 PV par niveau "
+           "d'emplacement pour +1d8 par niveau (5d8 max) aux soins d'une cible ou en dégâts nécrotiques.",
+           uses="BM", degats="1d8"),
+        _T("emprise_lymphe", "Emprise de la lymphe", "🫀", D, "sangsue", 10, "Action",
+           "Champ de sang (sphère de 4,50 m à 18 m), 1 minute (concentration) : terrain difficile pour vos ennemis ; "
+           "une créature choisie qui y commence son tour fait un JS de Constitution — 3d6 nécrotiques et aucun soin "
+           "jusqu'à son prochain tour (moitié en cas de réussite).", uses=1, ou_cout=FORME, concentration=True,
+           degats="3d6", type_degats="nécrotique", js="SAG", js_carac="Constitution"),
+        _T("compagnon_sauvage_druide", "Compagnon sauvage", "🦉", D, "", 2, "Action",
+           "Lancez Appel de familier sans composante matérielle (une Fée, qui disparaît au repos long) en dépensant "
+           "une utilisation de Forme sauvage.", ed=2024, cout=FORME),
+        _T("compagnon_sauvage_druide_sort", "Compagnon sauvage (emplacement)", "🦉", D, "", 2, "Action",
+           "Lancez Appel de familier sans composante matérielle en dépensant un emplacement de sort.",
+           capacite="Compagnon sauvage", ed=2024, cout=SLOT),
+        _T("resurgence_forme", "Résurgence sauvage : Forme sauvage", "🔄", D, "", 5, "Spécial",
+           "Une fois par tour, sans plus aucune utilisation de Forme sauvage : un emplacement de sort dépensé vous "
+           "en rend une.", capacite="Résurgence sauvage", ed=2024, cout=SLOT, rend="forme", par_tour=True),
+        _T("resurgence_emplacement", "Résurgence sauvage : emplacement", "🔄", D, "", 5, "Spécial",
+           "Dépensez une utilisation de Forme sauvage : un emplacement de sort de niveau 1 dépensé revient.",
+           capacite="Résurgence sauvage", ed=2024, uses=1, depense=FORME, rend_emplacement=1),
+        _T("magicien_nature", "Magicien de la nature", "🌳", D, "", 20, "Spécial",
+           "Archidruide : convertissez des utilisations de Forme sauvage non dépensées en un emplacement de sort "
+           "(2 niveaux par utilisation). (Forme sauvage persistante : à l'initiative sans utilisation, une revient.)",
+           capacite="Archidruide", ed=2024, uses=1),
+        _T("foulee_selene", "Foulée sélène", "🌙", D, "cercle de la lune", 10, "Action bonus",
+           "Téléportation jusqu'à 9 m vers un espace visible ; avantage à votre prochaine attaque ce tour-ci. "
+           "(Utilisations rechargeables avec un emplacement de niveau 2+.)", ed=2024, uses="MOD:Sagesse",
+           ou_cout=SLOT),
+    ]
+
+
+# ===================================================================================================== ENSORCELEUR
+def _ensorceleur():
+    E = "Ensorceleur"
+    PHASES = ["phase_pleine_lune", "phase_nouvelle_lune", "phase_croissant"]
+    return [
+        _T("affinite_elementaire", "Affinité élémentaire : résistance", "🐉", E, "draconique", 6, "Spécial",
+           "En lançant un sort du type de dégâts de votre ancêtre (+ Cha à un jet de dégâts) : résistance à ce type "
+           "pendant 1 heure.", capacite="Affinité élémentaire", cout=SORC(1)),
+        _T("presence_draconique", "Présence draconique", "🐲", E, "draconique", 18, "Action",
+           "Aura de 18 m, 1 minute (concentration) : un ennemi qui y commence son tour fait un JS de Sagesse ou est "
+           "charmé (fascination) ou effrayé (terreur) jusqu'à la fin de l'aura.", cout=SORC(5), concentration=True,
+           js="CHA", js_carac="Sagesse"),
+        _T("force_tombe", "Force de la tombe", "⚰️", E, "magie des ombres", 1, "Spécial",
+           "Des dégâts (ni radiants ni critique) vous font tomber à 0 PV : JS de Charisme DD 5 + dégâts ; en cas "
+           "de réussite, vous restez à 1 PV.", uses=1),
+        _T("traverser_ombres", "Traverser les ombres", "🌘", E, "magie des ombres", 14, "Action bonus",
+           "Dans la lumière faible ou l'obscurité : téléportation jusqu'à 36 m vers un espace visible lui aussi dans "
+           "la pénombre."),
+        _T("forme_ombre", "Forme d'ombre", "🌑", E, "magie des ombres", 18, "Action bonus",
+           "1 minute : résistance à tous les dégâts sauf force et radiants ; vous traversez créatures et objets.",
+           cout=SORC(6), effet="forme_ombre", bascule=True),
+        _T("magie_tumultueuse", "Magie tumultueuse", "🌬️", E, "tempetes", 1, "Action bonus",
+           "Juste avant ou après un sort de niveau 1+ : vol de 3 m sans attaque d'opportunité."),
+        _T("guide_tempetes_pluie", "Guide des tempêtes : pluie", "☔", E, "tempetes", 6, "Action",
+           "La pluie cesse de tomber dans une sphère de 6 m centrée sur vous (fin par une action bonus).",
+           capacite="Guide des tempêtes"),
+        _T("guide_tempetes_vent", "Guide des tempêtes : vent", "🌪️", E, "tempetes", 6, "Action bonus",
+           "Choisissez la direction du vent dans un rayon de 30 m jusqu'à la fin de votre prochain tour.",
+           capacite="Guide des tempêtes"),
+        _T("ame_vent", "Âme du vent : partage", "🕊️", E, "tempetes", 18, "Action",
+           "Votre vol passe de 18 m à 9 m pendant 1 heure ; jusqu'à 3 + Cha créatures à 9 m gagnent un vol de 9 m "
+           "pendant 1 heure.", capacite="Âme du vent", uses=1, recover=SHORT),
+        _T("discours_telepathique", "Discours télépathique", "🧠", E, "aberrant", 1, "Action bonus",
+           "Liez votre esprit à une créature visible à 9 m : télépathie (langue commune) à 1,5 × Cha km, pendant un "
+           "nombre de minutes égal à votre niveau d'ensorceleur."),
+        _T("distorsion_implosive", "Distorsion implosive", "🌀", E, "aberrant", 18, "Action",
+           "Téléportation à 36 m ; chaque créature à 9 m de l'espace quitté fait un JS de Force : 3d10 force et "
+           "attirée vers cet espace (moitié en cas de réussite).", uses=1, ou_cout=SORC(5), degats="3d10",
+           type_degats="force", js="CHA", js_carac="Force"),
+        _T("transe_ordre", "Transe d'ordre", "⚙️", E, "mecanique", 14, "Action bonus",
+           "1 minute : aucune attaque contre vous avec l'avantage ; un 9 ou moins au d20 compte comme un 10.",
+           uses=1, ou_cout=SORC(5), effet="transe_ordre", bascule=True),
+        _T("cavalcade_mecanique", "Cavalcade mécanique", "🤖", E, "mecanique", 18, "Action",
+           "Cube de 9 m partant de vous : jusqu'à 100 PV répartis entre les créatures choisies, objets réparés, "
+           "sorts de niveau 6 ou moins dissipés sur les créatures et objets choisis.", uses=1, ou_cout=SORC(7)),
+        _T("sacrifice_vital", "Sacrifice vital", "🩸", E, "lignee du sang", 2, "Action bonus",
+           "Dépensez un dé de vie sans le lancer : +1 point de sorcellerie ; vous subissez 1d6 dégâts nécrotiques "
+           "(non réductibles). Une fois par tour.", uses="BM", des_de_vie=True, rend="sorcellerie",
+           degats="1d6", type_degats="nécrotique", par_tour=True),
+        _T("ebullition_magique", "Ébullition magique", "♨️", E, "lignee du sang", 14, "Spécial",
+           "Une fois par tour, votre sort blesse une créature déjà blessée : JS de Constitution ou elle saigne "
+           "1 minute (2d6 nécrotiques au début de ses tours, nouveau JS à la fin). Une seule à la fois.",
+           degats="2d6", type_degats="nécrotique", js="CHA", js_carac="Constitution", par_tour=True),
+        _T("souverain_sang", "Souverain du sang", "🫀", E, "lignee du sang", 18, "Action",
+           "Créature vivante visible à 18 m : JS de Constitution ou paralysée, ou elle vous obéit (action bonus : "
+           "elle se déplace et attaque la cible choisie). 1 minute (concentration), nouveau JS à chacun de ses "
+           "tours.", uses=1, ou_cout=SORC(7), concentration=True, js="CHA", js_carac="Constitution"),
+        _T("phase_solaire", "Alignement solaire : dégâts", "☀️", E, "magie cosmique", 1, "Spécial",
+           "Phase solaire : une fois par tour, un sort de feu ou radiant inflige 1d4 dégâts supplémentaires du même "
+           "type à une cible.", capacite="Alignement astronomique", degats="1d4", par_tour=True),
+        _T("phase_lunaire_cosmique", "Alignement lunaire : PV temporaires", "🌙", E, "magie cosmique", 1, "Spécial",
+           "Phase lunaire : en lançant un sort de niveau 1+, une créature à 9 m gagne 1d4 + niveau du sort PV "
+           "temporaires.", capacite="Alignement astronomique", degats="1d4"),
+        _T("phase_vide", "Alignement du vide : téléportation", "🌌", E, "magie cosmique", 1, "Action bonus",
+           "Phase du vide : juste après un sort de niveau 1+, téléportation de 3 m.",
+           capacite="Alignement astronomique"),
+        _T("saut_stellaire", "Saut stellaire", "💫", E, "magie cosmique", 6, "Action bonus",
+           "Changez de phase astronomique : chaque créature choisie à 3 m fait un JS de Dextérité, 2d8 force "
+           "(moitié en cas de réussite).", cout=SORC(2), degats="2d8", type_degats="force", js="CHA",
+           js_carac="Dextérité"),
+        _T("gravite_deformee", "Gravité déformée", "🪐", E, "magie cosmique", 14, "Action",
+           "Sphère de 6 m qui vous suit, 1 minute (concentration) : terrain difficile pour les hostiles ; "
+           "désavantage aux attaques d'arme à distance contre vous et vos alliés dans la sphère.", uses=1,
+           ou_cout=SORC(3), concentration=True),
+        _T("supernova", "Supernova", "💥", E, "magie cosmique", 18, "Action",
+           "Sphère de 6 m à 36 m : les ennemis font un JS de Constitution — 8d6 radiants ou de force et aveuglés "
+           "jusqu'à la fin de votre prochain tour (moitié en cas de réussite). Vos alliés dans la zone regagnent "
+           "2d8 + Cha PV.", uses=1, depense=SORC(5), degats="8d6", type_degats="radiant", js="CHA",
+           js_carac="Constitution"),
+        _T("phase_pleine", "Phase : pleine lune", "🌕", E, "lunaire", 1, "Spécial",
+           "Phase choisie à la fin du repos long (ou changée par Croissance et décroissance).",
+           capacite="Incarnation lunaire", effet="phase_pleine_lune", exclut=PHASES),
+        _T("phase_nouvelle", "Phase : nouvelle lune", "🌑", E, "lunaire", 1, "Spécial",
+           "Phase choisie à la fin du repos long (ou changée par Croissance et décroissance).",
+           capacite="Incarnation lunaire", effet="phase_nouvelle_lune", exclut=PHASES),
+        _T("phase_croissant", "Phase : croissant de lune", "🌙", E, "lunaire", 1, "Spécial",
+           "Phase choisie à la fin du repos long (ou changée par Croissance et décroissance).",
+           capacite="Incarnation lunaire", effet="phase_croissant", exclut=PHASES),
+        _T("sort_lunaire", "Sort lunaire gratuit", "🌗", E, "lunaire", 1, "Spécial",
+           "Lancez une fois le sort de niveau 1 de votre phase (table des sorts lunaires) sans emplacement. (Niveau "
+           "6 : un par phase.)", capacite="Incarnation lunaire", uses={1: 1, 6: 3}),
+        _T("croissance_decroissance", "Croissance et décroissance", "🔁", E, "lunaire", 6, "Action bonus",
+           "Changez de phase d'Incarnation lunaire (puis cliquez la nouvelle phase).", cout=SORC(1)),
+        _T("lumiere_pleine_lune", "Lumière de pleine lune", "🌕", E, "lunaire", 14, "Action bonus",
+           "Pleine lune : lumière vive de 3 m (+3 m faible), ou l'éteindre ; avantage en Investigation et "
+           "Perception pour vous et les créatures choisies dans votre lumière vive.",
+           capacite="Renforcement lunaire", requiert="phase_pleine_lune"),
+        _T("phenomene_pleine", "Phénomène lunaire : pleine lune", "🌕", E, "lunaire", 18, "Action bonus",
+           "Créatures choisies à 9 m : JS de Constitution ou aveuglées jusqu'à la fin de leur prochain tour ; une "
+           "créature choisie récupère 3d8 PV.", capacite="Phénomène lunaire", uses=1, ou_cout=SORC(5),
+           degats="3d8", soin=True, js="CHA", js_carac="Constitution", requiert="phase_pleine_lune"),
+        _T("phenomene_nouvelle", "Phénomène lunaire : nouvelle lune", "🌑", E, "lunaire", 18, "Action bonus",
+           "Créatures choisies à 9 m : JS de Dextérité, 3d10 nécrotiques et vitesse 0 jusqu'à la fin de leur "
+           "prochain tour. Vous devenez invisible jusqu'à la fin de votre prochain tour (ou votre attaque / sort).",
+           capacite="Phénomène lunaire", partage="phenomene_pleine", degats="3d10", type_degats="nécrotique",
+           js="CHA", js_carac="Dextérité", effet="invisible", requiert="phase_nouvelle_lune"),
+        _T("phenomene_croissant", "Phénomène lunaire : croissant", "🌙", E, "lunaire", 18, "Action bonus",
+           "Téléportation à 18 m avec une créature consentante à 1,50 m ; vous deux avez la résistance à tous les "
+           "dégâts jusqu'au début de votre prochain tour.", capacite="Phénomène lunaire",
+           partage="phenomene_pleine", requiert="phase_croissant"),
+        _T("sorcellerie_incarnee", "Sorcellerie innée (2 points)", "🔥", E, "", 7, "Action bonus",
+           "Sorcellerie incarnée : sans utilisation de Sorcellerie innée, activez-la pour 2 points de sorcellerie. "
+           "Pendant qu'elle est active : deux options de Métamagie par sort.", capacite="Sorcellerie incarnée",
+           ed=2024, cout=SORC(2), effet="sorcellerie_innee"),
+        _T("bouffee_domptee", "Bouffée domptée", "🎲", E, "sorcellerie sauvage", 18, "Spécial",
+           "Juste après un sort d'ensorceleur lancé avec un emplacement : choisissez l'effet de la table des vagues "
+           "de magie sauvage (sauf la dernière ligne) au lieu de le tirer.", ed=2024, uses=1),
+    ]
+
+
+NO_TILE.update({
+    "Offrance océanique": "incluse dans la tuile Courroux des mers (cible : un allié, ou vous deux pour 2 Formes)",
+    "Magie d'hématologie": "tuile Sacrifice vital",
+    "Croissance et décroissance": "tuile Croissance et décroissance",
+})
+
+FORMULES.update({
+    "eclair tracant (carte stellaire)": "parchemin+etoile", "presage cosmique : bonne fortune": "etoile+plus",
+    "presage cosmique : mauvais sort": "etoile+lune", "chemins secrets": "portail+feuille",
+    "chemins secrets : allie": "portail+silhouette", "domination des spores": "feuille+crane",
+    "chair adaptable": "silhouette+griffes", "griffes (chair adaptable)": "griffes+feuille",
+    "forme monstrueuse": "bete+tentacules", "lien de fluide vital": "goutte+soin", "emprise de la lymphe": "cercle:goutte",
+    "compagnon sauvage": "oiseau+feuille", "compagnon sauvage (emplacement)": "oiseau+gemme",
+    "resurgence sauvage : forme sauvage": "bete+cycle", "resurgence sauvage : emplacement": "gemme+cycle",
+    "magicien de la nature": "arbre+gemme", "foulee selene": "lune+botte",
+    "affinite elementaire : resistance": "dragon+bouclier", "presence draconique": "dragon+couronne",
+    "force de la tombe": "cercueil+coeur", "traverser les ombres": "lune+portail", "forme d'ombre": "fantome+lune",
+    "magie tumultueuse": "vent+aile", "guide des tempetes : pluie": "nuage+bouclier", "guide des tempetes : vent": "tornade+fleche",
+    "ame du vent : partage": "aile+foule", "discours telepathique": "cerveau+bulle", "distorsion implosive": "spirale+explosion",
+    "transe d'ordre": "cerveau+cycle", "cavalcade mecanique": "outil+soin", "sacrifice vital": "goutte+gemme",
+    "ebullition magique": "goutte+flamme", "souverain du sang": "goutte+couronne",
+    "alignement solaire : degats": "soleil+eclat", "alignement lunaire : pv temporaires": "lune+bouclier",
+    "alignement du vide : teleportation": "portail+etoile", "saut stellaire": "etoile+ondes",
+    "gravite deformee": "spirale+meteores", "supernova": "etoile+explosion", "phase : pleine lune": "cercle:lune",
+    "phase : nouvelle lune": "lune+oeil_clos", "phase : croissant de lune": "lune+etoile",
+    "sort lunaire gratuit": "lune+parchemin", "croissance et decroissance": "lune+cycle",
+    "lumiere de pleine lune": "lune+ampoule", "phenomene lunaire : pleine lune": "lune+soin",
+    "phenomene lunaire : nouvelle lune": "lune+crane", "phenomene lunaire : croissant": "lune+portail",
+"sorcellerie innee (2 points)": "flamme+gemme",
+    "bouffee domptee": "spirale+main",
+})
+
+
+# ======================================================================================================== GUERRIER
+def _guerrier():
+    G = "Guerrier"
+    return [
+        _T("tir_incurve", "Tir incurvé", "🏹", G, "archer arcanique", 7, "Action bonus",
+           "Vous ratez avec une flèche magique : relancez le jet d'attaque contre une autre cible à 18 m de la "
+           "première."),
+        _T("charge_feroce", "Charge féroce", "🐎", G, "cavalier", 15, "Spécial",
+           "Après 3 m en ligne droite juste avant de toucher : JS de Force ou la cible tombe à terre (une fois par "
+           "tour).", par_tour=True, js="FOR", js_carac="Force"),
+        _T("poussee_telekinetique", "Poussée télékinétique", "🫸", G, "soldat psi", 7, "Spécial",
+           "Votre Frappe psionique inflige des dégâts : JS de Force ou la cible tombe à terre, ou est repoussée "
+           "jusqu'à 3 m (au choix). (Bond psi : tuile dédiée.)", capacite="Adepte télékinétique", js="INT",
+           js_carac="Force"),
+        _T("lame_sang", "Lame de sang", "🩸", G, "chevalier de sang", 3, "Spécial",
+           "Une fois par tour, en touchant au corps à corps : dépensez un dé de vie, la cible subit autant de dégâts "
+           "nécrotiques supplémentaires.", uses="BM", des_de_vie=True, degats="1d10", type_degats="nécrotique",
+           par_tour=True),
+        _T("armure_sang", "Armure de sang", "🛡️", G, "chevalier de sang", 7, "Action bonus",
+           "PV temporaires = niveau de guerrier + Con., 1 minute (aussi sans action sur un coup critique).",
+           uses=1, recover=SHORT, pv_temp_des="{NIV}+{MOD_CON}"),
+        _T("prise_fer", "Prise de fer", "✊", G, "pancratiaste", 3, "Action bonus",
+           "Pendant l'action Attaquer, une main libre : tentez d'agripper ou de bousculer une créature (Force "
+           "(Athlétisme) opposé)."),
+        _T("projection_devastatrice", "Projection dévastatrice", "🤼", G, "pancratiaste", 7, "Spécial",
+           "Frappe à mains nues contre une créature agrippée : 2d8 + For contondants au lieu des dégâts normaux, fin "
+           "de la lutte, à terre à 1,50 m ; JS de Constitution ou étourdie jusqu'à la fin de votre prochain tour. "
+           "Projetée sur une autre créature : JS de Dextérité ou 1d8 contondants et à terre.", uses="BM",
+           par_tour=True, degats="2d8+{MOD_FOR}", type_degats="contondant", js="FOR", js_carac="Constitution"),
+        _T("fracas_ossements", "Fracas d'ossements", "🦴", G, "pancratiaste", 15, "Spécial",
+           "Une fois par tour, frappe à mains nues réussie : JS de Constitution ou vitesse 0 jusqu'au début de "
+           "votre prochain tour. (Vos frappes à mains nues sont magiques et ignorent la résistance aux dégâts "
+           "contondants.)", par_tour=True, js="FOR", js_carac="Constitution"),
+        _T("esprit_tactique", "Esprit tactique", "🧠", G, "", 2, "Spécial",
+           "Test de caractéristique raté : +1d10 au test. L'utilisation de Second souffle n'est dépensée que si le "
+           "test réussit.", ed=2024, cout={"ressource": "second_souffle", "n": 1}, degats="1d10"),
+        _T("observation_ennemi", "Observation de l'ennemi", "🔍", G, "maitre de guerre", 7, "Action bonus",
+           "Une créature visible à 9 m : vous apprenez ses immunités, résistances et vulnérabilités. (Utilisation "
+           "rechargeable avec un dé de supériorité.)", ed=2024, uses=1, ou_cout={"ressource": "superiorite", "n": 1}),
+        _T("implacable", "Implacable", "♾️", G, "maitre de guerre", 15, "Spécial",
+           "Une fois par tour, en utilisant une manœuvre : lancez 1d8 et utilisez-le au lieu de dépenser un dé de "
+           "supériorité.", ed=2024, degats="1d8", par_tour=True),
+    ]
+
+
+# ======================================================================================================== MAGICIEN
+def _magicien():
+    M = "Magicien"
+    return [
+        _T("troisieme_oeil", "Troisième œil", "👁️", M, "ecole de divination", 10, "Action",
+           "Jusqu'au repos : vision dans le noir 18 m, vision éthérée 18 m, lecture de toutes les langues, ou "
+           "vision de l'invisible à 3 m.", uses=1, recover=SHORT, effet="troisieme_oeil"),
+        _T("troisieme_oeil_2024", "Troisième œil", "👁️", M, "devin", 10, "Action bonus",
+           "Jusqu'au début d'un repos : vision dans le noir 36 m, lecture de toutes les langues, ou Vision de "
+           "l'invisible sans emplacement.", ed=2024, uses=1, recover=SHORT, effet="troisieme_oeil"),
+        _T("realite_illusoire", "Réalité illusoire", "🪞", M, "illusion", 14, "Action bonus",
+           "Pendant un sort d'illusion de niveau 1+ : un objet inanimé non magique de l'illusion devient réel "
+           "1 minute (il ne peut pas blesser directement)."),
+        _T("menue_invocation", "Menue invocation", "📦", M, "invocation", 2, "Action",
+           "Un objet inanimé non magique déjà vu (90 cm, 5 kg max) apparaît dans votre main ou à 3 m, pour 1 heure."),
+        _T("sinistre_moisson", "Sinistre moisson", "💀", M, "necromancie", 2, "Spécial",
+           "Une fois par tour, votre sort de niveau 1+ tue : regagnez 2 × niveau du sort PV (3 × pour la "
+           "nécromancie). Pas pour les morts-vivants ni les créatures artificielles.", par_tour=True),
+        _T("commandement_morts_vivants", "Commandement des morts-vivants", "🧟", M, "necromancie", 14, "Action",
+           "Un mort-vivant visible à 18 m : JS de Charisme (avantage si Int 8+) ou il devient amical et vous obéit.",
+           js="INT", js_carac="Charisme"),
+        _T("maitre_transmutateur", "Maître transmutateur", "⚗️", M, "transmutation", 14, "Action",
+           "Détruisez votre pierre du transmutateur : transformation majeure, panacée (tous les PV, fin des "
+           "malédictions, maladies, poisons), Rappel à la vie sans emplacement, ou jouvence (−3d10 ans).", uses=1),
+        _T("chant_victoire", "Chant de victoire : attaque", "⚔️", M, "chantelame", 14, "Action bonus",
+           "Chant de la lame actif, après un sort lancé avec votre action : une attaque avec une arme. (+ Int aux "
+           "dégâts de corps à corps pendant le chant.)", capacite="Chant de victoire", attaque_arme=True,
+           requiert="chant_lame"),
+        _T("plume_mage", "Plume du mage", "🪶", M, "scribes", 2, "Action bonus",
+           "Créez une plume magique : elle écrit sans encre, efface (action bonus) et réduit la copie d'un sort à "
+           "2 minutes par niveau."),
+        _T("rituel_rapide", "Grimoire éveillé : rituel rapide", "📖", M, "scribes", 2, "Spécial",
+           "Lancez un sort rituel avec son temps d'incantation normal. (Le grimoire peut aussi changer le type de "
+           "dégâts d'un sort.)", capacite="Grimoire éveillé", uses=1),
+        _T("sacrifice_arcanique", "Sacrifice arcanique", "🩸", M, "magicien du sang", 2, "Action bonus",
+           "Dépensez des dés de vie sans les lancer (1d6 nécrotiques par dé, non réductibles) : récupérez un "
+           "emplacement de niveau = nombre de dés (3 max, ≤ la moitié de votre niveau). Un dé par clic.", uses=1,
+           des_de_vie=True, degats="1d6", type_degats="nécrotique"),
+        _T("saignee", "Saignée", "💧", M, "magicien du sang", 2, "Spécial",
+           "Une fois par tour, votre sort de magicien inflige des dégâts : perdez 1d6 PV, une cible touchée subit "
+           "1d6 nécrotiques supplémentaires.", capacite="Sacrifice arcanique", uses="BM", par_tour=True,
+           degats="1d6", type_degats="nécrotique"),
+        _T("pacte_sang", "Pacte de sang", "🤝", M, "magicien du sang", 6, "Action bonus",
+           "Après les dégâts d'un sort de magicien : JS de Constitution ou, 1 minute, −1d4 à ses attaques et vous "
+           "regagnez BM + Int PV la première fois à chacun de vos tours que votre sort la blesse.", uses="BM",
+           js="INT", js_carac="Constitution"),
+        _T("avatar_sang", "Avatar de sang", "🩸", M, "magicien du sang", 14, "Action",
+           "1 minute : immunité contre effrayé et empoisonné, vol 9 m ; drain en action bonus. (Sinon : emplacement "
+           "de niveau 5+.)", uses=1, ou_cout=SLOT, effet="avatar_sang", bascule=True),
+        _T("drain_avatar", "Drain de l'avatar", "🧛", M, "magicien du sang", 14, "Action bonus",
+           "Une créature visible à 9 m : JS de Constitution, 4d8 nécrotiques (moitié en cas de réussite) ; vous "
+           "regagnez la moitié des dégâts infligés.", capacite="Avatar de sang", requiert="avatar_sang",
+           degats="4d8", type_degats="nécrotique", js="INT", js_carac="Constitution"),
+        _T("aura_elementaire", "Aura élémentaire", "🌀", M, "liaison elementaire", 10, "Action bonus",
+           "Aura de 3 m, 1 minute (concentration) : une créature choisie qui y entre ou y commence son tour subit "
+           "2d6 dégâts de votre élément ; vous et vos alliés dans l'aura avez la résistance à cet élément.",
+           uses="BM", concentration=True, degats="2d6"),
+        _T("incarner_element", "Incarner l'élément", "🔥", M, "liaison elementaire", 14, "Action",
+           "1 minute d'énergie élémentaire pure : immunité à votre élément, vol 9 m, résistance aux dégâts "
+           "physiques non magiques. (Sinon : emplacement de niveau 6+.)", uses=1, ou_cout=SLOT,
+           effet="incarnation_element", bascule=True),
+        _T("detonation_runique", "Détonation runique", "💥", M, "gravure runique", 6, "Action",
+           "Une de vos runes visible à 18 m explose : créatures choisies à 3 m font un JS de Force, dégâts de force "
+           "et repoussées de 3 m (moitié sans recul en cas de réussite). La rune est consommée.", par_tour=True,
+           degats={6: "3d8", 14: "4d8"}, type_degats="force", js="INT", js_carac="Force"),
+        _T("barriere_glyphes", "Barrière de glyphes", "🔰", M, "gravure runique", 10, "Action",
+           "Cercle de 3 m à 9 m, 1 minute (concentration) : les créatures choisies dans le cercle ont un abri aux "
+           "trois quarts (+5 CA et JS de Dex.) contre l'extérieur. (Sinon : emplacement de niveau 3+.)", uses=1,
+           ou_cout=SLOT, concentration=True),
+        _T("rune_infinite", "Rune d'infinité", "♾️", M, "gravure runique", 14, "Action bonus",
+           "Déclenchez la rune gravée au repos long : son sort (niveau 6 ou moins, une action) est lancé sans "
+           "emplacement ni composante.", uses=1),
+    ]
+
+
+NO_TILE.update({
+    "Adepte télékinésique": "tuiles Bond psi et Poussée télékinétique",
+    "Pouvoir psionique": "tuiles Champ protecteur, Frappe psionique, Mouvement télékinétique (et réserve de dés)",
+    "Fougue (une utilisation)": "tuile Sursaut d'activité",
+    "Déplacement tactique": "incluse dans la tuile Second souffle",
+    "Indomptable (une utilisation)": "tuile Inflexible (même capacité)",
+    "Indomptable (trois utilisations)": "tuile Inflexible (même capacité)",
+    "Indomptable (deux utilisations)": "tuile Inflexible (même capacité)",
+    "Fougue (deux utilisations)": "tuile Sursaut d'activité",
+    "Formation martiale et artistique": "tuile Chant de la lame",
+    "Briseur de sorts": "Dissipation de la magie (onglet Magie) : action bonus et bonus de maîtrise au jet",
+    "Illusions améliorées": "Illusion mineure (onglet Magie)",
+})
+
+HIDDEN_2024 = {"cap:troisieme_oeil", "cap:paume_vibratoire", "cap:paume_vibratoire_fin",
+               "cap:harmonisation_elementaire", "cap:traversee_enfers", "cap:vengeance_ardente"}               # remplacée par sa version 2024 sur une fiche 2024
+
+FORMULES.update({
+    "tir incurve": "arc+retour", "charge feroce": "cheval+lance", "poussee telekinetique": "cerveau+fleche",
+    "lame de sang": "epee longue+goutte", "armure de sang": "armure+goutte", "prise de fer": "poing+chaine",
+    "projection devastatrice": "poing+explosion", "fracas d'ossements": "poing+crane", "esprit tactique": "cerveau+etoile",
+    "observation de l'ennemi": "oeil+bouclier", "implacable": "epee+cycle", "troisieme oeil": "oeil+etoile",
+    "realite illusoire": "miroir+porte", "menue invocation": "main+gemme", "sinistre moisson": "crane+coeur",
+    "commandement des morts-vivants": "crane+couronne", "maitre transmutateur": "fiole+gemme",
+    "chant de victoire : attaque": "note+epee", "plume du mage": "parchemin+main",
+    "grimoire eveille : rituel rapide": "livre+sablier", "sacrifice arcanique": "goutte+gemme",
+    "saignee": "goutte+eclat", "pacte de sang": "goutte+chaine", "avatar de sang": "goutte+aile",
+    "drain de l'avatar": "goutte+coeur", "aura elementaire": "cercle:flamme", "incarner l'element": "flamme+aile",
+    "detonation runique": "rune+explosion", "barriere de glyphes": "glyphe+bouclier", "rune d'infinite": "rune+cycle",
+})
+
+
+# =========================================================================================================== MOINE
+DISC = {"min": 2, "max": "KI_DISC"}
+
+
+def _disc(tid, nom, icone, kind, desc, ki, **kw):
+    """Tuile d'une discipline élémentaire connue (core/disciplines.py) : coût de base en ki, ki supplémentaire
+    jusqu'au maximum par discipline."""
+    var = kw.pop("variable", None)
+    t = _T(tid, nom, icone, "Moine", "quatre elements", 3, kind, desc, capacite="Disciple des éléments",
+           cout=KI(ki), js=kw.pop("js", "SAG"), **kw)
+    t["discipline"] = nom
+    if var:
+        t["variable"] = var
+    return t
+
+
+def _moine():
+    Mo = "Moine"
+    MA = "1d{MA}"
+    return [
+        _T("attaque_ki", "Attaque alimentée par le ki", "👊", Mo, "", 3, "Action bonus",
+           "Après avoir dépensé au moins 1 point de ki pendant votre action : une frappe à mains nues ou une attaque "
+           "avec une arme de moine.", capacite="Attaque alimentée par le ki (option Tasha)",
+           tasha="attaque alimentee par le ki", jet="attaque_mains_nues", degats=MA + "+{MOD_DEX}",
+           type_degats="contondant"),
+        _T("serenite", "Sérénité", "☮️", Mo, "", 7, "Action",
+           "Mettez fin à un effet qui vous impose l'état charmé ou effrayé.", retire=["charme", "effraye"]),
+        _T("corps_vide", "Corps vide", "👻", Mo, "", 18, "Action",
+           "1 minute : invisible et résistance à tous les dégâts sauf de force.", cout=KI(4), effet="corps_vide",
+           bascule=True),
+        _T("projection_astrale_moine", "Projection astrale (corps vide)", "🌌", Mo, "", 18, "Action",
+           "Lancez Projection astrale sans composante matérielle ; vous seul êtes projeté.",
+           capacite="Corps vide", cout=KI(8)),
+        _T("paume_vibratoire", "Paume vibratoire : vibrations", "〰️", Mo, "paume", 17, "Spécial",
+           "Après une frappe à mains nues réussie : vibrations imperceptibles pendant votre niveau de moine en "
+           "jours (une seule créature à la fois).", capacite="Paume vibratoire", cout=KI(3)),
+        _T("paume_vibratoire_fin", "Paume vibratoire : y mettre fin", "💀", Mo, "paume", 17, "Action",
+           "Même plan d'existence : JS de Constitution — échec, la cible tombe à 0 PV ; réussite, 10d10 nécrotiques.",
+           capacite="Paume vibratoire", degats="10d10", type_degats="nécrotique", js="SAG",
+           js_carac="Constitution"),
+        _T("paume_fremissante", "Paume frémissante : vibrations", "〰️", Mo, "credo de la paume", 17, "Spécial",
+           "Après une frappe à mains nues réussie : vibrations pendant votre niveau de moine en jours (une seule "
+           "créature à la fois).", capacite="Paume frémissante", ed=2024, cout=KI(4)),
+        _T("paume_fremissante_fin", "Paume frémissante : y mettre fin", "💥", Mo, "credo de la paume", 17, "Action",
+           "Une action (ou à la place d'une attaque de l'action Attaquer) : JS de Constitution, 10d12 force (moitié "
+           "en cas de réussite).", capacite="Paume frémissante", ed=2024, degats="10d12", type_degats="force",
+           js="SAG", js_carac="Constitution"),
+        _T("artiste_ombres", "Artiste des ombres", "🌘", Mo, "voie de l'ombre", 3, "Action",
+           "Lancez Ténèbres, Vision dans le noir, Passage sans trace ou Silence sans composante matérielle "
+           "(Sagesse, DD de ki).", cout=KI(2)),
+        _T("rayon_soleil", "Rayon de soleil radiant", "☀️", Mo, "ame solaire", 3, "Action",
+           "Attaque à distance (9 m, Dextérité) : dé d'arts martiaux + Dex radiants. Peut remplacer chaque attaque "
+           "de l'action Attaquer.", jet="attaque_mains_nues", degats=MA + "+{MOD_DEX}", type_degats="radiant"),
+        _T("rayons_supplementaires", "Rayons supplémentaires", "🔆", Mo, "ame solaire", 3, "Action bonus",
+           "Après l'action Attaquer : deux rayons de soleil supplémentaires (un jet par rayon).",
+           capacite="Rayon de soleil radiant", cout=KI(1), jet="attaque_mains_nues", degats=MA + "+{MOD_DEX}",
+           type_degats="radiant"),
+        _T("vague_brulante", "Vague brûlante", "🔥", Mo, "ame solaire", 6, "Action bonus",
+           "Juste après l'action Attaquer : Mains brûlantes (cône de 4,50 m, JS de Dextérité, moitié en cas de "
+           "réussite). Chaque point de ki au-delà de 2 augmente le niveau du sort de 1.", cout=KI(2),
+           degats="3d6", type_degats="feu", js="SAG", js_carac="Dextérité",
+           variable={"min": 2, "max": "{DEMI_NIV}", "par": "1d6", "offset": 2}),
+        _T("eruption_solaire", "Éruption solaire ardente", "🌞", Mo, "ame solaire", 11, "Action",
+           "Orbe explosant à 45 m (sphère de 6 m) : JS de Constitution ou 2d6 radiants (rien en cas de réussite). "
+           "Jusqu'à 3 points de ki : +2d6 par point.", cout=KI(0), degats="2d6", type_degats="radiant", js="SAG",
+           js_carac="Constitution", variable={"min": 0, "max": 3, "par": "2d6"}),
+        _T("frappe_precise", "Frappe précise", "🎯", Mo, "kensei", 6, "Spécial",
+           "Une fois par tour, en touchant avec une arme de kensei : + dé d'arts martiaux aux dégâts. (Vos armes "
+           "de kensei comptent comme magiques.)", cout=KI(1), degats=MA, par_tour=True),
+        _T("lame_affutee", "Lame affûtée", "🗡️", Mo, "kensei", 11, "Action bonus",
+           "1 minute : l'arme de kensei tenue gagne un bonus aux jets d'attaque et de dégâts égal aux points de ki "
+           "dépensés (1 à 3 ; pas sur une arme magique à bonus).", cout=KI(1), effet="lame_affutee",
+           variable={"min": 1, "max": 3}),
+        _T("chance_ivrogne", "Chance de l'ivrogne", "🍀", Mo, "maitre ivre", 11, "Spécial",
+           "Test, attaque ou JS avec le désavantage : annulez le désavantage sur ce jet.", cout=KI(2)),
+        _T("sutures_ki", "Sutures de ki", "🩹", Mo, "voie du sang", 3, "Action bonus",
+           "Une créature à 1,50 m récupère dé d'arts martiaux + Sag PV (pas les morts-vivants ni créatures "
+           "artificielles). Une frappe du Déluge de coups peut devenir une suture sans ki.", cout=KI(1),
+           degats=MA + "+{MOD_SAG}", soin=True),
+        _T("marionnette_sanguine", "Marionnette sanguine", "🩸", Mo, "voie du sang", 6, "Spécial",
+           "Frappe à mains nues sur une créature blessée : JS de Constitution ou vous la déplacez de 4,50 m (sans "
+           "attaque d'opportunité de votre part) et elle perd sa réaction. Une fois par tour.", cout=KI(2),
+           par_tour=True, js="SAG", js_carac="Constitution"),
+        _T("transfusion_combat", "Transfusion de combat", "❤️‍🔥", Mo, "voie du sang", 11, "Spécial",
+           "Critique ou créature hostile réduite à 0 PV par une frappe à mains nues : +1 point de ki et votre "
+           "niveau de moine en PV temporaires (une fois par tour).", uses="BM", rend="ki", par_tour=True,
+           pv_temp_des="{NIV}"),
+        _T("ebullition_sang", "Ébullition de sang", "🫀", Mo, "voie du sang", 17, "Action",
+           "Créatures choisies à 6 m : JS de Constitution — 6d10 nécrotiques et vitesse 0 jusqu'à la fin de votre "
+           "prochain tour (moitié sans autre effet en cas de réussite).", cout=KI(5), degats="6d10",
+           type_degats="nécrotique", js="SAG", js_carac="Constitution"),
+        _T("vague_tonnante_moine", "Poings d'orage : vague tonnante", "🌩️", Mo, "tempete", 3, "Action",
+           "Vague tonnante (cube de 4,50 m, JS de Constitution, 2d8 tonnerre et repoussé de 3 m ; moitié en cas "
+           "de réussite). +1 ki par niveau de sort. (Vos frappes peuvent infliger foudre ou tonnerre.)",
+           capacite="Poings d'orage", cout=KI(2), degats="2d8", type_degats="tonnerre", js="SAG",
+           js_carac="Constitution", variable={"min": 2, "max": "KI_TEMPETE", "par": "1d8", "offset": 2}),
+        _T("decharge_conductrice", "Décharge conductrice", "⚡", Mo, "tempete", 6, "Spécial",
+           "Une fois par tour, frappe à mains nues réussie : jusqu'à deux autres créatures à 3 m de la cible font un "
+           "JS de Dextérité ou subissent deux dés d'arts martiaux de foudre.", cout=KI(1), par_tour=True,
+           degats="2d{MA}", type_degats="foudre", js="SAG", js_carac="Dextérité"),
+        _T("forme_eclair", "Forme d'éclair", "⚡", Mo, "tempete", 11, "Action bonus",
+           "Jusqu'à la fin du tour : +6 m de vitesse, traversée des hostiles sans attaque d'opportunité ; chaque "
+           "créature traversée fait un JS de Dextérité, 3d8 foudre (moitié en cas de réussite).", cout=KI(2),
+           degats="3d8", type_degats="foudre", js="SAG", js_carac="Dextérité"),
+        _T("appel_foudre_moine", "Appel de la foudre (ki)", "🌩️", Mo, "tempete", 11, "Action",
+           "Lancez Appel de la foudre (concentration) : éclair de 3d10 foudre à chaque tour, JS de Dextérité.",
+           capacite="Forme d'éclair", cout=KI(4), concentration=True, degats="3d10", type_degats="foudre",
+           js="SAG", js_carac="Dextérité"),
+        _T("avatar_tempete", "Avatar de la tempête", "⛈️", Mo, "tempete", 17, "Action bonus",
+           "1 minute (concentration) : vol égal à votre vitesse, immunité à la foudre, résistance au tonnerre.",
+           cout=KI(5), concentration=True, effet="avatar_tempete"),
+        _T("onde_avatar", "Onde de l'avatar", "🌪️", Mo, "tempete", 17, "Spécial",
+           "Au début de chacun de vos tours : créatures choisies à 3 m font un JS de Constitution — 2d10 tonnerre et "
+           "repoussées de 3 m (moitié sans recul en cas de réussite).", capacite="Avatar de la tempête",
+           requiert="avatar_tempete", degats="2d10", type_degats="tonnerre", js="SAG", js_carac="Constitution"),
+        _T("souffle_dragon_moine", "Souffle du dragon", "🐉", Mo, "dragon ascendant", 3, "Spécial",
+           "À la place d'une attaque de l'action Attaquer : cône de 6 m ou ligne de 9 m, acide, froid, feu, foudre "
+           "ou poison — JS de Dextérité (moitié en cas de réussite). Utilisations épuisées : 2 points de ki.",
+           uses="BM", ou_cout=KI(2), degats={3: "2d{MA}", 11: "3d{MA}"}, js="SAG", js_carac="Dextérité"),
+        _T("souffle_amplifie", "Souffle amplifié", "🐲", Mo, "dragon ascendant", 17, "Spécial",
+           "Avec Souffle du dragon : cône de 18 m ou ligne de 27 m, quatre dés d'arts martiaux (JS de Dextérité, "
+           "moitié en cas de réussite).", capacite="Aspect ascendant", cout=KI(1), degats="4d{MA}", js="SAG",
+           js_carac="Dextérité"),
+        _T("ailes_deployees", "Ailes déployées", "🪽", Mo, "dragon ascendant", 6, "Spécial",
+           "En utilisant Pas du vent : ailes spectrales jusqu'à la fin du tour, vol égal à votre vitesse.",
+           uses="BM", effet="vol_capacite"),
+        _T("aspect_ver", "Aspect du ver", "🐲", Mo, "dragon ascendant", 11, "Action bonus",
+           "Aura draconique de 3 m, 1 minute : présence terrifiante ou résistance (acide, froid, feu, foudre ou "
+           "poison) pour vous et vos alliés dans l'aura. Ensuite : 3 points de ki.", uses=1, ou_cout=KI(3),
+           effet="aspect_ver", bascule=True),
+        _T("presence_terrifiante_ver", "Présence terrifiante", "😱", Mo, "dragon ascendant", 11, "Action bonus",
+           "Aura active : une créature dans l'aura fait un JS de Sagesse ou est effrayée 1 minute (nouveau JS à la "
+           "fin de ses tours).", capacite="Aspect du ver", requiert="aspect_ver", js="SAG", js_carac="Sagesse"),
+        _T("fureur_explosive", "Fureur explosive", "💥", Mo, "dragon ascendant", 17, "Spécial",
+           "En activant Aspect du ver : créatures choisies dans l'aura font un JS de Dextérité ou subissent 3d10 "
+           "acide, froid, feu, foudre ou poison.", capacite="Aspect ascendant", requiert="aspect_ver",
+           degats="3d10", js="SAG", js_carac="Dextérité"),
+        _T("heure_moisson", "Heure de la moisson", "⏳", Mo, "longue mort", 6, "Action",
+           "Chaque créature à 9 m qui vous voit : JS de Sagesse ou effrayée jusqu'à la fin de votre prochain tour.",
+           js="SAG", js_carac="Sagesse"),
+        _T("maitrise_mort", "Maîtrise de la mort", "💀", Mo, "longue mort", 11, "Spécial",
+           "Vous tombez à 0 PV : restez à 1 PV à la place.", cout=KI(1), soin_fixe=1),
+        _T("toucher_longue_mort", "Toucher de la Longue Mort", "☠️", Mo, "longue mort", 17, "Action",
+           "Une créature à 1,50 m : JS de Constitution, 2d10 nécrotiques par point de ki (1 à 10), moitié en cas "
+           "de réussite.", cout=KI(1), type_degats="nécrotique", js="SAG", js_carac="Constitution",
+           variable={"min": 1, "max": 10, "par": "2d10"}),
+        _T("ultime_misericorde", "Main de l'ultime miséricorde", "🕊️", Mo, "misericorde", 17, "Action",
+           "Touchez le cadavre d'une créature morte depuis moins de 24 heures : elle revient à la vie avec 4d10 + Sag "
+           "PV, libérée des états aveuglé, assourdi, paralysé, empoisonné et étourdi.", uses=1, depense=KI(5),
+           degats="4d10+{MOD_SAG}", soin=True),
+        _T("linceul_ombre", "Linceul d'ombre", "🌑", Mo, "credo de l'ombre", 17, "Action",
+           "Dans la lumière faible ou l'obscurité, 1 minute : invisible, traversée des espaces occupés, Déluge de "
+           "coups sans point de concentration.", ed=2024, cout=KI(3), effet="linceul_ombre", bascule=True),
+        # Voie des Quatre Éléments — disciplines connues (core/disciplines.py)
+        _T("harmonisation_elementaire", "Harmonisation élémentaire", "🌀", Mo, "quatre elements", 3, "Action",
+           "Petit effet élémentaire sans danger : allumer ou éteindre une flamme, refroidir ou réchauffer 500 g de "
+           "matière 1 heure, déplacer air, eau, feu ou terre dans un cube de 1,50 m, sculpter un élément 1 minute.",
+           capacite="Harmonisation"),
+        _disc("souffle_hiver", "Souffle de l'hiver", "❄️", "Action",
+              "Cône de froid (cône de 18 m, JS de Constitution, 8d8 froid ; moitié en cas de réussite).", 6,
+              degats="8d8", type_degats="froid", js_carac="Constitution"),
+        _disc("etreinte_vent_nord", "Étreinte du vent du nord", "🥶", "Action",
+              "Immobilisation de personne (JS de Sagesse, concentration). +1 ki : une cible de plus.", 3,
+              js_carac="Sagesse", concentration=True, variable={"min": 3, "max": "KI_DISC"}),
+        _disc("defense_montagne", "Défense de la montagne éternelle", "🪨", "Action",
+              "Peau de pierre sur vous (résistance aux dégâts non magiques, concentration).", 5, js="",
+              concentration=True),
+        _disc("crochets_serpent", "Crochets du serpent de feu", "🐍", "Spécial",
+              "Pendant l'action Attaquer : allonge des frappes à mains nues +3 m ce tour et dégâts de feu. +1 ki "
+              "quand vous touchez : +1d10 feu.", 1, js="", degats="1d10", type_degats="feu"),
+        _disc("poing_quatre_tonnerres", "Poing des quatre tonnerres", "🌩️", "Action",
+              "Vague tonnante (cube de 4,50 m, JS de Constitution, 2d8 tonnerre ; +1d8 par ki supplémentaire).", 2,
+              degats="2d8", type_degats="tonnerre", js_carac="Constitution",
+              variable=dict(DISC, par="1d8", offset=2)),
+        _disc("poing_air", "Poing de l'air", "💨", "Action",
+              "Une créature à 9 m : JS de Force — 3d10 contondants (+1d10 par ki supplémentaire), repoussée de 6 m "
+              "et à terre ; moitié sans effet en cas de réussite.", 2, degats="3d10", type_degats="contondant",
+              js_carac="Force", variable=dict(DISC, par="1d10", offset=2)),
+        _disc("flammes_phenix", "Flammes du phénix", "🔥", "Action",
+              "Boule de feu (sphère de 6 m, JS de Dextérité, 8d6 feu ; +1d6 par ki supplémentaire).", 4,
+              degats="8d6", type_degats="feu", js_carac="Dextérité",
+              variable={"min": 4, "max": "KI_DISC", "par": "1d6", "offset": 4}),
+        _disc("gong_sommet", "Gong du sommet", "🔔", "Action",
+              "Fracassement (sphère de 3 m, JS de Constitution, 3d8 tonnerre ; +1d8 par ki supplémentaire).", 3,
+              degats="3d8", type_degats="tonnerre", js_carac="Constitution",
+              variable={"min": 3, "max": "KI_DISC", "par": "1d8", "offset": 3}),
+        _disc("posture_brume", "Posture de brume", "🌫️", "Action",
+              "Forme gazeuse sur vous (concentration).", 4, js="", concentration=True),
+        _disc("destrier_vents", "Destrier des vents", "🌬️", "Action",
+              "Vol sur vous (vitesse de vol 18 m, concentration).", 4, js="", concentration=True, effet="vol"),
+        _disc("torrent_flammes", "Torrent de flammes voraces", "🔥", "Action",
+              "Mur de feu (5d8 feu, JS de Dextérité, concentration).", 5, degats="5d8", type_degats="feu",
+              js_carac="Dextérité", concentration=True),
+        _disc("ruee_esprits_vent", "Ruée des esprits du vent", "🌪️", "Action",
+              "Bourrasque (ligne de 18 m, JS de Force ou repoussé de 4,50 m, concentration).", 2,
+              js_carac="Force", concentration=True),
+        _disc("faconnage_riviere", "Façonnage de la rivière", "🌊", "Action",
+              "Zone d'eau ou de glace de 9 m à 36 m : changez l'eau en glace (ou l'inverse) et remodelez-la (sans "
+              "piéger ni blesser).", 1, js=""),
+        _disc("frappe_cendres", "Frappe de cendres", "🔥", "Action",
+              "Mains brûlantes (cône de 4,50 m, JS de Dextérité, 3d6 feu ; +1d6 par ki supplémentaire).", 2,
+              degats="3d6", type_degats="feu", js_carac="Dextérité", variable=dict(DISC, par="1d6", offset=2)),
+        _disc("fouet_onde", "Fouet de l'onde", "🌊", "Action bonus",
+              "Une créature visible à 9 m : JS de Dextérité — 3d10 contondants (+1d10 par ki supplémentaire), à "
+              "terre ou attirée de 7,50 m ; moitié sans effet en cas de réussite.", 2, degats="3d10",
+              type_degats="contondant", js_carac="Dextérité", variable=dict(DISC, par="1d10", offset=2)),
+        _disc("vague_terre", "Vague de terre grondante", "🪨", "Action",
+              "Mur de pierre (concentration).", 6, js="", concentration=True),
+    ]
+
+
+NO_TILE.update({
+    "Disciple des éléments": "choix des disciplines dans Options, puis une tuile par discipline connue",
+    "Concentration du moine": "tuiles Déluge de coups, Défense patiente, Pas du vent (points de concentration)",
+    "Métabolisme surnaturel": "appliqué automatiquement au jet d'initiative",
+    "Armes de kensei magiques": "tuile Frappe précise",
+    "Corps de l'astre intérieur": "tuiles Détournement d'énergie et option Bras renforcés au toucher",
+    "Instrument de charité": "tuiles Main de guérison et Main de souffrance",
+    "Frappe hématologique": "type de dégâts au choix (frappe à mains nues) ; Sutures de ki : tuile dédiée",
+    "Foulée preste": "règle d'enchaînement : Pas du vent après une autre action bonus",
+})
+
+FORMULES.update({
+    "attaque alimentee par le ki": "poing+eclair", "serenite": "cerveau+chaine_brisee", "corps vide": "fantome+etoile",
+    "projection astrale (corps vide)": "fantome+portail", "paume vibratoire : vibrations": "main+ondes",
+    "paume vibratoire : y mettre fin": "main+crane", "paume fremissante : vibrations": "main+ondes",
+    "paume fremissante : y mettre fin": "main+explosion", "artiste des ombres": "lune+masque",
+    "rayon de soleil radiant": "soleil+fleche", "rayons supplementaires": "soleil+fleches",
+    "vague brulante": "main+flamme", "eruption solaire ardente": "soleil+explosion", "frappe precise": "epee+cible",
+    "lame affutee": "epee+eclat", "chance de l'ivrogne": "fiole+etoile", "sutures de ki": "main+soin",
+    "marionnette sanguine": "goutte+main", "transfusion de combat": "goutte+bouclier", "ebullition de sang": "goutte+explosion",
+    "poings d'orage : vague tonnante": "poing+ondes", "decharge conductrice": "poing+eclair", "forme d'eclair": "eclair+botte",
+    "appel de la foudre (ki)": "nuage+eclair", "avatar de la tempete": "nuage+silhouette", "onde de l'avatar": "nuage+ondes",
+    "souffle du dragon": "dragon+souffle", "souffle amplifie": "dragon+explosion", "ailes deployees": "dragon+aile",
+    "aspect du ver": "dragon+bouclier", "presence terrifiante": "dragon+crane", "fureur explosive": "dragon+flamme",
+    "heure de la moisson": "sablier+crane", "maitrise de la mort": "crane+coeur", "toucher de la longue mort": "main+crane",
+    "linceul d'ombre": "fantome+lune", "harmonisation elementaire": "flamme+vague", "souffle de l'hiver": "souffle+flocon",
+    "etreinte du vent du nord": "vent+chaine", "defense de la montagne eternelle": "pierres+bouclier",
+    "crochets du serpent de feu": "poing+flamme", "poing des quatre tonnerres": "poing+ondes", "poing de l'air": "poing+vent",
+    "flammes du phenix": "oiseau+flamme", "gong du sommet": "note+ondes", "posture de brume": "brume+silhouette",
+    "destrier des vents": "vent+aile", "torrent de flammes voraces": "flamme+vague", "ruee des esprits du vent": "tornade+fleche",
+    "faconnage de la riviere": "vague+flocon", "frappe de cendres": "main+flamme", "fouet de l'onde": "vague+chaine",
+    "vague de terre grondante": "terre+pierres", "main de l'ultime misericorde": "main+soleil",
+})
+
+
+# ====================================================================================================== OCCULTISTE
+PACTE = {"pacte": True}
+
+
+def _occultiste():
+    O = "Occultiste"
+    return [
+        _T("sombre_delire", "Sombre délire", "🌫️", O, "archifee", 14, "Action",
+           "Une créature visible à 18 m : JS de Sagesse ou charmée ou effrayée 1 minute (concentration) — perdue "
+           "dans un royaume féerique, elle ne perçoit que vous. Fin si elle subit des dégâts.", uses=1,
+           recover=SHORT, concentration=True, js="CHA", js_carac="Sagesse"),
+        _T("defenses_captivantes", "Défenses captivantes", "🧚", O, "archifee", 10, "Réaction",
+           "Une créature visible vous touche : dégâts réduits de moitié ; JS de Sagesse ou elle subit autant de "
+           "dégâts psychiques. (Rechargeable avec un emplacement de pacte.)", ed=2024, uses=1, ou_cout=PACTE,
+           js="CHA", js_carac="Sagesse"),
+        _T("traversee_enfers", "Traversée des enfers", "🔥", O, "le fielon", 14, "Spécial",
+           "En touchant avec un jet d'attaque : la créature disparaît dans les plans inférieurs et revient à la fin "
+           "de votre prochain tour ; si ce n'est pas un fiélon, 10d10 psychiques à son retour.", uses=1,
+           degats="10d10", type_degats="psychique"),
+        _T("traversee_enfers_2024", "Traversée des enfers", "🔥", O, "fielon", 14, "Spécial",
+           "Une fois par tour, en touchant : JS de Charisme ou la cible disparaît, subit 8d10 psychiques (sauf "
+           "fiélon) et est neutralisée jusqu'à la fin de votre prochain tour. (Rechargeable avec un emplacement de "
+           "pacte.)", ed=2024, uses=1, ou_cout=PACTE, par_tour=True, degats="8d10", type_degats="psychique",
+           js="CHA", js_carac="Charisme"),
+        _T("asservissement", "Asservissement", "🧠", O, "grand ancien", 14, "Action",
+           "Touchez un humanoïde neutralisé : charmé jusqu'à Délivrance des malédictions ou nouvel usage ; "
+           "télépathie sur le même plan, quelle que soit la distance."),
+        _T("esprit_eveille_2024", "Esprit éveillé", "🧠", O, "grand ancien", 3, "Action bonus",
+           "Lien télépathique avec une créature visible à 9 m (1,5 × Cha km), pendant votre niveau d'occultiste en "
+           "minutes.", ed=2024),
+        _T("vengeance_ardente", "Vengeance ardente", "☀️", O, "le celeste", 14, "Spécial",
+           "Au lieu d'un JS contre la mort au début de votre tour : relevez-vous avec la moitié de vos PV maximum ; "
+           "créatures choisies à 9 m subissent 2d8 + Cha radiants et sont aveuglées jusqu'à la fin du tour.",
+           uses=1, soin_moitie=True, degats="2d8+{MOD_CHA}", type_degats="radiant"),
+        _T("vengeance_aveuglante", "Vengeance aveuglante", "☀️", O, "celeste", 14, "Spécial",
+           "Vous ou un allié à 18 m allez faire un JS contre la mort : la créature récupère la moitié de ses PV "
+           "maximum et se relève ; créatures choisies à 9 m d'elle : 2d8 + Cha radiants et aveuglées jusqu'à la fin "
+           "du tour.", ed=2024, uses=1, degats="2d8+{MOD_CHA}", type_degats="radiant"),
+        _T("spectre_maudit", "Spectre maudit", "👻", O, "lame maudite", 6, "Spécial",
+           "Vous tuez un humanoïde : son esprit se relève en spectre à vos ordres jusqu'à votre prochain repos long "
+           "(PV temporaires = moitié de votre niveau, + Cha à ses attaques).", uses=1),
+        _T("expulser_vaisseau", "Sanctuaire du Vaisseau : expulser", "🏺", O, "genie", 10, "Action bonus",
+           "Expulsez une créature de votre vaisseau. (Refuge en bouteille : jusqu'à cinq créatures consentantes "
+           "à 9 m vous suivent ; repos court de 10 minutes, + BM aux dés de vie dépensés.)",
+           capacite="Sanctuaire du Vaisseau"),
+        _T("plongeon_abyssal", "Plongeon abyssal", "🌊", O, "insondable", 14, "Action",
+           "Téléportez-vous avec jusqu'à cinq créatures consentantes à 9 m près d'une étendue d'eau déjà vue à "
+           "1,5 km ou moins.", uses=1, recover=SHORT),
+        _T("toucher_faucheuse", "Toucher de la faucheuse", "💀", O, "moissonneur", 1, "Spécial",
+           "Une fois par tour, votre sort mineur nécrotique à cible unique vise une seconde créature à 1,50 m de la "
+           "première.", uses="BM", par_tour=True),
+        _T("moisson_ames", "Moisson d'âmes", "👻", O, "moissonneur", 6, "Spécial",
+           "Une créature hostile (ni artificielle ni morte-vivante) meurt à 9 m : récupérez un emplacement de "
+           "pacte (ou votre niveau d'occultiste en PV temporaires).", uses=1, rend_pacte=True),
+        _T("marche_macabre", "Marche macabre", "🚶", O, "moissonneur", 10, "Action bonus",
+           "Jusqu'à la fin du tour : semi-intangible, résistance aux dégâts physiques, désavantage aux attaques "
+           "d'opportunité contre vous (1d10 force par 1,50 m si vous finissez dans un objet).", uses="BM",
+           effet="marche_macabre"),
+        _T("avatar_mort", "Avatar de la Mort", "💀", O, "moissonneur", 14, "Action bonus",
+           "1 minute (sans concentration) : aura de 3 m — les hostiles ne récupèrent pas de PV.", uses=1,
+           effet="avatar_mort", bascule=True),
+        _T("aura_avatar_mort", "Aura de l'avatar", "☠️", O, "moissonneur", 14, "Spécial",
+           "Une créature hostile commence son tour dans l'aura : JS de Constitution, 3d8 nécrotiques (moitié en cas "
+           "de réussite).", capacite="Avatar de la Mort", requiert="avatar_mort", degats="3d8",
+           type_degats="nécrotique", js="CHA", js_carac="Constitution"),
+        _T("saut_meteore", "Saut de météore", "☄️", O, "protecteur astral", 6, "Action bonus",
+           "Téléportation de 9 m ; créatures choisies à 3 m du départ : JS de Force ou 1d10 force et attirées de "
+           "3 m vers ce point.", uses="BM", degats="1d10", type_degats="force", js="CHA", js_carac="Force"),
+        _T("voile_apesanteur", "Voile d'apesanteur", "🪶", O, "protecteur astral", 10, "Action bonus",
+           "10 minutes : vol égal à votre vitesse (stationnaire). (Ensuite : un emplacement de pacte.) Vous ne "
+           "subissez plus de dégâts de chute.", uses=1, recover=SHORT, ou_cout=PACTE, effet="vol_capacite"),
+        _T("effondrement_singulier", "Effondrement singulier", "🕳️", O, "protecteur astral", 14, "Action",
+           "Singularité à 36 m (sphère de 6 m) : JS de Force — 6d10 force, attirées de 4,50 m vers le centre et "
+           "entravées jusqu'à la fin de votre prochain tour (moitié en cas de réussite).", uses=1, degats="6d10",
+           type_degats="force", js="CHA", js_carac="Force"),
+        _T("defier_mort", "Défier la mort", "💗", O, "immortel", 6, "Spécial",
+           "Vous réussissez un JS contre la mort ou stabilisez une créature : récupérez 1d8 + Con PV.", uses=1,
+           degats="1d8+{MOD_CON}", soin=True),
+        _T("vie_indestructible", "Vie indestructible", "💖", O, "immortel", 14, "Action bonus",
+           "Récupérez 1d8 + votre niveau d'occultiste PV (un membre remis en place se rattache).", uses=1,
+           recover=SHORT, degats="1d8+{NIV}", soin=True),
+        _T("forme_effroi", "Forme d'effroi", "☠️", O, "mort-vivant", 1, "Action bonus",
+           "1 minute : 1d10 + niveau PV temporaires, immunité contre l'état effrayé.", uses="BM",
+           pv_temp_des="1d10+{NIV}", effet="forme_effroi", bascule=True),
+        _T("effroi_toucher", "Forme d'effroi : effroi", "😱", O, "mort-vivant", 1, "Spécial",
+           "Une fois par tour, en touchant : JS de Sagesse ou la cible est effrayée jusqu'à la fin de votre prochain "
+           "tour.", capacite="Forme d'effroi", requiert="forme_effroi", par_tour=True, js="CHA",
+           js_carac="Sagesse"),
+        _T("projection_spirituelle", "Projection spirituelle", "👻", O, "mort-vivant", 14, "Action",
+           "Votre esprit quitte votre corps (inconscient) jusqu'à 1 heure (concentration) : résistance aux dégâts "
+           "physiques, vol, sorts d'invocation et de nécromancie sans composantes.", uses=1, concentration=True,
+           effet="projection_spirituelle"),
+        _T("contact_protecteur", "Contact avec le protecteur", "📞", O, "", 9, "Spécial",
+           "Lancez Contact avec un autre plan sans emplacement pour contacter votre protecteur (JS réussi "
+           "automatiquement).", ed=2024, uses=1),
+    ]
+
+
+NO_TILE.update({
+    "Vaisseau du Génie": "tuile Refuge en bouteille et option Courroux du génie au toucher",
+    **{"Conduit du génie ({})".format(x): "tuile Refuge en bouteille et option Courroux du génie au toucher"
+       for x in ("Terre", "Air", "Feu", "Eau")},
+    **{"Présent élémentaire ({})".format(x): "tuile Présent élémentaire (vol) ; résistance appliquée"
+       for x in ("Terre", "Air", "Feu", "Eau")},
+})
+
+FORMULES.update({
+    "sombre delire": "brume+cerveau", "defenses captivantes": "bouclier+coeur", "traversee des enfers": "portail+flamme",
+    "asservissement": "cerveau+chaine", "esprit eveille": "cerveau+bulle", "vengeance ardente": "soleil+explosion",
+    "vengeance aveuglante": "soleil+oeil_clos", "spectre maudit": "fantome+epee",
+    "sanctuaire du vaisseau : expulser": "fiole+main", "plongeon abyssal": "vague+portail",
+    "toucher de la faucheuse": "crane+main", "moisson d'ames": "crane+gemme", "marche macabre": "fantome+botte",
+    "avatar de la mort": "crane+couronne", "aura de l'avatar": "crane+ondes",
+    "saut de meteore": "meteores+portail", "voile d'apesanteur": "aile+etoile", "effondrement singulier": "spirale+chaine",
+    "defier la mort": "coeur+crane", "vie indestructible": "coeur+etoile", "forme d'effroi": "crane+masque",
+    "forme d'effroi : effroi": "crane+oeil", "projection spirituelle": "fantome+aile",
+    "contact avec le protecteur": "bulle+etoile",
+})
+
+
+# ========================================================================================================= PALADIN
+def _paladin():
+    P = "Paladin"
+    return [
+        _T("contact_purifiant", "Contact purifiant", "✋", P, "", 14, "Action",
+           "Mettez fin à un sort qui vous affecte ou affecte une créature consentante touchée (sans jet).",
+           uses="MOD:Charisme"),
+        _T("voeu_hostilite_2024", "Vœu d'hostilité", "🎯", P, "vengeance", 3, "Action bonus",
+           "Conduit divin : une créature à 3 m ; avantage à vos attaques contre elle pendant 1 minute.", ed=2024,
+           capacite="Vœu d'hostilité", cout=CONDUIT, effet="voeu_inimitie"),
+        _T("rempart_mortels", "Rempart des mortels", "🛡️", P, "guetteurs", 20, "Action bonus",
+           "1 minute : vision véritable 36 m, avantage aux attaques contre les créatures extraplanaires ; en les "
+           "blessant, JS de Charisme ou bannies. (Ensuite : emplacement de niveau 5.)", uses=1, ou_cout=SLOT,
+           effet="rempart_mortels", bascule=True, js="CHA", js_carac="Charisme"),
+        _T("martyr_ecarlate", "Avatar du martyr écarlate", "🩸", P, "serment du sang", 20, "Action bonus",
+           "1 minute : vos PV tombent à 1 au lieu de 0 (sauf mort instantanée). Un niveau d'épuisement à la fin.",
+           uses=1, effet="martyr_ecarlate", bascule=True),
+        _T("frappe_martyr", "Frappe du martyr", "💉", P, "serment du sang", 20, "Spécial",
+           "Une fois par tour, attaque d'arme réussie : +2d6 nécrotiques et vous regagnez autant de PV.",
+           capacite="Avatar du martyr écarlate", requiert="martyr_ecarlate", par_tour=True, degats="2d6",
+           type_degats="nécrotique"),
+        _T("renouveau_braises", "Renouveau des braises", "🔥", P, "cendres", 15, "Spécial",
+           "Vous tombez à 0 PV sans mourir : remontez à votre niveau de paladin en PV ; créatures choisies à 3 m : "
+           "JS de Dextérité, 2d8 + Cha feu (moitié en cas de réussite).", uses=1, soin_fixe="{NIV}",
+           degats="2d8+{MOD_CHA}", type_degats="feu", js="CHA", js_carac="Dextérité"),
+        _T("brasier_eternel", "Avatar du brasier éternel", "🔥", P, "cendres", 20, "Action bonus",
+           "1 minute : vol 18 m, immunité au feu ; 5 feu + 5 radiants aux hostiles qui commencent leur tour à 3 m. "
+           "(Ensuite : emplacement de niveau 5.)", uses=1, ou_cout=SLOT, effet="brasier_eternel", bascule=True),
+        _T("seigneur_effroi", "Seigneur de l'effroi", "🌑", P, "parjure", 20, "Action",
+           "Aura de ténèbres de 9 m, 1 minute : 4d10 psychiques aux ennemis effrayés par vous qui y commencent leur "
+           "tour ; désavantage aux attaques contre vous et les créatures choisies drapées d'ombre.", uses=1,
+           effet="seigneur_effroi", bascule=True, degats="4d10", type_degats="psychique"),
+        _T("ombres_seigneur", "Ombres de l'aura", "🖤", P, "parjure", 20, "Action bonus",
+           "Aura active : attaque de sort au corps à corps des ombres, 3d10 + Cha nécrotiques.",
+           capacite="Seigneur de l'effroi", requiert="seigneur_effroi", degats="3d10+{MOD_CHA}",
+           type_degats="nécrotique"),
+        _T("champion_exalte", "Champion exalté", "👑", P, "couronne", 20, "Action",
+           "1 heure : résistance aux dégâts physiques non magiques ; avantage aux JS de Sagesse pour vous et vos "
+           "alliés à 9 m, et à leurs JS contre la mort.", uses=1, effet="champion_exalte", bascule=True),
+        _T("abjuration_ennemis", "Abjuration des ennemis", "😨", P, "", 9, "Action",
+           "Conduit divin : jusqu'à Cha créatures visibles à 18 m font un JS de Sagesse ou sont effrayées 1 minute "
+           "(une seule chose par tour : se déplacer, une action ou une action bonus).", ed=2024, cout=CONDUIT,
+           js="CHA", js_carac="Sagesse"),
+        _T("contact_restaurateur", "Contact restaurateur", "🤲", P, "", 14, "Spécial",
+           "Avec Imposition des mains : retirez aveuglé, charmé, assourdi, effrayé, paralysé ou étourdi (5 PV de la "
+           "réserve par état, sans soin).", ed=2024, cout={"ressource": "imposition", "n": 5}),
+        _T("sentinelle_immortelle", "Sentinelle immortelle", "🌳", P, "anciens", 15, "Spécial",
+           "Vous tombez à 0 PV sans mourir : restez à 1 PV et regagnez 3 × votre niveau de paladin PV.", ed=2024,
+           uses=1, soin_fixe="{TROIS_NIV}+1"),
+    ]
+
+
+NO_TILE.update({k: "option de la tuile Conduit divin" for k in (
+    "Renvoi des impies", "Renvoi des infidèles", "Châtiment exaltant", "Abjuration de l'extraplanaire",
+    "Cendres aveuglantes", "Arme sacrée", "Vœu d'hostilité", "Athlète d'exception", "Châtiment d'exaltation", "Courroux de la nature")})
+
+FORMULES.update({
+    "contact purifiant": "main+chaine_brisee", "voeu d'hostilite": "cible+epee", "rempart des mortels": "bouclier+oeil",
+    "avatar du martyr ecarlate": "goutte+couronne", "frappe du martyr": "epee longue+goutte",
+    "renouveau des braises": "oiseau+flamme", "avatar du brasier eternel": "flamme+ange",
+    "seigneur de l'effroi": "lune+crane", "ombres de l'aura": "main+lune", "champion exalte": "couronne+bouclier",
+    "abjuration des ennemis": "soleil+crane", "contact restaurateur": "main+soin", "sentinelle immortelle": "arbre+coeur",
+})
+
+
+# ========================================================================================================== RÔDEUR
+def _rodeur():
+    R = "Rôdeur"
+    TRAP = "Pose rapide"
+    return [
+        _T("conscience_primitive", "Conscience primitive", "🌲", R, "", 3, "Action",
+           "1 minute par niveau d'emplacement : vous savez si des aberrations, célestes, dragons, élémentaires, "
+           "fées, fiélons ou morts-vivants sont à 1,5 km (9 km en terrain de prédilection).", cout=SLOT),
+        _T("disparition", "Disparition", "🫥", R, "", 14, "Action bonus",
+           "Action Se cacher par une action bonus. (Vous ne pouvez plus être pisté par des moyens non magiques.)",
+           effet="cache"),
+        _T("infatigable_2024", "Infatigable", "💪", R, "", 10, "Action",
+           "Gagnez 1d8 + Sag PV temporaires. (Repos court : épuisement −1.)", ed=2024, uses="MOD:Sagesse",
+           pv_temp_des="1d8+{MOD_SAG_MIN}"),
+        _T("voile_nature_2024", "Voile de la nature", "🍃", R, "", 14, "Action bonus",
+           "Vous êtes invisible jusqu'à la fin de votre prochain tour.", ed=2024, uses="MOD:Sagesse",
+           effet="invisible"),
+        _T("volee", "Volée", "🏹", R, "chasseur", 11, "Action",
+           "Attaque multiple (si choisie) : une attaque à distance contre chaque créature à 3 m d'un point visible "
+           "(une munition et un jet par cible).", capacite="Attaque multiple", attaque_arme=True),
+        _T("attaque_tourbillonnante", "Attaque tourbillonnante", "🌀", R, "chasseur", 11, "Action",
+           "Attaque multiple (si choisie) : une attaque au corps à corps contre chaque créature choisie à 1,50 m "
+           "(un jet par cible).", capacite="Attaque multiple", attaque_arme=True),
+        _T("entrainement_exceptionnel", "Ordre exceptionnel au compagnon", "🐾", R, "maitre des betes", 7,
+           "Action bonus", "Votre compagnon, s'il n'attaque pas, Fonce, se Désengage, Esquive ou Aide à son tour. "
+           "(Ses attaques sont magiques ; version Tasha : dégâts de force possibles.)",
+           capacite="Entraînement exceptionnel"),
+        _T("detection_portail", "Détection de portail", "🌀", R, "arpenteur", 3, "Action",
+           "Distance et direction du portail planaire le plus proche à 1,5 km.", uses=1, recover=SHORT),
+        _T("sens_chasseur", "Sens du chasseur", "👁️", R, "tueur de monstres", 3, "Action",
+           "Une créature visible à 18 m : vous apprenez ses immunités, résistances et vulnérabilités.",
+           uses="MOD:Sagesse"),
+        _T("maree_fremissante", "Marée frémissante", "🐝", R, "nuees", 7, "Action bonus",
+           "1 minute : l'essaim vous soulève, vol 3 m (surplace).", uses="BM", effet="maree_fremissante",
+           bascule=True),
+        _T("vagabond_brumes", "Vagabond des brumes", "🌫️", R, "vagabond feerique", 15, "Action bonus",
+           "Foulée brumeuse sans emplacement (téléportation de 9 m), en emmenant une créature consentante à 1,50 m.",
+           uses="MOD:Sagesse"),
+        _T("pistage_hematologique", "Pistage hématologique", "🩸", R, "traqueur de sang", 3, "Action",
+           "Direction de la créature blessée (dans les 48 h) la plus proche à 1,5 km. (Avantage en Survie et "
+           "Perception pour les pister.)", capacite="Pistage hématologique & Lame sanguine"),
+        _T("lame_sanguine", "Lame sanguine", "🗡️", R, "traqueur de sang", 3, "Spécial",
+           "Une fois par tour, en touchant avec une arme : dépensez un dé de vie — autant de dégâts nécrotiques "
+           "supplémentaires, la cible saigne jusqu'à la fin de votre prochain tour. (Niveau 11 : vous regagnez "
+           "autant de PV.)", capacite="Pistage hématologique & Lame sanguine", des_de_vie=True, degats="1d10",
+           type_degats="nécrotique", par_tour=True),
+        _T("predateur_ecarlate", "Forme du prédateur écarlate", "🩸", R, "traqueur de sang", 15, "Action bonus",
+           "1 minute : résistance aux dégâts physiques, téléportation vers les créatures saignantes. (Ensuite : "
+           "emplacement de niveau 3+.)", uses=1, ou_cout=SLOT, effet="predateur_ecarlate", bascule=True),
+        _T("piege_immobilisant", "Piège immobilisant", "🪤", R, "artisan des pieges", 3, "Action bonus",
+           "Posé à 1,50 m (ou lancé à 4,50 m) : la créature qui y entre fait un JS de Dextérité ou est entravée "
+           "(test de Force contre le DD pour se libérer).", capacite=TRAP, uses="BM", js="SAG",
+           js_carac="Dextérité"),
+        _T("piege_aveuglant", "Piège aveuglant", "💡", R, "artisan des pieges", 3, "Action bonus",
+           "Posé à 1,50 m (ou lancé à 4,50 m) : JS de Constitution ou aveuglée jusqu'à la fin de son prochain tour.",
+           capacite=TRAP, partage="piege_immobilisant", js="SAG", js_carac="Constitution"),
+        _T("piege_explosif", "Piège explosif", "💣", R, "artisan des pieges", 3, "Action bonus",
+           "Posé à 1,50 m (ou lancé à 4,50 m) : JS de Dextérité, 2d6 feu (moitié en cas de réussite).",
+           capacite=TRAP, partage="piege_immobilisant", degats="2d6", type_degats="feu", js="SAG",
+           js_carac="Dextérité"),
+        _T("zone_mort", "Zone de mort", "☠️", R, "artisan des pieges", 15, "Action",
+           "Reliez jusqu'à trois pièges actifs à 9 m les uns des autres : ils se déclenchent ensemble, chacun sur "
+           "3 m. (Ensuite : emplacement de niveau 3+.)", uses=1, ou_cout=SLOT),
+        _T("invoquer_drake", "Invoquer le drake", "🐉", R, "drake", 3, "Action",
+           "Le drake apparaît à 9 m (choisissez son essence draconique). (Ensuite : emplacement de niveau 1+.)",
+           capacite="Drake compagnon", uses=1, ou_cout=SLOT),
+        _T("ordre_drake", "Ordre au drake", "🦎", R, "drake", 3, "Action bonus",
+           "Le drake entreprend une action de son profil (ou une autre) au lieu d'Esquiver.",
+           capacite="Drake compagnon"),
+        _T("souffle_drake", "Souffle du drake", "🔥", R, "drake", 11, "Action",
+           "Cône de 9 m (vous ou le drake) : acide, froid, feu, foudre ou poison — JS de Dextérité (moitié en cas "
+           "de réussite). (Ensuite : emplacement de niveau 3+.)", uses=1, ou_cout=SLOT,
+           degats={11: "8d6", 15: "10d6"}, js="SAG", js_carac="Dextérité"),
+    ]
+
+
+NO_TILE.update({
+    "Compagnon primal (option Tasha)": "tuile Commander le compagnon (fiche du compagnon)",
+    "Fabrication de pièges": "pièges : tuiles Piège immobilisant, aveuglant et explosif",
+    "Exécution vampirique": "incluse dans la tuile Lame sanguine (soins = dégâts nécrotiques)",
+    "Infatigable": "tuile Infatigable",
+    "Voile de la nature": "tuile Voile de la nature",
+})
+
+FORMULES.update({
+    "conscience primitive": "arbre+oeil", "disparition": "cape+oeil_clos", "infatigable": "coeur+botte",
+    "voile de la nature": "feuille+oeil_clos", "volee": "arc+fleches", "attaque tourbillonnante": "epee longue+cycle",
+    "ordre exceptionnel au compagnon": "patte+bulle", "detection de portail": "portail+loupe",
+    "sens du chasseur": "oeil+cible", "maree fremissante": "insecte+aile", "vagabond des brumes": "brume+portail",
+    "pistage hematologique": "goutte+loupe", "lame sanguine": "dague+goutte",
+    "forme du predateur ecarlate": "goutte+fantome", "piege immobilisant": "chaine+cible",
+    "piege aveuglant": "ampoule+oeil_clos", "piege explosif": "explosion+cible", "zone de mort": "crane+cible",
+    "invoquer le drake": "dragon+portail", "ordre au drake": "dragon+bulle", "souffle du drake": "dragon+souffle",
+})
+
+
+# ======================================================================================================== ROUBLARD
+def _roublard():
+    Ro = "Roublard"
+    return [
+        _T("passe_passe", "Contrôler la main du mage", "🫳", Ro, "arnaqueur arcanique", 3, "Action bonus",
+           "Main du mage invisible : ranger ou prendre un objet sur une créature, crocheter ou désamorcer à distance "
+           "(Escamotage contre Perception pour ne pas être remarqué).", capacite="Passe-passe à distance"),
+        _T("escroquerie_polyvalente", "Escroquerie polyvalente", "🎩", Ro, "arnaqueur arcanique", 13,
+           "Action bonus", "Une créature à 1,50 m de la main spectrale : avantage à vos attaques contre elle jusqu'à "
+           "la fin du tour (Attaque sournoise possible)."),
+        _T("voleur_sort_2024", "Voleur de sort", "📜", Ro, "escroc arcanique", 17, "Réaction",
+           "Juste après un sort qui vous cible ou vous inclut : JS d'Intelligence ou l'effet est annulé contre vous "
+           "et vous volez le sort (préparé 8 heures ; le lanceur ne peut plus le lancer).", ed=2024,
+           capacite="Voleur de sort", uses=1, js="INT", js_carac="Intelligence"),
+        _T("manoeuvre_elegante", "Manœuvre élégante", "🤺", Ro, "bretteur", 13, "Action bonus",
+           "Avantage à votre prochain test de Dextérité (Acrobaties) ou de Force (Athlétisme) ce tour-ci."),
+        _T("frappe_soudaine", "Frappe soudaine", "⚡", Ro, "eclaireur", 17, "Action bonus",
+           "Après l'action Attaquer : une attaque supplémentaire, qui peut bénéficier de l'Attaque sournoise (pas "
+           "deux fois contre la même cible ce tour).", attaque_arme=True),
+        _T("oeil_percant", "Œil perçant", "🔎", Ro, "enqueteur", 3, "Action bonus",
+           "Test de Sagesse (Perception) pour repérer une créature ou un objet cachés, ou d'Intelligence "
+           "(Investigation) pour trouver des indices."),
+        _T("sagacite_combat", "Sagacité au combat", "🧐", Ro, "enqueteur", 3, "Action bonus",
+           "Perspicacité contre Tromperie d'une créature visible : en cas de réussite, Attaque sournoise sans "
+           "avantage contre elle pendant 1 minute."),
+        _T("vision_infaillible", "Vision infaillible", "👁️", Ro, "enqueteur", 13, "Action",
+           "Vous percevez illusions, métamorphes et magies trompeuses à 9 m (sans leur nature).",
+           uses="MOD:Sagesse"),
+        _T("pas_ombres_gratuit", "Pas des ombres gratuit", "🌘", Ro, "lame d'ombre", 9, "Spécial",
+           "Manteau d'obscurité : un Pas des ombres sans dépenser d'utilisation. (Invisible pour la vision dans le "
+           "noir dans l'obscurité ; avantage en Discrétion dans la pénombre.)", capacite="Manteau d'obscurité",
+           uses=1, recover=SHORT),
+        _T("execution_tenebreuse", "Exécution ténébreuse", "🗡️", Ro, "lame d'ombre", 17, "Action bonus",
+           "Marquez une créature visible à 18 m (1 minute) : une fois, téléportation à 1,50 m d'elle et avantage à "
+           "l'attaque ; si l'Attaque sournoise touche, JS de Constitution ou ses dés infligent leur maximum.",
+           uses=1, recover=SHORT, js="DEX", js_carac="Constitution"),
+        _T("degager_arme", "Dégager l'arme enrayée", "🔧", Ro, "pistolero", 3, "Action",
+           "Un 1 naturel enraye l'arme à feu : une action (ou l'action bonus d'Action rusée) pour la dégager.",
+           capacite="Armurier"),
+        _T("tir_cible", "Tir ciblé", "🎯", Ro, "pistolero", 3, "Spécial",
+           "Une fois par tour, Attaque sournoise avec une arme à feu : renoncez à 1d6 — jambe (vitesse ÷ 2), bras "
+           "(JS de Force ou lâche un objet), tête (JS de Constitution ou désavantage à ses attaques).",
+           par_tour=True, js="DEX", js_carac="Force ou Constitution"),
+        _T("ricochet_acrobatique", "Ricochet acrobatique", "↪️", Ro, "pistolero", 13, "Spécial",
+           "Attaque d'arme à feu ratée : nouveau jet contre une autre créature visible à 3 m de la cible (Attaque "
+           "sournoise si pas encore utilisée). (Vos tirs ignorent l'abri partiel.)", uses="BM"),
+        _T("pluie_plomb", "Pluie de plomb", "🔫", Ro, "pistolero", 17, "Action",
+           "Tirez sur jusqu'à 3 créatures visibles (un jet chacune, sans munition supplémentaire) : Attaque "
+           "sournoise sans avantage ; la première touchée subit tous les dés, les suivantes la moitié.", uses=1,
+           recover=SHORT, attaque_arme=True),
+        _T("dechirer_esprit", "Déchirer l'esprit", "🧠", Ro, "ame aceree", 17, "Spécial",
+           "Attaque sournoise avec vos Lames psychiques : JS de Sagesse ou étourdie 1 minute (nouveau JS à la fin de "
+           "ses tours). (Rechargeable avec trois dés psioniques.)", ed=2024, capacite="Déchirer l’esprit", uses=1,
+           ou_cout={"ressource": "psionique", "n": 3}, js="DEX", js_carac="Sagesse"),
+    ]
+
+
+NO_TILE.update({
+    "Ruse": "tuile Action rusée (Foncer, Se désengager, Se cacher)",
+    "Frappes retorses": "options de Frappe rusée proposées avec l'Attaque sournoise",
+})
+
+FORMULES.update({
+    "controler la main du mage": "main+etoile", "escroquerie polyvalente": "masque+main", "voleur de sort": "parchemin+main",
+    "manoeuvre elegante": "rapiere+botte", "frappe soudaine": "dague+eclair", "oeil percant": "oeil+loupe",
+    "sagacite au combat": "cerveau+cible", "vision infaillible": "oeil+masque", "pas des ombres gratuit": "lune+botte",
+    "execution tenebreuse": "dague+lune", "degager l'arme enrayee": "mousquet+outil", "tir cible": "mousquet+cible",
+    "ricochet acrobatique": "mousquet+retour", "pluie de plomb": "mousquet+fleches", "dechirer l'esprit": "cerveau+eclat",
+})
+
+
+# ===================================================================================== COMPLÉMENTS (audit complet)
+def _complements():
+    return [
+        _T("bricolage_magique", "Bricolage magique", "🔧", "Artificier", "", 1, "Action",
+           "Avec des outils : un objet Très petit non magique gagne une propriété (lumière, message enregistré, "
+           "odeur ou son, image). Au plus mod. d'Int objets à la fois."),
+        _T("exploser_canon", "Faire exploser le canon", "💥", "Artificier", "artilleur", 9, "Action",
+           "Un canon occulte à 18 m est détruit : chaque créature à 6 m fait un JS de Dextérité, 3d8 force (moitié "
+           "en cas de réussite). (Les dégâts du canon gagnent 1d8.)", capacite="Canon explosif", degats="3d8",
+           type_degats="force", js="INT", js_carac="Dextérité"),
+        _T("rage_implacable", "Rage implacable", "😤", "Barbare", "", 11, "Spécial",
+           "En rage, vous tombez à 0 PV sans mourir : JS de Constitution DD 10 (+5 à chaque nouvelle utilisation, "
+           "remis à 10 au repos) — en cas de réussite, vous restez à 1 PV.", requiert="rage", soin_fixe=1),
+        _T("ame_tempetes_desert", "Âme des tempêtes : enflammer", "🔥", "Barbare", "desert", 6, "Action",
+           "Touchez un objet inflammable que personne ne porte : il s'enflamme. (Résistance au feu.)",
+           capacite="Âme des tempêtes (Désert)"),
+        _T("ame_tempetes_toundra", "Âme des tempêtes : geler l'eau", "❄️", "Barbare", "toundra", 6, "Action",
+           "Gelez un cube d'eau de 1,50 m (fond après 1 minute). (Résistance au froid.)",
+           capacite="Âme des tempêtes (Toundra)"),
+        _T("consulter_esprits", "Consulter les esprits", "🔮", "Barbare", "gardien ancestral", 10, "Action",
+           "Lancez Augure ou Clairvoyance sans emplacement ni composante matérielle (Sagesse).", uses=1,
+           recover=SHORT),
+        _T("obstination_fanatique", "Obstination fanatique", "🙏", "Barbare", "zelote", 14, "Spécial",
+           "En rage, JS raté : relancez-le (une fois par rage).", requiert="rage", ed=0),
+        _T("concentration_fanatique", "Concentration fanatique", "🙏", "Barbare", "zelote", 6, "Spécial",
+           "Une fois par rage, JS raté : relancez-le avec + bonus de dégâts de rage.", ed=2024, requiert="rage",
+           degats="{RAGE_DES}"),
+        _T("rage_dieux", "Rage des dieux", "😇", "Barbare", "zelote", 14, "Spécial",
+           "En entrant en rage, 1 minute : vol, résistances nécrotique, psychique et radiant ; une créature à 9 m "
+           "qui tombe à 0 PV remonte à votre niveau de barbare (réaction, une utilisation de rage).", ed=2024,
+           uses=1, effet="rage_dieux", bascule=True, requiert="rage"),
+        _T("source_inspiration_2024", "Source d'inspiration : emplacement", "🎼", "Barde", "", 5, "Spécial",
+           "Dépensez un emplacement de sort : une utilisation d'Inspiration bardique revient.",
+           capacite="Source d’inspiration", ed=2024, cout=SLOT, rend="inspiration"),
+        _T("magie_envoutante_barde", "Magie envoûtante", "🎭", "Barde", "seduction", 3, "Spécial",
+           "Juste après un sort d'enchantement ou d'illusion lancé avec un emplacement : une créature visible à "
+           "18 m fait un JS de Sagesse ou est charmée ou effrayée 1 minute. (Ensuite : une Inspiration "
+           "bardique.)", ed=2024, uses=1, ou_cout=INSP, js="CHA", js_carac="Sagesse"),
+        _T("voix_autorite", "Voix de l'autorité", "📯", "Clerc", "domaine de l'ordre", 1, "Spécial",
+           "Votre sort de niveau 1+ lancé avec un emplacement cible un allié : il peut utiliser sa réaction pour une "
+           "attaque d'arme contre une créature de votre choix.", capacite="Maîtrises sup. & Voix de l'autorité"),
+        _T("mille_formes", "Mille formes", "🎭", "Druide", "cercle de la lune", 14, "Action",
+           "Modification d'apparence à volonté, sans emplacement (concentration, 1 heure).", concentration=True),
+        _T("ressourcement", "Ressourcement", "🌿", "Druide", "cercle de la terre", 2, "Spécial",
+           "Pendant un repos court : récupérez des emplacements dont la somme des niveaux ≤ la moitié de votre "
+           "niveau de druide (aucun de niveau 6+). Un emplacement de niveau 1 par clic.",
+           capacite="Sort mineur de druide supplémentaire & Ressourcement", uses=1, rend_emplacement=1),
+        _T("recuperation_naturelle", "Récupération naturelle", "🌿", "Druide", "cercle de la terre", 6, "Spécial",
+           "Lancez un sort de cercle de niveau 1+ sans emplacement. (Repos court : emplacements jusqu'à la moitié "
+           "de votre niveau.)", ed=2024, uses=1),
+        _T("arpenteur_reves", "Arpenteur des rêves", "🌙", "Druide", "cercle des reves", 14, "Spécial",
+           "À la fin d'un repos court : lancez Rêve, Scrutation ou Cercle de téléportation sans emplacement ni "
+           "composante matérielle.", uses=1),
+        _T("restauration_sorcellerie", "Restauration de sorcellerie", "🔋", "Ensorceleur", "", 20, "Spécial",
+           "À la fin d'un repos court : récupérez 4 points de sorcellerie.", uses=1, recover=SHORT,
+           rend="sorcellerie", rend_n=4),
+        _T("elan_inspirant", "Élan inspirant", "📣", "Guerrier", "dragon pourpre", 3, "Spécial",
+           "En utilisant Second souffle : jusqu'à trois alliés à 18 m regagnent votre niveau de guerrier en PV "
+           "temporaires.", degats="{NIV}"),
+        _T("frappe_eclair_samourai", "Frappe éclair", "⚡", "Guerrier", "samourai", 15, "Spécial",
+           "Une fois par tour, avec l'avantage à une attaque de l'action Attaquer : renoncez-y pour une attaque "
+           "supplémentaire contre la même cible.", capacite="Frappe éclair", par_tour=True),
+        _T("surtension", "Surtension", "⚡", "Magicien", "magie de guerre", 6, "Spécial",
+           "Une fois par tour, votre sort inflige des dégâts : dépensez une surtension, +moitié de votre niveau de "
+           "magicien en dégâts de force. (Une au repos long, une par sort dissipé ou contré ; max = mod. d'Int.)",
+           uses="MOD:Intelligence", par_tour=True, degats="{DEMI_NIV}", type_degats="force"),
+        _T("surcharge_magique_2014", "Surcharge magique", "💥", "Magicien", "ecole d'evocation", 14, "Spécial",
+           "Sort de magicien de niveau 1 à 5 qui inflige des dégâts : dégâts maximaux. La première fois sans effet "
+           "secondaire ; ensuite, 2d12 nécrotiques par niveau du sort (+1d12 à chaque fois) avant un repos long.",
+           capacite="Surcharge magique", uses=1),
+        _T("metamorphe", "Métamorphe", "🐾", "Magicien", "transmutation", 10, "Action",
+           "Métamorphose sur vous sans emplacement, en une bête de FP 1 ou moins.", uses=1, recover=SHORT),
+        _T("creatures_fantasmagoriques", "Créatures fantasmagoriques", "👻", "Magicien", "illusionniste", 6,
+           "Spécial", "Convocation de bête ou Invocation de fée sans emplacement (forme spectrale, PV de moitié).",
+           ed=2024, uses=1),
+        _T("defense_superieure", "Défense supérieure", "🛡️", "Moine", "", 18, "Spécial",
+           "Au début de votre tour, 1 minute : résistance à tous les dégâts sauf de force.", ed=2024, cout=KI(3),
+           effet="defense_superieure", bascule=True),
+        _T("ame_diamantee", "Âme diamantée : relance", "💎", "Moine", "", 14, "Spécial",
+           "JS raté : relancez-le et gardez le second résultat. (Maîtrise de tous les JS.)",
+           capacite="Âme diamantée", cout=KI(1)),
+        _T("survivant_discipline", "Survivant discipliné : relance", "💎", "Moine", "", 14, "Spécial",
+           "JS raté : relancez-le et gardez le nouveau résultat. (Maîtrise de tous les JS.)",
+           capacite="Survivant discipliné", ed=2024, cout=KI(1)),
+        _T("precision_infaillible", "Précision infaillible", "🎯", "Moine", "kensei", 17, "Spécial",
+           "Une fois par tour, attaque ratée avec une arme de moine : relancez-la.", par_tour=True),
+        _T("arts_ombres_2024", "Arts des ombres : Ténèbres", "🌑", "Moine", "credo de l'ombre", 3, "Action",
+           "Lancez Ténèbres sans composante (vous voyez dans la zone ; vous pouvez la déplacer de 18 m par une "
+           "action bonus).", capacite="Arts des ombres", ed=2024, cout=KI(1), concentration=True),
+        _T("maitre_occulte", "Maître de l'occulte", "🕯️", "Occultiste", "", 20, "Action",
+           "1 minute d'imploration : récupérez tous vos emplacements de pacte.", uses=1, rend_pacte_tout=True),
+        _T("maitre_malefices", "Maître des maléfices", "🗡️", "Occultiste", "lame maudite", 14, "Spécial",
+           "La créature maudite par votre Malédiction meurt : transférez la malédiction à une créature visible à "
+           "9 m (sans regagner de PV)."),
+        _T("benediction_tenebreux_pv", "Bénédiction du ténébreux", "😈", "Occultiste", "le fielon", 1, "Spécial",
+           "Vous réduisez une créature hostile à 0 PV : Cha + niveau d'occultiste PV temporaires.",
+           pv_temp_des="{MOD_CHA}+{NIV}"),
+        _T("magie_envoutante_occ", "Magie envoûtante", "🧚", "Occultiste", "archifee", 6, "Spécial",
+           "Juste après un sort d'enchantement ou d'illusion (action + emplacement) : Foulée brumeuse sans "
+           "emplacement.", ed=2024, uses="MOD:Charisme"),
+        _T("destrier_fidele", "Destrier fidèle", "🐴", "Paladin", "", 5, "Spécial",
+           "Lancez Appel de destrier sans emplacement.", ed=2024, uses=1),
+        _T("camouflage", "Camouflage", "🌿", "Rôdeur", "", 10, "Action",
+           "Après 1 minute de préparation : +10 en Discrétion tant que vous restez immobile contre une surface.",
+           effet="camouflage_rodeur", bascule=True),
+        _T("marque_gratuite", "Marque du chasseur gratuite", "🎯", "Rôdeur", "", 1, "Action bonus",
+           "Ennemi juré : lancez Marque du chasseur sans emplacement (concentration).", capacite="Ennemi juré",
+           ed=2024, uses={1: 2, 5: 3, 9: 4, 13: 5, 17: 6}, concentration=True),
+    ]
+
+
+NO_TILE.update({k: "appliquée automatiquement (initiative ou repos)" for k in (
+    "Restauration d’ensorceleur", "Rage persistante", "Inspiration supérieure", "Concentration parfaite",
+    "Tir infaillible", "Esprit infatigable", "Maître occulte")})
+NO_TILE.update({k: "même capacité qu'une tuile existante" for k in (
+    "Aura des tempêtes (Désert)", "Aura des tempêtes (Mer)", "Aura des tempêtes (Toundra)", "Présence zélatrice",
+    "Paroles déstabilisantes", "Lame psychique", "Bénédiction du filou", "Lien de hardiesse", "Lien étendu",
+    "Révélation incarnée", "Favori des dieux", "Indomptable", "Lien avec une arme", "Esprit protégé",
+    "Maître télékinésiste", "Déviation des attaques", "Frappe étourdissante", "Bras astraux", "Main guérisseuse",
+    "Main meurtrissante", "Tentacule abyssal", "Action rusée", "Lames spirituelles", "Lames d’âme",
+    "Convocation des fournaises", "Châtiment du paladin", "Présage", "Protection arcanique",
+    "Main de la miséricorde ultime", "Pic de magie sauvage")})
+NO_TILE.update({k: "règle ou bonus appliqué au jet (pas d'activation)" for k in (
+    "Âme bestiale", "Rage du prédateur", "Pirouettes éblouissantes", "Brûlure des morts-vivants",
+    "Illumination améliorée", "Frappe de l'éclair", "Forme lunaire", "Forme parasitaire", "Formes du cercle",
+    "Apothéose arcanique", "Sorcellerie psionique", "Métamagie sanguine", "Faveurs lunaires", "Magie divine",
+    "Divination experte", "Enchantement partagé", "Inscriptions de pouvoir", "Concentration accrue",
+    "Déluge de guérison et de mal", "Déluge de soins et meurtrissures", "Technique de la paume", "Pas fulgurant",
+    "Réprimande méprisante", "Expert en infiltration", "Expertise en infiltration", "Âme radieuse",
+    "Maniement des objets magiques", "Utilisation d'objets magiques", "Maîtrises sup.", "Chanson de repos (d6)",
+    "Chanson de repos (d8)", "Chanson de repos (d10)", "Chanson de repos (d12)", "Source d'inspiration",
+    "Sorts mineurs bonus", "Sort mineur de druide supplémentaire")})
+
+FORMULES.update({
+    "bricolage magique": "outil+etoile", "faire exploser le canon": "mousquet+explosion",
+    "rage implacable": "flamme+coeur", "ame des tempetes : enflammer": "main+flamme",
+    "ame des tempetes : geler l'eau": "vague+flocon", "consulter les esprits": "fantome+oeil",
+    "obstination fanatique": "soleil+cycle", "concentration fanatique": "soleil+cible", "rage des dieux": "ange+flamme",
+    "source d'inspiration : emplacement": "note+gemme", "magie envoutante": "masque+spirale",
+    "voix de l'autorite": "bulle+epee", "mille formes": "masque+cycle", "ressourcement": "feuille+gemme",
+    "recuperation naturelle": "feuille+parchemin", "arpenteur des reves": "lune+portail",
+    "restauration de sorcellerie": "gemme+retour", "elan inspirant": "foule+coeur",
+    "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surcharge magique": "explosion+etoile",
+    "metamorphe": "bete+cycle", "creatures fantasmagoriques": "bete+fantome", "defense superieure": "bouclier+etoile",
+    "ame diamantee : relance": "diamant+cycle", "survivant discipline : relance": "diamant+retour",
+    "precision infaillible": "cible+retour", "arts des ombres : tenebres": "lune+oeil_clos",
+    "maitre de l'occulte": "torche+etoile", "maitre des malefices": "epee+crane",
+    "benediction du tenebreux": "lune+bouclier",
+    "destrier fidele": "cheval+etoile", "camouflage": "feuille+cape", "marque du chasseur gratuite": "cible+oeil",
+})

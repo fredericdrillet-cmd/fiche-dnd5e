@@ -399,7 +399,7 @@ class OnHitMixin:
             out += self.item_crit_options(slot)
         monk = self.class_level("Moine")
         ki = next((t for t in self.resource_trackers() if t["key"] == "ki"), None)
-        if monk >= 5 and slot is not None and ki and (ki.get("total") or 0) - self.resource_used("ki") > 0:
+        if monk >= 5 and self.sheet_edition == 2014 and slot is not None and ki and (ki.get("total") or 0) - self.resource_used("ki") > 0:
             dd = 8 + self.prof + self.mod("Sagesse")     # v53 : Frappe étourdissante (attaque d'arme de corps à corps)
             w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
             if slot.get("nom") == "Mains nues" or w.get("type") == "cac":

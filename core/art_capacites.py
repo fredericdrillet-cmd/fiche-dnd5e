@@ -196,3 +196,7 @@ def drawings() -> dict:
     for name, fn in CAP_FIX.items():                     # finitions : en dernier
         out[norm(name)] = fn
     return out
+
+
+from .class_tiles_mains import FORMULES as _HAND  # noqa: E402
+FORMULES.update(_HAND)                           # v53 : tuiles écrites à la main (core/class_tiles_mains)

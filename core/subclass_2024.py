@@ -88,6 +88,9 @@ def tiles_2024() -> list[dict]:
 
 # tuile 2014 -> aptitude 2024 équivalente (nom différent) ; nom, texte et niveau 2024 remplacent ceux de 2014
 TILE_FEATURE_2024 = {
+    "cap:capacite_inegalee": "Compétence hors-pair", "cap:ultime_misericorde": "Main de la miséricorde ultime",
+    "cap:vagabond_brumes": "Vagabond brumeux", "cap:passe_passe": "Escamotage et main de mage", "cap:discours_telepathique": "Parole télépathique", "cap:distorsion_implosive": "Implosion déformante",
+    "cap:transe_ordre": "Transe de l’ordre", "cap:magie_guerriere": "Magie de combat", "cap:majeste_inebranlable": "Majesté souveraine",   # v53
     "cap:manteau_inspiration": "Mante d'inspiration", "cap:manteau_majeste": "Mante de majesté",
     "cap:inspiration_combat": "Inspiration martiale", "cap:eclat_protecteur": "Illumination protectrice",
     "cap:forme_etoilee": "Forme stellaire", "cap:ailes_dragon": "Ailes draconiques",
@@ -101,6 +104,8 @@ TILE_FEATURE_2024 = {
     "cap:tueur_colosses": "Proie du chasseur",
 }
 TILES_HIDDEN_2024 = {"cap:frenesie"}                     # mécanisme 2024 différent : voir subclass24_riders
+from .class_tiles_mains import HIDDEN_2024 as _HAND_HIDDEN  # noqa: E402
+TILES_HIDDEN_2024 |= _HAND_HIDDEN
 
 TERRAIN_RESIST = {"Aride": "feu", "Polaire": "froid", "Tempérée": "foudre", "Tropicale": "poison"}
 BEAR_RESIST = ["acide", "contondant", "feu", "foudre", "froid", "perforant", "poison", "tonnerre", "tranchant"]
@@ -199,7 +204,15 @@ class Subclass2024Mixin:
             msgs.append("Vitalité de l'arbre : {} PV temporaires".format(lvl))
         if "rage" not in self.ch.effets_actifs:          # la rage est ajoutée par l'action : on l'anticipe
             self.ch.effets_actifs.append("rage")
-        if self.class_level("Barbare") >= 7 and self.has_tasha("bond instinctif"):
+        frost = self.class_level("Barbare") if "colosse des glaces" in norm(
+            (self.ch.find_class("Barbare") or {}).get("sous_classe", "")) and self.class_level("Barbare") >= 3 else 0
+        if frost:                                        # v53 : Armure de givre éternel
+            self.apply_temp_hp(frost)
+            msgs.append("Armure de givre éternel : {} PV temporaires".format(frost))
+        if "geant" in norm((self.ch.find_class("Barbare") or {}).get("sous_classe", "")) and \
+                self.class_level("Barbare") >= 6:
+            msgs.append("Fendoir élémentaire : choisissez le type de dégâts de votre arme")
+        if self.class_level("Barbare") >= 7 and (self.has_tasha("bond instinctif") or self.sheet_edition == 2024):
             msgs.append("Bond instinctif : déplacez-vous jusqu'à la moitié de votre vitesse")
         if hasattr(self, "wild_barbarian_level") and self.wild_barbarian_level() >= 3:
             self.wild_surge_due = True                    # v53 : Accès sauvage — l'interface lance le d8
