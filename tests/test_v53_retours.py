@@ -1744,3 +1744,67 @@ class TerrainCercleTests(unittest.TestCase):
         sim.ch.classes[0]["sous_classe"] = "Cercle de la Terre"
         sim.normalize()
         self.assertIn("terrain_cercle", eng.level_option_keys(sim))
+
+
+class EspecesNiveauxEtSortsTests(unittest.TestCase):
+    """v53 : traits d'espèce débloqués au niveau, sorts raciaux 1 fois / repos long, lignées 2024."""
+
+    def _eng(self, race, lvl, mode="2014", opts=None):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = mode
+        ch.race = race
+        ch.classes = [{"nom": "Guerrier", "niveau": lvl, "sous_classe": "", "pv_jets": []}]
+        ch.options_classe = opts or {}
+        eng = Engine(DB, ch)
+        eng.normalize()
+        return eng
+
+    def test_sort_racial_une_fois_par_repos_long(self):
+        eng = self._eng("Tieffelin", 5)
+        tile = next(t for t in eng.turn_actions() if t["nom"] == "Ténèbres")
+        res = eng.use_turn_action(tile["id"])
+        self.assertEqual(res["limite"], "racesort:tenebres")
+        eng.spend_granted_limit(res["limite"])
+        eng.ch.tour_action = False
+        tile = next(t for t in eng.turn_actions() if t["nom"] == "Ténèbres")
+        self.assertFalse(tile["disponible"])
+        eng.long_rest()
+        tile = next(t for t in eng.turn_actions() if t["nom"] == "Ténèbres")
+        self.assertTrue(tile["disponible"])
+
+    def test_niveau_requis_des_traits(self):
+        self.assertNotIn("Révélation céleste", [a["nom"] for a in self._eng("Aasimar", 2, "2024").race_actions()])
+        self.assertIn("Révélation céleste", [a["nom"] for a in self._eng("Aasimar", 3, "2024").race_actions()])
+        self.assertNotIn("Forme de géant", [a["nom"] for a in self._eng("Goliath (2024)", 4, "2024").race_actions()])
+        self.assertIn("Vol draconique", [a["nom"] for a in self._eng("Drakéide (2024)", 5, "2024").race_actions()])
+
+    def test_lignees_2024(self):
+        eng = self._eng("Tieffelin (2024)", 5, "2024", {"espece:heritage_fielon": ["Infernal"],
+                                                        "espece:carac_heritage_fielon": ["Charisme"]})
+        sp = {r["nom"]: r for r in eng.racial_spells()}
+        self.assertIn("Trait de feu", sp)
+        self.assertEqual(sp["Représailles infernales"]["niveau_requis"], 3)
+        self.assertTrue(sp["Ténèbres"]["emplacement_aussi"])
+        self.assertEqual(sp["Thaumaturgie"]["carac"], "Charisme")
+        self.assertIn("resist_feu", eng.innate_effects())
+        bare = self._eng("Tieffelin (2024)", 1, "2024")
+        self.assertTrue(any("Héritage fiélon" in m["message"] for m in bare.missing_choices()))
+
+    def test_goliath_seul_le_don_choisi(self):
+        eng = self._eng("Goliath (2024)", 5, "2024", {"espece:ascendance_gigante": ["Saut des nuées (géants des nuages)"]})
+        acts = {a["nom"]: a for a in eng.race_actions()}
+        self.assertEqual(acts["Saut des nuées (géants des nuages)"]["utilisations"], eng.prof)
+        self.assertNotIn("Endurance de la pierre (géants des pierres)", acts)
+
+    def test_sorts_partages_et_a_volonte(self):
+        eng = self._eng("Demi-elfe (Marque de détection)", 3)
+        keys = {r["cle"] for r in eng.racial_spells()}
+        self.assertEqual(keys, {"racesort:detection_magique"})
+        self.assertIn("Voir l'invisible", [r["nom"] for r in eng.racial_spells()])
+        yuan = {r["nom"]: r["usage"] for r in self._eng("Yuan-ti", 3).racial_spells()}
+        self.assertEqual(yuan["Amitié avec les animaux"], "À volonté")
+
+    def test_simic_niveau_5_dans_l_assistant(self):
+        eng = self._eng("Hybride Simic", 4, opts={"espece:simic": ["Carapace"]})
+        sim = eng.simulate_level_up("Guerrier")
+        self.assertIn("espece:simic", eng.level_option_keys(sim))

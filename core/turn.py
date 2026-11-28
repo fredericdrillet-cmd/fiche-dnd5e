@@ -372,7 +372,8 @@ class TurnMixin:
             if not kind:
                 continue
             lvl = int(spell.get("niveau") or 0)
-            racial = any(r["nom"] == spell["nom"] for r in self.racial_spells())
+            race_sp = next((r for r in self.racial_spells() if r["nom"] == spell["nom"] and r["debloque"]), None)
+            racial = race_sp is not None
             grants = [g for g in self.granted_spells() if g["nom"] == spell["nom"]]
             known_normally = self.knows_spell(spell["nom"])
             granted = bool(grants) and not known_normally
@@ -380,6 +381,10 @@ class TurnMixin:
             needs_slot = lvl > 0 and not racial and (free_grant is None or known_normally)
             grant = free_grant or (grants[0] if grants else None)
             limit_key = grant.get("cle", "") if grant and not known_normally else ""
+            if racial and race_sp.get("cle") and not known_normally:   # v53 : sort racial 1 fois / repos
+                limit_key = race_sp["cle"]
+                if not self.granted_limit_left(limit_key) and race_sp.get("emplacement_aussi"):
+                    limit_key, needs_slot = "", True      # utilisation gratuite dépensée : avec un emplacement
             if not needs_slot and grants and all(g.get("rituel_seul") for g in grants):
                 continue                                  # Livre des secrets anciens : rituel hors combat
             ok, why = True, ""
@@ -388,7 +393,8 @@ class TurnMixin:
             elif needs_slot and not any(x >= lvl for x in free):
                 ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)
             elif limit_key and not self.granted_limit_left(limit_key):
-                ok, why = False, "Déjà utilisé — récupéré au repos long."
+                ok, why = False, "Déjà utilisé — récupéré au {}.".format(
+                    race_sp["recover"] if racial and race_sp.get("cle") == limit_key else "repos long")
             eff = self.default_slot_level(spell["nom"]) if lvl and needs_slot else lvl
             origin = ("sort mineur" if lvl == 0 else "sort niv. {}".format(lvl) + (
                 " ⇒ {}".format(eff) if eff > lvl else "")) + (" [Sort Racial]" if racial and not known_normally

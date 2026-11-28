@@ -75,7 +75,8 @@ def memo(fn):
 
 
 GRANT_TRAIT = re.compile(r"sort|magie|incantation|heritage infernal|langue du diable|feu astral|changement de saison")
-GRANT_START = ("sort", "tour de magie", "connait", "lancement", "acces", "donne acces")
+GRANT_START = ("sort", "tour de magie", "tours de magie", "connait", "lancement", "acces", "donne acces",
+               "vous connaissez")
 GRANT_EXCLUDE = ("fonctionnent sur vous", "immunite", "avantage aux js")
 
 
@@ -128,6 +129,7 @@ from .niche import NicheMixin  # noqa: E402
 from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .disciplines import DisciplinesMixin  # noqa: E402
 from .build_choices import BuildChoicesMixin  # noqa: E402
+from .race_choices import RaceChoicesMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -160,7 +162,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db
@@ -873,7 +875,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         beast_skills = self.beast_skills()
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
         granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
-            self.build_skill_grants()                    # v53 : compétences au choix des sous-classes
+            self.build_skill_grants() | self.race_skill_grants()   # v53 : choix de sous-classe et d'espèce
         rows = []
         for s in self.db.skills:
             name, ab = s["nom"], s["carac"]
@@ -975,7 +977,31 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Traits bruts de l'espèce + ceux de la sous-espèce choisie (sorts, effets innés, maîtrises)."""
         race = self.db.races.get(self.ch.race) or {}
         sub = self.subrace() or {}
-        return list(race.get("capacites", [])) + list(sub.get("capacites", []))
+        caps = self.race_choice_traits(list(race.get("capacites", [])) + list(sub.get("capacites", [])))
+        return [self._italic_cantrips(c) for c in caps]   # v53 : lignées 2024, sorts mineurs sans italique
+
+    def _italic_cantrips(self, cap: dict) -> dict:
+        """« Vous connaissez le tour de magie Lumière » (sans italique) : le sort est repéré et mis en italique pour
+        être lu comme un sort racial."""
+        desc = cap.get("description", "") or ""
+        alias = {"vision de l'invisible": "Voir l'invisible"}
+        late = re.search(r"(?:pouvez aussi|pouvez egalement) lancer ([^*.;]+?) grace a", norm(desc))
+        if late and "*" not in late.group(1):            # « À partir du niveau 3, vous pouvez aussi lancer X »
+            raw = late.group(1).strip()
+            spell = self.db.find_spell_fuzzy(alias.get(raw, raw))
+            if spell:
+                i = norm(desc).find(raw)
+                desc = desc[:i] + "*{}*".format(spell["nom"]) + desc[i + len(raw):]
+                cap = dict(cap, description=desc)
+        m = re.search(r"[Vv]ous connaissez (?:le|les) (?:tours? de magie|sorts? mineurs?) ([^.;(]+)", desc)
+        if not m or "*" in m.group(1):
+            return cap
+        names = [x.strip() for x in re.split(r",| et ", m.group(1)) if x.strip()]
+        found = [n for n in names if self.db.find_spell_fuzzy(n)]
+        if not found:
+            return cap
+        text = desc[:m.start(1)] + " et ".join("*{}*".format(n) for n in found) + desc[m.end(1):]
+        return dict(cap, description=text)
 
     def racial_weapon_proficiencies(self) -> list[str]:
         """Maîtrises d'armes raciales (« Entraînement aux armes elfiques / drow », « Maîtrise d'armes ») :
@@ -2004,9 +2030,23 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     # ==================================================================================
     # Sorts raciaux (Races.json)
     # ==================================================================================
+    def racial_spell_trackers(self) -> list[dict]:
+        """v53 : compteurs des sorts raciaux gratuits limités (1 fois / repos long, ou bonus de maîtrise)."""
+        out, seen = [], set()
+        for r in self.racial_spells():
+            if not r.get("cle") or not r["debloque"] or r["cle"] in seen:
+                continue                                 # une utilisation commune : un seul compteur
+            seen.add(r["cle"])
+            out.append({"key": r["cle"], "label": r["nom"] + " (sort racial)", "total": r["total"], "kind": "sursaut",
+                        "recover": r["recover"], "where": "interne", "de": "", "race": True, "info": r["usage"]})
+        return out
+
     def racial_spell_ability(self) -> tuple[str, bool]:
         """(caractéristique d'incantation des sorts raciaux, au_choix). Au choix : meilleure de Int / Sag / Cha."""
         race = self.db.races.get(self.ch.race) or {}
+        picked = self.race_spell_ability_choice()        # v53 : caractéristique choisie avec la lignée
+        if picked:
+            return picked, False
         fixed = R.RACE_SPELL_ABILITY.get(self.ch.race)
         if "multivers" in norm(race.get("source", "")):     # Monstres du Multivers : Int, Sag ou Cha au choix
             fixed = None
@@ -2048,16 +2088,31 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 lvl = re.search(r"niv(?:eau|\.)?\s*(\d+)", paren, re.I) or re.search(r"niveau\s*(\d+)\s*:", before, re.I) \
                     or re.search(r"(?:partir du|au) niveau\s*(\d+)", before, re.I)      # v53 : « À partir du niveau 3 »
                 req = int(lvl.group(1)) if lvl else 1
-                if spell["niveau"] == 0:
+                key, total, recover, with_slot = "", 0, "repos long", False
+                clause_end = min([i for i in (desc.find(";", mt.end()), desc.find(".", mt.end())) if i >= 0]
+                                 or [len(desc)])
+                at_will = "a volonte" in norm(desc[mt.end():clause_end] + paren)   # v53 : « … à volonté »
+                if spell["niveau"] == 0 or at_will:
                     usage = "À volonté"
-                elif "emplacement" in norm(paren + before):
+                elif "emplacement" in norm(paren + before) and not re.search(r"sans (?:depenser d')?emplacement",
+                                                                             norm(paren + before)):
                     usage = "Avec vos emplacements de sort"
-                else:
-                    usage = "1 fois / repos long"
+                else:                                    # v53 : utilisation gratuite limitée, avec compteur
+                    total = self.prof if "bonus de maitrise" in dn and "nombre de fois" in dn else 1
+                    recover = "repos court" if re.search(r"repos court(?! ou long)", dn) else "repos long"
+                    with_slot = bool(re.search(r"(?:aussi|egalement)[^.]{0,60}emplacements? de sort", dn))
+                    key = "racesort:" + norm(spell["nom"]).replace(" ", "_")
+                    if re.search(r"l'un de ces sorts", dn):       # utilisation commune aux sorts du trait
+                        key = "racesort:" + norm(cap.get("nom", "")).replace(" ", "_")
+                    left = max(0, total - self.resource_used(key))
+                    usage = "{} fois / {} — {} / {} restant{}{}".format(
+                        total, recover, left, total, "s" * (left > 1),
+                        " ; ensuite avec vos emplacements" if with_slot else "")
                 out.append({"nom": spell["nom"], "sort": spell, "niveau": spell["niveau"], "niveau_requis": req,
                             "debloque": self.total_level >= req, "usage": usage, "carac": ab, "carac_choix": ab_choice,
                             "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m),
-                            "source": cap.get("nom", ""), "au_choix": choice})
+                            "source": cap.get("nom", ""), "au_choix": choice, "cle": key, "total": total,
+                            "recover": recover, "emplacement_aussi": with_slot})
         for r in self.chosen_racial_spells():            # v48 : sort mineur racial choisi (Haut-elfe…)
             if r["nom"] not in seen:
                 seen.add(r["nom"])
@@ -2760,6 +2815,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         ch.pacte_utilises = 0
         ch.ressources_utilisees = {}                       # rages, ki, points de sorcellerie : tout est récupéré
         ch.mort_reussites = ch.mort_echecs = 0
+        if self.ch.race == "Humain (2024)":               # v53 : Ingénieux — Inspiration héroïque
+            ch.inspiration = True
         self.last_recharges = self.recharge_magic_items(getattr(self, "_recharge_rolls", None))   # v52 : formules
         for die, total in self.hit_dice().items():          # 2014 : la moitié des dés de vie ; 2024 : tous
             back = total if self.sheet_edition == 2024 else max(1, total // 2)

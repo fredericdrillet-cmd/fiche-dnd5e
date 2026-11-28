@@ -307,6 +307,7 @@ class ExtrasMixin:
         out += self.order_modifiers()                    # v52 : Thaumaturge / Magicien (2024)
         out += self.feat_modifiers()                     # v52 : dons (PV max, résistances…)
         out += self.class_modifiers()                    # v52 : Sens du danger
+        out += self.race_choice_modifiers()              # v53 : choix d'espèce (Carapace, Elfe des bois)
         out += self.subclass_modifiers()                 # v52 : résistances et auras de sous-classe
         out += self.subclass24_modifiers()               # v52 : Ours, Protégé de dame Nature, Avatar de bataille…
         out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…

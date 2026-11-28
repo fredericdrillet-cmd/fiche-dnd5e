@@ -33,6 +33,11 @@ class RaceTab(BaseTab):
         form.addWidget(self.sub, 1, 1)
         form.setColumnStretch(1, 1)
         rl.addLayout(form)
+        from .class_options import OptionSetsPanel           # v53 : lignées 2024, héritages, options d'espèce
+        self.race_opts = OptionSetsPanel(lambda: self.engine, self.changed, keys=lambda: {
+            st["key"] for st in self.engine.option_sets() if st["key"].startswith("espece:")},
+            locked=self._race_locked, stacked=True)
+        rl.addWidget(self.race_opts)
         # illustration 8 cm × 8 cm : sous le choix de la race, au-dessus des traits, centrée
         self.portrait = RaceIllustration()
         rl.addWidget(self.portrait, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -200,8 +205,17 @@ class RaceTab(BaseTab):
             w.setToolTip(self.GUIDED_TIP if self.guided else "")
         self.langs.setReadOnly(self.guided and self.engine.languages_missing() <= 0)
 
+    REST_CHOICES = ("espece:saison", "espece:savoir_astral")   # changeables après un repos long
+
+    def _race_locked(self, key: str) -> set:
+        """Mode guidé : un choix d'espèce fait (lignée, héritage…) ne se change plus, sauf ceux d'après repos."""
+        if getattr(self.win, "free_mode", False) or key in self.REST_CHOICES:
+            return set()
+        return set(next((st["chosen"] for st in self.engine.option_sets() if st["key"] == key), []))
+
     def refresh(self):
         self._apply_guided_locks()
+        self.race_opts.refresh()
         self.mark_box(self.lang_box, "Langues", "race", "Langues")
         self._refresh_lang_count()
         from .common import indicator_qss

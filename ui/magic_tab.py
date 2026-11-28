@@ -680,7 +680,15 @@ class MagicTab(BaseTab):
                 use_slot = use_slot or bool(row["emplacement"])
             slot_level = self._slot_level_for(table, row.get("sort") or {"nom": row["nom"], "niveau": row.get("niveau")}) \
                 if use_slot else 0
-            key = row.get("cle", "") if table is self.granted else ""
+            key = row.get("cle", "") if table in (self.granted, self.racial) else ""
+            if table is self.racial and not row.get("debloque", True):
+                self.win.statusBar().showMessage("{} : niveau insuffisant.".format(row["nom"]), 6000)
+                return
+            if key and table is self.racial and not self.engine.granted_limit_left(key):
+                rs = next((r for r in self.engine.racial_spells() if r.get("cle") == key), {})
+                if rs.get("emplacement_aussi"):           # v53 : ensuite avec un emplacement (espèces 2024)
+                    key, use_slot = "", True
+                    slot_level = self._slot_level_for(table, row.get("sort") or {"nom": row["nom"]})
             if key and not self.engine.granted_limit_left(key):
                 self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(row["nom"]), 6000)
                 return
@@ -1185,7 +1193,8 @@ class MagicTab(BaseTab):
         spells = eng.racial_spells()
         slots = eng.racial_choice_slots()
         self._refresh_racial_choices(slots)
-        self._racial_rows = [{"nom": r["nom"], "sort": r["sort"]} for r in spells]
+        self._racial_rows = [{"nom": r["nom"], "sort": r["sort"], "cle": r.get("cle", "") if r["debloque"] else "",
+                              "debloque": r["debloque"]} for r in spells]
         self.racial_box.setVisible(bool(spells) or bool(slots))
         self.mark_box(self.racial_box, "✦ Magie raciale — [Sort Racial] (toutes classes, même non lanceuses de sorts)",
                       "magie", "Sorts raciaux")

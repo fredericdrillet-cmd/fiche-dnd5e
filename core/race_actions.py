@@ -19,7 +19,8 @@ from typing import Optional
 from .rules import norm
 
 _ACTIVE = re.compile(r"par une action|action bonus|votre reaction|fois par repos|nombre de fois egal|"
-                     r"revient apres un repos|utilisable \d+ fois")
+                     r"revient apres un repos|utilisable \d+ fois|une fois que vous avez utilise ce trait|"
+                     r"(?:ne pouvez plus|ne pourrez plus) (?:l'|le )?(?:utiliser|faire)[^.]{0,30}avant")
 _SKIP_NAMES = re.compile(r"^(transe|trance|sans sommeil|repos de sentinelle|nature |amphibie|savoir astral|"
                          r"changement de saison|guerison|taille|langues?|vision|amelioration)")
 _ABILITY = {"force": "Force", "dexterite": "Dextérité", "constitution": "Constitution",
@@ -58,11 +59,14 @@ def action_type(description: str) -> str:
     return min(found)[1] if found else "Spécial"
 
 
-def uses_of(description: str, prof: int) -> Optional[int]:
-    """Nombre d'utilisations entre deux repos (None = à volonté)."""
+def uses_of(description: str, prof: int, mod=None) -> Optional[int]:
+    """Nombre d'utilisations entre deux repos (None = à volonté). `mod` : fonction caractéristique → modificateur."""
     d = norm(description)
     if "nombre de fois egal a votre bonus de maitrise" in d:
         return prof
+    m = re.search(r"nombre de fois egal a votre modificateur de (\w+)", d)
+    if m and mod is not None:                            # v53 : Crachat d'acide (Constitution, minimum 1)
+        return max(1, mod(_ABILITY.get(m.group(1), "Constitution")))
     m = re.search(r"(\d+|une|deux|trois) fois par repos", d) or re.search(r"utilisable (\d+) fois", d)
     if m:
         return {"une": 1, "deux": 2, "trois": 3}.get(m.group(1)) or int(m.group(1))
@@ -78,7 +82,10 @@ def recovery_of(description: str) -> str:
 
 
 def min_level(description: str) -> int:
-    m = re.search(r"(?:a partir du niveau|^niveau|^au niveau) (\d+)", norm(description))
+    """Niveau de personnage requis : « À partir du niveau 3 », « Lorsque vous atteignez le niveau 3 de
+    personnage », « À partir du niveau de personnage 5 » (v53 : formulations 2024)."""
+    d = norm(description)
+    m = re.search(r"(?:a partir du niveau|^niveau|^au niveau|atteignez le niveau)(?: de personnage)? (\d+)", d)
     return int(m.group(1)) if m else 1
 
 
@@ -90,7 +97,8 @@ class RaceActionsMixin:
         out = [dict(c, _src=self.ch.race) for c in race.get("capacites", [])]
         sub = self.subrace() or {}
         out += [dict(c, _src=sub.get("nom", "")) for c in sub.get("capacites", [])]
-        return out
+        kept = self.race_choice_traits(out)              # v53 : options d'espèce choisies (Goliath, lignées…)
+        return [dict(c, _src=c.get("_src", self.ch.race)) for c in kept]
 
     def _race_formula(self, description: str) -> tuple[str, str, bool]:
         """(formule résolue, type de dégâts, soin ?) d'un trait : « 1d12 + votre modificateur de Constitution »,
@@ -149,7 +157,7 @@ class RaceActionsMixin:
                     breath["type"] or "(choisissez la couleur du dragon ancestral)")
             else:
                 key = "race:{}:{}".format(_slug(c["_src"] or self.ch.race), _slug(name))
-                uses = 1 if second else uses_of(desc, self.prof)
+                uses = 1 if second else uses_of(desc, self.prof, self.mod)
                 formula, dtype, heal = self._race_formula(desc)
             jet = "degats" if formula and ("d" in formula or heal) else "aucun"     # bonus fixe : affiché seulement
             temp = self._race_temp_hp(desc)              # v53 : Poussée d'adrénaline, Métamorphose… PV temp. appliqués

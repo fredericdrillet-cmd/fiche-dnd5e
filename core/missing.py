@@ -203,6 +203,8 @@ class MissingChoicesMixin:
             n = st["total"] - len(st["chosen"])
             if st["key"] == "ascendance_raciale":       # v52 : choix de l'espèce (étape Race de l'assistant)
                 add("race", "Ascendance draconique", n, "Couleur du dragon ancestral à choisir")
+            elif st["key"].startswith("espece:"):        # v53 : lignées, héritages et options d'espèce
+                add("race", "Choix de l'espèce", n, "{} : {} à choisir".format(st["label"], n))
             elif st["key"].startswith("don:"):
                 add("progression", "Choix des dons", n, "{} : {} à choisir".format(st["label"], n))
             else:

@@ -243,8 +243,9 @@ class CreationWizard(QDialog):
         lay.addWidget(self.race_panel)
         self.race_choices = QGroupBox("Choix de l'espèce")
         rc = QVBoxLayout(self.race_choices)
-        self.race_color_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys={"ascendance_raciale"},
-                                               stacked=True)
+        self.race_color_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"] == "ascendance_raciale"
+            or s["key"].startswith("espece:")}, stacked=True)      # v53 : lignées et options d'espèce
         rc.addWidget(self.race_color_panel)
         self.race_feat_row = QHBoxLayout()
         self.race_feat_label = make_label("", "head")
@@ -308,7 +309,7 @@ class CreationWizard(QDialog):
         lay.addWidget(self.options_head)
         self.options_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
             s["key"] for s in self.engine.option_sets() if not s["key"].startswith("don:")
-            and s["key"] != "ascendance_raciale"})       # couleur du Drakéide : étape Race
+            and s["key"] != "ascendance_raciale" and not s["key"].startswith("espece:")})   # étape Race
         lay.addWidget(self.options_panel)
         self.style_desc = make_label("", "muted", wrap=True)   # v52 : texte du style de combat choisi
         lay.addWidget(self.style_desc)
