@@ -79,6 +79,22 @@ ARTISAN_TOOLS = ["Matériel d'alchimiste", "Matériel de brasseur", "Matériel d
                  "Outils de potier", "Outils de souffleur de verre", "Outils de tanneur", "Outils de tisserand",
                  "Ustensiles de cuisinier"]
 SUB_TOOLS = [("Guerrier", "maitre de guerre", 0, 3, "disciple_outil", "Disciple de la guerre : outils d'artisan", 1)]
+# sorts mineurs offerts : (classe, fragment, édition, niveau, clé, libellé, nombre, liste, école imposée)
+SUB_CANTRIPS = [
+    ("Clerc", "nature", 2014, 1, "nature_mineur", "Acolyte de la nature : sort mineur de druide", 1, "Druide", ""),
+    ("Clerc", "mort", 2014, 1, "faucheur_mineur", "Faucheur : sort mineur de nécromancie", 1, "", "necromancie"),
+    ("Clerc", "arcane", 2014, 1, "arcane_mineurs", "Initié aux arcanes : sorts mineurs de magicien", 2, "Magicien", ""),
+    ("Druide", "cercle de la terre", 2014, 2, "terre_mineur", "Sort mineur de druide supplémentaire", 1, "Druide", ""),
+]
+DIVINE_AFFINITY = {"Bien": "Soins", "Mal": "Blessure", "Loi": "Bénédiction", "Chaos": "Fléau",
+                   "Neutralité": "Protection contre le mal et le bien"}
+BESTIAL_SOUL = {"Nage": "Vitesse de nage égale à votre vitesse, respiration aquatique.",
+                "Escalade": "Vitesse d'escalade égale à votre vitesse, escalade des surfaces difficiles.",
+                "Saut": "Après un déplacement de 1,50 m, un saut plus long (test de Force (Athlétisme))."}
+COSMIC_PHASES = {"Solaire": "Lumière ; +1d4 feu ou radiant une fois par tour.",
+                 "Lunaire": "PV temporaires (1d4 + niveau du sort) à une créature à 9 m.",
+                 "Vide": "Téléportation de 3 m après un sort de niveau 1+ (action bonus)."}
+DRACONIC_TYPES = ["Acide", "Froid", "Feu", "Foudre", "Poison"]
 SCHOLARS_2024 = {"abjurateur": "abjuration", "devin": "divination", "evocateur": "evocation",
                  "illusionniste": "illusion"}
 
@@ -134,9 +150,62 @@ class BuildChoicesMixin:
         for cls, frag, edition, lvl, key, label, n, opts in SUB_SKILLS:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
                 out.append(self._set(key, label, n, {x: "" for x in opts}))
+        out += self._rest_and_creation_sets(ed)
+        f = self.ch.find_class("Guerrier")
+        if f and f["niveau"] >= 7 and "samourai" in self._sub_of("Guerrier") and \
+                self.ch.classes[0]["nom"] in ("Clerc", "Druide", "Magicien", "Moine", "Occultiste", "Paladin"):
+            out.append(self._set("courtisan_js", "Courtisan élégant : JS (Sagesse déjà maîtrisée)", 1,
+                                 {"Intelligence": "", "Charisme": ""}))
         for cls, frag, edition, lvl, key, label, n in SUB_TOOLS:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
                 out.append(self._set(key, label, n, {x: "" for x in ARTISAN_TOOLS}))
+        return out
+
+    def _rest_and_creation_sets(self, ed: int) -> list[dict]:
+        out = []
+        barb = self.class_level("Barbare")
+        if barb >= 6 and "bete" in self._sub_of("Barbare") and ed != 2024:
+            out.append(self._set("ame_bestiale", "Âme bestiale (changeable après un repos)", 1, dict(BESTIAL_SOUL)))
+        rogue = self.class_level("Roublard")
+        if rogue >= 3 and "fantome" in self._sub_of("Roublard"):
+            opts = {n: "Compétence" for n in self.db.skill_names}
+            opts.update({t: "Outil" for t in ARTISAN_TOOLS})
+            out.append(self._set("murmures_defunts", "Murmures des défunts (changeable après un repos)", 1, opts))
+        sorc = self.class_level("Ensorceleur")
+        if sorc >= 1 and "cosmique" in self._sub_of("Ensorceleur"):
+            out.append(self._set("phase_cosmique", "Alignement astronomique (après un repos long)", 1,
+                                 dict(COSMIC_PHASES)))
+        if sorc >= 1 and "ame divine" in self._sub_of("Ensorceleur") and ed != 2024:
+            out.append(self._set("affinite_divine", "Affinité divine (sort offert)", 1,
+                                 {k: "Sort : " + v for k, v in DIVINE_AFFINITY.items()}))
+        if sorc >= 6 and "draconique" in self._sub_of("Ensorceleur") and ed == 2024:
+            out.append(self._set("affinite_draconique", "Affinité élémentaire : type de dégâts", 1,
+                                 {x: "" for x in DRACONIC_TYPES}))
+        e = self.ch.find_class("Druide")
+        if e and self.land_terrains(e):
+            terr = self.land_terrains(e)
+            chosen = self._chosen("terrain_cercle", 1) or ([e["terrain"]] if e.get("terrain") in terr else [])
+            out.append({"key": "terrain_cercle", "label": "Terrain du Cercle de la Terre" + (
+                " (changeable après un repos long)" if ed == 2024 else ""), "total": 1,
+                "options": {t: ", ".join(v[:6]) for t, v in terr.items()}, "chosen": [c for c in chosen if c in terr]})
+        for cls, frag, edition, lvl, key, label, n, lst, school in SUB_CANTRIPS:
+            if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
+                pool = self.db.spells_for_class(lst) if lst else self.db.all_spells()
+                opts = {x["nom"]: "" for x in pool if x["niveau"] == 0 and self.allowed(x)
+                        and (not school or school in _school(x))}
+                out.append(self._set(key, label, n, opts))
+        cleric = self.class_level("Clerc")
+        if cleric >= 17 and "arcane" in self._sub_of("Clerc") and ed != 2024:
+            opts = {x["nom"]: "Niveau {}".format(x["niveau"]) for x in self.db.spells_for_class("Magicien")
+                    if 6 <= x["niveau"] <= 9 and self.allowed(x)}
+            out.append(self._set("maitrise_arcanes", "Maîtrise des arcanes (un sort de magicien de niveau 6, 7, 8 et 9)",
+                                 4, opts))
+        bard = self.class_level("Barde")
+        if bard >= 6 and "savoir" in self._sub_of("Barde") and ed == 2024:
+            top = (self.caster("Barde") or {}).get("niveau_max", 0)
+            opts = {x["nom"]: "Niveau {}".format(x["niveau"]) for lst in ("Clerc", "Druide", "Magicien")
+                    for x in self.db.spells_for_class(lst) if x["niveau"] <= top and self.allowed(x)}
+            out.append(self._set("decouvertes_magiques", "Découvertes magiques (clerc, druide ou magicien)", 2, opts))
         return out
 
     def _spell_choice_sets(self, ed: int) -> list[dict]:
@@ -172,15 +241,17 @@ class BuildChoicesMixin:
 
     def build_skill_grants(self) -> set[str]:
         out: set[str] = set()
-        keys = {k for _c, _f, _e, _l, k, *_ in SUB_SKILLS}
+        keys = {k for _c, _f, _e, _l, k, *_ in SUB_SKILLS} | {"murmures_defunts"}
+        if self.class_level("Guerrier") >= 7 and "dragon pourpre" in self._sub_of("Guerrier"):
+            out.add("Persuasion")                        # Émissaire royal
         for s in self.build_option_sets():
             if s["key"] in keys:
                 out |= {c for c in s["chosen"] if c in set(self.db.skill_names)}
         return out
 
     def build_tool_grants(self) -> list[str]:
-        keys = {k for _c, _f, _e, _l, k, _lab, _n in SUB_TOOLS}
-        return [t for s in self.build_option_sets() if s["key"] in keys for t in s["chosen"]]
+        keys = {k for _c, _f, _e, _l, k, _lab, _n in SUB_TOOLS} | {"murmures_defunts"}
+        return [t for s in self.build_option_sets() if s["key"] in keys for t in s["chosen"] if t in ARTISAN_TOOLS]
 
     def kensei_weapons(self) -> list[str]:
         return self.build_choice("armes_kensei")
@@ -219,6 +290,17 @@ class BuildChoicesMixin:
             for name in self.build_choice("arcanum_{}".format(sl)):
                 add(name, "Arcanum mystique", "1 fois sans emplacement / repos long", "Occultiste", "Charisme",
                     key="arcanum:{}".format(sl), limit="")
+        for cls, frag, edition, lvl, key, label, n, lst, school in SUB_CANTRIPS:
+            for name in self.build_choice(key):
+                add(name, label.split(" :")[0], "Sort mineur connu (à volonté)", cls,
+                    "Sagesse" if cls in ("Clerc", "Druide") else "Intelligence")
+        for name in self.build_choice("maitrise_arcanes"):
+            add(name, "Maîtrise des arcanes", "Sort de domaine, toujours préparé (vos emplacements)", "Clerc", "Sagesse")
+        for name in self.build_choice("decouvertes_magiques"):
+            add(name, "Découvertes magiques", "Toujours préparé (vos emplacements)", "Barde", "Charisme")
+        for aff in self.build_choice("affinite_divine"):
+            add(DIVINE_AFFINITY[aff], "Affinité divine ({})".format(aff), "Sort d'ensorceleur connu (vos emplacements)",
+                "Ensorceleur", "Charisme")
         for name in self.build_choice("sorts_predilection"):
             add(name, "Sorts de prédilection", "Toujours préparé ; 1 fois au niveau 3 sans emplacement / repos court",
                 "Magicien", "Intelligence", key="predilection:" + norm(name).replace(" ", "_"), limit="1",
@@ -245,6 +327,9 @@ class BuildChoicesMixin:
         """Listes de sorts supplémentaires : Secrets magiques 2024 (barde 10 : clerc, druide, magicien)."""
         if class_name == "Barde" and getattr(self, "sheet_edition", 2014) == 2024 and self.class_level("Barde") >= 10:
             return ["Clerc", "Druide", "Magicien"]
+        if class_name == "Ensorceleur" and getattr(self, "sheet_edition", 2014) != 2024 and \
+                "ame divine" in self._sub_of("Ensorceleur"):
+            return ["Clerc"]                             # Magie divine : liste de clerc
         return []
 
     def build_choice_text(self) -> Optional[str]:

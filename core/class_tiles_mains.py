@@ -578,13 +578,13 @@ def _ensorceleur():
            "tours.", uses=1, ou_cout=SORC(7), concentration=True, js="CHA", js_carac="Constitution"),
         _T("phase_solaire", "Alignement solaire : dégâts", "☀️", E, "magie cosmique", 1, "Spécial",
            "Phase solaire : une fois par tour, un sort de feu ou radiant inflige 1d4 dégâts supplémentaires du même "
-           "type à une cible.", capacite="Alignement astronomique", degats="1d4", par_tour=True),
+           "type à une cible.", capacite="Alignement astronomique", degats="1d4", par_tour=True, choix=("phase_cosmique", "Solaire")),
         _T("phase_lunaire_cosmique", "Alignement lunaire : PV temporaires", "🌙", E, "magie cosmique", 1, "Spécial",
            "Phase lunaire : en lançant un sort de niveau 1+, une créature à 9 m gagne 1d4 + niveau du sort PV "
-           "temporaires.", capacite="Alignement astronomique", degats="1d4"),
+           "temporaires.", capacite="Alignement astronomique", degats="1d4", choix=("phase_cosmique", "Lunaire")),
         _T("phase_vide", "Alignement du vide : téléportation", "🌌", E, "magie cosmique", 1, "Action bonus",
            "Phase du vide : juste après un sort de niveau 1+, téléportation de 3 m.",
-           capacite="Alignement astronomique"),
+           capacite="Alignement astronomique", choix=("phase_cosmique", "Vide")),
         _T("saut_stellaire", "Saut stellaire", "💫", E, "magie cosmique", 6, "Action bonus",
            "Changez de phase astronomique : chaque créature choisie à 3 m fait un JS de Dextérité, 2d8 force "
            "(moitié en cas de réussite).", cout=SORC(2), degats="2d8", type_degats="force", js="CHA",

@@ -1864,7 +1864,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         terrains = self.land_terrains(entry)
         if not terrains:
             return ""
-        chosen = entry.get("terrain", "")
+        picked = (self.ch.options_classe or {}).get("terrain_cercle", [])   # v53 : choix de l'assistant / Options
+        chosen = picked[0] if picked and picked[0] in terrains else entry.get("terrain", "")
         if chosen in terrains:
             return chosen
         sub = self.db.subclass(entry["nom"], self.active_subclass(entry))
@@ -1876,6 +1877,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if terrain not in self.land_terrains(entry):
             return False
         entry["terrain"] = terrain
+        if self.ch.options_classe is not None and "terrain_cercle" in self.ch.options_classe:
+            self.ch.options_classe["terrain_cercle"] = [terrain]
         return True
 
     def available_spells(self, class_name: str, include_all: bool = False) -> list[dict]:

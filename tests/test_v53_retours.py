@@ -1667,3 +1667,47 @@ class ChoixDeConstructionTests(unittest.TestCase):
         b = Engine(DB, ch)
         b.normalize()
         self.assertEqual(b.build_extra_lists("Barde"), ["Clerc", "Druide", "Magicien"])
+
+
+class ChoixDeConstructionSuiteTests(unittest.TestCase):
+    """v53 : choix de création, de montée de niveau et de repos ajoutés à la seconde passe."""
+
+    def _eng(self, cls, lvl, sub="", mode="2014"):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = mode
+        ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        return eng
+
+    def test_ensembles_presents(self):
+        cases = [("Barbare", 6, "Voie de la Bête", "2014", "ame_bestiale"),
+                 ("Roublard", 3, "Fantôme", "2014", "murmures_defunts"),
+                 ("Ensorceleur", 1, "Magie Cosmique", "2014", "phase_cosmique"),
+                 ("Ensorceleur", 1, "Âme divine", "2014", "affinite_divine"),
+                 ("Ensorceleur", 6, "Sorcellerie draconique", "2024", "affinite_draconique"),
+                 ("Clerc", 17, "Domaine de l'Arcane (Communauté)", "2014", "maitrise_arcanes"),
+                 ("Clerc", 1, "Domaine de l'Arcane (Communauté)", "2014", "arcane_mineurs"),
+                 ("Clerc", 1, "Domaine de la Mort", "2014", "faucheur_mineur"),
+                 ("Barde", 6, "Collège du savoir", "2024", "decouvertes_magiques"),
+                 ("Druide", 2, "Cercle de la Terre", "2014", "terrain_cercle")]
+        for cls, lvl, sub, mode, key in cases:
+            keys = {s["key"] for s in self._eng(cls, lvl, sub, mode).option_sets()}
+            self.assertIn(key, keys, (cls, sub, mode))
+
+    def test_effets(self):
+        eng = self._eng("Ensorceleur", 1, "Âme divine")
+        eng.ch.options_classe = {"affinite_divine": ["Bien"]}
+        self.assertIn("Soins", [g["nom"] for g in eng.granted_spells()])
+        self.assertEqual(eng.build_extra_lists("Ensorceleur"), ["Clerc"])
+        eng = self._eng("Ensorceleur", 1, "Magie Cosmique")
+        eng.ch.options_classe = {"phase_cosmique": ["Vide"]}
+        ids = {t["id"] for t in eng.turn_actions()}
+        self.assertIn("classe:cap:phase_vide", ids)
+        self.assertNotIn("classe:cap:phase_solaire", ids)
+        eng = self._eng("Druide", 2, "Cercle de la Terre")
+        terr = list(eng.land_terrains(eng.ch.classes[0]))
+        eng.ch.options_classe = {"terrain_cercle": [terr[-1]]}
+        self.assertEqual(eng.land_terrain(eng.ch.classes[0]), terr[-1])
+        eng = self._eng("Moine", 3, "Voie du dragon ascendant")
+        self.assertIn(1, [n for src, n in eng.language_grants() if "Disciple" in src])

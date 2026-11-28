@@ -109,7 +109,7 @@ class MissingChoicesMixin:
             m = rx.search(norm(str(self.db.feats.get(feat, {}).get("description", ""))))
             if m:
                 out.append(("Don : " + feat, _count_word(m.group(1))))
-        other = re.compile(r"(?:lire et ecrire le \w+|le \w+), ou une autre langue de votre choix")
+        other = re.compile(r"(?:lire et ecrire le \w+|le \w+),? ou une autre langue de votre choix")
         skills = set(self.db.skill_names)
         skill_taken = any(c in skills for s in self.build_option_sets() if s["key"] in ("cavalier_comp", "samourai_comp")
                           for c in s["chosen"])

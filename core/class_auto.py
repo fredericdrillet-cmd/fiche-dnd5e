@@ -110,6 +110,9 @@ class ClassAutoMixin:
             out |= set(ABILITIES)
         if self._feat_on("esprit fuyant"):
             out |= {"Sagesse", "Charisme"} if self._ed24 else {"Sagesse"}
+        if self._feat_on("courtisan elegant"):               # v53 : Samouraï 7 — Sagesse, sinon Int. ou Cha.
+            alt = self.build_choice("courtisan_js") if hasattr(self, "build_choice") else []
+            out |= set(alt) if alt else {"Sagesse"}
         return out
 
     def class_modifiers(self) -> list[tuple[str, dict]]:
