@@ -1495,3 +1495,38 @@ class NicheFlowsTests(unittest.TestCase):
                    NF.echo_destroyed_flow, NF.start_turn):
             fn(win)
         win.combat_tab.refresh()
+
+
+class TuilesGeneriquesTests(unittest.TestCase):
+    """v53 : toute capacité active débloquée a une tuile (génériques lues dans le texte), sans doublon."""
+
+    def test_capacite_sans_tuile_recoit_une_tuile_generique(self):
+        eng = _niche("Moine", 17, "Voie de la Miséricorde")
+        names = [t["nom"] for t in _tiles(eng).values()]
+        self.assertIn("Main de l'ultime miséricorde", names)
+        gen = next(t for t in eng.generic_feature_tiles() if t["nom"] == "Main de l'ultime miséricorde")
+        self.assertEqual(gen["cout"], {"ressource": "ki", "n": 5})
+
+    def test_pas_de_doublon_avec_une_tuile_ecrite(self):
+        eng = _niche("Moine", 11, "Voie de l'Astre intérieur")
+        names = [t["nom"] for t in _tiles(eng).values()]
+        self.assertIn("Bras du moi astral", names)
+        self.assertFalse(any(n.startswith("Bras astra") for n in names))
+        eng = _niche("Moine", 6, "Voie de la Paume")
+        self.assertNotIn("Plénitude physique", [t["nom"] for t in eng.generic_feature_tiles()])
+
+    def test_vol_capacite(self):
+        eng = _niche("Paladin", 20, "Serment de Vengeance")
+        t = next(t for t in eng.generic_feature_tiles() if t["nom"] == "Ange de la vengeance")
+        self.assertEqual(t["effet"], "vol_capacite")
+        eng.add_effect("vol_capacite")
+        self.assertTrue(any("vol" in k.lower() for k in eng.other_speeds()))
+
+    def test_frappe_etourdissante(self):
+        eng = _niche("Moine", 5, "Voie de la Paume")
+        opts = eng.on_hit_options({"nom": "Mains nues"})
+        o = next(o for o in opts if o["key"] == "frappe_etourdissante")
+        self.assertIn("DD {}".format(8 + eng.prof + eng.mod("Sagesse")), o["label"])
+        before = eng.resource_used("ki")
+        self.assertEqual(eng.apply_on_hit(opts, ["frappe_etourdissante"]), [])
+        self.assertEqual(eng.resource_used("ki"), before + 1)

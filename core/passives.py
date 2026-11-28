@@ -241,7 +241,7 @@ class PassivesMixin:
             out["nage"] = self.swim_speed()               # Don des profondeurs (manifestation)
         active = set(self.ch.effets_actifs)
         for key, val in (("elixir_vol", 3.0), ("vol_genie", 9.0), ("ailes_outre_monde", 9.0),
-                         ("marche_spectrale", 3.0), ("foulee_crepusculaire", walk)):
+                         ("marche_spectrale", 3.0), ("foulee_crepusculaire", walk), ("vol_capacite", walk)):
             if key in active:                             # v53 : élixir, Génie, Âme divine, Fantôme, Crépuscule
                 out["vol"] = max(out.get("vol", 0.0), val)
         for _, spec in self.passive_entries():

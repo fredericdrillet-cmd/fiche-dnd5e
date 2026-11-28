@@ -397,6 +397,15 @@ class OnHitMixin:
                for i, (label, dice) in enumerate(riders or [])]
         if crit and slot is not None:
             out += self.item_crit_options(slot)
+        monk = self.class_level("Moine")
+        ki = next((t for t in self.resource_trackers() if t["key"] == "ki"), None)
+        if monk >= 5 and slot is not None and ki and (ki.get("total") or 0) - self.resource_used("ki") > 0:
+            dd = 8 + self.prof + self.mod("Sagesse")     # v53 : Frappe étourdissante (attaque d'arme de corps à corps)
+            w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
+            if slot.get("nom") == "Mains nues" or w.get("type") == "cac":
+                out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 ki : JS de Constitution "
+                            "DD {} ou étourdie jusqu'à la fin de votre prochain tour".format(dd), "dice": "",
+                            "cout": "1 point de ki", "action": "", "niveau": 0, "ressource": "ki"})
         plural, single, glvl = self.genie_kind() if hasattr(self, "genie_kind") else ("", "", 0)
         if glvl and single and not self.per_turn_used("courroux_genie"):   # v53 : Courroux du génie
             out.append({"key": "courroux_genie", "label": "Courroux du génie — dégâts de {} (une fois par tour)".format(
@@ -515,8 +524,10 @@ class OnHitMixin:
             if o.get("pv_temp"):                          # v53 : Épée voleuse de vie, Cri du faucheur
                 self.apply_temp_hp(int(o["pv_temp"]))
                 self.last_on_hit_temp = int(o["pv_temp"])
-            if o["key"].startswith("crit:") and not o.get("dice"):
-                continue                                  # PV temporaires seuls (Cri du faucheur)
+            if o.get("ressource"):                        # v53 : Frappe étourdissante — 1 point de ki
+                self.set_resource_used(o["ressource"], self.resource_used(o["ressource"]) + 1)
+            if not o.get("dice"):
+                continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
                 self.mark_per_turn("sournoise")
             elif o["action"]:

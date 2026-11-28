@@ -125,6 +125,7 @@ from .armorer import ArmorerMixin  # noqa: E402
 from .infusions import InfusionsMixin  # noqa: E402
 from .elixirs import ElixirsMixin  # noqa: E402
 from .niche import NicheMixin  # noqa: E402
+from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -157,7 +158,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin, NicheMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db

@@ -325,6 +325,8 @@ _e("visage_astral", "Visage astral", "🎭", "Bonus", "Voie de l'Astre intérieu
    "Vision dans les ténèbres (même magiques) à 36 m ; avantage en Intuition et Intimidation ; voix portée.")
 _e("astre_accompli", "Astre intérieur accompli", "🌟", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
    "Bras, visage et corps astraux : +2 à la CA, trois attaques avec les bras par l'action Attaquer.", ca=0)
+_e("vol_capacite", "Vol (capacité)", "🪽", "Bonus", "Capacité de classe", "Variable",
+   "Vitesse de vol accordée par une capacité (ailes, forme…).", notes=["Vol"])
 _e("echo_actif", "Écho actif", "👥", "Bonus", "Chevalier de l'Écho", "Jusqu'à destruction",
    "Votre écho (CA 14 + maîtrise, 1 PV) : attaquer depuis sa position, échanger de place (4,50 m de "
    "déplacement), Martyr de l'ombre.")
