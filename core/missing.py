@@ -109,11 +109,22 @@ class MissingChoicesMixin:
             m = rx.search(norm(str(self.db.feats.get(feat, {}).get("description", ""))))
             if m:
                 out.append(("Don : " + feat, _count_word(m.group(1))))
+        other = re.compile(r"(?:lire et ecrire le \w+|le \w+), ou une autre langue de votre choix")
+        skills = set(self.db.skill_names)
+        skill_taken = any(c in skills for s in self.build_option_sets() if s["key"] in ("cavalier_comp", "samourai_comp")
+                          for c in s["chosen"])
         for e in self.ch.classes:
             for f in self.features(e):
-                m = rx.search(norm(f["description"])) if f["debloque"] and self.feature_allowed(f["nom"]) else None
+                if not (f["debloque"] and self.feature_allowed(f["nom"])):
+                    continue
+                d = norm(f["description"])
+                if "ou apprenez une langue" in d and skill_taken:
+                    continue                             # v53 : Cavalier / Samouraï — compétence choisie, pas langue
+                m = rx.search(d)
                 if m:
                     out.append(("{} : {}".format(e["nom"], f["nom"]), _count_word(m.group(1))))
+                elif other.search(d):                    # v53 : Géant / Draconique, ou une autre langue
+                    out.append(("{} : {}".format(e["nom"], f["nom"]), 1))
         return out
 
     def language_picks(self) -> int:

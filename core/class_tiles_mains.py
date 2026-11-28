@@ -127,6 +127,8 @@ EFFECTS = [
                       "psychique", "radiant", "tonnerre", "tranchant"]}),
     ("camouflage_rodeur", "Camouflage", "🌿", "Bonus", "Rôdeur niv. 10", "Tant que vous restez immobile",
      "+10 aux tests de Dextérité (Discrétion) tant que vous restez immobile contre une surface.", {}),
+    ("defense_attaques_multiples", "Défense contre les attaques multiples", "🛡️", "Bonus", "Chasseur",
+     "Jusqu'à la fin du tour", "+4 CA contre les attaques suivantes de la créature qui vous a touché.", {"ca": 4}),
     ("couronne_lumiere", "Couronne de lumière", "👑", "Aura", "Domaine de la Lumière", "1 minute",
      "Lumière vive sur 18 m (+9 m faible) : vos ennemis dans la lumière vive ont un désavantage aux JS contre les "
      "sorts de feu ou radiants.", {}),
@@ -290,6 +292,7 @@ NO_TILE = {
 }
 
 EFFECT_FORMULES = {
+    "defense_attaques_multiples": "bouclier+fleches",
     "rage_dieux": "ange+flamme", "defense_superieure": "bouclier+etoile", "camouflage_rodeur": "feuille+cape",
     "maree_fremissante": "insecte+aile", "predateur_ecarlate": "goutte+fantome",
     "rempart_mortels": "bouclier+oeil", "martyr_ecarlate": "goutte+couronne", "brasier_eternel": "flamme+ange",
@@ -1271,10 +1274,30 @@ def _rodeur():
            effet="invisible"),
         _T("volee", "Volée", "🏹", R, "chasseur", 11, "Action",
            "Attaque multiple (si choisie) : une attaque à distance contre chaque créature à 3 m d'un point visible "
-           "(une munition et un jet par cible).", capacite="Attaque multiple", attaque_arme=True),
+           "(une munition et un jet par cible).", capacite="Attaque multiple", attaque_arme=True,
+           choix=("chasseur_attaque", "Volée")),
         _T("attaque_tourbillonnante", "Attaque tourbillonnante", "🌀", R, "chasseur", 11, "Action",
            "Attaque multiple (si choisie) : une attaque au corps à corps contre chaque créature choisie à 1,50 m "
-           "(un jet par cible).", capacite="Attaque multiple", attaque_arme=True),
+           "(un jet par cible).", capacite="Attaque multiple", attaque_arme=True,
+           choix=("chasseur_attaque", "Attaque tourbillonnante")),
+        _T("tueur_geants", "Tueur de géants", "🗡️", R, "chasseur", 3, "Réaction",
+           "Une créature de taille G ou plus visible à 1,50 m vous touche ou vous rate : attaquez-la juste après.",
+           capacite="Proie du chasseur", attaque_arme=True, choix=("chasseur_proie", "Tueur de géants")),
+        _T("briseur_hordes", "Briseur de hordes", "⚔️", R, "chasseur", 3, "Spécial",
+           "Une fois par tour, après une attaque avec une arme : une autre attaque avec la même arme contre une autre "
+           "créature à 1,50 m de la cible initiale.", capacite="Proie du chasseur", attaque_arme=True,
+           par_tour=True, choix=("chasseur_proie", "Briseur de hordes")),
+        _T("defense_attaques_multiples", "Défense contre les attaques multiples", "🛡️", R, "chasseur", 7,
+           "Spécial", "Une créature vous touche : +4 CA contre ses attaques suivantes jusqu'à la fin du tour "
+           "(2024 : elle a le désavantage contre vous).", capacite="Tactique défensive",
+           effet="defense_attaques_multiples", bascule=True,
+           choix=("chasseur_tactique", "Défense contre les attaques multiples")),
+        _T("resister_maree", "Résister à la marée", "🌊", R, "chasseur", 15, "Réaction",
+           "Une créature hostile vous rate au corps à corps : elle répète l'attaque contre une autre créature de "
+           "votre choix.", capacite="Défense de chasseur supérieure", choix=("chasseur_defense", "Résister à la marée")),
+        _T("esquive_instinctive_chasseur", "Esquive instinctive (chasseur)", "🤸", R, "chasseur", 15, "Réaction",
+           "Un attaquant visible vous touche : dégâts de l'attaque réduits de moitié.",
+           capacite="Défense de chasseur supérieure", choix=("chasseur_defense", "Esquive instinctive")),
         _T("entrainement_exceptionnel", "Ordre exceptionnel au compagnon", "🐾", R, "maitre des betes", 7,
            "Action bonus", "Votre compagnon, s'il n'attaque pas, Fonce, se Désengage, Esquive ou Aide à son tour. "
            "(Ses attaques sont magiques ; version Tasha : dégâts de force possibles.)",
@@ -1344,7 +1367,9 @@ FORMULES.update({
     "pistage hematologique": "goutte+loupe", "lame sanguine": "dague+goutte",
     "forme du predateur ecarlate": "goutte+fantome", "piege immobilisant": "chaine+cible",
     "piege aveuglant": "ampoule+oeil_clos", "piege explosif": "explosion+cible", "zone de mort": "crane+cible",
-    "invoquer le drake": "dragon+portail", "ordre au drake": "dragon+bulle", "souffle du drake": "dragon+souffle",
+    "invoquer le drake": "dragon+portail", "tueur de geants": "epee longue+pierres", "briseur de hordes": "epee+foule",
+    "defense contre les attaques multiples": "bouclier+fleches", "resister a la maree": "vague+bouclier",
+    "esquive instinctive (chasseur)": "esquive+bouclier", "ordre au drake": "dragon+bulle", "souffle du drake": "dragon+souffle",
 })
 
 
@@ -1569,3 +1594,7 @@ FORMULES.update({
     "benediction du tenebreux": "lune+bouclier",
     "destrier fidele": "cheval+etoile", "camouflage": "feuille+cape", "marque du chasseur gratuite": "cible+oeil",
 })
+
+
+# tuiles déjà écrites (core/class_tiles.py) réservées à une option choisie
+CHOICE_TAGS = {"cap:tueur_colosses": ("chasseur_proie", "Tueur de colosses")}

@@ -310,7 +310,7 @@ class FeatEffectsMixin:
 
     def granted_tools(self) -> list[str]:
         """Outils accordés par les dons et la sous-classe (Assassin 2024)."""
-        return list(dict.fromkeys(self.feat_tools() + self.subclass24_tools()))
+        return list(dict.fromkeys(self.feat_tools() + self.subclass24_tools() + self.build_tool_grants()))
 
     def power_attack_feat(self, weapon: dict) -> str:
         """Don qui permet −5 / +10 avec cette arme (2014) : Tireur d'élite (à distance), Briseur d'armes lourdes

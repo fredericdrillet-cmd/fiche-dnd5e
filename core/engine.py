@@ -127,6 +127,7 @@ from .elixirs import ElixirsMixin  # noqa: E402
 from .niche import NicheMixin  # noqa: E402
 from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .disciplines import DisciplinesMixin  # noqa: E402
+from .build_choices import BuildChoicesMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -159,7 +160,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db
@@ -871,7 +872,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         remarkable = self.has_feature("athlete remarquable")
         beast_skills = self.beast_skills()
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
-        granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants()
+        granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
+            self.build_skill_grants()                    # v53 : compétences au choix des sous-classes
         rows = []
         for s in self.db.skills:
             name, ab = s["nom"], s["carac"]
@@ -1371,6 +1373,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                             "limite": g.get("limite", ""), "cle": key, "cible": g.get("cible", "")})
         out += self.feat_spells()                        # v52 : sorts des dons (Initié à la magie, Affinité féérique…)
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
+        out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
         for g in self.ch.sorts_mj:                       # sorts accordés par le MJ (roleplay)
             spell = self.db.find_spell(g["nom"])
@@ -1431,7 +1434,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         pancrace = unarmed and any(e["nom"] == "Guerrier" and "pancratiaste" in norm(self.active_subclass(e))
                                    for e in self.ch.classes)
         monk_weapon = (bool(monk) or pancrace) and (unarmed or w["nom"] == "Épée courte" or
-                                                    w["nom"] == self.dedicated_weapon() or (
+                                                    w["nom"] == self.dedicated_weapon() or
+                                                    w["nom"] in self.kensei_weapons() or (
             w["categorie"] == "courante" and w["type"] == "cac" and not {"lourde", "deux mains"} & set(props)))
         if "finesse" in props or monk_weapon:
             ab = self._best_physical()
@@ -1887,6 +1891,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             return [s for s in self.db.all_spells() if self.allowed(s)]
         pool = self.db.spells_for_class(c["liste"])
         pool += [s for s in self.tasha_extra_spells(class_name) if s not in pool]   # v52 : options de Tasha
+        for lst in self.build_extra_lists(class_name):   # v53 : Secrets magiques 2024 (barde 10)
+            pool += [s for s in self.db.spells_for_class(lst) if s not in pool]
         for name in (self.db.races.get(self.ch.race) or {}).get("sorts_marque") or []:   # v53 : Sorts de la Marque
             sp = self.db.find_spell(name)
             if sp and sp not in pool:

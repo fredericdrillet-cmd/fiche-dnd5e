@@ -469,14 +469,14 @@ class LevelUpMixin:
             return None
         cnt = sim.spell_counts(class_name)
         before = self.caster(class_name)
-        grim = (cnt["sorts"], 6 + 2 * (c["niveau"] - 1)) if class_name == "Magicien" else None
+        grim = (cnt["sorts"], 6 + 2 * (c["niveau"] - 1) + sim.erudit_bonus()) if class_name == "Magicien" else None
         connus = (cnt["sorts"], c["connus_max"]) if c["connus_max"] is not None else None
         prep = (cnt["prepares"], c["prepares_max"]) if c["prepares_max"] is not None else None
         gain_c = c["mineurs_max"] - (before["mineurs_max"] if before else 0)
         if connus:
             gain_s = c["connus_max"] - (before["connus_max"] if before and before["connus_max"] is not None else 0)
         elif grim:
-            gain_s = 2 if before else 6
+            gain_s = (2 if before else 6) + sim.erudit_bonus() - self.erudit_bonus()   # v53 : « … érudit »
         else:
             gain_s = 0
         return {"classe": class_name, "mode": c["mode"], "mineurs": (cnt["mineurs"], c["mineurs_max"]),

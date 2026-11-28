@@ -543,6 +543,10 @@ def metamagic_known(level: int) -> int:
 
 from .class_tiles_mains import tiles as _hand_tiles  # noqa: E402
 TILES += _hand_tiles()                           # v53 : capacités actives restantes, écrites à la main
+from .class_tiles_mains import CHOICE_TAGS as _CHOICE_TAGS  # noqa: E402
+for _tile in TILES:
+    if _tile["id"] in _CHOICE_TAGS:
+        _tile["choix"] = _CHOICE_TAGS[_tile["id"]]
 
 def _tier(value, level: int):
     """Valeur par paliers {niveau: valeur} : la plus haute atteinte."""
@@ -562,6 +566,8 @@ class ClassTilesMixin:
         if t.get("tasha") and not self.has_tasha(t["tasha"]):      # v52 : option de Tasha (ajout) active
             return 0
         if t.get("discipline") and t["discipline"] not in self.known_disciplines():   # v53 : Quatre Éléments
+            return 0
+        if t.get("choix") and not self.tile_choice_ok(t):    # v53 : option choisie (Chasseur…)
             return 0
         alt = self.tile_feature_2024(t) if t.get("sc") and not t.get("ed") else {}
         if alt.get("masquer") or e["niveau"] < alt.get("niveau", t["niveau"]):   # v52 : niveau 2024 si renommée

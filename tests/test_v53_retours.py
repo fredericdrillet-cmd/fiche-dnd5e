@@ -1602,3 +1602,68 @@ class TuilesGeneriquesTests(unittest.TestCase):
         msg = eng.on_rage_start()
         self.assertIn("Armure de givre", msg)
         self.assertEqual(eng.ch.pv_temporaires, 5)
+
+
+class ChoixDeConstructionTests(unittest.TestCase):
+    """v53 : chaque choix de création / montée de niveau est un ensemble proposé par l'assistant."""
+
+    def _keys(self, cls, lvl, sub="", mode="2014"):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = mode
+        ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        sim = eng.simulate_level_up(cls)
+        sim.ch.classes[0]["sous_classe"] = sim.ch.classes[0].get("sous_classe") or sub
+        return eng, sim, eng.level_option_keys(sim)
+
+    def test_assistant_propose_les_choix(self):
+        cases = [("Rôdeur", 2, "Chasseur", "2014", "chasseur_proie"), ("Rôdeur", 6, "Chasseur", "2014",
+                  "chasseur_tactique"), ("Rôdeur", 10, "Chasseur", "2014", "chasseur_attaque"),
+                 ("Rôdeur", 14, "Chasseur", "2014", "chasseur_defense"), ("Rôdeur", 6, "Chasseur", "2024",
+                  "chasseur_tactique"), ("Rôdeur", 5, "", "2014", "ennemis_jures"), ("Rôdeur", 9, "", "2014",
+                  "terrains_predilection"), ("Barde", 9, "", "2014", "secrets_magiques"),
+                 ("Occultiste", 10, "", "2014", "arcanum_6"), ("Occultiste", 16, "", "2024", "arcanum_9"),
+                 ("Magicien", 19, "", "2014", "sorts_predilection"), ("Moine", 2, "Voie du Kensei", "2014",
+                  "armes_kensei"), ("Guerrier", 2, "Maître de guerre", "2024", "disciple_outil"),
+                 ("Rôdeur", 2, "Vagabond féérique", "2014", "vagabond_comp"),
+                 ("Moine", 10, "Voie des Quatre Éléments", "2014", "disciplines")]
+        for cls, lvl, sub, mode, key in cases:
+            _e, _s, keys = self._keys(cls, lvl, sub, mode)
+            self.assertIn(key, keys, (cls, lvl, sub, mode))
+
+    def test_tuiles_du_chasseur_selon_le_choix(self):
+        eng = _niche("Rôdeur", 11, "Chasseur")
+        eng.ch.options_classe = {"chasseur_proie": ["Tueur de géants"], "chasseur_attaque": ["Volée"]}
+        ids = set(_tiles(eng))
+        self.assertIn("classe:cap:volee", ids)
+        self.assertIn("classe:cap:tueur_geants", ids)
+        self.assertNotIn("classe:cap:attaque_tourbillonnante", ids)
+        self.assertNotIn("classe:cap:tueur_colosses", ids)
+
+    def test_arcanum_une_fois_par_repos_long(self):
+        eng = _niche("Occultiste", 11, "")
+        name = next(iter(next(s for s in eng.option_sets() if s["key"] == "arcanum_6")["options"]))
+        eng.ch.options_classe = {"arcanum_6": [name]}
+        g = next(x for x in eng.granted_spells() if x["source"] == "Arcanum mystique")
+        self.assertEqual(g["nom"], name)
+        self.assertEqual(eng.granted_limit_left("arcanum:6"), 1)
+
+    def test_competences_et_langues_des_sous_classes(self):
+        eng = _niche("Clerc", 1, "Domaine du Savoir")
+        eng.ch.options_classe = {"savoir_clerc": ["Arcanes", "Histoire"]}
+        rows = {r["nom"]: r for r in eng.skill_rows()}
+        self.assertTrue(rows["Arcanes"]["maitrise"])
+        eng = _niche("Barbare", 3, "Voie du géant")
+        self.assertIn(1, [n for src, n in eng.language_grants() if "géant" in src])
+
+    def test_kensei_armes_de_moine_et_secrets_2024(self):
+        eng = _niche("Moine", 3, "Voie du Kensei")
+        eng.ch.options_classe = {"armes_kensei": ["Épée longue", "Arc long"]}
+        self.assertEqual(eng.kensei_weapons(), ["Épée longue", "Arc long"])
+        ch = Engine.new_character(DB)
+        ch.edition_mode = "2024"
+        ch.classes = [{"nom": "Barde", "niveau": 10, "sous_classe": "", "pv_jets": []}]
+        b = Engine(DB, ch)
+        b.normalize()
+        self.assertEqual(b.build_extra_lists("Barde"), ["Clerc", "Druide", "Magicien"])

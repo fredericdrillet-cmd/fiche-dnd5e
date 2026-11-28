@@ -158,6 +158,7 @@ class SubclassFeaturesMixin:
         inf = self.infusion_option_set() if hasattr(self, "infusion_option_set") else None
         if inf:                                          # v53 : infusions connues de l'Artificier
             out.append(inf)
+        out += self.build_option_sets()                  # v53 : choix de construction (core/build_choices.py)
         disc = self.discipline_option_set() if hasattr(self, "discipline_option_set") else None
         if disc:                                         # v53 : disciplines élémentaires (Quatre Éléments)
             out.append(disc)

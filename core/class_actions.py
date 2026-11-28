@@ -147,6 +147,7 @@ class ClassActionsMixin:
         out += self.feat_trackers()                      # v52 : dons (points de chance, Faveurs épiques…)
         out += self.class_flag_trackers()                # v52 : Rage persistante, Restauration d'ensorceleur
         out += self.tasha_trackers()                     # v52 : Conscience primordiale (Tasha)
+        out += self.build_trackers()                     # v53 : Arcanum mystique, Sorts de prédilection
         out += self.class_tile_trackers()                # v39 : aptitudes limitées des classes et sous-classes
         if self.class_level("Paladin"):
             pool = 5 * self.class_level("Paladin")
