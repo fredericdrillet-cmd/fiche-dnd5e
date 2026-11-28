@@ -37,6 +37,7 @@ SUBCLASS_PROFS = [
     ("Clerc", "forge", 1, ["Armures lourdes"], []),
     ("Clerc", "ordre", 1, ["Armures lourdes"], []),
     ("Clerc", "crepuscule", 1, ["Armures lourdes"], ["Armes de guerre"]),
+    ("Clerc", "domaine de la mort", 1, [], ["Armes de guerre"]),          # v53 : Maîtrise supplémentaire
     ("Barde", "vaillance", 3, ["Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
     ("Barde", "epees", 3, ["Armures intermédiaires"], ["Cimeterres"]),
     ("Occultiste", "lame maudite", 1, ["Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),

@@ -62,7 +62,7 @@ EFFECTS = [
      "Sorts de croissant de lune ; au niveau 14 : résistance aux dégâts nécrotiques et radiants.", {}),
     ("avatar_sang", "Avatar de sang", "🩸", "Bonus", "Magicien du Sang", "1 minute",
      "Immunité contre effrayé et empoisonné, vol 9 m ; action bonus : drain de 4d8 nécrotiques (JS de Con.).",
-     {"vol": 9}),
+     {"vol": 9, "etats": ["effraye", "empoisonne"]}),
     ("incarnation_element", "Incarnation de l'élément", "🔥", "Bonus", "Liaison élémentaire", "1 minute",
      "Immunité aux dégâts de votre élément, vol 9 m (stationnaire), résistance aux dégâts contondants, perforants "
      "et tranchants non magiques ; + Int à un jet de dégâts de votre élément par tour.", {"vol": 9}),
@@ -74,7 +74,8 @@ EFFECTS = [
                       "psychique", "radiant", "tonnerre", "tranchant"]}),
     ("avatar_tempete", "Avatar de la tempête", "⛈️", "Bonus", "Voie de la Tempête", "1 minute (concentration)",
      "Vol égal à votre vitesse, immunité à la foudre, résistance au tonnerre ; au début de vos tours, 2d10 "
-     "tonnerre et recul de 3 m autour de vous (JS de Con.).", {"vol": "marche", "resistances": ["tonnerre"]}),
+     "tonnerre et recul de 3 m autour de vous (JS de Con.).", {"vol": "marche", "resistances": ["tonnerre"],
+                                                              "immunites": ["foudre"]}),
     ("aspect_ver", "Aspect du ver", "🐲", "Aura", "Voie du dragon ascendant", "1 minute",
      "Aura draconique de 3 m : présence terrifiante (action bonus, JS de Sag.) ou résistance à un type de dégâts "
      "pour vous et vos alliés dans l'aura.", {}),
@@ -91,7 +92,8 @@ EFFECTS = [
      "Aura de 3 m : les hostiles ne récupèrent pas de PV ; 3d8 nécrotiques au début de leur tour (JS de Con.) ; "
      "vos dégâts nécrotiques ignorent la résistance.", {}),
     ("forme_effroi", "Forme d'effroi", "☠️", "Bonus", "Le Mort-vivant", "1 minute",
-     "Immunité contre l'état effrayé ; une fois par tour, en touchant : JS de Sagesse ou la cible est effrayée.", {}),
+     "Immunité contre l'état effrayé ; une fois par tour, en touchant : JS de Sagesse ou la cible est effrayée.",
+     {"etats": ["effraye"]}),
     ("projection_spirituelle", "Projection spirituelle", "👻", "Bonus", "Le Mort-vivant", "1 heure (concentration)",
      "Résistance aux dégâts contondants, perforants et tranchants ; vol égal à votre vitesse ; sorts d'invocation "
      "et de nécromancie sans composantes.", {"vol": "marche", "resistances": ["contondant", "perforant",
@@ -104,7 +106,7 @@ EFFECTS = [
      "Un niveau d'épuisement à la fin.", {}),
     ("brasier_eternel", "Avatar du brasier éternel", "🔥", "Bonus", "Serment des Cendres", "1 minute",
      "Vol 18 m, immunité au feu, lumière vive 9 m ; 5 feu + 5 radiants aux hostiles qui commencent leur tour à 3 m ; "
-     "vos attaques d'arme ignorent la résistance au feu.", {"vol": 18}),
+     "vos attaques d'arme ignorent la résistance au feu.", {"vol": 18, "immunites": ["feu"]}),
     ("seigneur_effroi", "Seigneur de l'effroi", "🌑", "Aura", "Parjure", "1 minute",
      "Aura de ténèbres de 9 m : 4d10 psychiques aux ennemis effrayés qui y commencent leur tour ; désavantage aux "
      "attaques (vue) contre vous et vos alliés drapés d'ombre.", {}),

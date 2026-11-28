@@ -244,6 +244,9 @@ class PassivesMixin:
                          ("marche_spectrale", 3.0), ("foulee_crepusculaire", walk), ("vol_capacite", walk)):
             if key in active:                             # v53 : élixir, Génie, Âme divine, Fantôme, Crépuscule
                 out["vol"] = max(out.get("vol", 0.0), val)
+        for kind, val in self.class_passive_speeds().items():   # v53 : Faveur de la mer, Âme du vent, Nomade…
+            v = walk if val == "marche" else float(val)
+            out[kind] = max(out.get(kind, 0.0), v)
         from .effects import EFFECTS as _FX
         for key in active:                                # v53 : états à vitesse de vol (« vol » : mètres ou marche)
             val = (_FX.get(key, {}).get("mods") or {}).get("vol")
@@ -294,7 +297,7 @@ class PassivesMixin:
         return any(spec.get("charge_x2") for label, spec in self.passive_entries() if label.startswith("Trait"))
 
     def passive_senses(self) -> list[str]:
-        out = []
+        out = list(self.class_passive_senses()) if hasattr(self, "class_passive_senses") else []   # v53
         for label, spec in self.passive_entries():
             for sense, dist in (spec.get("sens") or {}).items():
                 out.append("{} {} m ({})".format(sense.capitalize(), "{:g}".format(dist).replace(".", ","),

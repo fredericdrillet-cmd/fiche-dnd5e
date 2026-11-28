@@ -208,6 +208,8 @@ def _generic(key: str) -> dict:
         out["tests"] = {"*": [m["tests"]]}
     if m.get("resistances"):
         out["resistances"] = list(m["resistances"])
+    if m.get("immunites"):                               # v53 : immunités aux dégâts des formes (avatars…)
+        out["immunites"] = list(m["immunites"])
     return out
 
 

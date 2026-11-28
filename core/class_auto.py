@@ -413,7 +413,7 @@ class ClassAutoMixin:
     # ================================================================== v52 : immunités aux états
     def condition_immunities(self) -> dict[str, str]:
         """États qui ne peuvent pas vous affecter : {clé d'effet: source} (2014 et 2024)."""
-        out = {}
+        out = dict(self.class_passive_conditions())       # v53 : Corps fongique, Charmantes défenses, Santé divine
         if self._has("aura de devotion"):
             out["charme"] = "Aura de dévotion"
         if self._has("aura de courage"):

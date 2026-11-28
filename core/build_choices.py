@@ -78,7 +78,9 @@ ARTISAN_TOOLS = ["Matériel d'alchimiste", "Matériel de brasseur", "Matériel d
                  "Outils de forgeron", "Outils de maçon", "Outils de menuisier", "Outils de peintre",
                  "Outils de potier", "Outils de souffleur de verre", "Outils de tanneur", "Outils de tisserand",
                  "Ustensiles de cuisinier"]
-SUB_TOOLS = [("Guerrier", "maitre de guerre", 0, 3, "disciple_outil", "Disciple de la guerre : outils d'artisan", 1)]
+SUB_TOOLS = [("Guerrier", "maitre de guerre", 0, 3, "disciple_outil", "Disciple de la guerre : outils d'artisan", 1),
+             ("Moine", "kensei", 2014, 3, "kensei_outil", "Voie du kensei : outil", 1)]
+TOOL_OPTIONS = {"kensei_outil": ["Matériel de calligraphe", "Outils de peintre"]}
 # sorts mineurs offerts : (classe, fragment, édition, niveau, clé, libellé, nombre, liste, école imposée)
 SUB_CANTRIPS = [
     ("Clerc", "nature", 2014, 1, "nature_mineur", "Acolyte de la nature : sort mineur de druide", 1, "Druide", ""),
@@ -158,7 +160,7 @@ class BuildChoicesMixin:
                                  {"Intelligence": "", "Charisme": ""}))
         for cls, frag, edition, lvl, key, label, n in SUB_TOOLS:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
-                out.append(self._set(key, label, n, {x: "" for x in ARTISAN_TOOLS}))
+                out.append(self._set(key, label, n, {x: "" for x in TOOL_OPTIONS.get(key, ARTISAN_TOOLS)}))
         return out
 
     def _rest_and_creation_sets(self, ed: int) -> list[dict]:

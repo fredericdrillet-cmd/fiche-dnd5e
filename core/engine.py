@@ -130,6 +130,7 @@ from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .disciplines import DisciplinesMixin  # noqa: E402
 from .build_choices import BuildChoicesMixin  # noqa: E402
 from .race_choices import RaceChoicesMixin  # noqa: E402
+from .class_passives import ClassPassivesMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -162,7 +163,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db
@@ -830,7 +831,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         out = []
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armes"] if i == 0 else R.MULTICLASS_PROFS.get(e["nom"], ([], []))[1]
-        return out + self.racial_weapon_proficiencies() + self.extra_weapon_profs()
+        return out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() + \
+            self.kensei_weapons()                         # v53 : armes de kensei maîtrisées
 
     # ==================================================================================
     # Compétences et sauvegardes
@@ -875,7 +877,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         beast_skills = self.beast_skills()
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
         granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
-            self.build_skill_grants() | self.race_skill_grants()   # v53 : choix de sous-classe et d'espèce
+            self.build_skill_grants() | self.race_skill_grants() | \
+            self.class_passive_skills()                  # v53 : choix de sous-classe, d'espèce ; passifs
         rows = []
         for s in self.db.skills:
             name, ab = s["nom"], s["carac"]

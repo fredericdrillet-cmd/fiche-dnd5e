@@ -308,6 +308,7 @@ class ExtrasMixin:
         out += self.feat_modifiers()                     # v52 : dons (PV max, résistances…)
         out += self.class_modifiers()                    # v52 : Sens du danger
         out += self.race_choice_modifiers()              # v53 : choix d'espèce (Carapace, Elfe des bois)
+        out += self.class_passive_modifiers()            # v53 : passifs de classe (core/class_passives.py)
         out += self.subclass_modifiers()                 # v52 : résistances et auras de sous-classe
         out += self.subclass24_modifiers()               # v52 : Ours, Protégé de dame Nature, Avatar de bataille…
         out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…
@@ -909,6 +910,9 @@ class ExtrasMixin:
             dist = float(m.group(1).replace(",", ".")) if m else 18.0
             if dist > best:
                 best, src, text = dist, c["nom"], c.get("description", "")
+        cls_dv, cls_src = self.class_passive_darkvision()   # v53 : Yeux de la nuit, Yeux de ténèbres
+        if cls_dv > best:
+            best, src, text = cls_dv, cls_src, "Vision dans le noir à {:g} m ({}).".format(cls_dv, cls_src)
         sub_dv = self.subclass_darkvision() or self.subclass24_darkvision()     # v52 : Vision ombreuse, Chouette
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0

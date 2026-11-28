@@ -1825,3 +1825,49 @@ class SortsRaciauxReposTests(unittest.TestCase):
         eng.short_rest()
         self.assertEqual(eng.granted_limit_left("racesort:comprehension_des_langues"), 1)
         self.assertEqual(eng.granted_limit_left("racesort:bouche_magique"), 0)
+
+
+class PassifsClassesTests(unittest.TestCase):
+    """v53 : passifs permanents de classe et de sous-classe appliqués (core/class_passives.py)."""
+
+    def _eng(self, cls, lvl, sub="", mode="2014", opts=None):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = mode
+        ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+        ch.options_classe = opts or {}
+        eng = Engine(DB, ch)
+        eng.normalize()
+        return eng
+
+    def test_resistances_immunites_etats(self):
+        e = self._eng("Clerc", 17, "Domaine de la Forge")
+        self.assertIn("feu", [t for t, _ in e.defenses()["immunites"]])
+        e = self._eng("Ensorceleur", 18, "Sorcellerie des tempêtes")
+        self.assertEqual({"foudre", "tonnerre"} - {t for t, _ in e.defenses()["immunites"]}, set())
+        self.assertEqual(e.other_speeds().get("vol"), 18.0)
+        e = self._eng("Druide", 14, "Cercle des Spores")
+        self.assertIn("aveugle", e.condition_immunities())
+        e = self._eng("Paladin", 15, "Parjure")
+        self.assertIn("contondant (non magique)", [t for t, _ in e.defenses()["resistances"]])
+
+    def test_vision_vitesse_competences_outils(self):
+        self.assertEqual(self._eng("Ensorceleur", 1, "Magie des ombres").darkvision()["portee"], 36.0)
+        self.assertEqual(self._eng("Clerc", 1, "Domaine du Crépuscule").darkvision()["portee"], 90.0)
+        self.assertGreater(self._eng("Roublard", 9, "Éclaireur").speed(), self._eng("Roublard", 9, "").speed())
+        e = self._eng("Ensorceleur", 1, "Lignée du Sang")
+        self.assertTrue(next(r for r in e.skill_rows() if r["nom"] == "Médecine")["maitrise"])
+        self.assertIn("Outils de forgeron", self._eng("Guerrier", 3, "Chevalier runique").granted_tools())
+        self.assertIn("Armes de guerre", self._eng("Clerc", 1, "Domaine de la Mort").weapon_proficiencies())
+        self.assertTrue(any("aveugle" in s.lower() for s in self._eng("Rôdeur", 18, "", "2024").passive_senses()))
+
+    def test_avantage_permanent(self):
+        e = self._eng("Magicien", 18, "Ordre des scribes")
+        self.assertTrue(next(r for r in e.skill_rows() if r["nom"] == "Arcanes")["avantage"])
+
+    def test_formes_actives(self):
+        e = self._eng("Magicien", 14, "Magicien du Sang")
+        e.add_effect("avatar_sang")
+        self.assertIn("effraye", e.condition_immunities())
+        e = self._eng("Moine", 17, "Voie de la Tempête")
+        e.add_effect("avatar_tempete")
+        self.assertIn("foudre", [t for t, _ in e.defenses()["immunites"]])
