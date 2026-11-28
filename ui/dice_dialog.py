@@ -410,6 +410,22 @@ class DiceRollDialog(QDialog):
                     "lancez un d20 de plus et gardez le meilleur de tous." if old else "avantage à ce jet."))
                 self.luck_btn.clicked.connect(lambda _=False: self._luck())
                 modes.addWidget(self.luck_btn)
+        self.favor_btn = None                             # v53 : Favori des dieux (Âme divine) — après le jet
+        if eng is not None and hasattr(eng, "favored_left") and spec.kind in ("attaque", "sauvegarde") \
+                and eng.favored_left():
+            self.favor_btn = QPushButton("✨ +2d4 Favori des dieux")
+            self.favor_btn.setToolTip("Jet raté : ajoutez 2d4 au total (une fois par repos court).")
+            self.favor_btn.clicked.connect(lambda _=False: self._favor())
+            modes.addWidget(self.favor_btn)
+        self.dephase_btn = None                           # v53 : Déphasage chronal (Chronurgie)
+        if eng is not None and hasattr(eng, "dephasing_left") and spec.kind in ("test", "competence",
+                                                                                 "sauvegarde", "attaque") \
+                and eng.dephasing_left():
+            self.dephase_btn = QPushButton("⏳ Relancer (Déphasage chronal)")
+            self.dephase_btn.setToolTip("Réaction : relancez le d20 et gardez le nouveau résultat ({} restant{}).".format(
+                eng.dephasing_left(), "s" * (eng.dephasing_left() > 1)))
+            self.dephase_btn.clicked.connect(lambda _=False: self._dephase())
+            modes.addWidget(self.dephase_btn)
         modes.addStretch(1)
         lay.addLayout(modes)
         buttons = QHBoxLayout()
@@ -536,6 +552,23 @@ class DiceRollDialog(QDialog):
         for b in self.cover_btns:
             b.setEnabled(False)
 
+    def _favor(self) -> None:
+        """Favori des dieux : +2d4 au total déjà tiré."""
+        import random as _random
+        self.finish_now()
+        bonus = _random.randint(1, 4) + _random.randint(1, 4)
+        self._eng.spend_favored()
+        self.result.total += bonus
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + \
+            "Favori des dieux +{} (2d4)".format(bonus)
+        self._done()
+        self.favor_btn.setEnabled(False)
+
+    def _dephase(self) -> None:
+        self._eng.spend_dephasing()
+        self.dephased = True
+        self._reroll(self.spec.mode)
+
     def _luck(self) -> None:
         if not self._eng.spend_luck():
             return
@@ -645,7 +678,12 @@ def roll_dice(win, spec) -> "D.RollResult | None":
     if eng is not None and hasattr(eng, "prepare_d20_spec"):
         spec = eng.prepare_d20_spec(spec)               # v52 : Chanceux du Halfelin
     if getattr(spec, "kind", "") in ("test", "competence", "sauvegarde", "attaque") and spec.mode != "échec":
-        spec = ask_situation(win, spec)                 # v53 : avantages sous condition (si le personnage en a)
+        from .niche_flows import portent_choice
+        spec = portent_choice(win, spec)                # v53 : Présage (dés gardés au repos long)
+        if spec is None:
+            return None
+        if not getattr(spec, "forced_d20", 0):
+            spec = ask_situation(win, spec)             # v53 : avantages sous condition (si le personnage en a)
         if spec is None:
             return None
     while True:
@@ -664,6 +702,10 @@ def roll_dice(win, spec) -> "D.RollResult | None":
                 spec = dataclasses.replace(spec, mode=dialog.reroll_mode, note=note)
             else:                                        # 2014 : les d20 déjà lancés + 1, on garde le meilleur
                 spec = dataclasses.replace(spec, luck_dice=list(dialog.result.d20s), note=note)
+            continue
+        if getattr(dialog, "dephased", False) is True:   # v53 : Déphasage chronal — relance, nouveau résultat
+            import dataclasses
+            spec = dataclasses.replace(spec, note=((spec.note + " — ") if spec.note else "") + "Déphasage chronal : relance.")
             continue
         if getattr(dialog, "inspired", False) is True:   # v52 : relance par l'inspiration
             import dataclasses
@@ -804,6 +846,14 @@ class DamageRollDialog(QDialog):
             lay.addWidget(make_label(spec.note, "muted", wrap=True, align=Qt.AlignmentFlag.AlignCenter))
         buttons = QHBoxLayout()
         buttons.addStretch(1)
+        self.torrent_btn = None                           # v53 : Torrent arcanique (Magie sauvage 18)
+        if getattr(spec, "torrent", False):
+            self.torrent_btn = QPushButton("🌀 Torrent arcanique")
+            self.torrent_btn.setToolTip("Un dé a donné son maximum : relancez-en un et ajoutez le nouveau résultat "
+                                        "(une fois par tour).")
+            self.torrent_btn.setEnabled(False)
+            self.torrent_btn.clicked.connect(lambda _=False: self._torrent())
+            buttons.addWidget(self.torrent_btn)
         self.skip_btn = QPushButton("Passer l'animation")
         self.skip_btn.setProperty("role", "ghost")
         self.close_btn = QPushButton("Continuer")
@@ -861,7 +911,23 @@ class DamageRollDialog(QDialog):
         self.close_btn.setEnabled(True)
         self.close_btn.setFocus()
         self.skip_btn.setEnabled(False)
+        if self.torrent_btn is not None:
+            self.torrent_btn.setEnabled(any(v == sides and sign > 0 for sides, v, sign in r.dice))
         self._fit_text()
+
+    def _torrent(self) -> None:
+        """Torrent arcanique : un dé au maximum est relancé, le nouveau résultat s'ajoute aux dégâts."""
+        r = self.result
+        sides = next((f for f, v, sign in r.dice if v == f and sign > 0), 0)
+        if not sides:
+            return
+        extra = random.randint(1, sides)
+        r.total += extra
+        eng = getattr(self.parent(), "engine", None)
+        if eng is not None and hasattr(eng, "mark_per_turn"):
+            eng.mark_per_turn("torrent_arcanique")
+        self.total.setText(self.total.text() + "  (+{} Torrent arcanique : d{} relancé)".format(extra, sides))
+        self.torrent_btn.setEnabled(False)
 
     def _fit_text(self) -> None:
         """v52 : la fenêtre s'élargit pour le total détaillé (plusieurs dés et types de dégâts), sans rien tronquer."""
@@ -894,6 +960,12 @@ def roll_damage_dialog(win, spec) -> "D.DamageResult | None":
     """Ouvre l'animation multi-dés (fond flouté) et renvoie le résultat ; None si la formule n'a pas de dé."""
     if spec is None or not D.has_dice(spec.formula) or dice_blocked(win):
         return None
+    eng0 = getattr(win, "engine", None)              # v53 : Torrent arcanique — dégâts d'un sort, une fois par tour
+    if eng0 is not None and spec.kind == "degats" and hasattr(eng0, "wild_sorcerer_level") \
+            and eng0.wild_sorcerer_level() >= 18 and not eng0.per_turn_used("torrent_arcanique"):
+        title = spec.title.split(" — ", 1)[-1].split(" (")[0]
+        if eng0.db.find_spell(title):
+            spec.torrent = True
     backdrop = BlurBackdrop(win, tint="rgba(0, 0, 0, 90)")
     dialog = DamageRollDialog(win, spec)
     try:

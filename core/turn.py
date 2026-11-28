@@ -301,6 +301,42 @@ class TurnMixin:
                                                st["type_degats"], " Portée {}.".format(st["portee"]) if st.get(
                                                    "portee") else "", st.get("calcul", "")),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
+        # v53 : mécaniques de sous-classe (core/niche.py)
+        for i, v in enumerate(self.portents()):            # Présage : un dé gardé = une tuile
+            tile("presage:{}".format(i), "Présage : {}".format(v), "🔮", "Gratuit", "Divination",
+                 "Dé de présage tiré au dernier repos long. Pour l'un de vos jets, la fenêtre de dés vous propose de "
+                 "l'utiliser à la place du d20. Cliquez ici pour l'utiliser sur le jet d'une autre créature (le dé est "
+                 "consommé).", ref={"presage": v})
+        tale = self.current_tale()
+        if tale:                                           # Récits d'outre-tombe : raconter le récit en tête
+            tile("recit:raconter", "Raconter : " + tale["titre"], "👻", "Action", "Collège des Esprits",
+                 tale["texte"] + "\n\nDD des sorts de barde : {}.".format(8 + self.prof + self.mod("Charisme")),
+                 ref={"recit": tale["numero"]})
+        plural, single, glvl = self.genie_kind()
+        if glvl >= 14:                                     # Génie : Souhait limité (1d4 repos longs)
+            cd = self.wish_cooldown()
+            tile("souhait:limite", "Souhait limité", "🧞", "Action", "Le Génie",
+                 "Votre patron produit l'effet d'un sort de niveau 6 ou moins (temps d'incantation : une action), "
+                 "sans composante ni emplacement. Ensuite, indisponible pendant 1d4 repos longs.", cd == 0,
+                 "Encore {} repos long{} avant de pouvoir le réutiliser.".format(cd, "s" * (cd > 1)) if cd else "",
+                 ref={"souhait": True})
+        if self.echo_level() >= 3:                         # Chevalier de l'Écho
+            n = self.echo_count()
+            tile("echo:manifester", "Manifester l'écho" if not n else "Manifester un nouvel écho", "👥",
+                 "Action bonus", "Chevalier de l'Écho",
+                 "Un écho de vous apparaît à 4,50 m (CA {}, 1 PV){}.".format(
+                     self.echo_ac(), " — deux échos (Légion à soi seul)" if self.echo_level() >= 18 else ""),
+                 ref={"echo": "manifester"})
+            if n:
+                tile("echo:echanger", "Échanger de place avec l'écho", "🔁", "Action bonus", "Chevalier de l'Écho",
+                     "Téléportez-vous en échangeant votre place avec celle de votre écho (coûte 4,50 m de "
+                     "déplacement).", ref={"echo": "echanger"})
+                tile("echo:detruit", "Écho détruit", "💥", "Gratuit", "Chevalier de l'Écho",
+                     "L'écho a été détruit (dégâts ou plus de 9 m de vous)." + (
+                         " Récupération du potentiel : 2d6 + mod. de Constitution PV temporaires."
+                         if self.echo_level() >= 15 else ""), ref={"echo": "detruit"})
+                tile("echo:congedier", "Congédier l'écho", "✋", "Action bonus", "Chevalier de l'Écho",
+                     "L'écho disparaît.", ref={"echo": "congedier"})
         if self.armorer_level():                           # v53 : changer de modèle (fin d'un repos)
             model = self.armor_model_base()
             tile("modele:changer", "Modèle d'armure : " + (model or "à choisir"), "🔧", "Gratuit", "Armurier",
@@ -628,6 +664,31 @@ class TurnMixin:
             slot = self.quick_slots()[int(tile_id.split(":")[1])]
             self.spend_economy(kind)
             res.update(ok=True, rapide=slot, message="{} : {}.".format(t["nom"], kind.lower()))
+        elif tile_id.startswith("presage:"):               # v53 : dé de présage utilisé pour une autre créature
+            self.use_portent(ref["presage"])
+            res.update(ok=True, message="Présage : le dé {} est utilisé.".format(ref["presage"]))
+        elif tile_id == "recit:raconter":                  # v53 : récit conféré (l'interface affiche et lance)
+            tale = self.tell_tale()
+            self.spend_economy(kind)
+            res.update(ok=bool(tale), recit=tale, message="Récit raconté : {}.".format(tale["titre"]) if tale else "")
+        elif tile_id == "souhait:limite":
+            self.spend_economy(kind)
+            res.update(ok=True, message=self.use_limited_wish())
+        elif tile_id.startswith("echo:"):                  # v53 : Chevalier de l'Écho
+            what = ref["echo"]
+            if what == "manifester":
+                self.spend_economy(kind)
+                res.update(ok=True, message=self.manifest_echo())
+            elif what == "echanger":
+                self.spend_economy(kind)
+                res.update(ok=True, message="Vous échangez de place avec votre écho (4,50 m de déplacement dépensés).")
+            elif what == "detruit":
+                self.destroy_echo()
+                res.update(ok=True, echo_detruit=True, message="Écho détruit.")
+            else:
+                self.spend_economy(kind)
+                self.dismiss_echo()
+                res.update(ok=True, message="Écho congédié.")
         elif tile_id == "modele:changer":                  # v53 : Armurier — le choix se fait dans l'interface
             res.update(ok=True, modele_changer=True, message="Modèle d'armure : choisissez Gardien ou Infiltré.")
         elif tile_id == "potion:boire":                    # le choix et l'effet de la potion se font dans l'interface

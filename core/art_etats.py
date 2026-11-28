@@ -259,3 +259,8 @@ def _elixir(motif: str):
 CONDITIONS.update({"elixir_rapidite": lambda: _elixir("eclair"), "elixir_resistance": lambda: _elixir("bouclier"),
                    "elixir_audace": lambda: _elixir("flamme"), "elixir_vol": lambda: _elixir("aile"),
                    "elixir_transformation": lambda: _elixir("masque")})
+
+
+# v53 : effets des mécaniques de sous-classe de niche
+from .art_niche import EFFECTS as _NICHE_EFFECTS  # noqa: E402
+CONDITIONS.update(_NICHE_EFFECTS)

@@ -329,6 +329,15 @@ class RestDialog(QDialog):
                     elixir_rolls.append(r.total)
             eng.do_long_rest(eat_ration=bool(self.ration and self.ration.isChecked()), recharge_rolls=rolls,
                              elixir_rolls=elixir_rolls)
+            if eng.portent_count():                        # v53 : Présage — d20 tirés et gardés
+                portents = []
+                for k in range(eng.portent_count()):
+                    r = roll_damage_dialog(self.win, D.DamageSpec("Présage {} / {} — d20 gardé".format(
+                        k + 1, eng.portent_count()), "1d20", kind="de"))
+                    if r is not None:
+                        portents.append(r.total)
+                eng.set_portents(portents)
+                self.portent_message = "Dés de présage : " + " · ".join(str(p) for p in portents)
             if self.starving is not None and self.starving.isChecked():     # v52 : après la récupération du repos
                 eng.gain_exhaustion("Privation de nourriture")
             self.spell_messages = self._apply_spell_changes()
@@ -360,6 +369,8 @@ def run_rest(win, kind: str) -> bool:
         msgs = getattr(dialog, "spell_messages", None)
         if kind == "long" and isinstance(msgs, list) and msgs:
             win.statusBar().showMessage(" ".join(msgs), 10000)
+        if kind == "long" and getattr(dialog, "portent_message", ""):   # v53 : Présage
+            win.statusBar().showMessage(dialog.portent_message, 10000)
         elix = getattr(win.engine, "last_elixirs", None)  # v53 : élixirs apparus / disparus
         if kind == "long" and isinstance(elix, dict) and (elix.get("crees") or elix.get("disparus")):
             from .dialogs import ask_yes_no

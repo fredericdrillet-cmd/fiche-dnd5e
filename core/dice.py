@@ -45,6 +45,7 @@ class RollSpec:
     luck_dice: list[int] = field(default_factory=list)   # v52 : don Chanceux 2014 (d20 déjà lancés, + 1)
     ability: str = ""                                    # v53 : caractéristique du jet (avantages sous condition)
     skill: str = ""                                      # v53 : compétence du jet
+    forced_d20: int = 0                                  # v53 : Présage (dé gardé à la place du d20)
 
     @property
     def flat(self) -> int:
@@ -89,14 +90,17 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
     mode = spec.mode
     count = 2 if mode in ("avantage", "désavantage") else 1
     luck = list(getattr(spec, "luck_dice", []) or [])
-    if luck:                                         # don Chanceux 2014 : un d20 de plus, on garde le meilleur
+    forced = int(getattr(spec, "forced_d20", 0) or 0)
+    if forced:                                       # v53 : Présage — le d20 est remplacé par un dé gardé
+        d20s, natural, luck = [forced], forced, []
+    elif luck:                                         # don Chanceux 2014 : un d20 de plus, on garde le meilleur
         d20s = luck + [rng.randint(1, 20)]
         natural = max(d20s)
     else:
         d20s = [rng.randint(1, 20) for _ in range(count)]
         natural = max(d20s) if mode == "avantage" else min(d20s) if mode == "désavantage" else d20s[0]
     lucky_note = ""
-    if getattr(spec, "reroll_ones", "") and natural == 1 and not luck:   # Chanceux (halfelin) : on relance le 1
+    if getattr(spec, "reroll_ones", "") and natural == 1 and not luck and not forced:   # Chanceux (halfelin)
         i = d20s.index(1) if mode != "avantage" else len(d20s) - 1 - d20s[::-1].index(1)
         d20s[i] = rng.randint(1, 20)
         natural = max(d20s) if mode == "avantage" else min(d20s) if mode == "désavantage" else d20s[0]

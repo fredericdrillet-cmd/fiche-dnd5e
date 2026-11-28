@@ -130,3 +130,8 @@ CAP_FIX.update({norm(k): v for k, v in {
     "Attaque — Gantelets tonnants": _gauntlet, "Attaque — Lance-foudre": _launcher,
     "Modèle d'armure : Gardien": _model, "Modèle d'armure : Infiltré": _model, "Modèle d'armure : à choisir": _model,
     "Attraction (Gardien parachevé)": _magnet}.items()})
+
+
+# v53 — mécaniques de sous-classe de niche (core/art_niche.py)
+from .art_niche import CAP_KEYS as _NICHE_KEYS  # noqa: E402
+CAP_FIX.update(_NICHE_KEYS)

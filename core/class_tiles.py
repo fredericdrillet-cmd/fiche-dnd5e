@@ -243,7 +243,7 @@ TILES = [
     T("bras_astral", "Bras du moi astral", "👐", "Moine", "astre", 3, "Action bonus",
       "1 point de ki : bras spectraux 10 minutes ; les créatures à 3 m font un JS de Dextérité ou subissent 2 dés "
       "d'arts martiaux de force.", cout=KI, degats="{DEUX_ARTS_MARTIAUX}", type_degats="force", js="SAG",
-      js_carac="Dextérité"),
+      js_carac="Dextérité", effet="bras_astraux"),
     T("main_guerison", "Main de guérison", "🤲", "Moine", "misericorde", 3, "Action",
       "1 point de ki (ou à la place d'une frappe du Déluge de coups) : une créature regagne dé d'arts martiaux + "
       "Sagesse PV.", cout=KI, degats="{ARTS_MARTIAUX}+{MOD_SAG}", soin=True),
@@ -268,7 +268,7 @@ TILES = [
       "Maudissez une créature à 9 m pendant 1 minute : + bonus de maîtrise aux dégâts contre elle, critique sur 19-20, "
       "et vous regagnez niveau + Charisme PV si elle meurt.", uses=1, recover=SHORT, degats="{BM}"),
     T("don_elementaire", "Don élémentaire", "🧞", "Occultiste", "genie", 6, "Action bonus",
-      "Vitesse de vol de 9 m pendant 10 minutes.", uses="BM"),
+      "Vitesse de vol de 9 m pendant 10 minutes.", uses="BM", effet="vol_genie"),
     T("tentacule_profondeurs", "Tentacule des profondeurs", "🐙", "Occultiste", "insondable", 1, "Action bonus",
       "Tentacule spectral à 18 m pendant 1 minute : attaque de sort au corps à corps, froid, vitesse −3 m.",
       uses="BM", degats={1: "1d8", 10: "2d8"}, type_degats="froid"),
@@ -347,9 +347,6 @@ TILES = [
     # ================================================================== MAGICIEN
     T("protection_projetee", "Protection projetée", "🛡", "Magicien", "abjuration", 6, "Réaction",
       "Une créature à 9 m subit des dégâts : votre Protection arcanique les absorbe."),
-    T("presage", "Présage", "🔮", "Magicien", "divination", 2, "Spécial",
-      "Remplacez un jet d'attaque, de sauvegarde ou un test par un des d20 tirés à l'aube.",
-      uses={2: 2, 14: 3}, degats="1d20"),
     T("regard_hypnotique", "Regard hypnotique", "😵", "Magicien", "enchantement", 2, "Action",
       "Une créature à 1,50 m : JS de Sagesse ou charmée (neutralisée, vitesse 0) jusqu'à la fin de votre prochain "
       "tour.", js="INT", js_carac="Sagesse"),
@@ -394,6 +391,87 @@ TILES = [
 ]
 
 from .subclass_2024 import tiles_2024  # noqa: E402
+TILES += [                                       # v53 : mécaniques de sous-classe de niche (core/niche.py)
+    T("exces_magie_sauvage", "Excès de magie sauvage", "🌀", "Ensorceleur", "sauvage", 1, "Spécial",
+      "Le MJ vous demande un jet après un sort d'ensorceleur de niveau 1+ : d20, sur un 1, d100 sur la table Excès "
+      "de magie sauvage (deux d100 au choix au niveau 14). Automatique au sort suivant après Marée du chaos."),
+    T("riposte_capricieuse", "Riposte capricieuse", "🌀", "Barbare", "magie sauvage", 10, "Réaction",
+      "En rage, quand vous subissez des dégâts ou ratez un JS : relancez le d8 d'Accès sauvage (le nouvel effet "
+      "remplace l'ancien).", requiert="rage"),
+    T("ms_teleport", "Téléportation (magie sauvage)", "✨", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : téléportez-vous jusqu'à 9 m dans un espace inoccupé que vous voyez.", requiert="rage"),
+    T("ms_esprit", "Esprit explosif (magie sauvage)", "💥", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : un esprit apparaît à 1,50 m d'une créature à 9 m et explose à la fin du tour.",
+      degats="1d6", type_degats="force", js="CON", js_carac="Dextérité", requiert="rage"),
+    T("ms_rayon", "Rayon de lumière (magie sauvage)", "☀️", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : une créature à 9 m subit 1d6 radiants et est aveuglée jusqu'au début de votre prochain tour.",
+      degats="1d6", type_degats="radiant", js="CON", js_carac="Constitution", requiert="rage"),
+    T("recits_outre_tombe", "Récits d'outre-tombe", "👻", "Barde", "esprits", 3, "Action bonus",
+      "Dépensez une Inspiration bardique : lancez votre dé d'inspiration sur la table Récits des esprits (deux dés "
+      "au niveau 14) ; le récit reste en tête jusqu'au repos.", cout=INSP),
+    T("refuge_bouteille", "Refuge en bouteille", "🏺", "Occultiste", "genie", 1, "Action",
+      "Vous disparaissez dans votre vaisseau (jusqu'au double de votre bonus de maîtrise en heures) ; au niveau 10, "
+      "jusqu'à cinq créatures consentantes vous accompagnent (repos court de 10 minutes, + bonus de maîtrise PV par "
+      "dé de vie dépensé).", uses=1),
+    T("foulee_crepusculaire", "Foulée crépusculaire", "🌘", "Clerc", "crepuscule", 6, "Action bonus",
+      "Dans la lumière faible ou les ténèbres : vitesse de vol égale à votre vitesse de marche pendant 1 minute.",
+      uses="BM", effet="foulee_crepusculaire"),
+    T("soins_ameliores", "Soins améliorés", "💗", "Ensorceleur", "ame divine", 6, "Spécial",
+      "1 point de sorcellerie : relancez autant de dés de soins que vous voulez (vous ou un allié à 1,50 m), une "
+      "fois par tour.", cout=SORC),
+    T("ailes_outre_monde", "Ailes d'outre-monde", "🪽", "Ensorceleur", "ame divine", 14, "Action bonus",
+      "Des ailes spectrales : vitesse de vol de 9 m jusqu'à ce que vous les congédiiez.", effet="ailes_outre_monde"),
+    T("retablissement_celeste", "Rétablissement céleste", "✨", "Ensorceleur", "ame divine", 18, "Action bonus",
+      "Sous la moitié de vos PV maximum : vous récupérez la moitié de votre maximum de PV.", uses=1),
+    T("dephasage_chronal", "Déphasage chronal", "⏳", "Magicien", "chronurgie", 2, "Réaction",
+      "Une créature à 9 m fait un jet d'attaque, un test ou un JS : elle relance le d20 et garde le nouveau résultat "
+      "(bouton « Relancer » dans votre propre fenêtre de dés).", uses=2),
+    T("stase_momentanee", "Stase momentanée", "⏸️", "Magicien", "chronurgie", 6, "Action",
+      "Une créature de taille G ou moins à 18 m : JS de Constitution ou neutralisée, vitesse 0, jusqu'à la fin de "
+      "votre prochain tour ou des dégâts.", uses="MOD:Intelligence", js="INT", js_carac="Constitution"),
+    T("suspension_arcanique", "Suspension arcanique", "🔮", "Magicien", "chronurgie", 10, "Spécial",
+      "Condensez un sort de niveau 4 ou moins dans une perle (1 heure) ; qui la tient le libère par une action.",
+      uses=1, recover=SHORT),
+    T("avenir_convergent", "Avenir convergent", "⌛", "Magicien", "chronurgie", 14, "Réaction",
+      "Une créature à 18 m : son d20 donne exactement le nombre nécessaire pour réussir ou échouer. Vous subissez "
+      "un niveau d'épuisement (appliqué)."),
+    T("ajustement_densite", "Ajustement de densité", "⚖️", "Magicien", "graviturgie", 2, "Action",
+      "Une créature ou un objet de taille G ou moins à 9 m : poids divisé par deux ou doublé pendant 1 minute "
+      "(concentration).", uses="MOD:Intelligence"),
+    T("attraction_violente", "Attraction violente", "🌑", "Magicien", "graviturgie", 10, "Réaction",
+      "Une créature à 18 m touche avec une attaque d'arme : +1d10 dégâts du type de l'arme (ou dégâts de chute "
+      "augmentés).", uses="MOD:Intelligence", degats="1d10"),
+    T("horizon_evenements", "Horizon des événements", "🕳️", "Magicien", "graviturgie", 14, "Action",
+      "1 minute (concentration) : les créatures hostiles qui commencent leur tour à 9 m font un JS de Force ou "
+      "subissent 2d10 force et vitesse 0 (moitié et −3 m par 1,50 m vers vous en cas de réussite).",
+      uses=1, degats="2d10", type_degats="force", js="INT", js_carac="Force"),
+    T("bribes_defunts", "Bribes des défunts", "💀", "Roublard", "fantome", 9, "Réaction",
+      "Une créature meurt à 9 m : une babiole d'âme apparaît dans votre main (maximum : bonus de maîtrise)."),
+    T("marche_spectrale", "Marche spectrale", "👻", "Roublard", "fantome", 13, "Action bonus",
+      "Forme spectrale 10 minutes : vol de 3 m, attaques contre vous avec désavantage, traversée des créatures et "
+      "objets.", uses=1, effet="marche_spectrale"),
+    T("visage_astral", "Visage astral", "🎭", "Moine", "astre", 6, "Action bonus",
+      "1 point de ki : visage astral 10 minutes — vision dans les ténèbres 36 m, avantage en Intuition et "
+      "Intimidation, voix portée.", cout=KI, effet="visage_astral"),
+    T("deviation_energie", "Détournement d'énergie", "🌀", "Moine", "astre", 11, "Réaction",
+      "Bras et visage invoqués : réduisez des dégâts d'acide, feu, force, foudre, froid ou tonnerre de 1d10 + mod. "
+      "de Sagesse + niveau de moine.", degats="1d10+{MOD_SAG}+{NIV}", requiert="visage_astral"),
+    T("astre_accompli", "Astre intérieur accompli", "🌟", "Moine", "astre", 17, "Action bonus",
+      "5 points de ki : bras, visage et corps astraux 10 minutes ; +2 à la CA, trois attaques avec les bras.",
+      cout={"ressource": "ki", "n": 5}, effet="astre_accompli"),
+    T("liberation_incarnation", "Attaque depuis l'écho (Libération)", "👥", "Guerrier", "echo", 3, "Spécial",
+      "Pendant l'action Attaquer : une attaque de corps à corps supplémentaire depuis la position de l'écho.",
+      uses="MOD:Constitution", attaque_arme=True, requiert="echo_actif"),
+    T("avatar_echo", "Avatar d'écho", "👁️", "Guerrier", "echo", 7, "Action",
+      "Voir et entendre par votre écho jusqu'à 10 minutes (il peut s'éloigner à 300 m) ; vous êtes aveuglé et "
+      "assourdi pendant ce temps.", requiert="echo_actif"),
+    T("martyr_ombre", "Martyr de l'ombre", "🛡️", "Guerrier", "echo", 10, "Réaction",
+      "Une attaque vise une autre créature que vous voyez : l'écho se téléporte à 1,50 m d'elle et l'attaque le "
+      "vise à la place.", uses=1, recover=SHORT, requiert="echo_actif"),
+    T("recuperation_potentiel", "Récupération du potentiel", "💠", "Guerrier", "echo", 15, "Spécial",
+      "Votre écho est détruit après avoir subi des dégâts : 2d6 + mod. de Constitution PV temporaires (sans PV "
+      "temporaires déjà).", uses="MOD:Constitution"),
+]
 TILES += tiles_2024()                            # v52 : sous-classes 2024 sans équivalent 2014
 
 
@@ -546,6 +624,9 @@ class ClassTilesMixin:
             from .armorer import MODEL_TILES               # v53 : Armurier — tuiles propres au modèle choisi
             if t["id"] in MODEL_TILES and self.armor_model_base() != MODEL_TILES[t["id"]]:
                 continue
+            surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 8}.get(t["id"])
+            if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
+                continue
             ctx = self._tile_context(t, lvl)
             dmg = str(_tier(t["degats"], lvl) or "")
             dmg = re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "{" + m.group(1) + "}"), dmg)
@@ -570,6 +651,10 @@ class ClassTilesMixin:
                 a["attaque_arme"] = True
             if t["id"] == "cap:champ_defensif":            # v53 : PV temporaires = niveau d'artificier, appliqués
                 a["pv_temp"] = self.class_level("Artificier")
+            if t["id"] == "cap:retablissement_celeste":    # v53 : moitié du maximum de PV
+                a["soin_fixe"] = self.hp_max() // 2
+            if t["id"] == "cap:bribes_defunts":
+                a["nom"] = "Bribes des défunts ({} / {})".format(self.soul_trinkets(), self.prof)
             if alt:
                 a.update(nom=alt["nom"], description=alt["description"] + (
                     " (DD {})".format(desc.rsplit("(DD ", 1)[1].split(" ")[0]) if "(DD " in desc else ""),

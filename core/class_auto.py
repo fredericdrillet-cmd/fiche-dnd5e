@@ -283,6 +283,8 @@ class ClassAutoMixin:
             used["rage"] = 0
             used["rage_persistante"] = 1
             msgs.append("Rage persistante : rages récupérées")
+        if hasattr(self, "echo_level") and self.echo_level() >= 18:   # v53 : Légion à soi seul
+            refill_to("cap:liberation_incarnation", 1, "Légion à soi seul : 1 utilisation de Libération de l'incarnation")
         return msgs
 
     def short_rest_class_recovery(self) -> list[str]:

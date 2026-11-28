@@ -397,6 +397,18 @@ class OnHitMixin:
                for i, (label, dice) in enumerate(riders or [])]
         if crit and slot is not None:
             out += self.item_crit_options(slot)
+        plural, single, glvl = self.genie_kind() if hasattr(self, "genie_kind") else ("", "", 0)
+        if glvl and single and not self.per_turn_used("courroux_genie"):   # v53 : Courroux du génie
+            out.append({"key": "courroux_genie", "label": "Courroux du génie — dégâts de {} (une fois par tour)".format(
+                plural), "dice": str(self.prof), "cout": "1 fois par tour", "action": "", "niveau": 0,
+                "tour": "courroux_genie", "coche": True})
+        if slot is not None and slot.get("nom") == "Mains nues" and getattr(self, "astral_level", lambda: 0)() >= 11 \
+                and {"bras_astraux", "visage_astral"} <= set(self.ch.effets_actifs) \
+                and not self.per_turn_used("bras_renforces"):   # v53 : Corps de l'astre intérieur
+            die = self.martial_arts_die(self.class_level("Moine"))
+            out.append({"key": "bras_renforces", "label": "Bras renforcés — dégâts de force (une fois par tour)",
+                        "dice": "1d{}".format(die), "cout": "1 fois par tour", "action": "", "niveau": 0,
+                        "tour": "bras_renforces", "coche": True})
         w = self.db.weapons.get((slot or {}).get("nom", ""), {}) if slot else {}
         props = self._props(slot) if slot else []
         acts = {a["id"]: a for a in self.class_actions()}

@@ -293,6 +293,41 @@ _e("vol", "Vol", "🪽", "Bonus", _sort(3, "Vol"), "10 minutes",
    "pouvoir l'éviter.", True, notes=["Vitesse de vol 18 m"])
 _e("saut", "Saut", "🦘", "Bonus", _sort(1, "Saut"), "1 minute",
    "La distance de saut de la cible est triplée.", notes=["Distance de saut ×3"])
+# v53 : mécaniques de sous-classe (core/niche.py)
+_ALL_DMG = ["acide", "contondant", "feu", "force", "foudre", "froid", "nécrotique", "perforant", "poison",
+            "psychique", "radiant", "tonnerre", "tranchant"]
+_e("ms_regeneration", "Magie sauvage : régénération", "💚", "Bonus", "Excès de magie sauvage", "1 minute",
+   "Vous regagnez 5 PV au début de chacun de vos tours.", notes=["+5 PV au début de chaque tour"])
+_e("ms_bouclier", "Magie sauvage : bouclier spectral", "🛡️", "Bonus", "Excès de magie sauvage", "1 minute",
+   "+2 à la CA et immunité à projectile magique.", ca=2)
+_e("ms_resistance", "Magie sauvage : résistance", "✨", "Bonus", "Excès de magie sauvage", "1 minute",
+   "Résistance à tous les dégâts.", resistances=list(_ALL_DMG))
+_e("sanctuaire_crepuscule", "Sanctuaire du crépuscule", "🌒", "Aura", "Conduit divin (Domaine du Crépuscule)",
+   "1 minute", "Sphère de 9 m : une créature qui termine son tour dedans gagne 1d6 + niveau de clerc PV "
+   "temporaires, ou met fin à un effet qui la charme ou l'effraie.")
+_e("foulee_crepusculaire", "Foulée crépusculaire", "🌘", "Bonus", "Domaine du Crépuscule", "1 minute",
+   "Vitesse de vol égale à votre vitesse de marche (lumière faible ou ténèbres).", notes=["Vol"])
+_e("vol_genie", "Présent élémentaire : vol", "🌪️", "Bonus", "Le Génie", "10 minutes",
+   "Vitesse de vol de 9 m, vol stationnaire.", notes=["Vol 9 m"])
+_e("ailes_outre_monde", "Ailes d'outre-monde", "🪽", "Bonus", "Âme divine", "Jusqu'à congédiées",
+   "Vitesse de vol de 9 m.", notes=["Vol 9 m"])
+_e("densite_legere", "Densité allégée", "🪶", "Bonus", "Ajustement de densité (Graviturgie)", "1 minute",
+   "Poids divisé par deux : +3 m de vitesse, saut doublé, désavantage aux tests et JS de Force.", True,
+   vitesse_bonus=3.0)
+_e("densite_lourde", "Densité doublée", "🪨", "Bonus", "Ajustement de densité (Graviturgie)", "1 minute",
+   "Poids doublé : −3 m de vitesse, avantage aux tests et JS de Force.", True, vitesse_bonus=-3.0)
+_e("marche_spectrale", "Marche spectrale", "👻", "Bonus", "Fantôme", "10 minutes",
+   "Vol de 3 m (stationnaire), les attaques contre vous ont le désavantage, traversée des créatures et objets "
+   "(1d10 force si vous finissez votre tour dedans).", notes=["Attaques contre vous : désavantage", "Vol 3 m"])
+_e("bras_astraux", "Bras astraux", "🙌", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Sagesse au lieu de Force ou Dextérité pour les frappes à mains nues des bras ; allonge +1,50 m.")
+_e("visage_astral", "Visage astral", "🎭", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Vision dans les ténèbres (même magiques) à 36 m ; avantage en Intuition et Intimidation ; voix portée.")
+_e("astre_accompli", "Astre intérieur accompli", "🌟", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Bras, visage et corps astraux : +2 à la CA, trois attaques avec les bras par l'action Attaquer.", ca=0)
+_e("echo_actif", "Écho actif", "👥", "Bonus", "Chevalier de l'Écho", "Jusqu'à destruction",
+   "Votre écho (CA 14 + maîtrise, 1 PV) : attaquer depuis sa position, échanger de place (4,50 m de "
+   "déplacement), Martyr de l'ombre.")
 # v53 : élixirs expérimentaux de l'Alchimiste (Artificier, Chaudron de Tasha)
 _e("elixir_rapidite", "Élixir : rapidité", "🏃", "Bonus", "Élixir expérimental (Alchimiste)", "1 heure",
    "La vitesse de marche augmente de 3 m.", vitesse_bonus=3.0)

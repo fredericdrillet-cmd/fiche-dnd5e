@@ -73,7 +73,8 @@ def clean_formula(text: str) -> str:
     return text.strip("+")
 
 
-CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie"}
+CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie",
+                   "sanctuaire du crepuscule": "sanctuaire_crepuscule"}          # v53 : Domaine du Crépuscule
 _ACTIVE_RX = re.compile(r"par une action|action bonus|(votre|sa|une) reaction|depens|utilisations?\s*:|une fois par "
                         r"(repos|jour)|recuperee?s? (apres|au)|vous apprenez|vous connaissez|choisissez|incantation|"
                         r"emplacements? de sort|sorts? de|maitrise d")
@@ -607,6 +608,13 @@ class ClassActionsMixin:
         if harness:                                      # v52 : pouvoir divin (Tasha) — un emplacement revient
             extra = self.harness_divine_power()
             spent = "{} — {}".format(spent, extra) if spent else extra
+        if a["id"] == "cap:marees_chaos" and hasattr(self, "on_tides_used"):   # v53 : excès au sort suivant
+            self.on_tides_used()
+        if a["id"] == "cap:avenir_convergent":           # v53 : Chronurgie — un niveau d'épuisement
+            msg_exh = self.gain_exhaustion("Avenir convergent")
+            spent = "{} — {}".format(spent, msg_exh) if spent else msg_exh
+        if a["id"] == "cap:bribes_defunts":              # v53 : Fantôme — babiole d'âme
+            spent = self.add_soul_trinket()
         if a.get("pv_temp"):                             # Tombe de Levistus, Poussée d'adrénaline : PV temporaires
             self.apply_temp_hp(int(a["pv_temp"]))
             spent = "{} — {} PV temporaires".format(spent, a["pv_temp"]) if spent else \
@@ -620,7 +628,8 @@ class ClassActionsMixin:
         if a["id"] == "ruse" and choice:                 # Action astucieuse : Foncer / Se désengager / Se cacher
             effect = {"foncer": "foncer", "se desengager": "desengagement", "se cacher": "cache"}.get(norm(choice), effect)
         if a.get("choix") == "conduit" and choice:      # Conduit divin : effets connus (Arme sacrée, Vœu…)
-            effect = CHANNEL_EFFECTS.get(norm(choice), effect)
+            effect = CHANNEL_EFFECTS.get(norm(choice), next((v for k, v in CHANNEL_EFFECTS.items()
+                                                             if k in norm(choice)), effect))
         if effect and effect != "rage":
             self.add_effect(effect)
         reaction = ""

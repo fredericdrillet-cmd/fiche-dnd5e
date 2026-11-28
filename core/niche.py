@@ -1,0 +1,393 @@
+"""
+Mécaniques de sous-classe « de niche » (v53) — logique pure mélangée à Engine. L'interface fait les dés animés
+et les questions ; le moteur garde l'état (ch.etat_classe) et applique les effets.
+
+Lot 1 — tables et réserves
+  - Ensorceleur, Magie sauvage : Excès de magie sauvage (d100 ; deux tirages au niveau 14), déclenché par le MJ ou
+    automatiquement au sort suivant après Marée du chaos (qui revient) ; Torrent arcanique (18) rappelé.
+  - Barbare, Magie sauvage : Accès sauvage (d8 à chaque rage ; deux dés au 14), effet actif jusqu'à la fin de la
+    rage ; Riposte capricieuse (10).
+  - Barde, Esprits : Récits d'outre-tombe (dé d'inspiration sur la table, récit « en tête », Raconter).
+  - Magicien, Divination : Présage (d20 tirés au repos long, gardés, remplaçant un jet).
+  - Magicien, Abjuration : Égide arcanique (réserve de PV qui absorbe les dégâts ; recharge par les sorts
+    d'abjuration ; Égide projetée).
+Lot 2 — Génie, Crépuscule, Âme divine, Chronurgie / Graviturgie, Fantôme, Astre intérieur.
+Lot 3 — Chevalier de l'Écho.
+Les tables de magie sauvage sont dans data/tables/magie_sauvage.json (résumés à vérifier avec le livre).
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+import re
+from functools import lru_cache
+from typing import Optional
+
+from .paths import get_resource_path
+from .rules import norm
+
+
+@lru_cache(maxsize=1)
+def wild_tables() -> dict:
+    try:
+        with open(get_resource_path("data/tables/magie_sauvage.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {"ensorceleur": [], "barbare": []}
+
+
+def surge_text(roll: int) -> tuple[str, str]:
+    """(plage « 37-38 », texte) d'un d100 sur la table Excès de magie sauvage."""
+    rows = wild_tables().get("ensorceleur", [])
+    roll = max(1, min(100, int(roll)))
+    idx = (roll - 1) // 2
+    lo, hi = idx * 2 + 1, idx * 2 + 2
+    label = "{:02d}-{:02d}".format(lo, hi % 100)
+    return label, (rows[idx] if idx < len(rows) else "Effet n° {} — voir le livre.".format(label))
+
+
+def barbarian_surge_text(roll: int) -> str:
+    rows = wild_tables().get("barbare", [])
+    roll = max(1, min(8, int(roll)))
+    return rows[roll - 1] if roll - 1 < len(rows) else "Effet n° {} — voir le livre.".format(roll)
+
+
+@lru_cache(maxsize=1)
+def spirit_tales() -> list[str]:
+    """Les 12 lignes de la table Récits des esprits (data/editions)."""
+    try:
+        with open(get_resource_path("data/editions/classes_fr.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    subs = list(data.get("sous_classes", []) or [])
+    for c in data.get("classes", []):
+        subs += list(c.get("sous_classes", []) or [])
+    for sc in subs:
+        for t in sc.get("tables", []) or []:
+            if norm(t.get("titre", "")).startswith("recits des esprits"):
+                return [re.sub(r"^\d+\s*", "", x) for x in t.get("lignes", [])]
+    return []
+
+
+def tale_title(text: str) -> str:
+    return text.split(".")[0].strip()
+
+
+GENIES = {"dao": ("contondants", "contondant"), "djinn": ("tonnerre", "tonnerre"), "efrit": ("feu", "feu"),
+          "maride": ("froid", "froid")}
+
+
+class NicheMixin:
+    """Mélangé à Engine."""
+
+    # ------------------------------------------------------------------ outils
+    @property
+    def etat(self) -> dict:
+        if not isinstance(getattr(self.ch, "etat_classe", None), dict):
+            self.ch.etat_classe = {}
+        return self.ch.etat_classe
+
+    def _sub_level(self, cls: str, frag: str) -> int:
+        for e in self.ch.classes:
+            if e["nom"] == cls and norm(frag) in norm(self.active_subclass(e)):
+                return e["niveau"]
+        return 0
+
+    # ================================================================== Lot 1
+    # ---- Ensorceleur, Magie sauvage
+    def wild_sorcerer_level(self) -> int:
+        return self._sub_level("Ensorceleur", "sauvage")
+
+    def on_tides_used(self) -> None:
+        """Marée du chaos utilisée : le prochain sort d'ensorceleur de niveau 1+ déclenche un excès (et la rend)."""
+        self.etat["maree_utilisee"] = True
+
+    def after_spell_cast(self, spell: dict, slot_level: int) -> None:
+        """Après un sort lancé : excès automatique (Magie sauvage), Égide arcanique (Abjuration)."""
+        lvl = int(spell.get("niveau") or 0)
+        self.surge_due = False
+        if lvl >= 1 and self.wild_sorcerer_level() and self.etat.get("maree_utilisee"):
+            self.etat["maree_utilisee"] = False
+            self.set_resource_used("cap:marees_chaos", 0)
+            self.surge_due = True                         # l'interface lance le d100
+        if lvl >= 1 and self.abjurer_level() >= 2 and norm(spell.get("ecole", "")).startswith("abjuration"):
+            self.charge_ward(max(lvl, int(slot_level or lvl)))
+
+    def surge_rolls_count(self) -> int:
+        return 2 if self.wild_sorcerer_level() >= 14 else 1
+
+    def apply_surge(self, roll: int, rng=None) -> str:
+        """Applique un résultat de la table Excès de magie sauvage ; renvoie le texte affiché."""
+        rng = rng or random
+        label, text = surge_text(roll)
+        idx = (max(1, min(100, int(roll))) - 1) // 2
+        extra = ""
+        if idx == 7:
+            self.add_effect("ms_regeneration")
+        elif idx == 19:
+            n = rng.randint(1, 10) + rng.randint(1, 10)
+            extra = " → +{} PV".format(self.heal(n))
+        elif idx == 25:
+            self.add_effect("ms_bouclier")
+        elif idx == 29:
+            used = list(self.ch.emplacements_utilises)
+            lvl = next((i for i, u in enumerate(used) if u > 0), None)
+            if lvl is not None:
+                self.ch.emplacements_utilises[lvl] -= 1
+                extra = " → emplacement de niveau {} récupéré".format(lvl + 1)
+        elif idx == 35:
+            self.add_effect("ms_resistance")
+        elif idx == 44 and "invisible" in self.FX_keys():
+            self.add_effect("invisible")
+        elif idx == 49:
+            self.set_resource_used("sorcellerie", 0)
+            extra = " → points de sorcellerie récupérés"
+        for key in ("ms_regeneration", "ms_bouclier", "ms_resistance"):
+            if key in self.ch.effets_actifs and key not in self.ch.effets_potions:
+                self.ch.effets_potions.append(key)       # temporaires (1 minute) : retirés au repos
+        return "Excès de magie sauvage {} : {}{}".format(label, text, extra)
+
+    @staticmethod
+    def FX_keys():  # noqa: N802
+        from . import effects as FX
+        return FX.EFFECTS
+
+    # ---- Barbare, Magie sauvage
+    def wild_barbarian_level(self) -> int:
+        return self._sub_level("Barbare", "magie sauvage")
+
+    def barbarian_surge(self) -> int:
+        """Effet d'Accès sauvage en cours (1-8), 0 hors de la rage."""
+        return int(self.etat.get("acces_sauvage", 0) or 0) if "rage" in self.ch.effets_actifs else 0
+
+    def barbarian_surge_dc(self) -> int:
+        return 8 + self.prof + self.mod("Constitution")
+
+    def set_barbarian_surge(self, roll: int, rng=None) -> str:
+        rng = rng or random
+        roll = max(1, min(8, int(roll)))
+        self.etat["acces_sauvage"] = roll
+        text = barbarian_surge_text(roll)
+        extra = ""
+        if roll == 1:
+            n = rng.randint(1, 12)
+            self.apply_temp_hp(n)
+            extra = " → {} PV temporaires ; dégâts nécrotiques : 1d12 (JS de Constitution DD {})".format(
+                n, self.barbarian_surge_dc())
+        elif roll in (3, 8):
+            extra = " (JS DD {})".format(self.barbarian_surge_dc())
+        return "Accès sauvage ({}) : {}{}".format(roll, text, extra)
+
+    def surge_d8_count(self) -> int:
+        return 2 if self.wild_barbarian_level() >= 14 else 1
+
+    # ---- Barde, Esprits
+    def spirits_bard_level(self) -> int:
+        return self._sub_level("Barde", "esprits")
+
+    def set_tale(self, roll: int) -> str:
+        tales = spirit_tales()
+        roll = max(1, min(len(tales) or 12, int(roll)))
+        self.etat["recit"] = roll
+        return "Récit en tête : {}".format(tale_title(tales[roll - 1])) if tales else ""
+
+    def current_tale(self) -> Optional[dict]:
+        n = int(self.etat.get("recit", 0) or 0)
+        tales = spirit_tales()
+        if not n or n > len(tales):
+            return None
+        return {"numero": n, "titre": tale_title(tales[n - 1]), "texte": tales[n - 1]}
+
+    def tell_tale(self) -> Optional[dict]:
+        tale = self.current_tale()
+        self.etat["recit"] = 0
+        return tale
+
+    # ---- Magicien, Divination
+    def diviner_level(self) -> int:
+        return self._sub_level("Magicien", "divination")
+
+    def portent_count(self) -> int:
+        lvl = self.diviner_level()
+        return 0 if lvl < 2 else 3 if lvl >= 14 else 2
+
+    def set_portents(self, rolls: list[int]) -> None:
+        self.etat["presage"] = [int(r) for r in rolls][:self.portent_count()]
+
+    def portents(self) -> list[int]:
+        return list(self.etat.get("presage", []) or [])
+
+    def use_portent(self, value: int) -> bool:
+        p = self.portents()
+        if value not in p:
+            return False
+        p.remove(value)
+        self.etat["presage"] = p
+        return True
+
+    # ---- Magicien, Abjuration
+    def abjurer_level(self) -> int:
+        return self._sub_level("Magicien", "abjuration")
+
+    def ward_max(self) -> int:
+        return 2 * self.abjurer_level() + self.mod("Intelligence") if self.abjurer_level() >= 2 else 0
+
+    def ward(self) -> dict:
+        w = self.etat.get("egide") or {}
+        return {"pv": int(w.get("pv", 0)), "max": self.ward_max(), "active": bool(w.get("cree"))}
+
+    def charge_ward(self, spell_level: int) -> str:
+        w = self.etat.setdefault("egide", {})
+        if not w.get("cree"):
+            w.update(cree=True, pv=self.ward_max())
+            return "Égide arcanique créée : {} PV.".format(w["pv"])
+        w["pv"] = min(self.ward_max(), int(w.get("pv", 0)) + 2 * int(spell_level))
+        return "Égide arcanique rechargée : {} / {} PV.".format(w["pv"], self.ward_max())
+
+    def ward_absorb(self, amount: int) -> tuple[int, int]:
+        """(absorbé, reste) : l'égide prend les dégâts en premier."""
+        w = self.etat.get("egide") or {}
+        if not w.get("cree"):
+            return 0, amount
+        took = min(int(w.get("pv", 0)), max(0, int(amount)))
+        w["pv"] = int(w.get("pv", 0)) - took
+        return took, amount - took
+
+    # ================================================================== Lot 2
+    def genie_kind(self) -> tuple[str, str, int]:
+        """(type de dégâts au pluriel, au singulier, niveau) du patron génie ; ("", "", 0) sinon."""
+        for e in self.ch.classes:
+            sub = norm(self.active_subclass(e))
+            if e["nom"] == "Occultiste" and "genie" in sub:
+                for key, (plural, single) in GENIES.items():
+                    if key in sub.replace("é", "e"):
+                        return plural, single, e["niveau"]
+                return "", "", e["niveau"]
+        return "", "", 0
+
+    def wish_cooldown(self) -> int:
+        return int(self.etat.get("souhait_repos", 0) or 0)
+
+    def use_limited_wish(self, rng=None) -> str:
+        n = (rng or random).randint(1, 4)
+        self.etat["souhait_repos"] = n
+        return "Souhait limité utilisé : indisponible pendant {} repos long{}.".format(n, "s" * (n > 1))
+
+    def twilight_level(self) -> int:
+        return self._sub_level("Clerc", "crepuscule")
+
+    def twilight_temp_hp(self, rng=None) -> int:
+        return (rng or random).randint(1, 6) + self.class_level("Clerc")
+
+    def divine_soul_level(self) -> int:
+        return self._sub_level("Ensorceleur", "ame divine")
+
+    def favored_left(self) -> bool:
+        return self.divine_soul_level() >= 1 and self.resource_used("cap:faveur_dieux") < 1
+
+    def spend_favored(self) -> None:
+        self.set_resource_used("cap:faveur_dieux", self.resource_used("cap:faveur_dieux") + 1)
+
+    def chronurgy_level(self) -> int:
+        return self._sub_level("Magicien", "chronurgie")
+
+    def dephasing_left(self) -> int:
+        return max(0, 2 - self.resource_used("cap:dephasage_chronal")) if self.chronurgy_level() >= 2 else 0
+
+    def spend_dephasing(self) -> None:
+        self.set_resource_used("cap:dephasage_chronal", self.resource_used("cap:dephasage_chronal") + 1)
+
+    def graviturgy_level(self) -> int:
+        return self._sub_level("Magicien", "graviturgie")
+
+    def phantom_level(self) -> int:
+        return self._sub_level("Roublard", "fantome")
+
+    def soul_trinkets(self) -> int:
+        return int(self.etat.get("babioles", 0) or 0)
+
+    def add_soul_trinket(self) -> str:
+        n = min(self.prof, self.soul_trinkets() + 1)
+        self.etat["babioles"] = n
+        return "Babiole d'âme : {} / {}.".format(n, self.prof)
+
+    def spend_soul_trinket(self) -> bool:
+        if self.soul_trinkets() <= 0:
+            return False
+        self.etat["babioles"] = self.soul_trinkets() - 1
+        return True
+
+    def wails_left(self) -> bool:
+        return self.phantom_level() >= 3 and (self.resource_used("cap:plaintes_tombe") < self.prof)
+
+    def wails_dice(self) -> str:
+        sneak = self.sneak_attack_dice() if hasattr(self, "sneak_attack_dice") else "1d6"
+        m = re.match(r"(\d+)d6", sneak or "")
+        return "{}d6".format(max(1, math.ceil(int(m.group(1)) / 2))) if m else "1d6"
+
+    def astral_level(self) -> int:
+        return self._sub_level("Moine", "astre")
+
+    def echo_level(self) -> int:
+        return self._sub_level("Guerrier", "echo")
+
+    def echo_ac(self) -> int:
+        return 14 + self.prof
+
+    def echo_count(self) -> int:
+        return int(self.etat.get("echo", 0) or 0) if "echo_actif" in self.ch.effets_actifs else 0
+
+    def manifest_echo(self) -> str:
+        n = 2 if self.echo_level() >= 18 else 1
+        self.etat["echo"] = n
+        self.add_effect("echo_actif")
+        return "Écho{} manifesté{} (CA {}, 1 PV).".format("s" * (n > 1), "s" * (n > 1), self.echo_ac())
+
+    def destroy_echo(self) -> None:
+        n = max(0, self.echo_count() - 1)
+        self.etat["echo"] = n
+        if n == 0:
+            self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "echo_actif"]
+
+    def dismiss_echo(self) -> None:
+        self.etat["echo"] = 0
+        self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "echo_actif"]
+
+    def potential_left(self) -> bool:
+        return self.echo_level() >= 15 and self.resource_used("cap:recuperation_potentiel") < max(
+            1, self.mod("Constitution")) and not self.ch.pv_temporaires
+
+    # ------------------------------------------------------------------ modificateurs passifs / d'état
+    def niche_modifiers(self) -> list[tuple[str, dict]]:
+        out = []
+        active = set(self.ch.effets_actifs)
+        if self.barbarian_surge() == 6:
+            out.append(("Accès sauvage : lumières protectrices", {"ca": 1}))
+        plural, single, glvl = self.genie_kind()
+        if glvl >= 6 and single:
+            out.append(("Présent élémentaire ({})".format(single), {"resistances": [single]}))
+        if "sanctuaire_crepuscule" in active and self.twilight_level() >= 17:
+            out.append(("Linceul crépusculaire", {"ca": 2, "js": {"Dextérité": [2]}}))
+        if self.phantom_level() >= 9 and self.soul_trinkets() > 0:
+            out.append(("Babiole d'âme", {"js": {"Constitution": ["avantage"], "mort": ["avantage"]}}))
+        if "visage_astral" in active:
+            out.append(("Visage astral", {"competences": {"Perspicacité": ["avantage"], "Intimidation": ["avantage"]}}))
+        if "astre_accompli" in active:
+            out.append(("Armure de l'esprit (Astre intérieur)", {"ca": 2}))
+        return out
+
+    def niche_long_rest(self) -> None:
+        """Repos long : égide dissipée, souhait limité décompté, récit oublié, babiole du Fantôme 17, écho congédié."""
+        self.etat.pop("egide", None)
+        if self.wish_cooldown():
+            self.etat["souhait_repos"] = self.wish_cooldown() - 1
+        self.etat["recit"] = 0
+        self.etat["maree_utilisee"] = False
+        if self.phantom_level() >= 17 and self.soul_trinkets() == 0:
+            self.etat["babioles"] = 1
+        self.dismiss_echo()
+
+    def niche_short_rest(self) -> None:
+        self.etat["recit"] = 0

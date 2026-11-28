@@ -312,6 +312,11 @@ class ExtrasMixin:
         out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…
         out += self.passive_modifiers()                  # v53 : passifs lus (Forgelier, Bracelets de défense…)
         out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)
+        out += self.niche_modifiers()                    # v53 : magie sauvage, génie, crépuscule, fantôme, astre…
+        if "densite_legere" in self.ch.effets_actifs:
+            out.append(("Densité allégée", {"tests": {"Force": ["désavantage"]}, "js": {"Force": ["désavantage"]}}))
+        if "densite_lourde" in self.ch.effets_actifs:
+            out.append(("Densité doublée", {"tests": {"Force": ["avantage"]}, "js": {"Force": ["avantage"]}}))
         for entry in self.ch.objets_magiques:              # objets magiques équipés (et harmonisés si requis)
             item = (self.magic_item(entry.get("nom", "")) or {})
             m = dict(M.item_mech(entry.get("nom", "")) or M.item_mech(item.get("comme", "") or "-"))
@@ -613,7 +618,8 @@ class ExtrasMixin:
                 n = norm(f["nom"])
                 curated = next((c for c in REACTION_FEATURES if c[0] in n), None)
                 generic = ("votre reaction" in norm(f["description"]) or "par une reaction" in norm(f["description"])) \
-                    and not n.startswith("style de combat") and n != "armure parachevee"
+                    and not n.startswith("style de combat") and n not in ("armure parachevee",
+                                                                           "manifestation d'un echo")
                 # (Protection / Interception : voir plus bas ; Armure parachevée : tuile « Attraction » du Gardien)
                 if (curated or generic) and f["nom"] not in seen:
                     seen.add(f["nom"])
@@ -794,6 +800,12 @@ class ExtrasMixin:
             msg += " — vous n'êtes plus caché"
         self.log("Sort lancé : {}{}".format(spell["nom"], " (emplacement de niveau {})".format(slot) if slot
                                             else ""))           # v52 : journal de session
+        ward_before = self.ward()["pv"] if self.abjurer_level() >= 2 else None
+        self.after_spell_cast(spell, cast_level)         # v53 : excès de magie sauvage, Égide arcanique
+        if ward_before is not None and self.ward()["active"] and self.ward()["pv"] != ward_before:
+            msg += " — Égide arcanique : {} / {} PV".format(self.ward()["pv"], self.ward()["max"])
+        if getattr(self, "surge_due", False):
+            msg += " — Marée du chaos : excès de magie sauvage !"
         return {"ok": True, "message": msg + ".", "emplacement": slot, "niveau": cast_level}
 
     # ==================================================================================
@@ -1344,6 +1356,9 @@ class ExtrasMixin:
         ch = self.ch
         if ch.pv_actuels == 0 and amount > 0 and not ch.pv_temporaires:
             return prefix + self.death_damage() if amount else prefix + "aucun dégât."
+        ward_took, amount = self.ward_absorb(amount)      # v53 : Égide arcanique (Abjuration) d'abord
+        if ward_took:
+            prefix += "Égide arcanique : {} absorbé(s) ({} PV restants) — ".format(ward_took, self.ward()["pv"])
         absorbed = min(ch.pv_temporaires, amount)
         ch.pv_temporaires -= absorbed
         before = ch.pv_actuels if ch.pv_actuels >= 0 else self.hp_max()

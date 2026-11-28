@@ -677,8 +677,11 @@ class CombatTab(BaseTab):
             self.hp_big.setText("{} {} / {}  (vos PV : {} / {})".format(form["icone"], ch.forme_pv, form["pv_max"],
                                                                      cur, hp_max))
         else:
-            self.hp_big.setText("❤ {} / {}{}".format(cur, hp_max, "  (+{} temp.)".format(ch.pv_temporaires)
-                                                    if ch.pv_temporaires else ""))
+            ward = eng.ward() if eng.abjurer_level() >= 2 else {"active": False}
+            self.hp_big.setText("❤ {} / {}{}{}".format(cur, hp_max, "  (+{} temp.)".format(ch.pv_temporaires)
+                                                      if ch.pv_temporaires else "",
+                                                      "  🛡 égide {} / {}".format(ward["pv"], ward["max"])
+                                                      if ward["active"] else ""))   # v53 : Égide arcanique
         for ab, lab in self.ab_labels.items():
             lab.setText("{} ({})".format(eng.score(ab), R.fmt_bonus(eng.mod(ab))))
         with blocked(self.insp_check):
@@ -1325,6 +1328,28 @@ class CombatTab(BaseTab):
         if res.get("modele_changer"):                     # v53 : Armurier — Gardien ⇄ Infiltré
             self.change_armor_model()
             return
+        from . import niche_flows as NF                   # v53 : mécaniques de sous-classe de niche
+        if res.get("ok"):
+            if getattr(eng, "wild_surge_due", False):     # entrée en rage : Accès sauvage
+                eng.wild_surge_due = False
+                NF.barbarian_surge_flow(win)
+            flows = {"classe:cap:exces_magie_sauvage": NF.dm_surge_flow,
+                     "classe:cap:riposte_capricieuse": NF.barbarian_surge_flow,
+                     "classe:cap:recits_outre_tombe": NF.tale_roll_flow,
+                     "classe:cap:protection_projetee": NF.projected_ward_flow,
+                     "classe:cap:ajustement_densite": NF.density_flow}
+            if tile_id in flows:
+                flows[tile_id](win)
+                self.changed()
+                return
+            if res.get("recit"):
+                NF.tell_tale_flow(win, res["recit"])
+                self.changed()
+                return
+            if res.get("echo_detruit"):
+                NF.echo_destroyed_flow(win)
+                self.changed()
+                return
         if res.get("rapide"):                             # v53 : emplacement rapide (potion, huile, parchemin)
             self._use_quick(res["rapide"], tile_id)
             self.changed()
@@ -1733,6 +1758,8 @@ class CombatTab(BaseTab):
         self.changed()
 
     def _on_new_round(self):
+        from . import niche_flows as NF
+        NF.start_turn(self.win)                          # v53 : régénération de la magie sauvage
         res = self.engine.start_turn()                   # v52 : début de tour + rappels
         lines = ["✔ " + m for m in res["appliques"]] + ["• " + m for m in res["rappels"]]
         self.show_turn_banner("▶ Début de votre tour", lines or ["Rien de particulier à ce début de tour."])
@@ -1753,6 +1780,8 @@ class CombatTab(BaseTab):
         self.changed()
 
     def _on_end_turn(self):
+        from . import niche_flows as NF
+        NF.twilight_end_turn(self.win)                   # v53 : Sanctuaire du crépuscule
         lines = ["• " + m for m in self.engine.end_turn()]
         self.show_turn_banner("⏹ Fin de votre tour", lines or ["Tout a servi : bon tour !"])
         self.changed()
@@ -2475,6 +2504,9 @@ class CombatTab(BaseTab):
                                 spec.kind)
             spec.parts = parts
         r = roll_damage_dialog(win, spec)
+        if r is not None and "sournoise" in (chosen or []):   # v53 : Fantôme — Lamentations sépulcrales
+            from . import niche_flows as NF
+            NF.wails_flow(win)
         if r is not None and drain:                       # v53 : Fureur sanglante — PV = dégâts nécrotiques infligés
             n = 8 if crit else 4
             gained = self.engine.heal(sum(v for faces, v, sign in r.dice[-n:] if faces == 6 and sign > 0))

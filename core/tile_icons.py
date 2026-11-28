@@ -106,6 +106,13 @@ def tile_icon(x: dict) -> tuple[str, str, str]:
         return "sort", (x.get("sort") or tid[5:]), ""
     if tid == "arme:modele":                           # v53 : arme du modèle d'armure (Armurier)
         return "action", base, "attaque"
+    fixed = {"presage": "Présage", "recit": "Raconter"}.get(tid.split(":")[0])   # v53 : tuiles à nom variable
+    if fixed:
+        return "action", fixed, "capacite"
+    if tid == "classe:cap:bribes_defunts":
+        return "action", "Bribes des défunts", "capacite"
+    if tid.startswith("echo:") or tid == "souhait:limite":
+        return "action", base, "capacite"
     if tid.startswith("arme_action:"):
         return "action", base, "attaque"
     if group == "generiques":

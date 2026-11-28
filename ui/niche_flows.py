@@ -1,0 +1,224 @@
+"""
+Déroulés interactifs des mécaniques de sous-classe de niche (v53) : dés animés, choix, messages. La logique et
+l'état sont dans core/niche.py.
+"""
+from __future__ import annotations
+
+import re
+
+from core import dice as D
+from core.niche import barbarian_surge_text, spirit_tales, surge_text, tale_title
+from .dialogs import ask_choice, ask_int, ask_yes_no
+
+
+def _roll(win, title: str, formula: str):
+    from .dice_dialog import roll_damage_dialog
+    r = roll_damage_dialog(win, D.DamageSpec(title, formula, kind="de"))
+    return r.total if r is not None else None
+
+
+def _info(win, title: str, text: str) -> None:
+    ask_yes_no(win, title, text, yes="OK", no="Fermer", default_no=False)
+
+
+# ---------------------------------------------------------------- Ensorceleur, Magie sauvage
+def surge_flow(win) -> None:
+    """Excès de magie sauvage : d100 animé (deux au niveau 14, au choix), effet appliqué."""
+    eng = win.engine
+    rolls = [r for r in (_roll(win, "Excès de magie sauvage — d100", "1d100")
+                         for _ in range(eng.surge_rolls_count())) if r is not None]
+    if not rolls:
+        return
+    roll = rolls[0]
+    if len(rolls) > 1:                                   # Chaos contrôlé : on choisit
+        labels = {"{} — {}".format(*surge_text(r)): r for r in rolls}
+        picked = ask_choice(win, "Chaos contrôlé", "Choisissez l'effet qui s'applique :", list(labels))
+        roll = labels.get(picked, rolls[0])
+    _info(win, "🌀 Excès de magie sauvage", eng.apply_surge(roll))
+    win.changed()
+
+
+def dm_surge_flow(win) -> None:
+    """Le MJ demande un jet : d20, sur un 1, excès."""
+    r = _roll(win, "Magie sauvage — d20 (1 : excès)", "1d20")
+    if r is None:
+        return
+    if r == 1:
+        surge_flow(win)
+    else:
+        win.statusBar().showMessage("Magie sauvage : d20 = {} — pas d'excès.".format(r), 6000)
+
+
+# ---------------------------------------------------------------- Barbare, Magie sauvage
+def barbarian_surge_flow(win) -> None:
+    eng = win.engine
+    rolls = [r for r in (_roll(win, "Accès sauvage — d8", "1d8") for _ in range(eng.surge_d8_count()))
+             if r is not None]
+    if not rolls:
+        return
+    roll = rolls[0]
+    if len(rolls) > 1:                                   # Sauvagerie contrôlée
+        options = range(1, 9) if rolls[0] == rolls[1] else rolls
+        labels = {"{} — {}".format(r, barbarian_surge_text(r)): r for r in options}
+        picked = ask_choice(win, "Sauvagerie contrôlée", "Choisissez l'effet :" + (
+            " (deux résultats identiques : choix libre)" if rolls[0] == rolls[1] else ""), list(labels))
+        roll = labels.get(picked, rolls[0])
+    _info(win, "🌀 Accès sauvage", eng.set_barbarian_surge(roll))
+    win.changed()
+
+
+# ---------------------------------------------------------------- Barde, Esprits
+def tale_roll_flow(win) -> None:
+    eng = win.engine
+    die = next((t.get("de") or "d6" for t in eng.resource_trackers() if t["key"] == "inspiration"), "d6")
+    count = 2 if eng.spirits_bard_level() >= 14 else 1
+    rolls = [r for r in (_roll(win, "Récits d'outre-tombe — 1{}".format(die), "1" + die) for _ in range(count))
+             if r is not None]
+    if not rolls:
+        return
+    tales = spirit_tales()
+    roll = rolls[0]
+    if len(rolls) > 1:                                   # Lien mystique
+        options = range(1, len(tales) + 1) if rolls[0] == rolls[1] else rolls
+        labels = {"{} — {}".format(r, tale_title(tales[r - 1])): r for r in options if r <= len(tales)}
+        picked = ask_choice(win, "Lien mystique", "Choisissez le récit :", list(labels))
+        roll = labels.get(picked, rolls[0])
+    _info(win, "👻 Récits d'outre-tombe", eng.set_tale(roll) + "\n\n" + tales[roll - 1] if tales else "")
+    win.changed()
+
+
+def tell_tale_flow(win, tale: dict) -> None:
+    """Le récit est conféré : texte affiché, dés du récit lancés (dé d'inspiration compris)."""
+    eng = win.engine
+    _info(win, "👻 " + tale["titre"], tale["texte"] + "\n\nDD des sorts de barde : {}.".format(
+        8 + eng.prof + eng.mod("Charisme")))
+    dice = re.findall(r"\b\d+d\d+\b", tale["texte"])
+    if re.search(r"d[ée] d'inspiration", tale["texte"], re.I):
+        dice.append("1" + next((t.get("de") or "d6" for t in eng.resource_trackers() if t["key"] == "inspiration"),
+                               "d6"))
+    for formula in dice:
+        _roll(win, "{} — {}".format(tale["titre"], formula), formula)
+
+
+# ---------------------------------------------------------------- Divination, Abjuration
+def portent_choice(win, spec):
+    """Avant un d20 : remplacer par un dé de présage ? Renvoie le jet (éventuellement forcé) ou None (annulé)."""
+    import dataclasses
+    eng = getattr(win, "engine", None)
+    if eng is None or not hasattr(eng, "portents") or not eng.portents():
+        return spec
+    labels = {"Lancer le d20 normalement": 0}
+    labels.update({"Dé de présage : {}".format(v): v for v in eng.portents()})
+    picked = ask_choice(win, "Présage", "{} — utiliser un dé de présage à la place du d20 ?".format(spec.title),
+                        list(labels))
+    if not picked:
+        return None
+    v = labels.get(picked, 0)
+    if not v:
+        return spec
+    eng.use_portent(v)
+    return dataclasses.replace(spec, forced_d20=v, mode="", note=((spec.note + " — ") if spec.note else "")
+                               + "Présage : d20 remplacé par {}.".format(v))
+
+
+def projected_ward_flow(win) -> None:
+    eng = win.engine
+    w = eng.ward()
+    if not w["active"] or w["pv"] <= 0:
+        win.statusBar().showMessage("Votre Égide arcanique n'a plus de PV.", 6000)
+        return
+    n = ask_int(win, "Égide projetée", "Dégâts subis par la créature protégée :", 1, 1, 999)
+    if n is None:
+        return
+    took, rest = eng.ward_absorb(n)
+    _info(win, "🛡 Égide projetée", "L'égide absorbe {} dégât(s) ({} PV restants).{}".format(
+        took, eng.ward()["pv"], " La créature subit les {} restants.".format(rest) if rest else ""))
+    win.changed()
+
+
+# ---------------------------------------------------------------- Graviturgie, Crépuscule, Fantôme, Écho
+def density_flow(win) -> None:
+    eng = win.engine
+    labels = {"Sur moi : poids divisé par deux (+3 m, désavantage en Force)": "densite_legere",
+              "Sur moi : poids doublé (−3 m, avantage en Force)": "densite_lourde",
+              "Sur une autre créature ou un objet": ""}
+    picked = ask_choice(win, "Ajustement de densité", "Cible et effet (concentration, 1 minute) :", list(labels))
+    if not picked:
+        return
+    key = labels[picked]
+    old = eng.break_concentration() if eng.ch.concentration else ""
+    eng.ch.concentration = "Ajustement de densité"
+    if key:
+        eng.add_effect(key)
+        eng.ch.concentration_effet = key
+    win.statusBar().showMessage("Ajustement de densité{}{}.".format(
+        " : effet actif sur vous" if key else " sur une autre cible", " (concentration sur {} rompue)".format(old)
+        if old else ""), 6000)
+    win.changed()
+
+
+def twilight_end_turn(win) -> None:
+    eng = win.engine
+    if "sanctuaire_crepuscule" not in eng.ch.effets_actifs:
+        return
+    lvl = eng.class_level("Clerc")
+    labels = {"PV temporaires pour moi (1d6 + {})".format(lvl): "moi",
+              "PV temporaires pour un allié (lancer les dés)": "allie",
+              "Mettre fin à charmé / effrayé sur moi": "etat", "Rien": ""}
+    picked = ask_choice(win, "Sanctuaire du crépuscule", "Une créature termine son tour dans la sphère :", list(labels))
+    what = labels.get(picked or "Rien", "")
+    if what in ("moi", "allie"):
+        r = _roll(win, "Sanctuaire du crépuscule — PV temporaires", "1d6+{}".format(lvl))
+        if r is not None and what == "moi":
+            eng.apply_temp_hp(r)
+            win.statusBar().showMessage("Sanctuaire du crépuscule : {} PV temporaires.".format(r), 6000)
+    elif what == "etat":
+        eng.ch.effets_actifs = [k for k in eng.ch.effets_actifs if k not in ("charme", "effraye")]
+        win.statusBar().showMessage("Sanctuaire du crépuscule : charmé / effrayé retirés.", 6000)
+    win.changed()
+
+
+def wails_flow(win) -> None:
+    """Après les dégâts d'une Attaque sournoise : Lamentations sépulcrales sur une 2e cible ?"""
+    eng = win.engine
+    if eng.phantom_level() < 3:
+        return
+    use_left, trinket = eng.wails_left(), eng.phantom_level() >= 9 and eng.soul_trinkets() > 0
+    if not use_left and not trinket:
+        return
+    labels = {"Non": ""}
+    if use_left:
+        labels["Oui — dépenser une utilisation"] = "use"
+    if trinket:
+        labels["Oui — détruire une babiole d'âme ({})".format(eng.soul_trinkets())] = "babiole"
+    picked = ask_choice(win, "Lamentations sépulcrales", "Une seconde créature à 9 m de la première subit {} "
+                        "dégâts nécrotiques{} :".format(eng.wails_dice(), " (et la première aussi : Intime du "
+                                                        "trépas)" if eng.phantom_level() >= 17 else ""), list(labels))
+    how = labels.get(picked or "Non", "")
+    if not how:
+        return
+    if how == "use":
+        eng.set_resource_used("cap:plaintes_tombe", eng.resource_used("cap:plaintes_tombe") + 1)
+    else:
+        eng.spend_soul_trinket()
+    _roll(win, "Lamentations sépulcrales — nécrotiques", eng.wails_dice())
+    win.changed()
+
+
+def echo_destroyed_flow(win) -> None:
+    eng = win.engine
+    if eng.potential_left() and ask_yes_no(win, "Récupération du potentiel", "Votre écho est détruit après avoir "
+                                           "subi des dégâts : gagner 2d6 + {} PV temporaires ?".format(
+                                               eng.mod("Constitution")), yes="Oui", no="Non", default_no=False):
+        r = _roll(win, "Récupération du potentiel", "2d6{:+d}".format(eng.mod("Constitution")))
+        if r is not None:
+            eng.apply_temp_hp(max(0, r))
+            eng.set_resource_used("cap:recuperation_potentiel", eng.resource_used("cap:recuperation_potentiel") + 1)
+    win.changed()
+
+
+def start_turn(win) -> None:
+    """Début du tour : régénération de la magie sauvage (+5 PV)."""
+    eng = win.engine
+    if "ms_regeneration" in eng.ch.effets_actifs:
+        win.statusBar().showMessage("Magie sauvage : +{} PV.".format(eng.heal(5)), 6000)

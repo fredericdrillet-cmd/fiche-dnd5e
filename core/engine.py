@@ -124,6 +124,7 @@ from .passives import PassivesMixin  # noqa: E402
 from .armorer import ArmorerMixin  # noqa: E402
 from .infusions import InfusionsMixin  # noqa: E402
 from .elixirs import ElixirsMixin  # noqa: E402
+from .niche import NicheMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -156,7 +157,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db
@@ -1438,6 +1439,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ab = "Force"
         if w.get("modele") and self.mod("Intelligence") > self.mod(ab):
             ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
+        if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
+            ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
         model_notes = []
         if w.get("modele") == "Gardien":
             model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "
@@ -1466,6 +1469,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 nat = self.natural_weapon()               # v53 : type de dégâts de l'arme naturelle
                 if nat[0] and nat[0] == sides and nat[1]:
                     dtype = nat[1]
+        if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 4:
+            dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
+            notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
+        if unarmed and "bras_astraux" in self.ch.effets_actifs:
+            notes.append("Bras astraux : allonge +1,50 m")
         twf = self.style_active("Combat à deux armes")
         mod_used = mod if (not offhand or mod < 0 or twf) else 0
         flat = mod_used + magic
@@ -2697,6 +2705,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def short_rest(self) -> None:
         """Repos court : emplacements de Pacte et points de ki récupérés ; Restauration de sorcellerie (niv. 20) : 4 points."""
         self.ch.pacte_utilises = 0
+        self.niche_short_rest()                          # v53 : récit d'outre-tombe oublié
         partial = self.SHORT_REST_PARTIAL_2024 if self.sheet_edition == 2024 else ()
         for key in SHORT_REST_KEYS:                      # ki, formes, supériorité, second souffle, sursaut, conduit
             if key not in partial:
@@ -2726,6 +2735,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def long_rest(self) -> None:
         ch = self.ch
+        self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…
         ch.nouveautes = []                                 # v52 : badges « Nouveau » retirés au repos long
         ch.munitions_tirees, ch.combat_etat = {}, {}       # v52 : combat terminé
         ch.pv_actuels = self.hp_max()

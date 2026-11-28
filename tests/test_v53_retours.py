@@ -1306,3 +1306,192 @@ class InfusionsArmurierTests(unittest.TestCase):
         self.assertEqual(eng.weapon_stats(eng.model_slot())["attaque"], before + 2)
         eng.remove_infusion(eng.infused_entries()[0][0])
         self.assertEqual(ch.equipement, [])               # aucune pièce d'armure ne tombe dans le sac
+
+
+def _niche(cls, lvl, sub, race="Humain"):
+    ch = Engine.new_character(DB)
+    ch.nom = "Test"
+    ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+    ch.race = race
+    eng = Engine(DB, ch)
+    eng.normalize()
+    return eng
+
+
+def _tiles(eng):
+    return {t["id"]: t for t in eng.turn_actions()}
+
+
+class NicheLot1Tests(unittest.TestCase):
+    def test_tables_magie_sauvage(self):
+        from core.niche import barbarian_surge_text, surge_text, wild_tables
+        self.assertEqual(len(wild_tables()["ensorceleur"]), 50)
+        self.assertEqual(len(wild_tables()["barbare"]), 8)
+        self.assertEqual(surge_text(100)[0], "99-00")
+        self.assertIn("bouclier", surge_text(52)[1])
+        self.assertIn("Lumières", barbarian_surge_text(6))
+
+    def test_exces_apres_maree_du_chaos(self):
+        eng = _niche("Ensorceleur", 14, "Magie sauvage")
+        eng.ch.sorts["Ensorceleur"] = [{"nom": "Projectile magique", "prepare": True}]
+        self.assertIn("classe:cap:exces_magie_sauvage", _tiles(eng))
+        eng.use_class_action("cap:marees_chaos")
+        eng.cast_spell("Projectile magique")
+        self.assertTrue(eng.surge_due)
+        self.assertEqual(eng.resource_used("cap:marees_chaos"), 0)     # Marée du chaos revient
+        self.assertEqual(eng.surge_rolls_count(), 2)
+        ca = eng.armor_class()[0]
+        eng.apply_surge(51)
+        self.assertEqual(eng.armor_class()[0], ca + 2)
+
+    def test_acces_sauvage(self):
+        eng = _niche("Barbare", 10, "Voie de la Magie sauvage")
+        eng.use_class_action("rage")
+        self.assertTrue(eng.wild_surge_due)
+        ca = eng.armor_class()[0]
+        eng.set_barbarian_surge(6)
+        self.assertEqual(eng.armor_class()[0], ca + 1)
+        self.assertIn("classe:cap:riposte_capricieuse", _tiles(eng))
+        eng.set_barbarian_surge(8)
+        self.assertIn("classe:cap:ms_rayon", _tiles(eng))
+        eng.ch.effets_actifs = [k for k in eng.ch.effets_actifs if k != "rage"]
+        self.assertEqual(eng.barbarian_surge(), 0)                       # fin de la rage
+
+    def test_recits(self):
+        eng = _niche("Barde", 3, "Collège des Esprits")
+        self.assertIn("classe:cap:recits_outre_tombe", _tiles(eng))
+        self.assertTrue(eng.set_tale(3))
+        self.assertIn("recit:raconter", _tiles(eng))
+        res = eng.use_turn_action("recit:raconter")
+        self.assertTrue(res["recit"]["texte"])
+        self.assertIsNone(eng.current_tale())
+
+    def test_presage(self):
+        from core import dice as D
+        eng = _niche("Magicien", 14, "École de Divination")
+        self.assertEqual(eng.portent_count(), 3)
+        eng.set_portents([17, 4, 11])
+        self.assertEqual(len([t for t in _tiles(eng) if t.startswith("presage:")]), 3)
+        eng.use_turn_action("presage:1")
+        self.assertEqual(eng.portents(), [17, 11])
+        spec = eng.skill_spec("Arcanes")
+        spec.forced_d20 = 17
+        self.assertEqual(D.roll_d20(spec).natural, 17)
+
+    def test_egide_arcanique(self):
+        eng = _niche("Magicien", 6, "École d'Abjuration")
+        eng.ch.sorts["Magicien"] = [{"nom": "Armure de mage", "prepare": True}, {"nom": "Bouclier", "prepare": True}]
+        eng.cast_spell("Armure de mage")
+        w = eng.ward()
+        self.assertTrue(w["active"])
+        self.assertEqual(w["pv"], w["max"])
+        hp = eng.ch.pv_actuels
+        eng.take_damage(w["max"] + 2)
+        self.assertEqual(eng.ward()["pv"], 0)
+        self.assertEqual(eng.ch.pv_actuels, (hp if hp >= 0 else eng.hp_max()) - 2)
+        eng.cast_spell("Bouclier")
+        self.assertEqual(eng.ward()["pv"], 2)                            # +2 × niveau du sort
+        eng.long_rest()
+        self.assertFalse(eng.ward()["active"])
+
+
+class NicheLot2Tests(unittest.TestCase):
+    def test_genie(self):
+        eng = _niche("Occultiste", 14, "Le Génie (Djinn - Air)")
+        self.assertEqual(eng.genie_kind()[1], "tonnerre")
+        opts = eng.on_hit_options(None, [])
+        self.assertTrue(any(o["key"] == "courroux_genie" and o["coche"] for o in opts))
+        self.assertIn(("tonnerre", "Présent élémentaire (tonnerre)"), eng.defenses()["resistances"])
+        t = _tiles(eng)
+        self.assertTrue(t["souhait:limite"]["disponible"])
+        eng.use_turn_action("souhait:limite")
+        self.assertGreater(eng.wish_cooldown(), 0)
+        self.assertFalse(_tiles(eng)["souhait:limite"]["disponible"])
+
+    def test_crepuscule(self):
+        eng = _niche("Clerc", 17, "Domaine du Crépuscule")
+        ca = eng.armor_class()[0]
+        eng.add_effect("sanctuaire_crepuscule")
+        self.assertEqual(eng.armor_class()[0], ca + 2)                  # Linceul crépusculaire
+        eng.add_effect("foulee_crepusculaire")
+        self.assertIn("vol", eng.other_speeds())
+
+    def test_ame_divine_et_chronurgie(self):
+        eng = _niche("Ensorceleur", 18, "Âme divine")
+        self.assertTrue(eng.favored_left())
+        eng.spend_favored()
+        self.assertFalse(eng.favored_left())
+        self.assertIn("classe:cap:retablissement_celeste", _tiles(eng))
+        eng = _niche("Magicien", 14, "Magie de la Chronurgie")
+        self.assertEqual(eng.dephasing_left(), 2)
+        eng.use_class_action("cap:avenir_convergent")
+        self.assertEqual(eng.exhaustion_level(), 1)
+
+    def test_graviturgie(self):
+        eng = _niche("Magicien", 2, "Graviturgie")
+        speed = eng.speed()
+        eng.add_effect("densite_legere")
+        self.assertEqual(eng.speed(), speed + 3)
+        self.assertEqual(eng.save_spec("Force").mode, "désavantage")
+
+    def test_fantome(self):
+        eng = _niche("Roublard", 9, "Fantôme")
+        self.assertTrue(eng.wails_left())
+        self.assertEqual(eng.wails_dice(), "3d6")                       # moitié de 5d6, arrondi au supérieur
+        eng.use_class_action("cap:bribes_defunts")
+        self.assertEqual(eng.soul_trinkets(), 1)
+        self.assertEqual(eng.save_spec("Constitution").mode, "avantage")
+        self.assertEqual(eng.death_save_spec().mode, "avantage")
+
+    def test_astre_interieur(self):
+        eng = _niche("Moine", 17, "Voie de l'Astre intérieur")
+        eng.ch.scores = getattr(eng.ch, "scores", None)
+        eng.add_effect("bras_astraux")
+        eng.add_effect("visage_astral")
+        self.assertEqual(eng.skill_spec("Intimidation").mode, "avantage")
+        self.assertTrue(any(o["key"] == "bras_renforces" for o in eng.on_hit_options(eng.unarmed_slot(), [])))
+        ca = eng.armor_class()[0]
+        eng.add_effect("astre_accompli")
+        self.assertEqual(eng.armor_class()[0], ca + 2)
+
+
+class NicheLot3Tests(unittest.TestCase):
+    def test_chevalier_de_l_echo(self):
+        eng = _niche("Guerrier", 18, "Chevalier de l'Écho")
+        t = _tiles(eng)
+        self.assertIn("echo:manifester", t)
+        self.assertFalse(t["classe:cap:liberation_incarnation"]["disponible"])   # pas d'écho : indisponible
+        self.assertNotIn("reaction:apt:Manifestation d'un écho", t)      # plus de doublon générique
+        eng.use_turn_action("echo:manifester")
+        self.assertEqual(eng.echo_count(), 2)                            # Légion à soi seul
+        t = _tiles(eng)
+        for key in ("echo:echanger", "echo:detruit", "echo:congedier", "classe:cap:liberation_incarnation",
+                    "classe:cap:martyr_ombre"):
+            self.assertIn(key, t)
+        self.assertTrue(eng.use_turn_action("echo:detruit")["echo_detruit"])
+        self.assertEqual(eng.echo_count(), 1)
+        self.assertTrue(eng.potential_left())
+        eng.ch.tour_bonus = False                                        # nouveau tour : action bonus libre
+        eng.use_turn_action("echo:congedier")
+        self.assertEqual(eng.echo_count(), 0)
+        uses = eng.resource_trackers()
+        key = next(u for u in uses if u["key"] == "cap:liberation_incarnation")
+        eng.set_resource_used(key["key"], key["total"])
+        eng.record_initiative(12)
+        self.assertEqual(eng.resource_used(key["key"]), key["total"] - 1)   # Légion : 1 utilisation rendue
+
+
+class NicheFlowsTests(unittest.TestCase):
+    def test_deroules_sans_erreur(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        from ui import niche_flows as NF
+        win = MainWindow(DB)
+        win.engine.ch.classes = [{"nom": "Magicien", "niveau": 6, "sous_classe": "École d'Abjuration", "pv_jets": []}]
+        win.engine.normalize()
+        for fn in (NF.surge_flow, NF.dm_surge_flow, NF.barbarian_surge_flow, NF.tale_roll_flow,
+                   NF.projected_ward_flow, NF.density_flow, NF.twilight_end_turn, NF.wails_flow,
+                   NF.echo_destroyed_flow, NF.start_turn):
+            fn(win)
+        win.combat_tab.refresh()

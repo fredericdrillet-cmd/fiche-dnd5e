@@ -201,6 +201,9 @@ class Subclass2024Mixin:
             self.ch.effets_actifs.append("rage")
         if self.class_level("Barbare") >= 7 and self.has_tasha("bond instinctif"):
             msgs.append("Bond instinctif : déplacez-vous jusqu'à la moitié de votre vitesse")
+        if hasattr(self, "wild_barbarian_level") and self.wild_barbarian_level() >= 3:
+            self.wild_surge_due = True                    # v53 : Accès sauvage — l'interface lance le d8
+            msgs.append("Accès sauvage : lancez le d8 de magie sauvage")
         gone = self.purge_immune_conditions()            # Rage aveugle (Berserker, 2014 et 2024)
         if gone:
             msgs.append("Rage aveugle : fin de " + ", ".join(gone))
