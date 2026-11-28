@@ -269,6 +269,15 @@ class ClassPanel(QWidget):
         tips = {t: rich_tip("Terrain : " + t, "Sorts de cercle (niveaux de druide 3 / 5 / 7 / 9) : " + " ; ".join(
             ", ".join(spells[i:i + 2]) for i in range(0, len(spells), 2))) for t, spells in terrains.items()}
         fill_combo(self.terrain_combo, list(terrains), current, tips)
+        # v53 : 2014 — terrain choisi une fois pour toutes au niveau 2 (assistant « Niveau supérieur ») ;
+        # 2024 — changeable après chaque repos long. Le Mode libre garde la main.
+        fixed = eng.land_terrain_fixed(e) and not getattr(self.tab.win, "free_mode", False)
+        self.terrain_fixed = fixed
+        self.terrain_combo.setEnabled(not fixed)
+        self.terrain_combo.setToolTip(rich_tip("Terrain du Cercle de la Terre", (
+            "Choisi au niveau 2, dans l'assistant « Niveau supérieur » : il ne change plus ensuite (règles 2014)."
+            if fixed else "Changeable après chaque repos long (règles 2024)." if eng.sheet_edition == 2024 else
+            "Mode libre : modification permise.")))
         spells = terrains[current]
         tiers = [3, 5, 7, 9]
         parts = []

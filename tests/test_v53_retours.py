@@ -1711,3 +1711,36 @@ class ChoixDeConstructionSuiteTests(unittest.TestCase):
         self.assertEqual(eng.land_terrain(eng.ch.classes[0]), terr[-1])
         eng = self._eng("Moine", 3, "Voie du dragon ascendant")
         self.assertIn(1, [n for src, n in eng.language_grants() if "Disciple" in src])
+
+
+class TerrainCercleTests(unittest.TestCase):
+    """v53 : terrain du Cercle de la Terre — définitif en 2014 (assistant), changeable en 2024."""
+
+    def test_fixe_en_2014_et_dans_l_onglet(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        eng = _niche("Druide", 2, "Cercle de la Terre")
+        self.assertTrue(eng.land_terrain_fixed(eng.ch.classes[0]))
+        win = MainWindow(DB)
+        win.load_character(eng.ch, None)
+        win.settings["mode_libre"] = False
+        tab = win.classes_tab
+        tab.refresh()
+        self.assertTrue(tab.panels[0].terrain_fixed)          # sélecteur grisé (mode guidé, règles 2014)
+        ch = Engine.new_character(DB)
+        ch.edition_mode = "2024"
+        ch.classes = [{"nom": "Druide", "niveau": 3, "sous_classe": "Cercle de la terre", "pv_jets": []}]
+        e24 = Engine(DB, ch)
+        e24.normalize()
+        self.assertFalse(e24.land_terrain_fixed(e24.ch.classes[0]))
+
+    def test_choix_dans_l_assistant(self):
+        ch = Engine.new_character(DB)
+        ch.classes = [{"nom": "Druide", "niveau": 1, "sous_classe": "", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        sim = eng.simulate_level_up("Druide")
+        sim.ch.classes[0]["sous_classe"] = "Cercle de la Terre"
+        sim.normalize()
+        self.assertIn("terrain_cercle", eng.level_option_keys(sim))

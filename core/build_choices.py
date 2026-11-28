@@ -186,7 +186,7 @@ class BuildChoicesMixin:
             terr = self.land_terrains(e)
             chosen = self._chosen("terrain_cercle", 1) or ([e["terrain"]] if e.get("terrain") in terr else [])
             out.append({"key": "terrain_cercle", "label": "Terrain du Cercle de la Terre" + (
-                " (changeable après un repos long)" if ed == 2024 else ""), "total": 1,
+                " (changeable après un repos long)" if ed == 2024 else " (définitif)"), "total": 1,
                 "options": {t: ", ".join(v[:6]) for t, v in terr.items()}, "chosen": [c for c in chosen if c in terr]})
         for cls, frag, edition, lvl, key, label, n, lst, school in SUB_CANTRIPS:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):

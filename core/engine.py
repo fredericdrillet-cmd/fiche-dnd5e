@@ -1872,6 +1872,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         default = sub.get("terrain_defaut", "")
         return default if default in terrains else next(iter(terrains))
 
+    def land_terrain_fixed(self, entry: dict) -> bool:
+        """v53 : terrain définitif (2014 : choisi au niveau 2, dans l'assistant) ; changeable au repos en 2024."""
+        sub = self.db.subclass(entry["nom"], self.active_subclass(entry))
+        return bool(self.land_terrains(entry)) and str((sub or {}).get("edition", "")) != "2024"
+
     def set_land_terrain(self, index: int, terrain: str) -> bool:
         entry = self.ch.classes[index]
         if terrain not in self.land_terrains(entry):
