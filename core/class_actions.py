@@ -93,7 +93,8 @@ def short_text(text: str, limit: int = 140) -> str:
 
 
 # sorts qui donnent des PV temporaires : (formule de base, PV supplémentaires par niveau d'emplacement au-delà du sort)
-TEMP_HP_SPELLS = {"simulacre de vie": ("1d4+4", 5), "armure d'agathys": ("5", 5)}
+TEMP_HP_SPELLS = {"simulacre de vie": ("1d4+4", 5), "armure d'agathys": ("5", 5),
+                  "simulacre de vie (2024)": ("2d4+4", 5), "armure d'agathys (2024)": ("5", 5)}   # v53
 
 
 class ClassActionsMixin:

@@ -478,6 +478,8 @@ class Database:
                 self.edition_stats = merge(self)
             except (KeyError, TypeError, ValueError, AttributeError) as exc:      # données abîmées : app utilisable
                 self.warnings.append("data/editions non fusionné : {}".format(exc))
+        from .spell_fixes import fix_all                 # v53 : champs des sorts complétés depuis leur texte
+        fix_all(self.all_spells())
 
     # ------------------------------------------------------------------ lecture des fichiers
     def _scan(self) -> None:

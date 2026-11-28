@@ -743,7 +743,7 @@ class MagicTab(BaseTab):
             return False
         # Armure de mage : inefficace si une armure est portée -> avertissement avant de dépenser quoi que ce soit
         armor = eng.wears_armor()
-        if norm(spell.get("nom", name)) == "armure de mage" and armor and not ask_yes_no(
+        if R.spell_key(spell.get("nom", name)) == "armure de mage" and armor and not ask_yes_no(
                 self.win, "Armure de mage inefficace",
                 "Vous portez « {} ».\n\nArmure de mage n'a aucun effet tant qu'une armure est équipée : votre CA "
                 "ne changera pas. Retirez l'armure (onglet Combat) pour profiter du sort.\n\nLancer quand même ?"

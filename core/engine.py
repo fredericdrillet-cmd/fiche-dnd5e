@@ -1971,7 +1971,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         caster = caster or (casters[0] if casters else None)
         mult = R.cantrip_multiplier(self.total_level)
         dmg = spell.get("degats", "")
-        eb = norm(spell["nom"]) == norm(self.ELDRITCH_BLAST)
+        key = R.spell_key(spell["nom"])                   # v53 : versions 2024 comprises
+        eb = key == norm(self.ELDRITCH_BLAST)
         blast = self.eldritch_blast_bonus() if eb else {"plat": 0, "portee": "", "notes": [], "effets": []}
         bonus = self.spell_damage_bonus(spell)              # règle du sort / Incantation puissante (une fois)
         flat = sum(v for _, v in bonus)
@@ -1980,12 +1981,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             dmg = f"{mult} × {R.add_flat(dmg, blast['plat'])}"
             if flat:
                 dmg += " {:+d}".format(flat)
-        elif norm(spell["nom"]) == "lame retentissante":     # Tasha : dégâts au toucher + si la cible se déplace
+        elif key == "lame retentissante":     # Tasha : dégâts au toucher + si la cible se déplace
             dmg = "{}d8".format(mult)
             extra_lines.append("Au toucher : {} tonnerre en plus des dégâts de l'arme ; si la cible se déplace avant "
                                "le début de votre prochain tour : {}d8 tonnerre.".format(
                                    "{}d8".format(mult - 1) if mult > 1 else "aucun dé", mult))
-        elif norm(spell["nom"]) == "lame aux flammes vertes":
+        elif key == "lame aux flammes vertes":
             m = self.casters()[0]["mod"] if self.casters() else 0
             dmg = R.add_flat("{}d8".format(mult - 1), m) if mult > 1 else str(m)
             extra_lines.append("Au toucher : {} feu en plus des dégâts de l'arme ; seconde créature à 1,50 m : {} feu "
@@ -1997,7 +1998,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 dmg = R.scale_dice(dmg, mult)
             if flat:
                 dmg = R.add_flat(dmg, flat)
-        if norm(spell["nom"]) == "glas" and dmg:
+        if key == "glas" and dmg:
             extra_lines.append("{} si la cible a déjà perdu des points de vie.".format(R.scale_dice("1d12", mult)))
         test = spell.get("test", "")
         if test in ("A", "AC"):

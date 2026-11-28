@@ -876,3 +876,8 @@ def parse_spell_mechanics_2024(description: str) -> dict:
     elif "attaque de sort a distance" in n:
         out["test"] = "A"
     return out
+
+
+def spell_key(name: str) -> str:
+    """v53 : nom normalisé d'un sort, commun aux deux éditions (« Hâte (2024) » -> « hate »)."""
+    return re.sub(r"\s*\(2024\)$", "", norm(name or ""))

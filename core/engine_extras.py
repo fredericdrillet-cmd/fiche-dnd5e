@@ -714,14 +714,14 @@ class ExtrasMixin:
         if not hasattr(self.db, "_spell_buffs"):
             self.db._spell_buffs = M.spell_buffs(self.db)
         spell = self.db.find_spell(spell_name)
-        return list(self.db._spell_buffs.get(norm(spell["nom"]), [])) if spell else []
+        return list(self.db._spell_buffs.get(R.spell_key(spell["nom"]), [])) if spell else []   # v53 : 2024 aussi
 
     def spell_is_personal(self, spell_name: str) -> bool:
         """Portée « personnelle » (Bouclier, Flou, Esprits gardiens…) ou sort de zone centré sur le lanceur."""
         spell = self.db.find_spell(spell_name)
         if not spell:
             return False
-        return norm(spell.get("portee", "")).startswith("personnel") or norm(spell["nom"]) in M.PERSONAL_BUFFS
+        return norm(spell.get("portee", "")).startswith("personnel") or R.spell_key(spell["nom"]) in M.PERSONAL_BUFFS
 
     def slot_plan(self, level: int) -> dict:
         """Emplacement qui sera utilisé : {niveau, exact, pacte, disponible}. Repli sur un niveau supérieur."""

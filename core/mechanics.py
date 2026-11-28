@@ -425,5 +425,6 @@ def spell_buffs(db) -> dict:
             name = m.group(1) if m else ""
         spell = db.find_spell(name) if name else None
         if spell:
-            out.setdefault(norm(spell["nom"]), []).append(key)
+            from .rules import spell_key
+            out.setdefault(spell_key(spell["nom"]), []).append(key)   # v53 : même clé pour « … (2024) »
     return out

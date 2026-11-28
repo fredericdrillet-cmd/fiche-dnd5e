@@ -104,7 +104,7 @@ def spell_economy(spell: dict) -> str:
         return "Réaction"
     if "bonus" in t:
         return "Action bonus"
-    if re.match(r"^1 action\b", t) or t == "action":
+    if re.match(r"^(?:1 )?action\b", t):              # v53 : « Action ou rituel » (2024)
         return "Action"
     return ""
 

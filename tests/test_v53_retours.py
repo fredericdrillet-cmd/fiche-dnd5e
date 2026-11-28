@@ -1871,3 +1871,27 @@ class PassifsClassesTests(unittest.TestCase):
         e = self._eng("Moine", 17, "Voie de la Tempête")
         e.add_effect("avatar_tempete")
         self.assertIn("foudre", [t for t, _ in e.defenses()["immunites"]])
+
+
+class SortsAuditTests(unittest.TestCase):
+    """v53 : champs des sorts complétés ou corrigés depuis leur texte (core/spell_fixes.py)."""
+
+    def test_jets_de_sauvegarde_et_attaques(self):
+        f = DB.find_spell
+        self.assertEqual(f("Fou rire de Tasha")["test"], "Sag")
+        self.assertEqual(f("Lenteur")["test"], "Sag")
+        self.assertEqual(f("Fléau (2024)")["test"], "Cha")
+        self.assertEqual(f("Bénédiction (2024)")["test"], "")          # pas une attaque de sort
+        self.assertEqual(f("Invisibilité (2024)")["test"], "")
+        self.assertEqual(f("Trait de feu")["test"], "A")
+        self.assertEqual(f("Lame du désastre")["test"], "A")
+        self.assertEqual(f("Toile d'araignée")["degats"], "2d4")
+
+    def test_versions_2024(self):
+        from core.turn import spell_economy
+        self.assertEqual(spell_economy(DB.find_spell("Détection de la magie (2024)")), "Action")
+        ch = Engine.new_character(DB)
+        ch.edition_mode = "2024"
+        eng = Engine(DB, ch)
+        self.assertEqual(eng.buff_options("Bénédiction (2024)"), ["benediction"])
+        self.assertEqual(eng.buff_options("Hâte (2024)"), ["hate"])
