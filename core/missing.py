@@ -210,6 +210,9 @@ class MissingChoicesMixin:
             else:
                 add("classes", "Options de classe", n, "{} : {} à choisir".format(st["label"], n))   # v52
         # magie
+        for cls, name, src in self.spell_duplicates():   # v53 : sort déjà connu autrement (Poigne électrique…)
+            add("magie", "Sorts", 1, "{} : « {} » est déjà connu par {} — remplacez-le par un autre sort".format(
+                cls, name, src))
         for c in self.casters():
             cnt = self.spell_counts(c["classe"])
             n = c["mineurs_max"] - cnt["mineurs"]

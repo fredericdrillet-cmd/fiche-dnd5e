@@ -495,9 +495,10 @@ class LevelUpMixin:
         if plan is None:
             return []
         owned = {s["nom"] for s in sim.ch.sorts.get(class_name, [])}
+        elsewhere = sim.spell_known_elsewhere(class_name)  # v53 : déjà connu (espèce, don, domaine, autre classe)
         out = []
         for sp in sim.available_spells(class_name):
-            if sp["nom"] in owned or sp.get("hors_corpus"):
+            if sp["nom"] in owned or sp.get("hors_corpus") or R.spell_key(sp["nom"]) in elsewhere:
                 continue
             ok, _why = sim.school_check(class_name, sp)
             if not ok:

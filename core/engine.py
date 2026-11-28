@@ -2035,6 +2035,32 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     # ==================================================================================
     # Sorts raciaux (Races.json)
     # ==================================================================================
+    def spell_known_elsewhere(self, class_name: str) -> dict[str, str]:
+        """v53 : sorts déjà connus autrement que par la liste de `class_name` : {clé du sort : source} — espèce,
+        dons, manifestations, sorts accordés, sorts de domaine / de serment. Les apprendre de
+        nouveau par la classe ne servirait à rien (règle : on choisit un autre sort)."""
+        out: dict[str, str] = {}
+        for r in self.racial_spells():
+            if r["debloque"]:
+                out.setdefault(R.spell_key(r["nom"]), "espèce ({})".format(r["source"] or self.ch.race))
+        for g in self.granted_spells():
+            out.setdefault(R.spell_key(g["nom"]), g.get("source", "sort accordé"))
+        for e in self.ch.classes:
+            for n in self.domain_spells(e):
+                out.setdefault(R.spell_key(n), "sous-classe ({})".format(e["nom"]))
+        return out                                       # (deux classes peuvent connaître le même sort : autorisé)
+
+    def spell_duplicates(self) -> list[tuple[str, str, str]]:
+        """[(classe, sort, source)] : sorts appris par une classe alors qu'une autre source les donne déjà."""
+        out = []
+        for cls, lst in self.ch.sorts.items():
+            elsewhere = self.spell_known_elsewhere(cls)
+            for sp in lst:
+                src = elsewhere.get(R.spell_key(sp.get("nom", "")))
+                if src and not sp.get("accorde"):
+                    out.append((cls, sp["nom"], src))
+        return out
+
     def racial_spell_trackers(self) -> list[dict]:
         """v53 : compteurs des sorts raciaux gratuits limités (1 fois / repos long, ou bonus de maîtrise)."""
         out, seen = [], set()

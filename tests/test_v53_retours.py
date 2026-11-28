@@ -1895,3 +1895,26 @@ class SortsAuditTests(unittest.TestCase):
         eng = Engine(DB, ch)
         self.assertEqual(eng.buff_options("Bénédiction (2024)"), ["benediction"])
         self.assertEqual(eng.buff_options("Hâte (2024)"), ["hate"])
+
+
+class SortsDoublonsTests(unittest.TestCase):
+    def test_sort_racial_non_propose_et_signale(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Genasi d'air"
+        ch.classes = [{"nom": "Ensorceleur", "niveau": 1, "sous_classe": "Lignée draconique", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        self.assertNotIn("Poigne électrique", [o["nom"] for o in eng.level_spell_options(eng.clone(), "Ensorceleur")])
+        ch.sorts["Ensorceleur"] = [{"nom": "Poigne électrique", "prepare": True}]
+        eng.normalize()
+        self.assertTrue(any("déjà connu" in m["message"] for m in eng.missing_choices()))
+
+    def test_surclassement(self):
+        ch = Engine.new_character(DB)
+        ch.classes = [{"nom": "Magicien", "niveau": 20, "sous_classe": "", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        self.assertEqual(eng.spell_values("Boule de feu", 5)["degats"].split("d")[0], "10")
+        res = eng.cast_spell("Boule de feu", True, "", "", 5)
+        self.assertTrue(res["ok"])
+        self.assertEqual(eng.ch.emplacements_utilises[4], 1)

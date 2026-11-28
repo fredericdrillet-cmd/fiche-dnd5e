@@ -632,6 +632,11 @@ class MagicTab(BaseTab):
         if not ok and not self.all_chk.isChecked():
             self.win.statusBar().showMessage("« {} » ({}) : {}".format(sp["nom"], sp.get("ecole", ""), why), 8000)
             return
+        src = self.engine.spell_known_elsewhere(name).get(R.spell_key(sp["nom"]))
+        if src and not self.all_chk.isChecked():          # v53 : déjà connu (espèce, don, domaine, autre classe)
+            self.win.statusBar().showMessage("« {} » est déjà connu par {} : choisissez un autre sort.".format(
+                sp["nom"], src), 8000)
+            return
         lst = self.ch.sorts.setdefault(name, [])
         if any(s["nom"] == sp["nom"] for s in lst):
             return
