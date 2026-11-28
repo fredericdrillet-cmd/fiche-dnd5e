@@ -1808,3 +1808,20 @@ class EspecesNiveauxEtSortsTests(unittest.TestCase):
         eng = self._eng("Hybride Simic", 4, opts={"espece:simic": ["Carapace"]})
         sim = eng.simulate_level_up("Guerrier")
         self.assertIn("espece:simic", eng.level_option_keys(sim))
+
+
+class SortsRaciauxReposTests(unittest.TestCase):
+    def test_recharge_par_sort(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Gnome (Marque de l'écriture)"
+        ch.classes = [{"nom": "Guerrier", "niveau": 5, "sous_classe": "", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        sp = {r["nom"]: r for r in eng.racial_spells()}
+        self.assertEqual(sp["Compréhension des langues"]["recover"], "repos court")
+        self.assertEqual(sp["Bouche magique"]["recover"], "repos long")
+        eng.spend_granted_limit("racesort:comprehension_des_langues")
+        eng.spend_granted_limit("racesort:bouche_magique")
+        eng.short_rest()
+        self.assertEqual(eng.granted_limit_left("racesort:comprehension_des_langues"), 1)
+        self.assertEqual(eng.granted_limit_left("racesort:bouche_magique"), 0)

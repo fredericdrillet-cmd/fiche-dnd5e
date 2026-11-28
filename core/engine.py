@@ -985,7 +985,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         être lu comme un sort racial."""
         desc = cap.get("description", "") or ""
         alias = {"vision de l'invisible": "Voir l'invisible"}
-        late = re.search(r"(?:pouvez aussi|pouvez egalement) lancer ([^*.;]+?) grace a", norm(desc))
+        late = re.search(r"(?:pouvez aussi|pouvez egalement) lancer (?:une fois )?(?:le sort )?([^*.;]+?) "
+                         r"(?:grace a|avec ce trait|avec lui)", norm(desc))
         if late and "*" not in late.group(1):            # « À partir du niveau 3, vous pouvez aussi lancer X »
             raw = late.group(1).strip()
             spell = self.db.find_spell_fuzzy(alias.get(raw, raw))
@@ -2099,7 +2100,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                     usage = "Avec vos emplacements de sort"
                 else:                                    # v53 : utilisation gratuite limitée, avec compteur
                     total = self.prof if "bonus de maitrise" in dn and "nombre de fois" in dn else 1
-                    recover = "repos court" if re.search(r"repos court(?! ou long)", dn) else "repos long"
+                    end = desc.find(".", mt.end())               # recharge lue dans la phrase du sort
+                    own = norm(desc[mt.start(): end if end >= 0 else len(desc)])
+                    scope = own if "repos" in own else dn
+                    recover = "repos court" if "repos court" in scope else "repos long"
                     with_slot = bool(re.search(r"(?:aussi|egalement)[^.]{0,60}emplacements? de sort", dn))
                     key = "racesort:" + norm(spell["nom"]).replace(" ", "_")
                     if re.search(r"l'un de ces sorts", dn):       # utilisation commune aux sorts du trait
@@ -2794,8 +2798,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         self.short_rest_class_recovery()                 # v52 : Restauration d'ensorceleur (2024)
         for key in self.feat_short_rest_keys():          # v52 : dons (Faveur du destin, Figure de proue…)
             self.ch.ressources_utilisees.pop(key, None)
-        for tr in self.race_action_trackers():           # capacités de race rechargées au repos court
-            if tr["recover"] == "repos court":
+        for tr in self.race_action_trackers() + self.racial_spell_trackers() + self.build_trackers():
+            if tr["recover"] == "repos court":           # capacités et sorts de race, Sorts de prédilection (v53)
                 self.ch.ressources_utilisees.pop(tr["key"], None)
         for key in [k for k in self.ch.ressources_utilisees if k.startswith("wa:")]:   # v53 : actions d'arme
             self.ch.ressources_utilisees.pop(key, None)
