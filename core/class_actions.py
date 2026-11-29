@@ -646,6 +646,9 @@ class ClassActionsMixin:
         if a["id"] == "rage":                            # v52 : Vitalité de l'arbre (Arbre-Monde 2024)
             extra = self.on_rage_start()
             spent = "{} — {}".format(spent, extra) if extra and spent else (extra or spent)
+            if self.ch.concentration:                    # v53 : la rage met fin à la concentration
+                old = self.break_concentration()
+                spent = (spent + " — " if spent else "") + "concentration sur {} rompue (rage)".format(old)
         harness = a["id"] in ("cap:exploitation_divine", "cap:canalisation_divine") or (
             a.get("choix") == "conduit" and norm(choice).startswith("canalisation de puissance divine"))
         if a["id"] == "cap:ennemi_jure":                 # v52 : Ennemi favori (Tasha) — concentration

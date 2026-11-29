@@ -77,9 +77,18 @@ class ConditionsMixin:
 
     def condition_mech(self, key: str) -> dict:
         """Mécanique d'un effet selon l'édition de la fiche."""
+        if key == "rage" and self.rage_heavy_armor():   # v53 : en armure lourde, la rage ne donne aucun avantage
+            return {}
         if self.sheet_edition == 2024 and key in CONDITIONS_2024:
             return CONDITIONS_2024[key]["mech"]
         return M.mech(key)
+
+    def rage_heavy_armor(self) -> bool:
+        """Rage en armure lourde (hors forme sauvage) : ni avantage, ni résistances, ni bonus aux dégâts."""
+        if self.ch.forme_active:
+            return False
+        armor = self.db.armors.get(self.ch.armure.get("nom", ""), {}) or {}
+        return armor.get("categorie") == "lourde"
 
     def effect_description(self, key: str) -> str:
         if self.sheet_edition == 2024 and key in CONDITIONS_2024:

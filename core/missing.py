@@ -68,16 +68,32 @@ class MissingChoicesMixin:
         return sum(race_skill_rule(c.get("description", ""), self.db.skill_names)[0]
                    for c in self.race_capacities())
 
+    def multiclass_skill_picks(self) -> list[tuple[str, int, list]]:
+        """v53 — compétences à choisir en ajoutant une classe (multiclassage) : Barde 1 (toutes), Rôdeur et
+        Roublard 1 (dans leur liste) — [(classe, nombre, options)]."""
+        from .rules import MULTICLASS_SKILLS
+        out = []
+        for e in self.ch.classes[1:]:
+            rule = MULTICLASS_SKILLS.get(e["nom"])
+            if rule:
+                opts = list(self.db.skill_names) if rule[1] is None else \
+                    list(self.db.start_info(e["nom"]).get("competences") or [])
+                out.append((e["nom"], rule[0], opts))
+        return out
+
     def skill_pick_progress(self) -> dict:
         """v53 — avancement des maîtrises à cocher : classe (dans sa liste) et choix libres de l'espèce
         (Polyvalence du demi-elfe…) séparés : {classe, classe_total, espece, espece_total, trop}."""
         st = self.class_skill_status()
         race_n = int(self.race_skill_picks() or 0)
+        multi_n = sum(n for _, n, _o in self.multiclass_skill_picks())
         in_list = [n for n in st["choisies"] if n in st["options"]]
         n_cls = min(len(in_list), st["nombre"])
-        n_race = min(len(st["choisies"]) - n_cls, race_n)
+        n_multi = min(len(st["choisies"]) - n_cls, multi_n)
+        n_race = min(len(st["choisies"]) - n_cls - n_multi, race_n)
         return {"classe": n_cls, "classe_total": st["nombre"], "espece": n_race, "espece_total": race_n,
-                "trop": max(0, len(st["choisies"]) - st["nombre"] - race_n)}
+                "multi": n_multi, "multi_total": multi_n,
+                "trop": max(0, len(st["choisies"]) - st["nombre"] - race_n - multi_n)}
 
     def skills_missing(self) -> int:
         """Maîtrises de compétences encore à cocher : classe + choix de l'espèce, hors historique et race fixes."""
@@ -86,7 +102,7 @@ class MissingChoicesMixin:
         st = self.class_skill_status()
         fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", []))
         have = [n for n, s in self.ch.competences.items() if s.get("maitrise") and n not in fixed]
-        expected = st["nombre"] + self.race_skill_picks()
+        expected = st["nombre"] + self.race_skill_picks() + sum(n for _, n, _o in self.multiclass_skill_picks())
         return max(0, expected - len(have))
 
     def expertise_allowed(self) -> int:

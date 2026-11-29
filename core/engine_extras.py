@@ -282,7 +282,7 @@ class ExtrasMixin:
 
     def rage_damage_bonus(self) -> int:
         """Bonus de dégâts de rage si l'état « Rage » est actif (selon le niveau de barbare, +2 si aucun)."""
-        if "rage" not in self.active_effect_keys():
+        if "rage" not in self.active_effect_keys() or self.rage_heavy_armor():   # v53 : armure lourde
             return 0
         return R.rage_damage(self.class_level("Barbare")) or 2
 

@@ -240,6 +240,10 @@ class SkillsTab(BaseTab):
         have = allowed - eng.expertise_missing()
         race_txt = "\nChoix libres de l'espèce ({}) : {}/{} — n'importe quelle compétence.".format(
             eng.ch.race, n_race, race_n) if race_n else ""
+        if pg.get("multi_total"):                       # v53 : compétence des classes ajoutées en multiclassage
+            race_txt += "\nMulticlassage ({}) : {}/{}.".format(", ".join(
+                "{} : {}".format(c, "toutes" if len(o) >= len(self.db.skill_names) else ", ".join(o))
+                for c, _n, o in eng.multiclass_skill_picks()), pg["multi"], pg["multi_total"])
         self.status.setText("Maîtrises de classe ({}) : {}/{} choisies parmi {}.{}{}{}".format(
             eng.first_class(), n_cls, st["nombre"], ", ".join(st["options"]) or "—", race_txt, warn,
             "\nExpertises : {}/{} — colonne « Expertise », parmi les compétences que vous maîtrisez.".format(

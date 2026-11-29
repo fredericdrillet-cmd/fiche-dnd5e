@@ -2214,3 +2214,66 @@ class EmplacementsPacteMulticlasseTests(unittest.TestCase):
                              True, "", "", 2)
         self.assertTrue(res["ok"])
         self.assertEqual(eng.ch.pacte_utilises, 1)
+
+
+class MulticlassageAuditTests(unittest.TestCase):
+    """v53 — passe méthodique sur le multiclassage et les interactions (rage, forme sauvage, Chant de la lame)."""
+
+    def _eng(self, classes, ed="2014", scores=None):
+        ch = Engine.new_character(DB)
+        ch.edition_mode, ch.race = ed, "Humain"
+        ch.classes = [{"nom": n, "niveau": l, "sous_classe": s, "pv_jets": [], "edition": int(ed)}
+                      for n, l, s in classes]
+        ch.methode = "manuel"
+        for ab in ch.scores_manuel:
+            ch.scores_manuel[ab] = (scores or {}).get(ab, 14)
+        eng = Engine(DB, ch)
+        eng.normalize()
+        return eng
+
+    def test_competence_et_outils_de_la_classe_ajoutee(self):
+        eng = self._eng([("Guerrier", 5, ""), ("Roublard", 1, "")])
+        for s in eng.class_skill_status()["options"][:2]:
+            eng.ch.competences.setdefault(s, {})["maitrise"] = True
+        self.assertEqual(eng.skills_missing(), 1)
+        self.assertIn("Outils de voleur", eng.granted_tools())
+        eng.ch.competences.setdefault("Escamotage", {})["maitrise"] = True
+        self.assertEqual((eng.skills_missing(), eng.skill_choice_errors()), (0, []))
+
+    def test_defense_sans_armure_de_la_premiere_classe(self):
+        sc = {"Sagesse": 18, "Constitution": 12, "Dextérité": 14}
+        self.assertEqual(self._eng([("Moine", 3, ""), ("Barbare", 2, "")], scores=sc).armor_class()[0], 16)
+        self.assertEqual(self._eng([("Barbare", 2, ""), ("Moine", 3, "")], scores=sc).armor_class()[0], 13)
+
+    def test_druide_2024_sans_armure_intermediaire(self):
+        eng = self._eng([("Guerrier", 3, ""), ("Druide", 1, "")], "2024")
+        eng2 = self._eng([("Magicien", 3, ""), ("Druide", 1, "")], "2024")
+        self.assertNotIn("Armures intermédiaires", eng2.armor_proficiencies())
+        self.assertIn("Armures intermédiaires", eng.armor_proficiencies())     # par le Guerrier
+
+    def test_rage_bloque_les_sorts_et_rompt_la_concentration(self):
+        eng = self._eng([("Barbare", 5, ""), ("Druide", 2, "")])
+        eng.cast_spell("Lueurs féeriques", True, "", "", 1)
+        self.assertEqual(eng.ch.concentration, "Lueurs féeriques")
+        self.assertIn("rompue", eng.use_turn_action("classe:rage")["message"])
+        self.assertEqual(eng.ch.concentration, "")
+        self.assertEqual(eng.spell_block_reason()[0], "rage")
+        self.assertFalse(eng.cast_spell("Soins", True, "", "", 1)["ok"])
+
+    def test_rage_en_armure_lourde_sans_avantage(self):
+        eng = self._eng([("Barbare", 5, "")])
+        eng.add_effect("rage")
+        self.assertTrue(eng.defenses()["resistances"])
+        eng.ch.armure["nom"] = "Harnois"
+        eng.normalize()
+        self.assertEqual((eng.defenses()["resistances"], eng.rage_damage_bonus()), ([], 0))
+
+    def test_forme_sauvage_garde_les_effets_actifs(self):
+        subs = [s["nom"] for s in DB.subclasses("Magicien") if "lame" in s["nom"].lower()]
+        eng = self._eng([("Druide", 4, ""), ("Magicien", 2, subs[0])], scores={"Intelligence": 18})
+        eng.add_effect("chant_lame")
+        self.assertTrue(eng.assume_form("Loup"))
+        d = eng.armor_class_detail()
+        self.assertEqual(d["valeur"], 13 + 4)                    # CA du loup + Int (Chant de la lame)
+        self.assertEqual(eng.speed(), 15.0)                      # 12 m + 3 m
+        self.assertEqual(eng.spell_block_reason()[0], "forme")

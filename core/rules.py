@@ -78,6 +78,17 @@ MULTICLASS_PROFS = {
     "Artificier": (["Armures légères", "Armures intermédiaires", "Boucliers"], []),
 }
 
+# v53 : multiclassage 2024 — différences avec la table 2014 (Druide : plus d'armures intermédiaires ; Moine : rien)
+MULTICLASS_PROFS_2024 = {
+    "Druide": (["Armures légères", "Boucliers"], []),
+    "Moine": ([], []),
+    "Barbare": (["Boucliers"], ["Armes de guerre"]),
+}
+
+# v53 : compétences et outils gagnés en ajoutant une classe (multiclassage) — (nombre, liste : None = toutes)
+MULTICLASS_SKILLS = {"Barde": (1, None), "Rôdeur": (1, "classe"), "Roublard": (1, "classe")}
+MULTICLASS_TOOLS = {"Roublard": ["Outils de voleur"], "Artificier": ["Outils de voleur", "Outils de bricoleur"]}
+
 # --------------------------------------------------------------------------------------
 # Utilitaires de texte
 # --------------------------------------------------------------------------------------

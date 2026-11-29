@@ -630,8 +630,14 @@ class TurnMixin:
                 return res
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
+            dmg = a["degats"]
+            rage = self.rage_damage_bonus() if ("rage" in self.active_effect_keys() and a.get("carac") == "FOR"
+                                               and "distance" not in norm(a.get("portee", ""))) else 0
+            if rage:                                     # v53 : rage en forme sauvage (attaques de Force)
+                dmg = R.add_flat(dmg, rage) if "d" in dmg else str(int(dmg) + rage)
             res.update(ok=True, attaque=self.beast_attack_spec(a),
-                       degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]), a["degats"], a["type"]),
+                       degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
+                                           (" (rage +{})".format(rage) if rage else ""), dmg, a["type"]),
                        message="{} : attaque.".format(t["nom"]))
         elif tile_id.startswith("compagnon:"):            # v52 : attaque du compagnon sur votre ordre
             inst = self.menagerie_get(ref["compagnon"])

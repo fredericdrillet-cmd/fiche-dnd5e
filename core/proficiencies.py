@@ -145,6 +145,8 @@ class ProficiencyMixin:
         if self.ch.forme_active and (self.ch.forme_type == "metamorphose" or self.class_level("Druide") < 18):
             return "forme", "Sous forme animale, vous ne pouvez pas lancer de sorts (la concentration en cours est " \
                             "maintenue)."
+        if "rage" in self.active_effect_keys():          # v53 : en rage, ni sort ni concentration (2014 et 2024)
+            return "rage", "En rage, vous ne pouvez pas lancer de sorts (mettez fin à la rage pour en lancer)."
         if self.unproficient_gear():
             return "armure", CAST_BLOCKED
         return None

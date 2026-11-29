@@ -1334,6 +1334,10 @@ class MagicTab(BaseTab):
             self.lock_label.setToolTip("<qt><b>Armure non maîtrisée</b><br/>Un personnage qui porte une armure ou un "
                                        "bouclier qu'il ne maîtrise pas ne peut pas lancer de sorts. Vous pouvez "
                                        "toujours gérer vos sorts.</qt>")
+        if block is not None and block[0] == "rage":    # v53 : en rage — gestion possible, incantation bloquée
+            self.lock_label.setText("😡 " + block[1])
+            self.lock_label.setToolTip("<qt><b>Rage</b><br/>Pendant votre rage, vous ne pouvez ni lancer de sorts ni "
+                                       "vous concentrer.</qt>")
         if blocked_form and form:
             self.lock_label.setText("{} Magie indisponible sous cette forme ({}).{}".format(
                 form["icone"], form["libelle"],

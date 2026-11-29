@@ -827,10 +827,16 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def first_class(self) -> str:
         return self.ch.classes[0]["nom"] if self.ch.classes else ""
 
+    def _mc_profs(self, entry: dict) -> tuple[list, list]:
+        """Maîtrises gagnées en ajoutant cette classe (multiclassage), selon l'édition de la classe (v53 : 2024)."""
+        if self.class_edition(entry) == 2024 and entry["nom"] in R.MULTICLASS_PROFS_2024:
+            return R.MULTICLASS_PROFS_2024[entry["nom"]]
+        return R.MULTICLASS_PROFS.get(entry["nom"], ([], []))
+
     def armor_proficiencies(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
-            out += self.db.start_info(e["nom"])["armures"] if i == 0 else R.MULTICLASS_PROFS.get(e["nom"], ([], []))[0]
+            out += self.db.start_info(e["nom"])["armures"] if i == 0 else self._mc_profs(e)[0]
         sub = self.subrace()
         if sub and "montagnes" in norm(sub["nom"]):
             out += ["Armures légères", "Armures intermédiaires"]
@@ -839,7 +845,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def weapon_proficiencies(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
-            out += self.db.start_info(e["nom"])["armes"] if i == 0 else R.MULTICLASS_PROFS.get(e["nom"], ([], []))[1]
+            out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
         return out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() + \
             self.kensei_weapons()                         # v53 : armes de kensei maîtrisées
 
@@ -941,6 +947,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         de l'espèce — Demi-elfe, Humain variant… — en autorisent autant)."""
         st = self.class_skill_status()
         off = [n for n in st["choisies"] if n not in st["options"]]
+        for _cls, n, opts in self.multiclass_skill_picks():   # v53 : compétence de la classe ajoutée
+            for sk in [x for x in off if x in opts][:n]:
+                off.remove(sk)
         free = int(self.race_skill_picks() or 0)
         return off[free:] if len(off) > free else []
 
@@ -951,7 +960,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for n in self.off_list_skills():
             out.append("{} ne fait pas partie des compétences de {}.".format(n, cls))
         extra = len(st["choisies"]) - st["nombre"] - (int(self.race_skill_picks() or 0)
-                                                      if hasattr(self, "race_skill_picks") else 0)
+                                                      if hasattr(self, "race_skill_picks") else 0) - \
+            sum(n for _, n, _o in self.multiclass_skill_picks())
         if extra > 0:
             out.append("Trop de compétences cochées : {} de trop.".format(extra))
         return out
@@ -1222,8 +1232,28 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         beast = self.wild_form()
         if beast is not None:                                         # Forme sauvage : CA de la bête
             ca = self.beast_ac(beast)
-            return {"valeur": ca, "formule": "CA de la bête ({})".format(beast["nom"]),
-                    "chiffres": "{} = {}".format(ca, ca), "note": "Forme sauvage", "variable": False}
+            # v53 : les effets actifs s'appliquent à la bête (Bouclier de la foi, Bouclier, Hâte, Chant de la lame,
+            # Peau d'écorce : CA 16 au moins) ; l'équipement fondu dans la forme ne compte pas
+            terms = [("CA de la bête ({})".format(beast["nom"]), ca)]
+            fx = {"ca": 0, "ca_min": 0}
+            for k in self.active_effect_keys():                       # effets actifs seulement (pas les objets
+                m = self.condition_mech(k) or {}                       # fondus, ni les traits de l'espèce)
+                fx["ca"] += int(m.get("ca", 0))
+                fx["ca_min"] = max(fx["ca_min"], int(m.get("ca_min", 0)))
+            if fx["ca"]:
+                terms.append(("{} (effets actifs)".format(fx["ca"]), fx["ca"]))
+            if self.bladesong_active():
+                bonus = max(1, self.mod("Intelligence"))
+                terms.append(("{} (Chant de la lame, Int)".format(bonus), bonus))
+            values = [v for _, v in terms]
+            note = "Forme sauvage"
+            if fx["ca_min"] and sum(values) < fx["ca_min"]:
+                terms, values = [(str(fx["ca_min"]), fx["ca_min"])], [fx["ca_min"]]
+                note = "Forme sauvage — CA minimale {} (effet actif)".format(fx["ca_min"])
+            total = sum(values)
+            return {"valeur": total, "formule": " + ".join(t for t, _ in terms),
+                    "chiffres": "{} = {}".format(self._signed_sum(values), total), "note": note,
+                    "variable": len(terms) > 1, "termes": list(terms)}
         a = self.ch.armure
         armor = self.db.armors.get(a.get("nom", "Aucune armure"))
         dex = self.mod("Dextérité")
@@ -1243,12 +1273,14 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 terms = [(str(base), base), (f"Dex (max {dm})", min(dex, dm))]
         else:
             options = {"": [("10", 10), ("Dex", dex)]}
-            if self.class_level("Barbare"):
+            # v53 : Défense sans armure ne s'obtient qu'une fois — celle de la première classe qui la donne
+            ud = next((e["nom"] for e in self.ch.classes if e["nom"] in ("Barbare", "Moine")), "")
+            if self.class_level("Barbare") and ud == "Barbare":
                 options["Défense sans armure (barbare)"] = [("10", 10), ("Dex", dex), ("Con", self.mod("Constitution"))]
             options.update(self.subclass_unarmored())    # v52 : Pirouettes éblouissantes (Collège de la Danse)
             options.update(self.tattoo_unarmored())      # v53 : Tatouage barrière (bouclier permis)
             options.update(self.natural_armor_options())  # v53 : armure naturelle (Homme-lézard, Tortle…)
-            if self.class_level("Moine") and not a.get("bouclier"):
+            if self.class_level("Moine") and ud == "Moine" and not a.get("bouclier"):
                 options["Défense sans armure (moine)"] = [("10", 10), ("Dex", dex), ("Sag", self.mod("Sagesse"))]
             for e in self.ch.classes:
                 if e["nom"] == "Ensorceleur" and "draconique" in norm(self.active_subclass(e)):
