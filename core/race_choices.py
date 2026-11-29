@@ -149,6 +149,10 @@ class RaceChoicesMixin:
         if norm(race) == "kobold" and self.race_choice("kobold") == ["Sorcellerie draconique"]:
             for name in self.race_choice("kobold_sort"):
                 out.append({"nom": "Sorcellerie draconique", "description": "Tour de magie *{}*.".format(name)})
+        if norm(race) == "hybride simic":                 # v53 : vitesses d'escalade / de nage des améliorations
+            for pick in self.race_choice("simic"):
+                if pick in SIMIC_1:
+                    out.append({"nom": "Amélioration simic : " + pick, "description": SIMIC_1[pick]})
         if norm(race) == "hybride simic" and "Crachat d'acide" in self.race_choice("simic"):
             lvl = self.total_level
             dice = "4d10" if lvl >= 17 else "3d10" if lvl >= 11 else "2d10"

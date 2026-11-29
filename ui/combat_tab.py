@@ -55,6 +55,43 @@ def cases_text(meters: float) -> str:
     return "{} case{} ({:g} m)".format(n, "s" * (n > 1), meters).replace(".", ",")
 
 
+SPEED_KINDS = (("nage", "Nage"), ("vol", "Vol"), ("escalade", "Escalade"), ("creusement", "Creusement"))
+
+
+def speed_tip(eng) -> str:
+    """v53 — info-bulle « Vitesses » : marche (détail du calcul, modifiée ou non et par quoi), puis nage, vol,
+    escalade et creusement avec leurs sources (ou le coût de déplacement sans vitesse propre)."""
+    import html as _html
+    total, terms = eng.speed_terms()
+    base = terms[0][1] if terms else ""
+    rows = "".join("<tr><td>{}</td><td align='right'><b>{}</b></td></tr>".format(_html.escape(a), _html.escape(b))
+                   for a, b in terms)
+    changed = [a for a, _ in terms[1:]]
+    note = ("Modifiée par : " + ", ".join(dict.fromkeys(changed))) if changed else "Non modifiée ({}).".format(base)
+    parts = ["<qt><b>Vitesses</b>", "<p style='margin:4px 0 0 0'><b>🚶 Sol (marche) : {}</b></p>".format(
+        _html.escape(eng.speed_text())),
+             "<table cellspacing='0' cellpadding='1' width='100%'>{}</table>".format(rows),
+             "<p style='margin:0'><i>{}</i></p>".format(_html.escape(note))]
+    detail = eng.other_speeds_detail()
+    icons = {"nage": "🏊", "vol": "🕊", "escalade": "🧗", "creusement": "⛏"}
+    for kind, label in SPEED_KINDS:
+        src = detail.get(kind, [])
+        if src:
+            best = max(v for _, v in src)
+            lines = "<br/>".join("&nbsp;&nbsp;{} : {}".format(_html.escape(a.split(" : ", 1)[-1] if a.startswith(
+                ("Objet : ", "Trait racial : ")) else a), _html.escape(R.fmt_speed(v))) + (
+                " <i>(égale à la marche)</i>" if v == total else "") for a, v in src)
+            parts.append("<p style='margin:4px 0 0 0'><b>{} {} : {}</b><br/>{}</p>".format(
+                icons[kind], label, _html.escape(R.fmt_speed(best)), lines))
+        elif kind in ("nage", "escalade"):
+            parts.append("<p style='margin:4px 0 0 0'>{} {} : pas de vitesse propre — chaque mètre en coûte 2 "
+                         "(soit {} au plus).</p>".format(icons[kind], label, _html.escape(R.fmt_speed(total / 2))))
+        elif kind == "vol":
+            parts.append("<p style='margin:4px 0 0 0'>{} {} : aucune.</p>".format(icons[kind], label))
+    parts.append("<p style='margin:4px 0 0 0'>1 case = 1,50 m (règle officielle D&D 5e).</p></qt>")
+    return "".join(parts)
+
+
 class CombatTab(BaseTab):
     def __init__(self, win):
         super().__init__(win)
@@ -2811,14 +2848,9 @@ class CombatTab(BaseTab):
         self.init_btn.setToolTip(init_tip)
         others = eng.other_speeds_text()                 # v53 : nage, vol, escalade (race, objets)
         self.stat_labels["vit"].setText(eng.speed_text() + ("\n" + others if others else ""))
-        fx = eng.effect_mods()
-        self.stat_labels["vit"].setToolTip(calc_tip("Vitesse de marche", [
-            ("Vitesse de base (race, classe, dons)", "{:g} m".format(
-                eng.speed() / fx["vitesse_mult"] - fx["vitesse_bonus"] if fx["vitesse_mult"] else 0)),
-            ("Bonus des effets", "{:+g} m".format(fx["vitesse_bonus"])), ("Multiplicateur des effets",
-                                                                          "×{:g}".format(fx["vitesse_mult"]))],
-            eng.speed_text(), ["1 case = 1,50 m (règle officielle D&D 5e)."] + (
-                ["Autres vitesses : " + others] if others else [])))
+        tip = speed_tip(eng)                             # v53 : récapitulatif de toutes les vitesses et leurs sources
+        self.stat_labels["vit"].setToolTip(tip)
+        self.stat_boxes["vit"].setToolTip(tip)
         self.stat_labels["prof"].setText(R.fmt_bonus(eng.prof))
         self.stat_labels["prof"].setToolTip(rich_tip("Bonus de maîtrise", "Dépend du niveau global du personnage "
                                                      "(+2 aux niveaux 1-4, +3 aux niveaux 5-8, … +6 aux niveaux 17-20)."))

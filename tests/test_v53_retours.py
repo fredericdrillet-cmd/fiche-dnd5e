@@ -1997,3 +1997,33 @@ class ArmesNommeesBonusTests(unittest.TestCase):
         self.assertEqual(text_weapon_bonus(DB.magic_items["Épée vorpale"]), 3)
         self.assertEqual(text_weapon_bonus(DB.magic_items["Brise-crépuscule"]), 0)   # tête radiante active
         self.assertEqual(self._stats("Épée vorpale")["attaque"] - self._stats("Brise-crépuscule")["attaque"], 3)
+
+
+class RecapVitessesTests(unittest.TestCase):
+    """v53 — info-bulle « Vitesses » de l'onglet En partie : marche détaillée + nage, vol, escalade et sources."""
+
+    def test_detail_marche_et_sources(self):
+        eng = sheet("Moine", 6)
+        eng.ch.objets_magiques.append({"nom": "Chaussons de pattes d'araignée", "equipe": True, "harmonise": True})
+        eng.ch.effets_actifs.append("hate")
+        eng.normalize()
+        total, terms = eng.speed_terms()
+        self.assertEqual(total, eng.speed())
+        labels = [a for a, _ in terms]
+        self.assertIn("Moine : Mouvement sans armure", labels)
+        self.assertIn("Hâte", labels)
+        self.assertEqual(eng.other_speeds_detail()["escalade"][0][1], total)
+        from tests import qt_stub
+        qt_stub.install()
+        from ui.combat_tab import speed_tip
+        tip = speed_tip(eng)
+        for word in ("Sol (marche)", "Modifiée par", "Nage : pas de vitesse propre", "Escalade", "Chaussons"):
+            self.assertIn(word, tip)
+        self.assertIn("Non modifiée", speed_tip(sheet("Guerrier", 1)))
+
+    def test_ameliorations_simic(self):
+        eng = sheet("Guerrier", 5)
+        eng.ch.race = "Hybride Simic"
+        eng.ch.options_classe["espece:simic"] = ["Grimpeur agile", "Adaptation aquatique"]
+        eng.normalize()
+        self.assertEqual(set(eng.other_speeds()), {"escalade", "nage"})

@@ -260,27 +260,34 @@ class PassivesMixin:
 
     def other_speeds(self) -> dict[str, float]:
         """Vitesses de nage, de vol, d'escalade, de creusement : {type: mètres} (la meilleure source)."""
+        return {k: max(v for _, v in src) for k, src in self.other_speeds_detail().items()}
+
+    def other_speeds_detail(self) -> dict[str, list[tuple[str, float]]]:
+        """v53 — {type: [(source, mètres)]} : toutes les sources de chaque vitesse spéciale (la plus haute compte)."""
         walk = self.speed()
-        out: dict[str, float] = {}
+        out: dict[str, list[tuple[str, float]]] = {}
+
+        def add(kind, label, val):
+            out.setdefault(kind, []).append((label, walk if val == "marche" else float(val)))
         if hasattr(self, "swim_speed") and self.swim_speed():
-            out["nage"] = self.swim_speed()               # Don des profondeurs (manifestation)
+            add("nage", "Manifestation : Don des profondeurs", self.swim_speed())
+        from .effects import EFFECTS as _FX
         active = set(self.ch.effets_actifs)
         for key, val in (("elixir_vol", 3.0), ("vol_genie", 9.0), ("ailes_outre_monde", 9.0),
                          ("marche_spectrale", 3.0), ("foulee_crepusculaire", walk), ("vol_capacite", walk)):
             if key in active:                             # v53 : élixir, Génie, Âme divine, Fantôme, Crépuscule
-                out["vol"] = max(out.get("vol", 0.0), val)
-        for kind, val in self.class_passive_speeds().items():   # v53 : Faveur de la mer, Âme du vent, Nomade…
-            v = walk if val == "marche" else float(val)
-            out[kind] = max(out.get(kind, 0.0), v)
-        from .effects import EFFECTS as _FX
+                add("vol", _FX.get(key, {}).get("nom", key), val)
+        for label, fx in (self.class_passive_entries() if hasattr(self, "class_passive_entries") else []):
+            for kind in ("vol", "nage", "escalade"):      # v53 : Faveur de la mer, Âme du vent, Nomade…
+                if kind in fx:
+                    add(kind, label, fx[kind])
         for key in active:                                # v53 : états à vitesse de vol (« vol » : mètres ou marche)
             val = (_FX.get(key, {}).get("mods") or {}).get("vol")
             if val:
-                out["vol"] = max(out.get("vol", 0.0), walk if val == "marche" else float(val))
-        for _, spec in self.passive_entries():
+                add("vol", _FX.get(key, {}).get("nom", key), val)
+        for label, spec in self.passive_entries():
             for kind, val in (spec.get("vitesses") or {}).items():
-                v = walk if val == "marche" else float(val)
-                out[kind] = max(out.get(kind, 0.0), v)
+                add(kind, label, val)
         return out
 
     def other_speeds_text(self) -> str:

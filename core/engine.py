@@ -151,6 +151,14 @@ def damage_calc(die: str, terms: list, result: str) -> str:
 from .quick_slots import QuickSlotsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
 
+def _m(v) -> str:
+    return R.fmt_meters(float(v)) + " m"
+
+
+def _m_plus(v) -> str:
+    return ("+" if float(v) >= 0 else "−") + R.fmt_meters(abs(float(v))) + " m"
+
+
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
@@ -1047,28 +1055,59 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def speed(self) -> float:
         """Vitesse de marche en mètres."""
+        return self.speed_terms()[0]
+
+    def speed_terms(self) -> tuple[float, list[tuple[str, str]]]:
+        """v53 — vitesse de marche et son détail : (total, [(source, « +3 m » / « 9 m » / « ×2 »)])."""
+        terms: list[tuple[str, str]] = []
         base = float(self.db.speeds.get(self.ch.race, 9))
+        terms.append(("Espèce : " + (self.ch.race or "—"), _m(base)))
         sub = self.subrace()
         if sub and "vitesse" in sub:
             base = float(sub["vitesse"])
-        base += self.feat_effect("vitesse")
+            terms.append(("Sous-espèce : " + sub.get("nom", ""), _m(base)))
+        specs = dict(self.feat_specs())
+        for f in dict.fromkeys(self.chosen_feats()):     # même calcul que feat_effect("vitesse"), don par don
+            v = self.db.feats[f].get("effets", {}).get("vitesse", 0) or \
+                specs.get(f, {}).get(self.FEAT_KEYS.get("vitesse", "vitesse"), 0)
+            v = self.prof if v == "prof" else int(v or 0)
+            if v:
+                base += v
+                terms.append(("Don : " + f, _m_plus(v)))
         armor = self.db.armors.get(self.ch.armure.get("nom", ""), {})
         heavy = armor.get("categorie") == "lourde"
         if self.class_level("Barbare") >= 5 and not heavy:
             base += 3
-        base += self.class_speed_bonus(armor.get("categorie", "aucune"))      # v52 : Nomade (Rôdeur 2024)
+            terms.append(("Barbare : Déplacement rapide", "+3 m"))
+        cls = self.class_speed_bonus(armor.get("categorie", "aucune"))      # v52 : Nomade (Rôdeur 2024)
+        if cls:
+            base += cls
+            terms.append(("Capacité de classe (Nomade / Vagabond)", _m_plus(cls)))
         if self.armor_model_base() == "Infiltré" and self.arcane_armor_active():
             base += 1.5                                      # Pas motorisés (armure arcanique « Infiltré »)
+            terms.append(("Armure arcanique : Pas motorisés", "+1,5 m"))
         monk = self.class_level("Moine")
         if monk >= 2 and armor.get("categorie", "aucune") == "aucune" and not self.ch.armure.get("bouclier"):
-            base += 3 if monk < 6 else 4.5 if monk < 10 else 6 if monk < 14 else 7.5 if monk < 18 else 9
-        base = max(base, self.passive_speed_min())           # v53 : Bottes de sept lieues (9 m au moins)
+            v = 3 if monk < 6 else 4.5 if monk < 10 else 6 if monk < 14 else 7.5 if monk < 18 else 9
+            base += v
+            terms.append(("Moine : Mouvement sans armure", _m_plus(v)))
+        floor = self.passive_speed_min()                     # v53 : Bottes de sept lieues (9 m au moins)
+        if floor > base:
+            base = floor
+            src = next((lab for lab, sp in self.passive_entries() if sp.get("vitesse_min", 0) == floor), "")
+            terms.append((src.split(" : ", 1)[-1] + " (minimum)", _m(floor)))
         beast = self.wild_form()
         if beast is not None:                                # Forme sauvage : vitesse de marche de la bête
             m = re.match(r"\s*([\d,\.]+)", beast["vitesse"])
             base = float(m.group(1).replace(",", ".")) if m else base
+            terms.append(("Forme sauvage : " + beast.get("nom", ""), _m(base)))
         fx = self.effect_mods()                              # effets actifs (Hâte ×2, Entravé 0, Grande foulée +3 m...)
-        return max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"])
+        for label, m in self.modifier_sources():
+            if m.get("vitesse_bonus"):
+                terms.append((label, _m_plus(float(m["vitesse_bonus"]))))
+            if "vitesse_mult" in m and float(m["vitesse_mult"]) != 1:
+                terms.append((label, "×{:g}".format(float(m["vitesse_mult"]))))
+        return max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"]), terms
 
     def speed_text(self) -> str:
         """Vitesse en mètres ET en cases de 1,50 m : « 9 m (6 cases) »."""
