@@ -1106,6 +1106,8 @@ class ExtrasMixin:
         if not spell or spell.get("test") not in ("A", "AC"):
             return None
         override = getattr(self, "item_spell_override", None)     # v53 : objet à bonus d'attaque fixe
+        if override and override.get("attaque") is None:
+            override = None                              # objet à DD fixe seulement : attaque du personnage
         caster = self.caster(class_name) if class_name else None
         if caster is None:
             caster = next((c for c in self.casters() if c["liste"] in spell.get("classes", [])), None)

@@ -2027,3 +2027,51 @@ class RecapVitessesTests(unittest.TestCase):
         eng.ch.options_classe["espece:simic"] = ["Grimpeur agile", "Adaptation aquatique"]
         eng.normalize()
         self.assertEqual(set(eng.other_speeds()), {"escalade", "nage"})
+
+
+class PouvoirsObjetsAuditTests(unittest.TestCase):
+    """v53 — piste 1 : charges, recharge, sorts, DD fixes et dégâts au toucher des objets magiques."""
+
+    def _powers(self, name):
+        eng = sheet("Magicien", 10)
+        eng.ch.objets_magiques.append({"nom": name, "equipe": True, "harmonise": True})
+        eng.normalize()
+        return eng, eng.magic_item_powers()
+
+    def test_nombre_de_charges(self):
+        _, p = self._powers("Anneau de contrôle des élémentaires de l'air")   # « dépenser 2 charges » avant « 5 »
+        self.assertEqual({x["charges"] for x in p}, {5})
+
+    def test_listes_de_sorts_completes(self):
+        _, p = self._powers("Bâton du thaumaturge")
+        sorts = {x["sort"] for x in p}
+        self.assertGreater(len(sorts), 15)
+        self.assertIn("Protection contre le mal et le bien", sorts)
+        _, p = self._powers("Anneau de contrôle des élémentaires de l'eau")
+        self.assertIn("Création ou destruction d'eau", {x["sort"] for x in p})
+        _, p = self._powers("Couronne de tyran-œil de Belashyrra")
+        self.assertIn("Peur", {x["sort"] for x in p})                     # « terreur » dans le texte
+
+    def test_dd_fixe(self):
+        eng, p = self._powers("Baguette de boules de feu")
+        tile = next(x for x in p if x["sort"] == "Boule de feu")
+        self.assertEqual(tile["stats"]["dd"], 15)
+        res = eng.use_item_power(tile["id"])
+        self.assertEqual(res["stats"]["dd"], 15)
+        _, p = self._powers("Bâton de givre")                              # « votre propre DD »
+        self.assertTrue(all(not x.get("stats") for x in p if x["sort"]))
+
+    def test_sans_recharge(self):
+        eng, p = self._powers("Scarabée de protection")
+        entry = eng.ch.objets_magiques[-1]
+        entry["charges_utilisees"] = 3
+        eng.recharge_magic_items()
+        self.assertEqual(entry.get("charges_utilisees"), 3)
+
+    def test_degats_au_toucher_conditionnels(self):
+        for name, always in (("Épée vorpale", 0), ("Déluge", 1), ("Brise-crépuscule", 0), ("Fer gelé", 1)):
+            eng = sheet("Guerrier", 5)
+            eng.add_magic_gear(name, eng.magic_base_options(name)[0], 1)
+            eng.equip_magic_gear(len(eng.ch.objets_magiques) - 1)
+            slot = next(s for s in eng.ch.armes_cac + eng.ch.armes_distance if s.get("objet"))
+            self.assertEqual(len(eng.item_damage_riders(slot)[0]), always, name)

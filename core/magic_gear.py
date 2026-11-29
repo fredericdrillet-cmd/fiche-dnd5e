@@ -34,6 +34,43 @@ ECONOMY_PATTERNS = [
                           r"action pour (prononcer|lancer|activer|utiliser)|en utilisant une action", re.I)),
 ]
 CHARGES = re.compile(r"(\d+)\s+charges?\b", re.I)
+CHARGE_TOTAL = re.compile(r"(?:poss[èe]de|a|dispose de|contient|comporte|dot[ée]e? de|avec)\s+(\d+)\s+charges\b", re.I)
+
+
+def item_charge_total(desc: str) -> int:
+    """v53 — nombre de charges de l'objet : « il possède 5 charges » plutôt que la première mention (« dépenser
+    2 charges pour… » qui la précède parfois)."""
+    m = CHARGE_TOTAL.search(desc or "") or CHARGES.search(desc or "")
+    return int(m.group(1)) if m else 0
+
+
+LIST_DC = re.compile(r"sorts? suivants?[^:(]{0,60}?\((?:sauvegarde )?DD (?:de sauvegarde )?(?:des sorts )?(?:de )?(\d+)",
+                     re.I)
+GLOBAL_DC = re.compile(r"(?:sorts?|effets?)[^.]{0,60}?(?:ont|a|utilisent?) un DD (?:de sauvegarde )?(?:des sorts )?(?:de )?"
+                       r"(\d+)|DD de sauvegarde des sorts (?:de |est de )?(\d+)", re.I)
+def item_spell_stats(desc: str, spell: str) -> Optional[dict]:
+    """v53 — DD (et bonus d'attaque) fixes d'un sort lancé depuis un objet : « boule de feu (sauvegarde DD 15) »,
+    « les sorts lancés à partir de l'anneau ont un DD de sauvegarde de 17 ». None si l'objet utilise le DD du
+    personnage (« votre propre DD ») ou n'en indique aucun."""
+    text = desc or ""
+    dd = None
+    names = [norm(spell)] + [k for k, v in ITEM_SPELL_ALIASES.items() if v == spell]   # « terreur » = Peur
+    m = next((x for x in (re.search(re.escape(nm) + r"[^.;]{0,50}?\bdd (?:de sauvegarde )?(?:des sorts )?(?:de )?(\d+)",
+                                    norm(text)) for nm in names) if x), None)
+    lst = LIST_DC.search(text)
+    if m:
+        dd = int(m.group(1))
+    elif lst:                                            # « l'un des sorts suivants (sauvegarde DD 18) : … »
+        dd = int(lst.group(1))
+    else:
+        g = GLOBAL_DC.search(text)
+        if g and not re.search(r"votre (?:propre )?DD", text, re.I):
+            dd = int(g.group(1) or g.group(2))
+    if dd is None:
+        return None
+    a = re.search(r"bonus d'attaque (?:de sort|avec un sort|des sorts|aux sorts) (?:de )?\+(\d+)|\+(\d+) au toucher",
+                  text, re.I)
+    return {"dd": dd, "attaque": int(a.group(1) or a.group(2)) if a else None, "mod": 0}
 NO_TILE_TYPES = ("Potion", "Parchemin")
 # v52 : recharge, destruction, charges multiples, éléments comptés (perles, haricots…)
 RECHARGE = re.compile(r"(?:regagne|r[ée]cup[èe]re)\w*\s+(\d+d\d+(?:\s*\+\s*\d+)?|\d+|toutes)\s+(?:de\s+)?(?:ses\s+|les\s+)?"
@@ -46,7 +83,20 @@ EXTRA_DAMAGE = re.compile(r"(\d+d\d+)\s+(?:points de )?d[ée]g[âa]ts\s+(?:de |d
                           re.I)
 CONDITIONAL_HINTS = ("quand vous frappez un", "quand vous frappez une", "lorsque vous touchez un", "lorsque vous touchez "
                      "une", "fielon", "mort-vivant", "mort vivant", "ennemi jure", "tant que", "en feu", "enflamm",
-                     "dragon", "geant", "si la cible", "contre ")
+                     "dragon", "geant", "si la cible", "contre ", "morte-vivante", "a la place", "de telles creatures",
+                     "vous pouvez", "moins de la moitie", "pouvez infliger")   # v53 : Vorpale, Brise-crépuscule…
+AFTER_HINTS = re.compile(r"^[^.,;]{0,25}?(?:\bsi\b|aux creatures qui|contre les?\b|lorsque)")   # Déluge, Hache sanglante
+# v53 : noms de sorts des textes d'objets (autres traductions) -> nom du grimoire
+ITEM_SPELL_ALIASES = {
+    "terreur": "Peur", "phare d'espoir": "Lueur d'espoir", "rayon d'affaiblissement": "Rayon affaiblissant",
+    "trait guide": "Éclair traçant", "eclair en chaine": "Chaîne d'éclairs", "cabane de leomund": "Petite hutte de Léomund",
+    "chien fidele de mordenkainen": "Chien de garde de Mordenkainen", "rayon prismatique": "Rayons prismatiques",
+    "connaissance des legendes": "Mythes et légendes", "suggestion de masse": "Suggestion de groupe",
+    "forteresse intellectuelle": "Forteresse d'intellect", "communication avec un autre plan":
+    "Contact avec un autre plan", "allie extraplanaire": "Allié planaire", "cage d'ame": "Cage des âmes",
+    "fascination": "Discours captivant", "ouverture": "Déblocage", "chute amortie": "Feuille morte",
+    "comprehension des langages": "Compréhension des langues", "creation de nourriture et d'eau":
+    "Création de nourriture et d'eau", "creation ou destruction d'eau": "Création ou destruction d'eau"}
 AS_SPELL = re.compile(r"comme (?:une?|le sort)\s+([^,.;(]{3,40}?)\s+de niveau (\d)", re.I)
 
 
@@ -355,10 +405,14 @@ class MagicGearMixin:
                 from . import dice as D
                 dtype = D.damage_type_in(m.group(2)) or m.group(2)
                 n = norm(sentence[:m.start()])
-                cond = any(h in n for h in CONDITIONAL_HINTS)
+                after = bool(AFTER_HINTS.search(norm(sentence[m.end():])))
+                table = bool(re.match(r"\s*\d+\s*[-–]\s*\d+\s", sentence))   # ligne d'une table de propriétés
+                cond = any(h in n for h in CONDITIONAL_HINTS) or after or table
                 label = "{} : +{} {}".format(name, dice, dtype)
                 if cond:
-                    hint = re.sub(r"\s+", " ", sentence[:m.start()]).strip().rstrip(",")
+                    hint = re.sub(r"\s+", " ", sentence[m.end():] if after else sentence[:m.start()]).strip(" ,.")
+                    if table:
+                        hint = "propriété aléatoire " + hint.split()[0]
                     label += " ({})".format(hint[:70] + ("…" if len(hint) > 70 else ""))
                 (conditional if cond else always).append((label, dice, dtype))
         return always, conditional
@@ -443,8 +497,7 @@ class MagicGearMixin:
                 continue
             hits = [(m.start(), k) for k, rx in ECONOMY_PATTERNS for m in [rx.search(desc)] if m]
             economy = min(hits)[1] if hits else ""         # la première mention de l'économie d'action
-            m = CHARGES.search(desc)
-            charges = int(m.group(1)) if m else 0
+            charges = item_charge_total(desc)            # v53 : « possède 5 charges » avant « dépenser 2 charges »
             rules = self.item_rules(item)
             if rules["elements"] and e.get("elements") is not None:   # v52 : perles… comptées comme des charges
                 charges = int(e["elements"])
@@ -472,25 +525,40 @@ class MagicGearMixin:
                                  "nom": "{} — {}".format(sp["nom"], label), "type": kind if economy else
                                  self._spell_economy_label(sp), "sort": sp["nom"],
                                  "niveau": int(sp.get("item_niveau") or sp.get("niveau") or 0),
-                                 "charges": charges, "cout": cost, "description": desc}, **extra))
+                                 "charges": charges, "cout": cost, "description": desc,
+                                 "stats": item_spell_stats(desc, sp["nom"])}, **extra))
         return out
 
     def _item_spells(self, desc: str) -> list[dict]:
         """Sorts lancés par l'objet : « lancer le sort boule de feu », « l'un des sorts suivants : a (1 charge), b… »."""
         found, seen = [], set()
 
-        def add(text: str) -> None:
-            words = re.sub(r"\(.*?\)", "", text).strip(" .;:").split()
-            for n in range(min(6, len(words)), 0, -1):       # plus long nom de sort reconnu
-                cand = " ".join(words[:n])
-                sp = self.db.find_spell(cand) if len(cand) >= 4 else None
-                if sp and sp["nom"] not in seen:
-                    seen.add(sp["nom"])
-                    found.append(sp)
+        def add(text: str, all_names: bool = False) -> None:
+            """Plus long nom de sort reconnu en tête ; `all_names` : continue sur la suite (« a et b »,
+            « détection du mal et du bien » reste un seul sort)."""
+            words = re.sub(r"\(.*?\)", "", text).strip(" .;:•-").split()
+            while words:
+                for n in range(min(7, len(words)), 0, -1):
+                    cand = " ".join(words[:n]).strip(" .;:•-")
+                    alias = ITEM_SPELL_ALIASES.get(norm(cand))
+                    sp = self.db.find_spell(alias or cand) if len(cand) >= 4 else None
+                    if sp:
+                        if sp["nom"] not in seen:
+                            seen.add(sp["nom"])
+                            found.append(sp)
+                        words = words[n:]
+                        break
+                else:
+                    if not all_names:
+                        return
+                    words = words[1:]
+                if not all_names:
                     return
+                while words and norm(words[0]) in ("et", "ou", "de", "le", "la"):
+                    words = words[1:]
         for m in re.finditer(r"sorts? suivants?[^:]*:\s*([^.]+)", desc, re.I):
-            for part in re.split(r",|\s+ou\s+|\s+et\s+", m.group(1)):
-                add(part)
+            for part in re.split(r",|;|•|\n", re.sub(r"\([^)]*\)", "", m.group(1))):   # « a ou b » : add()
+                add(part, True)
         for m in re.finditer(r"(?:le sort|lancer|lancez)\s+(?:le sort\s+)?([^,.;(]{3,60})", desc, re.I):
             add(m.group(1))
         for m in AS_SPELL.finditer(desc):                 # v52 : « explose comme une boule de feu de niveau 3 »
@@ -498,7 +566,7 @@ class MagicGearMixin:
             add(m.group(1))
             if len(found) > before:
                 found[-1] = dict(found[-1], item_niveau=int(m.group(2)))
-        return found[:8]
+        return found[:40]
 
     @staticmethod
     def _spell_charge_cost(desc: str, spell: str) -> int:
@@ -526,7 +594,10 @@ class MagicGearMixin:
         elements = (el.group(1).replace(" ", ""), el.group(2).lower()) if el and not CHARGES.search(desc) else None
         d = DESTROY.search(desc)
         consequence = d.group(1).strip() if d else ""
+        no_recharge = not m and not re.search(r"aube|repos (?:long|court)|recharg|r[ée]cup[èe]r|regagn|chaque jour|"
+                                              r"par jour|minuit|cr[ée]puscule", desc, re.I)
         return {"recharge": (m.group(1).replace(" ", "") if m else None), "destroy": bool(d),
+                "sans_recharge": no_recharge,             # v53 : Gemme d'illumination, Scarabée, talismans
                 "consequence": consequence,
                 "detruit": bool(d) and bool(re.search(r"d[ée]trui|perdu|cendre|poussi[èe]re|non magique", consequence)),
                 "multi": bool(MULTI.search(desc)) or bool(elements and PER_ELEMENT.search(desc)),
@@ -631,7 +702,10 @@ class MagicGearMixin:
             used = int(e.get("charges_utilisees", 0))
             if not used or e.get("detruit") or e.get("elements") is not None:
                 continue
-            formula = self.item_rules(self.magic_item(e.get("nom", "")) or {})["recharge"]
+            rules = self.item_rules(self.magic_item(e.get("nom", "")) or {})
+            formula = rules["recharge"]
+            if rules.get("sans_recharge"):
+                continue                                  # charges perdues pour de bon (le texte n'en rend pas)
             if formula and "d" in formula:
                 if i in rolls:
                     gain = int(rolls[i])
