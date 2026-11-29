@@ -2106,3 +2106,76 @@ class LameMauditeEtDemiElfeTests(unittest.TestCase):
         self.assertEqual(eng.skill_choice_errors(), [])
         self.assertEqual(eng.race_rule()["fixe"], {"Charisme": 2})
         self.assertEqual(eng.race_rule()["libres"], [1, 1])
+
+
+class ArmeDePacteTests(unittest.TestCase):
+    """v53 — Pacte de la lame : invoquer une arme de pacte (inventaire, équipée), lier une arme magique."""
+
+    def _eng(self, ed, sub=""):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = ed
+        ch.classes = [{"nom": "Occultiste", "niveau": 5, "sous_classe": sub, "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        for ab, v in (("Force", 10), ("Dextérité", 12), ("Charisme", 18)):
+            ch.scores_manuel[ab] = v
+        ch.methode = "manuel"
+        if ed == "2024":
+            ch.manifestations = list(ch.manifestations) + ["Pacte de la lame"]
+        else:
+            ch.pacte = "Pacte de la lame"
+        eng.normalize()
+        return eng
+
+    def test_invoquer_2014(self):
+        eng = self._eng("2014")
+        tiles = {t["id"]: t["type"] for t in eng.turn_actions() if t["id"].startswith("pacte:")}
+        self.assertEqual(tiles, {"pacte:invoquer": "Action", "pacte:lier": "Spécial"})
+        eng.pact_choice = "Épée à deux mains"
+        self.assertTrue(eng.use_turn_action("pacte:invoquer")["ok"])
+        entry = eng.ch.objets_magiques[-1]
+        self.assertEqual((entry["nom"], entry["base"], entry["emplacement"]),
+                         ("Arme de pacte", "Épée à deux mains", "main_principale"))
+        st = eng.weapon_stats(eng.ch.armes_cac[0])
+        self.assertTrue(st["maitrise"])
+        self.assertEqual(st["carac"], "Force")                   # 2014 sans Lame maudite : pas de Charisme
+        eng.ch.tour_action = False
+        eng.pact_choice = "Rapière"                              # nouvelle invocation : remplace la précédente
+        eng.use_turn_action("pacte:invoquer")
+        self.assertEqual([e["base"] for e in eng.ch.objets_magiques if e.get("pacte")], ["Rapière"])
+        eng.use_turn_action("pacte:congedier")
+        self.assertFalse(eng.pact_entries())
+
+    def test_lame_maudite_arme_de_pacte_a_deux_mains(self):
+        eng = self._eng("2014", "La Lame maudite")
+        eng.pact_choice = "Épée à deux mains"
+        eng.use_turn_action("pacte:invoquer")
+        self.assertEqual(eng.weapon_stats(eng.ch.armes_cac[0])["degats"], "2d6+4")
+
+    def test_2024_charisme_type_de_degats_et_lien(self):
+        eng = self._eng("2024")
+        eng.pact_choice, eng.pact_damage = "Épée longue", "radiant"
+        eng.use_turn_action("pacte:invoquer")
+        st = eng.weapon_stats(eng.ch.armes_cac[0])
+        self.assertEqual((st["carac"], st["type_degats"]), ("Charisme", "radiant"))
+        eng.ch.tour_bonus = False
+        eng.add_magic_gear("Arme +1", "Rapière", 1)
+        idx = eng.pact_bond_candidates()[0][0]
+        eng.pact_choice = idx
+        self.assertTrue(eng.use_turn_action("pacte:lier")["ok"])
+        self.assertEqual([e["nom"] for e in eng.ch.objets_magiques], ["Arme +1"])   # l'arme conjurée disparaît
+        slot = next(s for s in eng.ch.armes_cac if s.get("objet"))
+        self.assertEqual(eng.weapon_stats(slot)["degats"], "1d8+5")              # Cha +4, +1
+
+    def test_interface(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        win = MainWindow(DB)
+        eng = self._eng("2024")
+        win.load_character(eng.ch, None)
+        win.engine.pact_choice = "Épée longue"
+        win.engine.use_turn_action("pacte:invoquer")
+        for tab in (win.combat_tab, getattr(win, "inventory_tab", None)):
+            if tab is not None:
+                tab.refresh()

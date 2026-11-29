@@ -379,7 +379,7 @@ class MagicGearMixin:
         """Dégâts supplémentaires de l'arme magique tenue : ([(libellé, dés, type)] toujours appliqués,
         [(libellé, dés, type)] à cocher avant le jet — créature visée, arme activée…).
         Armes sur mesure : champ `degats_sup` ; armes officielles : « 2d6 dégâts de feu supplémentaires »."""
-        always, conditional = [], []
+        always, conditional = self.pact_damage_riders(slot) if slot else ([], [])   # v53 : Buveuse de vie
         entry = self.gear_entry((slot or {}).get("objet", "")) if slot else None
         if entry is None:
             return always, conditional

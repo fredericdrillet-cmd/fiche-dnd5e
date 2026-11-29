@@ -97,6 +97,7 @@ from .class_tiles import ClassTilesMixin  # noqa: E402
 from .proficiencies import ProficiencyMixin  # noqa: E402
 from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
+from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
 from .initiative import InitiativeMixin  # noqa: E402
 from .creation import CreationMixin  # noqa: E402
 from .class_guide import ClassGuideMixin  # noqa: E402
@@ -162,7 +163,7 @@ def _m_plus(v) -> str:
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
@@ -1487,17 +1488,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             best = max(best, 4)
         return best, notes
 
-    def hex_warrior_weapon(self, w: dict, props: list) -> bool:
+    def hex_warrior_weapon(self, w: dict, props: list, pact: Optional[dict] = None) -> bool:
         """v53 — l'arme peut utiliser le Charisme : Guerrier des maléfices (La Lame maudite, 2014 : arme maîtrisée
         sans la propriété « deux mains », liée au repos long) ou Pacte de la lame 2024 (arme de pacte au corps à
         corps). Le joueur choisit : le Charisme n'est retenu que s'il est meilleur."""
         hex_blade = any(e["nom"] == "Occultiste" and "lame maudite" in norm(self.active_subclass(e))
                         for e in self.ch.classes)
+        if hex_blade and pact is not None:               # « s'applique aussi à votre arme de pacte » (toute forme)
+            return True
         if hex_blade and "deux mains" not in props and R.weapon_proficient(
                 w["nom"], w.get("categorie", ""), self.weapon_proficiencies()):
             return True
-        pact = getattr(self.ch, "pacte", "") or ""
-        return self.sheet_edition == 2024 and norm(pact).startswith("pacte de la lame") and w.get("type") == "cac"
+        return self.sheet_edition == 2024 and pact is not None   # Pacte de la lame 2024 : arme liée
 
     def _best_physical(self) -> str:
         return "Force" if self.mod("Force") >= self.mod("Dextérité") else "Dextérité"
@@ -1528,7 +1530,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
         if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
             ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
-        if not unarmed and self.hex_warrior_weapon(w, props) and self.mod("Charisme") > self.mod(ab):
+        pact = None if unarmed else self.pact_entry_for_slot(slot)   # v53 : arme de pacte
+        if not unarmed and self.hex_warrior_weapon(w, props, pact) and self.mod("Charisme") > self.mod(ab):
             ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
         model_notes = []
         if w.get("modele") == "Gardien":
@@ -1539,9 +1542,13 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                "+1d6 foudre si elle touche")
         bow_prof, bow_dmg, bow_src = self.bow_item_bonus(w["nom"])   # v53 : Bracelets d'archer
         auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed or bow_prof \
-            or bool(w.get("modele"))
+            or bool(w.get("modele")) or pact is not None   # arme de pacte : maîtrisée
         prof = auto if slot.get("maitrise") is None else bool(slot["maitrise"])
         magic = int(slot.get("bonus", 0))
+        if pact is not None and not magic and self.sheet_edition != 2024 and \
+                "arme_pacte:+1" in self.invocation_effects():
+            magic = 1                                    # Arme de pacte améliorée (2014)
+            slot = dict(slot, affichage=(slot.get("affichage") or w["nom"]) + " (Arme de pacte améliorée)")
         mod = self.mod(ab)
         attack = mod + (self.prof if prof else 0) + magic
         notes: list[str] = list(model_notes)
@@ -1550,6 +1557,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             notes.append("Archerie : +2 au toucher")
         die = w["degats"]
         dtype = w["type_degats"]
+        if pact is not None:
+            notes.append("Arme de pacte : maîtrisée, magique" + (" — dégâts {}".format(pact["type_degats_pacte"])
+                                                                if pact.get("type_degats_pacte") else ""))
+            dtype = pact.get("type_degats_pacte") or dtype
         if unarmed:
             sides, sources = self.unarmed_die()
             if sides:
@@ -2437,6 +2448,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def magic_item(self, name: str) -> Optional[dict]:
         """Fiche d'un objet magique : catalogue officiel, sinon objet sur mesure du personnage (v33)."""
+        if name == PACT_ITEM:                            # v53 : arme invoquée par le Pacte de la lame
+            return PACT_ITEM_DATA
         return self.db.magic_items.get(name) or (self.ch.objets_perso or {}).get(name)
 
     def all_magic_item_names(self) -> list[str]:

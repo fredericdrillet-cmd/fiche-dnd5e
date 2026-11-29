@@ -1318,6 +1318,39 @@ class CombatTab(BaseTab):
         self._refresh_turn()
         self.win.light_changed()
 
+    def _ask_pact_choice(self, tile_id: str) -> bool:
+        """Pacte de la lame : forme de l'arme invoquée (ou arme magique à lier), puis en 2024 le type de dégâts.
+        Le choix est passé au moteur (pact_choice / pact_damage) ; False si annulé."""
+        eng, win = self.engine, self.win
+        if tile_id == "pacte:invoquer":
+            opts = eng.pact_conjure_options()
+            bonded = [eng.magic_display_name(e) for _, e in eng.pact_entries() if not e.get("invoquee")]
+            if bonded and eng.sheet_edition != 2024:
+                opts = bonded + opts                      # 2014 : l'arme liée reparaît
+            pick = ask_choice(win, "Invoquer l'arme de pacte", "Forme de l'arme :", opts) if opts else ""
+            if not pick:
+                return False
+            eng.pact_choice = pick
+        else:
+            cands = eng.pact_bond_candidates()
+            if not cands:
+                win.statusBar().showMessage("Aucune arme magique dans l'inventaire ne peut devenir votre arme de "
+                                            "pacte (ni artefact, ni arme consciente).", 8000)
+                return False
+            labels = {name: i for i, name in cands}
+            pick = ask_choice(win, "Lier une arme magique", "Arme magique à lier :", list(labels))
+            if not pick:
+                return False
+            eng.pact_choice = labels[pick]
+        if eng.sheet_edition == 2024:
+            dtype = ask_choice(win, "Arme de pacte", "Type de dégâts :", ["Normal (celui de l'arme)",
+                                                                       "nécrotique", "psychique", "radiant"])
+            if not dtype:
+                eng.pact_choice = None
+                return False
+            eng.pact_damage = "" if dtype.startswith("Normal") else dtype
+        return True
+
     def _on_auto_reaction(self) -> None:
         res = self.engine.use_auto_reaction()
         self.win.statusBar().showMessage(res["message"], 6000)
@@ -1334,6 +1367,9 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
+        if tile_id in ("pacte:invoquer", "pacte:lier"):   # v53 : Pacte de la lame — forme / arme, type de dégâts
+            if not self._ask_pact_choice(tile_id):
+                return
         var = eng.variable_cost(tile_id) if tile_id.startswith("classe:") else None
         if var and var["max"] > var["min"]:               # v53 : coût variable (Toucher de la Longue Mort…)
             n = ask_int(win, var["nom"], "Combien de {} dépenser ({} à {}) ?".format(
