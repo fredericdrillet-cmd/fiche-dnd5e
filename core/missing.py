@@ -68,6 +68,17 @@ class MissingChoicesMixin:
         return sum(race_skill_rule(c.get("description", ""), self.db.skill_names)[0]
                    for c in self.race_capacities())
 
+    def skill_pick_progress(self) -> dict:
+        """v53 — avancement des maîtrises à cocher : classe (dans sa liste) et choix libres de l'espèce
+        (Polyvalence du demi-elfe…) séparés : {classe, classe_total, espece, espece_total, trop}."""
+        st = self.class_skill_status()
+        race_n = int(self.race_skill_picks() or 0)
+        in_list = [n for n in st["choisies"] if n in st["options"]]
+        n_cls = min(len(in_list), st["nombre"])
+        n_race = min(len(st["choisies"]) - n_cls, race_n)
+        return {"classe": n_cls, "classe_total": st["nombre"], "espece": n_race, "espece_total": race_n,
+                "trop": max(0, len(st["choisies"]) - st["nombre"] - race_n)}
+
     def skills_missing(self) -> int:
         """Maîtrises de compétences encore à cocher : classe + choix de l'espèce, hors historique et race fixes."""
         if not self.ch.classes:

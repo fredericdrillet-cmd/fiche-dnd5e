@@ -169,7 +169,11 @@ class SkillsTab(BaseTab):
         exp = self.engine.expertise_missing()             # v53 : maîtrises et expertises comptées à part
         parts = []
         if n - exp > 0:
-            parts.append("○ {} maîtrise{} à choisir".format(n - exp, "s" * (n - exp > 1)))
+            pg = self.engine.skill_pick_progress()      # v53 : dont les choix libres de l'espèce
+            left_race = pg["espece_total"] - pg["espece"]
+            parts.append("○ {} maîtrise{} à choisir{}".format(n - exp, "s" * (n - exp > 1),
+                                                             " (dont {} de l'espèce)".format(left_race)
+                                                             if left_race else ""))
         if exp:
             parts.append("○ {} expertise{} à choisir".format(exp, "s" * (exp > 1)))
         self.skills_box.setTitle("Compétences" + ("  — " + " · ".join(parts) if parts else ""))
@@ -225,15 +229,19 @@ class SkillsTab(BaseTab):
         if self.compact:
             fit_table_height(self.table)
             fit_table_height(self.saves)
-        n_ok = len(st["choisies"])
-        warn = "  ⚠ trop de compétences cochées" if n_ok > st["nombre"] else ""
+        # v53 : maîtrises de classe et choix libres de l'espèce (Polyvalence du demi-elfe…) comptés à part
+        pg = eng.skill_pick_progress()
+        n_cls, n_race, race_n, extra = pg["classe"], pg["espece"], pg["espece_total"], pg["trop"]
+        warn = "  ⚠ {} compétence{} de trop".format(extra, "s" * (extra > 1)) if extra > 0 else ""
         off = eng.off_list_skills()                      # v52 : hors liste de classe (avertissement, sans blocage)
         if off:
             warn += "  ⚠ hors des compétences de {} : {}".format(eng.first_class(), ", ".join(off))
         allowed = eng.expertise_allowed()
         have = allowed - eng.expertise_missing()
-        self.status.setText("Maîtrises de classe ({}) : {}/{} choisies parmi {}.{}{}".format(
-            eng.first_class(), n_ok, st["nombre"], ", ".join(st["options"]) or "—", warn,
+        race_txt = "\nChoix libres de l'espèce ({}) : {}/{} — n'importe quelle compétence.".format(
+            eng.ch.race, n_race, race_n) if race_n else ""
+        self.status.setText("Maîtrises de classe ({}) : {}/{} choisies parmi {}.{}{}{}".format(
+            eng.first_class(), n_cls, st["nombre"], ", ".join(st["options"]) or "—", race_txt, warn,
             "\nExpertises : {}/{} — colonne « Expertise », parmi les compétences que vous maîtrisez.".format(
                 have, allowed) if allowed else ""))
         self.passive.setText("Perception passive : {}".format(eng.passive_perception()))

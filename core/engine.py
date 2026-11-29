@@ -1487,6 +1487,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             best = max(best, 4)
         return best, notes
 
+    def hex_warrior_weapon(self, w: dict, props: list) -> bool:
+        """v53 — l'arme peut utiliser le Charisme : Guerrier des maléfices (La Lame maudite, 2014 : arme maîtrisée
+        sans la propriété « deux mains », liée au repos long) ou Pacte de la lame 2024 (arme de pacte au corps à
+        corps). Le joueur choisit : le Charisme n'est retenu que s'il est meilleur."""
+        hex_blade = any(e["nom"] == "Occultiste" and "lame maudite" in norm(self.active_subclass(e))
+                        for e in self.ch.classes)
+        if hex_blade and "deux mains" not in props and R.weapon_proficient(
+                w["nom"], w.get("categorie", ""), self.weapon_proficiencies()):
+            return True
+        pact = getattr(self.ch, "pacte", "") or ""
+        return self.sheet_edition == 2024 and norm(pact).startswith("pacte de la lame") and w.get("type") == "cac"
+
     def _best_physical(self) -> str:
         return "Force" if self.mod("Force") >= self.mod("Dextérité") else "Dextérité"
 
@@ -1516,6 +1528,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
         if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
             ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
+        if not unarmed and self.hex_warrior_weapon(w, props) and self.mod("Charisme") > self.mod(ab):
+            ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
         model_notes = []
         if w.get("modele") == "Gardien":
             model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "

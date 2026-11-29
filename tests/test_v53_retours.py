@@ -2075,3 +2075,34 @@ class PouvoirsObjetsAuditTests(unittest.TestCase):
             eng.equip_magic_gear(len(eng.ch.objets_magiques) - 1)
             slot = next(s for s in eng.ch.armes_cac + eng.ch.armes_distance if s.get("objet"))
             self.assertEqual(len(eng.item_damage_riders(slot)[0]), always, name)
+
+
+class LameMauditeEtDemiElfeTests(unittest.TestCase):
+    """v53 — retours de test : Guerrier des maléfices (Charisme) et compétences du demi-elfe."""
+
+    def _hex(self, sub, weapon):
+        eng = sheet("Occultiste", 3, sub, weapon)
+        for ab, v in (("Force", 10), ("Dextérité", 14), ("Charisme", 18)):
+            eng.ch.scores_manuel[ab] = v
+        eng.ch.methode = "manuel"
+        eng.normalize()
+        return eng.weapon_stats(eng.ch.armes_cac[0])
+
+    def test_guerrier_des_malefices_au_charisme(self):
+        self.assertEqual(self._hex("La Lame maudite", "Épée longue")["degats"], "1d10+4")
+        self.assertEqual(self._hex("La Lame maudite", "Épée à deux mains")["degats"], "2d6")   # deux mains : non
+        self.assertEqual(self._hex("Le Fiélon", "Épée longue")["degats"], "1d10")
+
+    def test_demi_elfe_choix_libres_comptes_a_part(self):
+        ch = Engine.new_character(DB)
+        ch.edition_mode, ch.race = "2014", "Demi-elfe"
+        ch.classes = [{"nom": "Roublard", "niveau": 1, "sous_classe": "", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        for s in ("Acrobaties", "Athlétisme", "Discrétion", "Escamotage", "Médecine", "Nature"):
+            ch.competences.setdefault(s, {})["maitrise"] = True
+        pg = eng.skill_pick_progress()
+        self.assertEqual((pg["classe"], pg["espece"], pg["trop"]), (4, 2, 0))
+        self.assertEqual(eng.skill_choice_errors(), [])
+        self.assertEqual(eng.race_rule()["fixe"], {"Charisme": 2})
+        self.assertEqual(eng.race_rule()["libres"], [1, 1])
