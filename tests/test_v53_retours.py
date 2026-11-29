@@ -1918,3 +1918,82 @@ class SortsDoublonsTests(unittest.TestCase):
         res = eng.cast_spell("Boule de feu", True, "", "", 5)
         self.assertTrue(res["ok"])
         self.assertEqual(eng.ch.emplacements_utilises[4], 1)
+
+
+class InventaireAuditTests(unittest.TestCase):
+    """v53 — passe stricte sur l'inventaire : effets passifs lus dans le texte des objets portés."""
+
+    def _eng(self, race="Humain", *items):
+        eng = sheet("Magicien", 10)
+        eng.ch.race = race
+        for name in items:
+            eng.ch.objets_magiques.append({"nom": name, "equipe": True, "harmonise": True})
+        eng.normalize()
+        return eng
+
+    def test_vision_dans_le_noir_sans_cumul_ou_cumul(self):
+        self.assertEqual(self._eng("Humain", "Robe de vision totale").darkvision()["portee"], 36)
+        dv = self._eng("Nain").darkvision()["portee"]
+        self.assertGreater(dv, 0)
+        self.assertEqual(self._eng("Nain", "Robe de vision totale").darkvision()["portee"], max(dv, 36))   # pas cumulé
+        self.assertEqual(self._eng("Nain", "Lunettes de nuit").darkvision()["portee"], dv + 18)
+        self.assertEqual(self._eng("Nain", "Boucle dimensionnelle").darkvision()["portee"], dv + 9)
+        self.assertEqual(self._eng("Humain", "Rancœur soyeuse").darkvision()["portee"], 18)       # pas 36 (l'arme)
+
+    def test_objets_nains(self):
+        hum = self._eng("Humain", "Ceinturon des nains")
+        self.assertEqual(hum.darkvision()["portee"], 18)
+        self.assertIn("poison", [t for t, _ in hum.defenses()["resistances"]])
+        nain = self._eng("Nain", "Hache des seigneurs nains")
+        self.assertEqual(nain.darkvision()["portee"], self._eng("Nain").darkvision()["portee"] + 18)   # Moradin
+        self.assertIn("poison", [t for t, _ in nain.defenses()["immunites"]])
+        self.assertNotIn("poison", [t for t, _ in self._eng("Humain", "Hache des seigneurs nains")
+                                    .defenses()["immunites"]])
+
+    def test_caracteristiques_vitesses_resistances(self):
+        self.assertEqual(self._eng("Humain", "Amulette de bonne santé").score("Constitution"), 19)
+        tempete = self._eng("Humain", "Ceinture de tempête")
+        self.assertEqual(tempete.score("Force"), 21)                       # état dormant
+        self.assertEqual({"foudre", "tonnerre"}, {t for t, _ in tempete.defenses()["resistances"]})
+        self.assertEqual(self._eng("Humain", "Chaussons de pattes d'araignée").other_speeds(), {"escalade": 9.0})
+        self.assertEqual(self._eng("Humain", "Balai volant").other_speeds(), {})   # vitesse du balai, sur commande
+        cuirasse = {t for t, _ in self._eng("Humain", "Cuirasse du brisepierre").defenses()["resistances"]}
+        self.assertEqual(cuirasse, {"contondant", "perforant", "tranchant"})
+
+    def test_baton_de_surpuissance(self):
+        base = self._eng("Humain")
+        eng = self._eng("Humain", "Bâton de surpuissance")
+        self.assertEqual(eng.armor_class()[0], base.armor_class()[0] + 2)
+        self.assertEqual(eng.save_rows()[0]["bonus"], base.save_rows()[0]["bonus"] + 2)
+        self.assertEqual(eng.item_spell_bonuses()["attaque"], 2)
+
+    def test_objet_range_sans_effet(self):
+        eng = self._eng("Humain", "Amulette de bonne santé")
+        eng.ch.objets_magiques[-1]["equipe"] = False
+        eng.normalize()
+        self.assertEqual(eng.score("Constitution"), self._eng("Humain").score("Constitution"))
+
+    def test_conditionnels_non_appliques(self):
+        """Effets sous condition (élémentaire vaincu, action, forme de nuage) : pas d'office."""
+        for name in ("Anneau de contrôle des élémentaires de l'air", "Bouclier du cuirassé ardent", "Diadème nimbé",
+                     "Tatouage de foulée spectrale"):
+            eng = self._eng("Humain", name)
+            d = eng.defenses()
+            self.assertEqual((d["resistances"], d["immunites"], eng.other_speeds()), ([], [], {}), name)
+
+
+class ArmesNommeesBonusTests(unittest.TestCase):
+    """v53 — le +N écrit dans le texte d'une arme nommée s'applique (sauf sous condition)."""
+
+    def _stats(self, name):
+        eng = sheet("Guerrier", 5)
+        eng.add_magic_gear(name, eng.magic_base_options(name)[0], 0)
+        eng.equip_magic_gear(len(eng.ch.objets_magiques) - 1)
+        slot = next(s for s in eng.ch.armes_cac + eng.ch.armes_distance if s.get("objet"))
+        return eng.weapon_stats(slot)
+
+    def test_bonus_du_texte(self):
+        from core.magic_gear import text_weapon_bonus
+        self.assertEqual(text_weapon_bonus(DB.magic_items["Épée vorpale"]), 3)
+        self.assertEqual(text_weapon_bonus(DB.magic_items["Brise-crépuscule"]), 0)   # tête radiante active
+        self.assertEqual(self._stats("Épée vorpale")["attaque"] - self._stats("Brise-crépuscule")["attaque"], 3)

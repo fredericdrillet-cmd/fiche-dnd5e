@@ -22,7 +22,8 @@ CONDITIONS = {"charme": "charme", "effraye": "effraye", "empoisonne": "empoisonn
               "agrippe": "agrippe", "entrave": "entrave", "inconscient": "inconscient", "epuisement": "epuisement_1",
               "malad": "malade"}
 ACTIVE_WORDS = ("une action", "action bonus", "reaction", "charge", "pendant 1", "pendant 10", "une fois",
-                "par jour", "jusqu'a la fin", "quand vous lancez", "si vous lancez")
+                "par jour", "jusqu'a la fin", "quand vous lancez", "si vous lancez", "sous forme de",
+                "sous votre forme")                        # v53 : Diadème nimbé (forme de nuage)
 CHOSEN_TYPE = re.compile(r"r[ée]sistance [àa] un type de d[ée]g[âa]ts", re.I)
 
 
@@ -56,6 +57,20 @@ def advantage_mech(adv: list, dis: list) -> dict:
 def damage_types_in(text: str) -> list[str]:
     n = norm(text)
     return [t for t in DAMAGE_TYPES if re.search(r"\b{}s?\b".format(norm(t)), n)]
+
+
+def _leading_types(text: str) -> list[str]:
+    """Types de dégâts en tête d'une énumération : « contondants, perforants et tranchants, et vous ne pouvez… »
+    -> les trois ; on s'arrête au premier morceau qui n'est pas un type de dégâts."""
+    out = []
+    for part in re.split(r",| et ", text):
+        found = damage_types_in(part)
+        if not found:
+            if out:
+                break
+            continue
+        out += found
+    return out
 
 
 def needs_resistance_choice(item: dict) -> bool:
@@ -96,8 +111,8 @@ class ItemPassivesMixin:
                 conditional_block = False
                 if any(w in n for w in ACTIVE_WORDS) or not re.search(r"\bvous\b", n) or "ignore" in n:
                     continue
-                for mt in re.finditer(r"resistan\w* aux degats (.{0,80}?)(?:tant que|lorsque|quand|,|\.|$)", n):
-                    res += damage_types_in(mt.group(1))
+                for mt in re.finditer(r"resistan\w* aux degats (.{0,100}?)(?:tant que|lorsque|quand|\.|$)", n):
+                    res += _leading_types(mt.group(1))   # « contondants, perforants et tranchants, et vous… »
                 if "immunise" in n:
                     after = n[n.index("immunise"):]           # seulement ce qui suit « immunisé »
                     for mt in re.finditer(r"(?:aux|contre les|a l'egard des) degats (.{0,60}?)(?:tant que|lorsque|"
@@ -106,12 +121,21 @@ class ItemPassivesMixin:
                             imm += damage_types_in(mt.group(1))
                 if "immunise" in n and "etat" in n:
                     cond += [v for k, v in CONDITIONS.items() if re.search(r"etats? (?:\w+ )?{}".format(k), n)]
-                if not item.get("js"):
+                mt = re.search(r"(?:valeur de |votre )(force|dexterite|constitution|intelligence|sagesse|charisme) "
+                               r"(?:passe a|devient) (\d+)", n)
+                if mt and "carac_min" not in m:          # v53 : Amulette de bonne santé, Ceinture de tempête (dormante)
+                    m["carac_min"] = {_ABILITY[mt.group(1)]: int(mt.group(2))}
+                mt = re.search(r"bonus de \+(\d) a la classe d'armure, aux jets de sauvegarde", n)
+                if mt and not item.get("ca") and not item.get("js"):   # v53 : Bâton de surpuissance (tenu)
+                    m["ca"] = int(mt.group(1))
+                    m["js"] = {"*": [int(mt.group(1))]}
+                if not item.get("js") and "js" not in m:
                     mt = re.search(r"bonus de \+(\d) (?:aux jets de caracteristique et )?aux jets de sauvegarde", n)
                     if mt:
                         m["js"] = {"*": [int(mt.group(1))]}
                         if "jets de caracteristique" in n:
                             m["tests"] = {"*": [int(mt.group(1))]}
+            self._dwarf_item_mech(item, res, imm)
             if not re.match(r"potion|parchemin", norm(item.get("type", "") or "")):
                 self._item_advantages(desc, m)            # v53 : Armure du zéphyr, Bouclier sentinelle…
             if needs_resistance_choice(item) and entry.get("resistance_choisie"):
@@ -123,6 +147,34 @@ class ItemPassivesMixin:
         if cond:
             m["etats_immunises"] = list(dict.fromkeys(cond))
         return m
+
+    def _is_dwarf(self) -> bool:
+        return norm(self.ch.race).startswith("nain") or "nain" in norm(getattr(self.ch, "sous_race", "") or "").split()
+
+    def _dwarf_item_mech(self, item: dict, res: list, imm: list) -> None:
+        """v53 — objets dont les effets dépendent d'être un nain (blocs « Si vous (n')êtes (pas) un nain… : »)."""
+        n = norm(item.get("nom", ""))
+        if n.startswith("ceinturon des nains") or n.startswith("hache des seigneurs nains"):
+            if not self._is_dwarf():
+                res.append("poison")                     # Ceinturon des nains (non-nain) ; la hache en est un
+        if n.startswith("hache des seigneurs nains") and self._is_dwarf():
+            imm.append("poison")                         # Bénédiction de Moradin
+
+    def item_darkvision_conditional(self) -> tuple[float, str, float]:
+        """Vision dans le noir des objets « nains » : Ceinturon des nains (non-nain) 18 m ; Hache des seigneurs nains
+        (nain) +18 m (et 18 m pour un non-nain : elle fonctionne comme un ceinturon des nains)."""
+        best = (0.0, "", 0.0)
+        for entry in self.ch.objets_magiques:
+            item = self.magic_item(entry.get("nom", "")) or {}
+            if not entry.get("equipe", True) or entry.get("detruit") or (item.get("lien") and
+                                                                          not entry.get("harmonise")):
+                continue
+            n = norm(item.get("nom", ""))
+            if n.startswith("hache des seigneurs nains"):
+                best = max(best, (0.0, item["nom"], 18.0) if self._is_dwarf() else (18.0, item["nom"], 0.0))
+            elif n.startswith("ceinturon des nains") and not self._is_dwarf():
+                best = max(best, (18.0, item["nom"], 0.0))
+        return best
 
     def _item_advantages(self, desc: str, m: dict) -> None:
         """v53 — avantages passifs d'un objet porté : « l'avantage aux jets de Dextérité (Acrobaties) et aux jets

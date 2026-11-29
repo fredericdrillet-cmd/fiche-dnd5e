@@ -89,6 +89,20 @@ def _match_names(pool: list[str], prec: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+TEXT_BONUS = re.compile(r"\+(\d) (?:aux|a vos) jets d'attaque et (?:aux jets )?de degats")
+
+
+def text_weapon_bonus(item: dict) -> int:
+    """v53 — bonus +N d'une arme nommée, lu dans son texte (« vous gagnez un bonus de +3 aux jets d'attaque et de
+    dégâts effectués avec cette arme magique ») ; 0 s'il est sous condition (« tant que la tête radiante est
+    active, … ») ou s'il n'y en a pas."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", norm((item or {}).get("description", "") or "")):
+        m = TEXT_BONUS.search(sentence)
+        if m and not re.search(r"\b(?:tant que (?:la|le|l')|lorsque|quand|si |contre)\b", sentence[:m.start()]):
+            return int(m.group(1))
+    return 0
+
+
 class MagicGearMixin:
     """Mélangé à Engine."""
 
@@ -118,7 +132,7 @@ class MagicGearMixin:
             return int(entry.get("bonus") or 1)
         if self.magic_gear_kind(item) in ("armure", "bouclier"):
             return int(item.get("ca") or 0)
-        return 0
+        return text_weapon_bonus(item)                   # v53 : Épée vorpale, Vengeresse sacrée… (+N du texte)
 
     def magic_base_options(self, name: str) -> list[str]:
         """Objets de base compatibles avec la précision du catalogue (« toute épée », « harnois », « intermédiaire ou

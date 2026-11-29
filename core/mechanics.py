@@ -389,7 +389,10 @@ ITEM_MECH = [   # (fragment de nom normalisé, modificateur) — objets équipé
     ("gantelets de puissance d'ogre", {"carac_min": {"Force": 19}}),
     ("bandeau d'intelligence", {"carac_min": {"Intelligence": 19}}),
     ("amulette de sante", {"carac_min": {"Constitution": 19}}),
-    ("ceinturon des nains", {"carac": {"Constitution": 2}, "resistances": ["poison"]}),
+    ("amulette de bonne sante", {"carac_min": {"Constitution": 19}}),
+    ("ceinturon des nains", {"carac": {"Constitution": 2}}),     # non-nain : poison, vision (item_passives)
+    ("hache des seigneurs nains", {"carac": {"Constitution": 2}}),   # « fonctionne comme un ceinturon des nains »
+    ("oeuf de gruog petrifie", {"resistances": ["poison"]}),     # lanceur de sorts harmonisé (condition du lien)
     ("bottes elfiques", {"competences": {"Discrétion": [ADV]}}),
     ("cape elfique", {"competences": {"Discrétion": [ADV]}}),
     ("pierre de ioun (force)", {"carac": {"Force": 2}}),

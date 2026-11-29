@@ -37,6 +37,15 @@ def _sentences(text: str) -> list[str]:
     return [s.strip(" •-\t") for s in re.split(r"(?<=[.!?])\s+|\n+|;", text or "") if s.strip(" •-\t")]
 
 
+def _sentences_marked(text: str) -> list[tuple[str, bool]]:
+    """Phrases avec un indicateur « dans une ligne à puce (• / -) » (listes sous « Si vous … : »)."""
+    out = []
+    for line in (text or "").split("\n"):
+        bullet = line.lstrip().startswith(("•", "-", "–"))
+        out += [(x, bullet) for x in _sentences(line)]
+    return out
+
+
 def _num(text: str) -> float:
     return float(text.replace(",", "."))
 
@@ -44,9 +53,22 @@ def _num(text: str) -> float:
 def parse_passives(text: str, kind: str = "race") -> dict:
     """Effets passifs d'un texte (kind : « race », « don », « objet »). Dictionnaire vide s'il n'y en a pas."""
     spec: dict = {}
-    for s in _sentences(text):
+    conditional = False
+    for s, bullet in _sentences_marked(text):
         n = norm(s)
+        if kind == "objet":                               # v53 : « Si vous êtes un nain lié à la hache : • … »
+            if n.startswith("si ") and n.endswith(":"):
+                conditional = True
+                continue
+            if conditional and bullet:
+                continue
+            conditional = False
         temporary = any(w in n for w in TEMPORARY)
+        if kind == "objet" and "vision dans le noir" in n:   # v53 : « si vous l'avez déjà, portée + 18 m »
+            m = re.search(r"(?:si vous (?:avez|possedez) deja (?:la )?vision dans le noir|deja la vision dans le "
+                          r"noir)[^.]*?augmente[^.]*?(?:de )?(\d+(?:[.,]\d+)?) ?(?:m\b|metres)", n)
+            if m:
+                spec["vision_noir_cumul"] = _num(m.group(1))
         # ---- CA naturelle
         m = re.search(r"ca (?:de base )?(?:est )?(?:egale a |de )(\d+)(?: \+ votre modificateur de (\w+))?", n)
         if m and re.search(r"sans armure|ne portez pas d'armure|ne portez aucune armure|carapace|"
@@ -72,9 +94,11 @@ def parse_passives(text: str, kind: str = "race") -> dict:
                 spec["ca"] = int(m.group(1))
         # ---- vitesses spéciales
         for mt in re.finditer(r"vitesse (?:de |d')(nage|vol|escalade|creusement|fouissement)(?: de base)? "
-                              r"(?:egale a votre vitesse(?: de marche)?|de (\d+(?:[.,]\d+)?) ?(?:m\b|metres))", n):
+                              r"(?:est )?(?:egale a votre vitesse(?: de marche)?|de (\d+(?:[.,]\d+)?) ?(?:m\b|metres))", n):
             if temporary and not re.search(r"lorsque vous portez|tant que vous portez", n):
                 continue
+            if kind == "objet" and not re.search(r"\b(?:vous|votre)\b", n[:mt.start() + 1]):
+                continue                                  # Balai volant : « sa vitesse de vol » (le balai)
             spec.setdefault("vitesses", {})[SPEEDS[mt.group(1)]] = _num(mt.group(2)) if mt.group(2) else "marche"
         # ---- vitesse de marche (objets) : bonus / minimum
         if kind == "objet" and not temporary:
@@ -124,8 +148,9 @@ def parse_passives(text: str, kind: str = "race") -> dict:
             m = re.search(r"maximum de points de vie augmente d'un montant egal a (\d+) \+ votre niveau", n)
             if m:
                 spec["pv_fixe_niveau"] = int(m.group(1))   # Armure de préservation : 10 + niveau
-            m = re.search(r"vision dans le noir (?:dans un rayon de|jusqu'a une distance de|sur) (\d+) ?m", n)
-            if m and not temporary:
+            m = re.search(r"vision dans le noir (?:dans un rayon de|jusqu'a une (?:distance|portee) de|sur|a|avec une "
+                          r"portee de) (\d+) ?m", n)
+            if m and not temporary and re.search(r"\bvous\b|\bvotre\b", n):   # pas l'arme consciente (« elle »)
                 spec["vision_noir"] = _num(m.group(1))
             m = re.search(r"maitrise des arcs longs et courts", n)
             if m:
@@ -273,12 +298,18 @@ class PassivesMixin:
                 adv.append(label)
         return terms, adv
 
-    def item_darkvision(self) -> tuple[float, str]:
-        """Vision dans le noir donnée par un objet porté (Lunettes de nuit : 18 m, +18 m si déjà présente)."""
-        best = (0.0, "")
+    def item_darkvision(self) -> tuple[float, str, float]:
+        """Vision dans le noir donnée par un objet porté : (portée, objet, gain si déjà présente). Lunettes de nuit :
+        18 m, +18 m si déjà présente ; Robe de vision totale : 36 m (pas de cumul) ; Boucle dimensionnelle : +9 m."""
+        best = (0.0, "", 0.0)
         for label, spec in self.passive_entries():
-            if spec.get("vision_noir", 0) > best[0]:
-                best = (spec["vision_noir"], label.split(" : ", 1)[-1])
+            dv, plus = spec.get("vision_noir", 0), spec.get("vision_noir_cumul", 0)
+            if (dv, plus) > best[::2] and (dv or plus):
+                best = (dv, label.split(" : ", 1)[-1], plus)
+        if hasattr(self, "item_darkvision_conditional"):
+            cond = self.item_darkvision_conditional()    # v53 : Ceinturon des nains, Hache des seigneurs nains
+            if cond[::2] > best[::2]:
+                best = cond
         return best
 
     def bow_item_bonus(self, weapon_name: str) -> tuple[bool, int, str]:

@@ -221,7 +221,8 @@ def spell_bonus_rule(item: dict) -> Optional[dict]:
     if "utilisant votre dd" in n or "lanceur d'origine" in n:
         return None
     atk = dd = None
-    m = _re.search(r"bonus de \+(\d) aux jets d'attaque (?:de|des) sorts?", n)
+    m = _re.search(r"bonus de \+(\d) aux jets d'attaque (?:de|des) sorts?", n) or \
+        _re.search(r"bonus de \+(\d) a la classe d'armure[^.]{0,40}? aux jets d'attaque avec un sort", n)   # Surpuissance
     if m:
         atk = int(m.group(1))
     m = _re.search(r"bonus de \+(\d) au dd de sauvegarde de vos sorts", n)

@@ -125,7 +125,7 @@ class ItemPassiveTests(unittest.TestCase):
 
     def test_no_false_positives(self):
         eng = sheet()
-        for name in ("Épée vorpale", "Hache des seigneurs nains", "Anneau de contrôle des élémentaires"):
+        for name in ("Épée vorpale", "Anneau de contrôle des élémentaires"):   # v53 : hache -> test_v53
             self.assertEqual(eng.item_passive_mech({"nom": name}, eng.magic_item(name)), {}, name)
         self.assertEqual(eng.item_passive_mech({"nom": "Broche de défense"}, eng.magic_item("Broche de défense")),
                          {"resistances": ["force"]})

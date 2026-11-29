@@ -917,12 +917,11 @@ class ExtrasMixin:
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0
             best, src = best + gain if best else sub_dv, "Vision ombreuse (Traqueur des ténèbres)"
-        item_dv, item_src = self.item_darkvision()        # v53 : Lunettes de nuit, Couronne du prisme
-        if item_dv:
-            if best:
-                best, src = best + item_dv, src + " + " + item_src
-            else:
-                best, src, text = item_dv, item_src, "Vision dans le noir à {:g} m (objet).".format(item_dv)
+        item_dv, item_src, item_plus = self.item_darkvision()   # v53 : Lunettes de nuit, Robe de vision totale
+        if best and item_plus and best + item_plus >= item_dv:
+            best, src = best + item_plus, src + " + " + item_src
+        elif item_dv > best:
+            best, src, text = item_dv, item_src, "Vision dans le noir à {:g} m (objet).".format(item_dv)
         if self.tattoo_darkvision() > best:              # v53 : Tatouage de Gisombre
             best, src, text = self.tattoo_darkvision(), "Tatouage de Gisombre", "Vision dans le noir à 18 m."
         if "vision_noir" in self.ch.effets_actifs and best < 18:
