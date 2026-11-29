@@ -627,7 +627,9 @@ class ClassActionsMixin:
             lvl = slot_level if slot_level in levels else levels[0]
             count, plvl = self.pact()
             slots = self.spell_slots()
-            if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]:
+            regular = lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]
+            pact_ok = bool(count) and plvl == lvl and self.ch.pacte_utilises < count
+            if regular and not (pact_ok and self.pact_slots_first()):   # v53 : réglage « Pacte d'abord »
                 self.ch.emplacements_utilises[lvl - 1] += 1
             else:
                 self.ch.pacte_utilises += 1

@@ -696,16 +696,29 @@ class ExtrasMixin:
             self.end_form()                               # concentration rompue : la Métamorphose prend fin
         return old
 
+    def pact_slots_first(self) -> bool:
+        """v53 — multiclasse avec l'occultiste : à niveau égal, dépenser d'abord l'emplacement de Pacte (récupéré au
+        repos court) plutôt que celui de l'autre classe (réglage de la fiche, onglet Magie)."""
+        return bool((self.ch.etat_classe or {}).get("pacte_d_abord"))
+
+    def set_pact_slots_first(self, value: bool) -> None:
+        self.ch.etat_classe = dict(self.ch.etat_classe or {}, pacte_d_abord=bool(value))
+
+    def has_mixed_slots(self) -> bool:
+        """Emplacements de Pacte ET emplacements d'une autre classe (Occultiste / Paladin…)."""
+        return bool(self.pact()[0]) and any(self.spell_slots())
+
     def lowest_free_slot(self, level: int) -> Optional[str]:
-        """« slot:N » (emplacement de niveau N) ou « pacte » : le plus bas disponible de niveau ≥ level."""
+        """« slot:N » (emplacement de niveau N) ou « pacte » : le plus bas disponible de niveau ≥ level. v53 : le
+        Pacte est comparé à niveau égal (avant, un emplacement de classe de niveau supérieur passait devant) ; à
+        égalité, le réglage « Pacte d'abord » décide."""
         slots = self.spell_slots()
-        for lvl in range(level, 10):
-            if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]:
-                return f"slot:{lvl}"
+        cands = [(lvl, 1 if self.pact_slots_first() else 0, f"slot:{lvl}") for lvl in range(level, 10)
+                 if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]]
         count, plvl = self.pact()
         if count and plvl >= level and self.ch.pacte_utilises < count:
-            return "pacte"
-        return None
+            cands.append((plvl, 0 if self.pact_slots_first() else 1, "pacte"))
+        return min(cands)[2] if cands else None
 
     # ------------------------------------------------------------------ sorts de buff (style BG3)
     def buff_options(self, spell_name: str) -> list[str]:

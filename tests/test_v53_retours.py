@@ -2179,3 +2179,38 @@ class ArmeDePacteTests(unittest.TestCase):
         for tab in (win.combat_tab, getattr(win, "inventory_tab", None)):
             if tab is not None:
                 tab.refresh()
+
+
+class EmplacementsPacteMulticlasseTests(unittest.TestCase):
+    """v53 — Occultiste / Paladin : emplacements séparés, Pacte comparé à niveau égal, réglage « Pacte d'abord »."""
+
+    def _eng(self, pal=9, occ=3):
+        ch = Engine.new_character(DB)
+        ch.edition_mode = "2014"
+        ch.classes = [{"nom": "Paladin", "niveau": pal, "sous_classe": "", "pv_jets": []},
+                      {"nom": "Occultiste", "niveau": occ, "sous_classe": "", "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        return eng
+
+    def test_separes(self):
+        eng = self._eng(5, 3)
+        self.assertEqual(eng.spell_slots()[:3], [4, 2, 0])   # Paladin seul (le Pacte ne compte pas)
+        self.assertEqual(eng.pact(), (2, 2))
+        self.assertTrue(eng.has_mixed_slots())
+
+    def test_pacte_a_niveau_egal_avant_un_niveau_superieur(self):
+        eng = self._eng()
+        self.assertGreater(eng.spell_slots()[2], 0)             # emplacements de niveau 3
+        eng.ch.emplacements_utilises[1] = eng.spell_slots()[1]  # niveau 2 de paladin épuisé
+        self.assertEqual(eng.lowest_free_slot(2), "pacte")      # et non le niveau 3
+
+    def test_reglage_pacte_d_abord(self):
+        eng = self._eng()
+        self.assertEqual(eng.lowest_free_slot(2), "slot:2")
+        eng.set_pact_slots_first(True)
+        self.assertEqual(eng.lowest_free_slot(2), "pacte")
+        res = eng.cast_spell("Arme spirituelle" if DB.find_spell("Arme spirituelle") else "Immobilisation de personne",
+                             True, "", "", 2)
+        self.assertTrue(res["ok"])
+        self.assertEqual(eng.ch.pacte_utilises, 1)

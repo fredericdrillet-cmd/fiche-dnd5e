@@ -212,6 +212,13 @@ class MagicTab(BaseTab):
         for c, k in enumerate(["name", "orbs", "left"]):
             sl.addWidget(self.pact_row[k], 11, c)
         self.pact_row["orbs"].changed.connect(self._on_pact_used)
+        self.pact_first = QCheckBox("Dépenser d'abord le Pacte")   # v53 : multiclasse occultiste
+        self.pact_first.setToolTip(rich_tip("Emplacements de Pacte et de classe", "Ils sont séparés : ceux de Pacte "
+                                            "se récupèrent au repos court, les autres au repos long. Chacun peut lancer "
+                                            "les sorts de toutes vos classes. Cochée : à niveau égal, la fiche dépense "
+                                            "d'abord l'emplacement de Pacte ; décochée, celui de l'autre classe."))
+        self.pact_first.toggled.connect(self._on_pact_first)
+        sl.addWidget(self.pact_first, 12, 0, 1, 3)
         sl.setColumnStretch(1, 1)
         left_lay.addWidget(slots)
 
@@ -476,6 +483,10 @@ class MagicTab(BaseTab):
         total = self.slot_rows[level_idx]["orbs"].total
         self.slot_rows[level_idx]["left"].setText("{} / {}".format(total - value, total))
         self.win.light_changed()
+
+    def _on_pact_first(self, value: bool) -> None:
+        self.engine.set_pact_slots_first(value)
+        self.changed()
 
     def _on_pact_used(self, value: int):
         self.ch.pacte_utilises = value
@@ -1359,6 +1370,9 @@ class MagicTab(BaseTab):
         n, lvl = eng.pact()
         for k in self.pact_row:
             self.pact_row[k].setVisible(n > 0)
+        self.pact_first.setVisible(eng.has_mixed_slots())
+        with blocked(self.pact_first):
+            self.pact_first.setChecked(eng.pact_slots_first())
         if n:
             self.pact_row["name"].setText("Pacte (niv. {})".format(lvl))
             self.pact_row["orbs"].set_state(n, ch.pacte_utilises)

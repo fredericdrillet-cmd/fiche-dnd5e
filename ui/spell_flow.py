@@ -29,7 +29,7 @@ def slot_choices(engine, spell: dict, class_name: str = "") -> list[tuple[int, s
         vals = engine.spell_values(spell["nom"], lvl, class_name) or {}
         what = ("dégâts {} {}".format(vals["degats"], vals.get("type_degats", "")).strip() if vals.get("degats") else
                 "soins {}".format(vals["soins"]) if vals.get("soins") else "")
-        pact = " (emplacement de Pacte)" if count and lvl == plvl else ""
+        pact = " (emplacement de Pacte)" if count and lvl == plvl and engine.lowest_free_slot(lvl) == "pacte" else ""
         label = "Niveau {}{}{}{}".format(lvl, pact, " — sort de base" if lvl == base else " — surclassé",
                                          " — " + what if what else "")
         out.append((lvl, label))
