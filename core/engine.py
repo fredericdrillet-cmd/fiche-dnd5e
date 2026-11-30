@@ -1603,7 +1603,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 nat = self.natural_weapon()               # v53 : type de dégâts de l'arme naturelle
                 if nat[0] and nat[0] == sides and nat[1]:
                     dtype = nat[1]
-        if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 4:
+        if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 8:
             dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
             notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
         if unarmed and "bras_astraux" in self.ch.effets_actifs:

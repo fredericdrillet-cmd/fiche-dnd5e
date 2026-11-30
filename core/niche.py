@@ -176,14 +176,39 @@ class NicheMixin:
         self.etat["acces_sauvage"] = roll
         text = barbarian_surge_text(roll)
         extra = ""
-        if roll == 1:
-            n = rng.randint(1, 12)
+        if roll == 1:                                    # 1d12 + niveau de barbare (Chaudron de Tasha)
+            d12 = rng.randint(1, 12)
+            n = d12 + self.class_level("Barbare")
             self.apply_temp_hp(n)
-            extra = " → {} PV temporaires ; dégâts nécrotiques : 1d12 (JS de Constitution DD {})".format(
-                n, self.barbarian_surge_dc())
-        elif roll in (3, 8):
-            extra = " (JS DD {})".format(self.barbarian_surge_dc())
+            extra = "\n\n✔ {} PV temporaires (1d12 = {} + niveau {}).".format(n, d12, self.class_level("Barbare"))
+        dmg = self.barbarian_surge_damage(roll)
+        if dmg:
+            extra += "\n✔ JS de {} DD {} (8 + maîtrise + mod. de Constitution).".format(dmg[2], self.barbarian_surge_dc())
+        if roll == 6:
+            extra += "\n✔ +1 à la CA jusqu'à la fin de la rage."
+        if roll == 8:
+            extra += "\n✔ Arme tenue : dégâts de force, légère et lancer (6 / 18 m)."
+        if roll in (2, 3, 4):
+            extra += "\n✔ Tuile d'action bonus disponible jusqu'à la fin de la rage."
         return "Accès sauvage ({}) : {}{}".format(roll, text, extra)
+
+    @staticmethod
+    def barbarian_surge_damage(roll: int):
+        """(dés, type, JS) des effets d'Accès sauvage qui infligent des dégâts — None sinon."""
+        return {1: ("1d12", "nécrotique", "Constitution"), 3: ("1d6", "force", "Dextérité"),
+                4: ("1d6", "radiant", "Constitution")}.get(int(roll))
+
+    def galvanize_slot(self, d3: int) -> str:
+        """Magie galvanisante (emplacement) sur vous : l'emplacement dépensé le plus élevé de niveau ≤ d3 revient."""
+        used = list(self.ch.emplacements_utilises)
+        lvl = next((i for i in range(min(3, int(d3)) - 1, -1, -1) if i < len(used) and used[i] > 0), None)
+        if lvl is not None:
+            self.ch.emplacements_utilises[lvl] -= 1
+            return "1d3 = {} : emplacement de niveau {} récupéré.".format(d3, lvl + 1)
+        if self.pact()[0] and self.ch.pacte_utilises and self.pact()[1] <= int(d3):
+            self.ch.pacte_utilises -= 1
+            return "1d3 = {} : emplacement de Pacte récupéré.".format(d3)
+        return "1d3 = {} : aucun emplacement dépensé de niveau {} ou moins.".format(d3, d3)
 
     def surge_d8_count(self) -> int:
         return 2 if self.wild_barbarian_level() >= 14 else 1

@@ -343,6 +343,8 @@ _e("pic_ombre_illithid", "Pic : ombre d'illithid", "🦑", "Aptitude", _PIC, "1 
 _e("pic_flottement", "Pic : flottement", "🪶", "Bonus", _PIC, "1 jour par niveau de sort",
    "Vitesse +1,50 m ; vous flottez à 1 cm du sol (pas d'empreintes, jamais de glissade, pas de dalles à "
    "pression).", vitesse_bonus=1.5)
+_e("magie_galvanisante", "Magie galvanisante", "✨", "Bonus", "Barbare (Magie sauvage) niv. 6", "10 minutes",
+   "Vous ajoutez 1d3 à vos jets d'attaque et tests de caractéristique.", notes=["+1d3 aux attaques et tests"])
 _e("sanctuaire_crepuscule", "Sanctuaire du crépuscule", "🌒", "Aura", "Conduit divin (Domaine du Crépuscule)",
    "1 minute", "Sphère de 9 m : une créature qui termine son tour dedans gagne 1d6 + niveau de clerc PV "
    "temporaires, ou met fin à un effet qui la charme ou l'effraie.")

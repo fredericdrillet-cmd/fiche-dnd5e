@@ -67,8 +67,14 @@ def house_surge_flow(win) -> None:
     lines = list(out["lignes"])
     if out.get("degats_info"):
         lines.append("Dégâts éventuels : {}.".format(out["degats_info"]))
-    _info(win, "🌀 Pic de magie sauvage", "{}\n\n{}{}".format(head, out["texte"], "\n\n✔ " + "\n✔ ".join(lines)
-                                                                if lines else ""))
+    narrative = "\n\n📜 Effet narratif : à jouer avec le MJ (la fiche n'est pas modifiée)." \
+        if eng.surge_is_narrative(out) else ""
+    _info(win, "🌀 Pic de magie sauvage", "{}\n\n{}{}{}".format(head, out["texte"], "\n\n✔ " + "\n✔ ".join(lines)
+                                                                  if lines else "", narrative))
+    if out.get("or"):                                    # n° 57 : 1d100 pièces d'or dans la bourse
+        n = _roll(win, "Pic de magie sauvage — pièces d'or", out["or"])
+        if n is not None:
+            _info(win, "💰 Pic de magie sauvage", eng.surge_add_gold(n))
     if out.get("d20"):                                   # effet à deux branches [1-10] / [11-20]
         d = _roll(win, "Pic de magie sauvage — d20", "1d20")
         if d is not None:
@@ -168,6 +174,40 @@ def barbarian_surge_flow(win) -> None:
             " (deux résultats identiques : choix libre)" if rolls[0] == rolls[1] else ""), list(labels))
         roll = labels.get(picked, rolls[0])
     _info(win, "🌀 Accès sauvage", eng.set_barbarian_surge(roll))
+    dmg = eng.barbarian_surge_damage(roll)               # v53 : dégâts de l'effet (JS de la cible)
+    if dmg:
+        from .dice_dialog import roll_damage_dialog
+        roll_damage_dialog(win, D.DamageSpec("Accès sauvage ({}) — JS de {} DD {}{}".format(
+            roll, dmg[2], eng.barbarian_surge_dc(), " (à la fin du tour)" if roll == 3 else ""), dmg[0], dmg[1]))
+    win.changed()
+
+
+def galvanize_bonus_flow(win) -> None:
+    """Magie galvanisante (bonus) : sur vous, +1d3 aux jets d'attaque et tests pendant 10 minutes."""
+    eng = win.engine
+    if ask_yes_no(win, "Magie galvanisante", "Quelle créature touchez-vous ?", yes="Moi", no="Un allié",
+                  default_no=False):
+        eng._add_timed("magie_galvanisante")
+        _info(win, "Magie galvanisante", "Pendant 10 minutes, vous ajoutez 1d3 à vos jets d'attaque et tests de "
+              "caractéristique (proposé à chaque jet).")
+    else:
+        _info(win, "Magie galvanisante", "L'allié touché ajoute 1d3 à ses jets d'attaque et tests de "
+              "caractéristique pendant 10 minutes.")
+    win.changed()
+
+
+def galvanize_slot_flow(win) -> None:
+    """Magie galvanisante (emplacement) : d3 animé ; sur vous, un emplacement dépensé de niveau ≤ d3 revient."""
+    eng = win.engine
+    n = _roll(win, "Magie galvanisante — d3", "1d3")
+    if n is None:
+        return
+    if ask_yes_no(win, "Magie galvanisante", "1d3 = {}. Quelle créature récupère un emplacement (niveau {} ou moins, "
+                  "une fois par repos long) ?".format(n, n), yes="Moi", no="Un allié", default_no=False):
+        _info(win, "Magie galvanisante", eng.galvanize_slot(n))
+    else:
+        _info(win, "Magie galvanisante", "L'allié récupère un emplacement de sort dépensé de niveau {} ou moins "
+              "(une fois par repos long).".format(n))
     win.changed()
 
 

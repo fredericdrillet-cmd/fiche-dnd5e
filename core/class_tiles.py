@@ -82,9 +82,6 @@ TILES = [
       naturelle=("1d8", "perforant"), requiert="rage"),
     T("conscience_magique", "Conscience magique", "✨", "Barbare", "magie sauvage", 3, "Action",
       "Vous percevez les sorts et objets magiques à 18 m jusqu'à la fin de votre prochain tour.", uses="BM"),
-    T("magie_renforcante", "Magie renforçante", "🌟", "Barbare", "magie sauvage", 6, "Action",
-      "Une créature : +1d3 aux jets d'attaque et tests pendant 10 minutes, ou elle regagne un emplacement de niveau "
-      "1d3 au plus.", uses="BM", degats="1d3"),
     # ================================================================== BARDE
     T("contre_charme", "Contre-charme", "🎶", "Barde", "", 6, "Action",
       "Jusqu'à la fin de votre prochain tour, vous et vos alliés à 9 m avez l'avantage aux JS contre l'état charmé ou "
@@ -644,7 +641,7 @@ class ClassTilesMixin:
             from .armorer import MODEL_TILES               # v53 : Armurier — tuiles propres au modèle choisi
             if t["id"] in MODEL_TILES and self.armor_model_base() != MODEL_TILES[t["id"]]:
                 continue
-            surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 8}.get(t["id"])
+            surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue
             ctx = self._tile_context(t, lvl)

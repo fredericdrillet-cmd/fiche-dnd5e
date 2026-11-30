@@ -1330,7 +1330,9 @@ class NicheLot1Tests(unittest.TestCase):
         self.assertEqual(len(wild_tables()["barbare"]), 8)
         self.assertEqual(surge_text(100)[0], "99-00")
         self.assertIn("bouclier", surge_text(52)[1])
-        self.assertIn("Lumières", barbarian_surge_text(6))
+        self.assertIn("lumières protectrices", barbarian_surge_text(6))
+        self.assertIn("éclair de lumière", barbarian_surge_text(4))      # ordre du Chaudron de Tasha
+        self.assertIn("imprègne une arme", barbarian_surge_text(8))
 
     def test_exces_apres_maree_du_chaos(self):
         eng = _niche("Ensorceleur", 14, "Magie sauvage")
@@ -1354,8 +1356,14 @@ class NicheLot1Tests(unittest.TestCase):
         eng.set_barbarian_surge(6)
         self.assertEqual(eng.armor_class()[0], ca + 1)
         self.assertIn("classe:cap:riposte_capricieuse", _tiles(eng))
-        eng.set_barbarian_surge(8)
+        eng.set_barbarian_surge(4)
         self.assertIn("classe:cap:ms_rayon", _tiles(eng))
+        tmp = eng.ch.pv_temporaires
+        eng.set_barbarian_surge(1)                                       # 1d12 + niveau de barbare
+        self.assertGreaterEqual(eng.ch.pv_temporaires, max(tmp, 11))
+        self.assertEqual(eng.barbarian_surge_damage(1), ("1d12", "nécrotique", "Constitution"))
+        eng.ch.emplacements_utilises[0] = 1
+        self.assertIn("récupéré", eng.galvanize_slot(2))
         eng.ch.effets_actifs = [k for k in eng.ch.effets_actifs if k != "rage"]
         self.assertEqual(eng.barbarian_surge(), 0)                       # fin de la rage
 
@@ -2380,8 +2388,10 @@ class PicsMagieSauvageTests(unittest.TestCase):
         eng.cast_spell("Projectile magique", True, "", "", 1)
         self.assertNotIn("aveugle", eng.ch.effets_actifs)  # jusqu'au prochain sort de niveau 1+
         po = eng.ch.pieces["po"]
-        eng.apply_house_surge(57, 1, rng=self.rng)
-        self.assertGreater(eng.ch.pieces["po"], po)
+        self.assertEqual(eng.apply_house_surge(57, 1, rng=self.rng)["or"], "1d100")
+        self.assertIn("37 pièces d'or", eng.surge_add_gold(37))
+        self.assertEqual(eng.ch.pieces["po"], po + 37)
+        self.assertTrue(eng.surge_is_narrative(eng.apply_house_surge(6, 1)))
         self.assertEqual(eng.apply_house_surge(25, 1)["lignes"], ["Le MD tire en secret sur sa table (21-30)."])
 
     def test_regle_desactivee(self):

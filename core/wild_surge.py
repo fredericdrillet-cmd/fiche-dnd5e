@@ -149,10 +149,8 @@ class WildSurgeMixin:
             delta = rng.randint(1, 4) - 2
             self.ch.bonus_divers[ab] = int(self.ch.bonus_divers.get(ab, 0)) + delta
             done.append("{} {:+d} définitivement (1d4 − 2).".format(ab, delta))
-        if a.get("or"):
-            n = rng.randint(1, 100)
-            self.ch.pieces["po"] = int(self.ch.pieces.get("po", 0)) + n
-            done.append("{} pièces d'or ajoutées (régurgitées à votre prochain tour, par une action).".format(n))
+        if a.get("or"):                                  # l'interface lance le d100 puis appelle surge_add_gold
+            out["or"] = a["or"]
         if a.get("action_sup"):
             self.ch.tour_action = False
             done.append("Action de nouveau disponible ce tour.")
@@ -226,6 +224,19 @@ class WildSurgeMixin:
             out["degats_info"] = level_formula(a["degats_info"], level)
         self.log("Pic de magie sauvage : {} (niveau {})".format(row["d100"], level))
         return out
+
+    def surge_add_gold(self, n: int) -> str:
+        """n° 57 : les pièces régurgitées rejoignent la bourse du personnage."""
+        self.ch.pieces["po"] = int(self.ch.pieces.get("po", 0)) + max(0, int(n))
+        self.log("Pic de magie sauvage : +{} po".format(n))
+        return "💰 {} pièces d'or ajoutées à votre bourse (total : {} po).\nÀ votre prochain tour, vous utilisez " \
+               "votre action pour les régurgiter.".format(n, self.ch.pieces["po"])
+
+    @staticmethod
+    def surge_is_narrative(out: dict) -> bool:
+        """Effet sans automatisation : purement narratif (à jouer avec le MJ)."""
+        return not (out.get("lignes") or out.get("sort") or out.get("degats") or out.get("d20") or
+                    out.get("question") or out.get("or"))
 
     def surge_metamagic_answer(self, used: bool) -> str:
         if used:

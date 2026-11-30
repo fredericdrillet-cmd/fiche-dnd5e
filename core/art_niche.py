@@ -83,6 +83,7 @@ EFFECTS = {
     "pic_metamagie_toutes": lambda: duo(M["parchemin"](), M["gemme"]()),
     "pic_ombre_illithid": lambda: duo(M["crane"](), M["spirale"]()),
     "pic_flottement": lambda: duo(M["aile"](), M["spirale"]()),
+    "magie_galvanisante": lambda: duo(M["etoile"](), M["main"]()),
     "sanctuaire_crepuscule": lambda: duo(M["lune"](), M["bouclier"]()),
     "foulee_crepusculaire": lambda: duo(M["lune"](), M["aile"]()),
     "vol_genie": lambda: duo(M["vent"](), M["aile"]()),

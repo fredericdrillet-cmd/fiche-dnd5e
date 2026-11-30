@@ -178,7 +178,8 @@ MECH: dict[str, dict] = {
     "aide": {"pv_max": 5},
     "ivresse_magique": {"attaque": ["+1d4"], "js": {"*": ["+1d4"]}},
     "potion_escalade": {"competences": {"Athlétisme": [ADV]}},
-    "pic_bras": {"competences": {"Escamotage": [ADV]}},          # v53 : Pics de magie sauvage
+    "pic_bras": {"competences": {"Escamotage": [ADV]}},
+    "magie_galvanisante": {"attaque": ["+1d3"], "tests": {"*": ["+1d3"]}},   # v53 : Barbare (Magie sauvage)          # v53 : Pics de magie sauvage
     "pic_oeil": {"competences": {"Perception": [ADV]}},
     "pic_yeux_peints": {"competences": {"Perception": [DIS]}},
     "potion_forme_gazeuse": {"js": {"Force": [ADV], "Dextérité": [ADV], "Constitution": [ADV]}},

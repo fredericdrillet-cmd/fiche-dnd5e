@@ -1457,7 +1457,9 @@ class CombatTab(BaseTab):
                      "classe:cap:riposte_capricieuse": NF.barbarian_surge_flow,
                      "classe:cap:recits_outre_tombe": NF.tale_roll_flow,
                      "classe:cap:protection_projetee": NF.projected_ward_flow,
-                     "classe:cap:ajustement_densite": NF.density_flow}
+                     "classe:cap:ajustement_densite": NF.density_flow,
+                     "classe:cap:magie_galvanisante_bonus": NF.galvanize_bonus_flow,      # v53
+                     "classe:cap:magie_galvanisante_emplacement": NF.galvanize_slot_flow}
             if tile_id in flows:
                 flows[tile_id](win)
                 self.changed()
