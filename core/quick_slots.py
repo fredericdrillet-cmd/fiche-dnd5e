@@ -13,6 +13,9 @@ from . import mechanics as M
 from .rules import norm
 
 QUICK_SLOTS = 4
+SCROLL_PREFIX = "Parchemin de sort : "                  # v53 : parchemin sur mesure (« Parchemin de sort : Sommeil »)
+HEALER_KIT = "Trousse de soins"
+HEALER_KIT_USES = 10
 
 
 class QuickSlotsMixin:
@@ -21,7 +24,7 @@ class QuickSlotsMixin:
     @staticmethod
     def is_quick_item(name: str) -> bool:
         n = norm(name or "")
-        return M.is_consumable(name or "") or n.startswith("parchemin")
+        return M.is_consumable(name or "") or n.startswith("parchemin") or n.startswith("trousse de soins")
 
     def _quick_find(self, name: str) -> Optional[dict]:
         """{nom, source, index, qte} de l'objet du sac portant ce nom (objets courants d'abord)."""
@@ -75,6 +78,8 @@ class QuickSlotsMixin:
     @staticmethod
     def quick_kind(name: str) -> str:
         n = norm(name or "")
+        if n.startswith("trousse de soins"):
+            return "trousse"
         if n.startswith("parchemin"):
             return "parchemin"
         if n.startswith("huile"):
@@ -86,9 +91,18 @@ class QuickSlotsMixin:
             return "Action bonus"
         return "Action"
 
-    @staticmethod
-    def scroll_level(name: str) -> Optional[int]:
+    def scroll_spell_name(self, name: str) -> str:
+        """v53 : sort d'un parchemin sur mesure « Parchemin de sort : Boule de feu » (« » sinon)."""
+        if not norm(name or "").startswith(norm(SCROLL_PREFIX)):
+            return ""
+        sp = self.db.find_spell(name.split(":", 1)[1].strip())
+        return sp["nom"] if sp else ""
+
+    def scroll_level(self, name: str) -> Optional[int]:
         """Niveau du sort d'un « Parchemin de sort (niveau N) » (0 : sort mineur) ; None pour un autre parchemin."""
+        custom = self.scroll_spell_name(name)
+        if custom:
+            return int((self.db.find_spell(custom) or {}).get("niveau") or 0)
         n = norm(name or "")
         if not n.startswith("parchemin de sort"):
             return None
@@ -99,6 +113,9 @@ class QuickSlotsMixin:
 
     def scroll_spells(self, name: str) -> list[str]:
         """Sorts que peut contenir le parchemin (sorts de son niveau, édition de la fiche)."""
+        custom = self.scroll_spell_name(name)
+        if custom:
+            return [custom]
         lvl = self.scroll_level(name)
         if lvl is None:
             return []
@@ -125,9 +142,85 @@ class QuickSlotsMixin:
             info = self.db.catalog.get(s["nom"], {}) if hasattr(self.db, "catalog") else {}
             desc = item.get("description") or info.get("description") or ""
             what = {"potion": "boire la potion", "huile": "appliquer l'huile",
+                    "trousse": "soigner : stabiliser une créature à 0 PV sans jet de Médecine (1 utilisation sur "
+                               "10 — reste {})".format(self.healer_kit_left()),
                     "parchemin": "lire le parchemin : le sort est lancé, le parchemin disparaît. Le sort doit figurer "
                                  "dans la liste de sorts de votre classe ; sinon, s'il est de niveau supérieur à ce que "
                                  "vous pouvez lancer, test d'Arcanes (DD 10 + niveau du sort)"}[s["genre"]]
-            tile("rapide:{}".format(n), s["nom"], "📜" if s["genre"] == "parchemin" else "🧪", s["type"],
+            tile("rapide:{}".format(n), s["nom"], {"parchemin": "📜", "trousse": "🩹"}.get(s["genre"], "🧪"), s["type"],
                  "Emplacement rapide {} — ×{}".format(n + 1, s["qte"]),
                  "{}.\n{}".format(what[0].upper() + what[1:], desc), cost="1 {}".format(s["nom"]))
+
+    # ------------------------------------------------------------------ v53 : parchemins sur mesure, trousse de soins
+    def create_spell_scroll(self, spell_name: str, qty: int = 1) -> str:
+        sp = self.db.find_spell(spell_name)
+        if not sp:
+            return ""
+        name = SCROLL_PREFIX + sp["nom"]
+        self.add_item(name, qty)
+        return name
+
+    def scroll_learnable(self, name: str) -> tuple[bool, str]:
+        """Un magicien peut-il recopier le sort de ce parchemin (liste, niveau, pas déjà connu) ?"""
+        spells = self.scroll_spells(name)
+        if self.caster("Magicien") is None:
+            return False, "Seul un magicien peut apprendre un sort d'un parchemin."
+        if len(spells) != 1:
+            return False, "Choisissez d'abord le sort du parchemin."
+        spell = self.db.find_spell(spells[0]) or {}
+        if not int(spell.get("niveau") or 0):
+            return False, "Un sort mineur ne se recopie pas dans le grimoire."
+        if not self.can_learn("Magicien", spell["nom"]):
+            return False, "« {} » n'est pas un sort de magicien d'un niveau que vous pouvez lancer.".format(spell["nom"])
+        if any(s["nom"] == spell["nom"] for s in self.ch.sorts.get("Magicien", [])):
+            return False, "« {} » est déjà dans votre grimoire.".format(spell["nom"])
+        return True, ""
+
+    def learn_scroll(self, index: int, spell_name: str, arcana_total: int) -> str:
+        """Recopie depuis un parchemin : test d'Arcanes DD 10 + niveau ; réussi ou non, le parchemin est détruit.
+        Réussite : sort ajouté au grimoire (50 po et 2 heures par niveau)."""
+        spell = self.db.find_spell(spell_name) or {}
+        dd = 10 + int(spell.get("niveau") or 0)
+        name = self.ch.equipement[index]["nom"] if 0 <= index < len(self.ch.equipement) else ""
+        if int(arcana_total) < dd:
+            self.consume_one("equipement", index)
+            return "Test d'Arcanes {} contre DD {} : échec — le sort n'est pas recopié et {} est détruit.".format(
+                arcana_total, dd, name)
+        ok, msg = self.scribe_spell(spell["nom"])
+        if not ok:
+            return msg
+        self.consume_one("equipement", index)
+        return "Test d'Arcanes {} contre DD {} : réussite. {} Le parchemin est détruit.".format(arcana_total, dd, msg)
+
+    def _kit_entry(self) -> Optional[dict]:
+        return next((e for e in self.ch.equipement if norm(e.get("nom", "")).startswith("trousse de soins")
+                     and int(e.get("qte", 0) or 0) > 0), None)
+
+    def healer_kit_left(self) -> int:
+        e = self._kit_entry()
+        return HEALER_KIT_USES - int(e.get("utilisations", 0) or 0) if e else 0
+
+    def use_healer_kit(self, on_self: bool) -> str:
+        """Une utilisation de la trousse : stabilise une créature à 0 PV sans jet de Médecine."""
+        e = self._kit_entry()
+        if e is None:
+            return "Aucune trousse de soins dans le sac."
+        e["utilisations"] = int(e.get("utilisations", 0) or 0) + 1
+        msg = ""
+        if on_self:
+            ch = self.ch
+            if ch.pv_actuels == 0:
+                ch.mort_reussites = ch.mort_echecs = 0
+                msg = "Vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures). "
+            else:
+                msg = "Vous n'êtes pas à 0 PV : la trousse ne fait que panser vos plaies. "
+        else:
+            msg = "L'allié à 0 PV est stabilisé (sans jet de Médecine). "
+        if e["utilisations"] >= HEALER_KIT_USES:
+            e.pop("utilisations", None)
+            e["qte"] = int(e.get("qte", 1)) - 1
+            if e["qte"] <= 0:
+                self.ch.equipement.remove(e)
+            return msg + "La trousse est vide (10 utilisations)."
+        return msg + "Trousse de soins : {} utilisation{} restante{}.".format(
+            self.healer_kit_left(), "s" * (self.healer_kit_left() > 1), "s" * (self.healer_kit_left() > 1))

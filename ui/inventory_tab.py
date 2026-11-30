@@ -528,6 +528,75 @@ class InventoryTab(BaseTab):
             self.win.statusBar().showMessage(msg + " Côté allié : « ✨ Infusions d'objet… » > « Élixir reçu ».", 8000)
             self.changed()
 
+    # ------------------------------------------------------------------ v53 : parchemins
+    def _scroll_index(self, name: str) -> int:
+        return next((i for i, e in enumerate(self.ch.equipement) if e.get("nom") == name), -1)
+
+    def _on_scroll_use(self, name: str) -> None:
+        from .dialogs import ask_yes_no
+        i = self._scroll_index(name)
+        if i < 0 or not ask_yes_no(self.win, "Lire le parchemin", "Lire « {} » ? Le sort est lancé et le parchemin "
+                                   "tombe en poussière.".format(name), yes="Lire", no="Annuler"):
+            return
+        combat = getattr(self.win, "combat_tab", None)
+        if combat is not None:
+            combat._use_quick({"nom": name, "source": "equipement", "index": i, "genre": "parchemin",
+                               "type": "Action", "qte": 1}, "")
+        self.changed()
+
+    def _on_scroll_learn(self, name: str) -> None:
+        from .dialogs import ask_choice, ask_yes_no
+        from .dice_dialog import roll_dice
+        eng = self.engine
+        spells = eng.scroll_spells(name)
+        spell = spells[0] if len(spells) == 1 else (
+            ask_choice(self.win, "Apprendre le sort", "Quel sort ce parchemin contient-il ?", spells) if spells else "")
+        if not spell:
+            return
+        sp = self.db.find_spell(spell) or {}
+        if not int(sp.get("niveau") or 0) or not eng.can_learn("Magicien", sp.get("nom", "")):
+            self.win.statusBar().showMessage("« {} » ne peut pas être recopié dans votre grimoire.".format(spell), 8000)
+            return
+        po, minutes = eng.scribe_cost(sp)
+        if not ask_yes_no(self.win, "Apprendre le sort", "Recopier « {} » dans votre grimoire ?\n\nTest "
+                          "d'Arcanes DD {} ; réussi ou non, le parchemin est détruit. En cas de réussite : {} po et {} h "
+                          "de travail.".format(spell, 10 + int(sp["niveau"]), po, minutes // 60),
+                          yes="Apprendre", no="Annuler"):
+            return
+        r = roll_dice(self.win, eng.skill_spec("Arcanes"))
+        if r is None:
+            return
+        from .dialogs import ask_yes_no as _info
+        _info(self.win, "Apprendre le sort", eng.learn_scroll(self._scroll_index(name), spell, r.total),
+              yes="OK", no="Fermer", default_no=False)
+        self.changed()
+
+    def _on_scroll_drop(self, name: str) -> None:
+        from .dialogs import ask_yes_no
+        i = self._scroll_index(name)
+        if i >= 0 and ask_yes_no(self.win, "Jeter le parchemin", "Jeter « {} » ? Il sera retiré de l'inventaire."
+                                 .format(name), yes="Jeter", no="Annuler"):
+            self.engine.consume_one("equipement", i)
+            self.changed()
+
+    def _on_scroll_create(self) -> None:
+        """Parchemin sur mesure : niveau puis sort ; ajouté au sac (utilisable en emplacement rapide)."""
+        from .dialogs import ask_choice
+        levels = ["Sort mineur"] + ["Niveau {}".format(n) for n in range(1, 10)]
+        lvl = ask_choice(self.win, "Parchemin de sort", "Niveau du sort :", levels)
+        if not lvl:
+            return
+        n = 0 if lvl == "Sort mineur" else int(lvl.split()[-1])
+        want = self.engine.sheet_edition == 2024
+        names = sorted((s for s, sp in self.db.spells.items() if int(sp.get("niveau") or 0) == n
+                        and want == ("(2024)" in s or sp.get("edition") == 2024)), key=norm)
+        spell = ask_choice(self.win, "Parchemin de sort", "Sort du parchemin :", names) if names else ""
+        if spell:
+            created = self.engine.create_spell_scroll(spell)
+            self.win.statusBar().showMessage("{} ajouté au sac (glissez-le dans un emplacement rapide pour le lancer "
+                                             "en partie).".format(created), 8000)
+            self.changed()
+
     def _on_del_item(self):
         r = self.table.currentRow()
         m = self.magic_row(r)

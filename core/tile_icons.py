@@ -28,7 +28,12 @@ WEAPONS = [("grande hache", "arme_grande_hache"), ("hache", "arme_hache"), ("epe
            ("faucille", "arme_cimeterre"), ("serpe", "arme_cimeterre"), ("hachette", "arme_hache"),
            ("sarbacane", "arme_javeline"), ("filet", "saisir")]
 
-ITEMS = [("potion", "objet_potion"), ("elixir", "objet_potion"), ("parchemin", "objet_parchemin"),
+ITEMS = [("jeu de des", "objet_des"), ("osselets", "objet_des"), ("boite de jeux", "objet_des"),
+         ("jeu de cartes", "objet_cartes"), ("trois dragons", "objet_cartes"), ("echecs", "objet_echecs"),
+         ("violon", "objet_instrument"), ("viole", "objet_instrument"), ("harpe", "objet_instrument"),
+         ("mandoline", "objet_instrument"), ("ocarina", "objet_instrument"), ("tambourin", "objet_instrument"),
+         ("clochettes", "objet_instrument"), ("chalemie", "objet_instrument"), ("tympanon", "objet_instrument"),
+         (r"\bcor\b", "objet_instrument"), ("potion", "objet_potion"), ("elixir", "objet_potion"), ("parchemin", "objet_parchemin"),
          ("anneau", "objet_anneau"), ("baguette", "objet_baguette"), ("baton", "objet_baton"),
          ("sceptre", "objet_baton"), ("amulette", "objet_amulette"), ("collier", "objet_amulette"),
          ("medaillon", "objet_amulette"), ("perle", "objet_gemme"), ("gemme", "objet_gemme"),

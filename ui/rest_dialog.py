@@ -75,6 +75,19 @@ class RestDialog(QDialog):
             self.log_label = make_label("", "muted", wrap=True)
             lay.addWidget(self.log_label)
             recharges = eng.short_rest_recharges()
+            self.recovery_checks = {}                      # v53 : Récupération arcanique / naturelle
+            from core.slot_recovery import RECOVERIES
+            for kind in RECOVERIES:
+                if eng.recovery_available(kind):
+                    box = QCheckBox("✨ Utiliser la {} à la fin du repos (pas encore utilisée)".format(
+                        RECOVERIES[kind][3]))
+                    box.setChecked(bool(eng.recovery_spent_levels()))
+                    lay.addWidget(box)
+                    self.recovery_checks[kind] = box
+            if eng.song_of_rest_die():                     # v53 : Chant reposant (Barde 2014)
+                lay.addWidget(make_label("🎶 Chant reposant : à la fin du repos, 1d{} de plus pour vous (si vous "
+                                         "dépensez des dés de vie) et pour chaque allié qui en dépense.".format(
+                                             eng.song_of_rest_die()), "muted", wrap=True))
         else:
             recharges = eng.long_rest_recharges()
         lay.addWidget(make_label("Rechargé à la fin du repos :", "head"))
@@ -366,6 +379,14 @@ def run_rest(win, kind: str) -> bool:
         backdrop.dispose()
     if ok:
         dialog.apply()
+        if kind != "long":                                # v53 : après le repos court
+            from . import niche_flows as NF
+            if win.engine.song_of_rest_die():
+                win.engine._rest_hd_spent = dialog._snapshot[1] != dict(win.engine.ch.des_vie_utilises)
+                NF.song_of_rest_flow(win)
+            for k, box in getattr(dialog, "recovery_checks", {}).items():
+                if box.isChecked():
+                    NF.slot_recovery_flow(win, k, spend_tile=True)
         msgs = getattr(dialog, "spell_messages", None)
         if kind == "long" and isinstance(msgs, list) and msgs:
             win.statusBar().showMessage(" ".join(msgs), 10000)

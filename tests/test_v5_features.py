@@ -44,7 +44,8 @@ class OrbRuleTests(unittest.TestCase):
 
 class ResourceTests(unittest.TestCase):
     def test_contextual_trackers(self):
-        self.assertEqual(make([("Magicien", 5, "")]).resource_trackers(), [])
+        self.assertEqual([t["key"] for t in make([("Magicien", 5, "")]).resource_trackers()],
+                         ["cap:recuperation_arcanique"])                  # v53 : Récupération arcanique
         self.assertEqual([t["key"] for t in make([("Guerrier", 5, "")]).resource_trackers()],
                          ["second_souffle", "sursaut"])                     # v19 : ressources du guerrier
         eng = make([("Barbare", 6, ""), ("Moine", 3, "")])

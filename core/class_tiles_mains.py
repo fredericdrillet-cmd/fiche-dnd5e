@@ -723,6 +723,10 @@ def _guerrier():
 def _magicien():
     M = "Magicien"
     return [
+        _T("recuperation_arcanique", "Récupération arcanique", "📖", M, "", 1, "Spécial",
+           "Récupérez des emplacements de sort dépensés : somme des niveaux ≤ la moitié de votre niveau de magicien "
+           "(arrondie au supérieur), aucun de niveau 6+. Une fois par repos long (proposée au repos court).",
+           capacite="Récupération arcanique", uses=1),
         _T("troisieme_oeil", "Troisième œil", "👁️", M, "ecole de divination", 10, "Action",
            "Jusqu'au repos : vision dans le noir 18 m, vision éthérée 18 m, lecture de toutes les langues, ou "
            "vision de l'invisible à 3 m.", uses=1, recover=SHORT, effet="troisieme_oeil"),
@@ -1490,12 +1494,16 @@ def _complements():
         _T("mille_formes", "Mille formes", "🎭", "Druide", "cercle de la lune", 14, "Action",
            "Modification d'apparence à volonté, sans emplacement (concentration, 1 heure).", concentration=True),
         _T("ressourcement", "Ressourcement", "🌿", "Druide", "cercle de la terre", 2, "Spécial",
-           "Pendant un repos court : récupérez des emplacements dont la somme des niveaux ≤ la moitié de votre "
-           "niveau de druide (aucun de niveau 6+). Un emplacement de niveau 1 par clic.",
-           capacite="Sort mineur de druide supplémentaire & Ressourcement", uses=1, rend_emplacement=1),
+           "Récupérez des emplacements de sort dépensés : somme des niveaux ≤ la moitié de votre niveau de druide "
+           "(arrondie au supérieur), aucun de niveau 6+. Une fois par repos long (proposée au repos court).",
+           capacite="Sort mineur de druide supplémentaire & Ressourcement", uses=1),
         _T("recuperation_naturelle", "Récupération naturelle", "🌿", "Druide", "cercle de la terre", 6, "Spécial",
-           "Lancez un sort de cercle de niveau 1+ sans emplacement. (Repos court : emplacements jusqu'à la moitié "
-           "de votre niveau.)", ed=2024, uses=1),
+           "Lancez un sort de cercle de niveau 1+ sans emplacement (une fois par repos long).", ed=2024, uses=1),
+        _T("recuperation_naturelle_emplacements", "Récupération naturelle : emplacements", "🌿", "Druide",
+           "cercle de la terre", 6, "Spécial",
+           "Récupérez des emplacements de sort dépensés : somme des niveaux ≤ la moitié de votre niveau de druide "
+           "(arrondie au supérieur), aucun de niveau 6+. Une fois par repos long (proposée au repos court).",
+           capacite="Récupération naturelle", ed=2024, uses=1),
         _T("arpenteur_reves", "Arpenteur des rêves", "🌙", "Druide", "cercle des reves", 14, "Spécial",
            "À la fin d'un repos court : lancez Rêve, Scrutation ou Cercle de téléportation sans emplacement ni "
            "composante matérielle.", uses=1),
@@ -1586,6 +1594,7 @@ FORMULES.update({
     "obstination fanatique": "soleil+cycle", "concentration fanatique": "soleil+cible", "rage des dieux": "ange+flamme",
     "source d'inspiration : emplacement": "note+gemme", "magie envoutante": "masque+spirale",
     "voix de l'autorite": "bulle+epee", "mille formes": "masque+cycle", "ressourcement": "feuille+gemme",
+    "recuperation arcanique": "livre+cycle", "recuperation naturelle : emplacements": "feuille+cycle",
     "recuperation naturelle": "feuille+parchemin", "arpenteur des reves": "lune+portail",
     "restauration de sorcellerie": "gemme+retour", "elan inspirant": "foule+coeur",
     "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surcharge magique": "explosion+etoile",

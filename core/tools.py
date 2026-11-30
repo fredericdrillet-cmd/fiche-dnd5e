@@ -46,6 +46,43 @@ INSTRUMENTS = {
     "Clochettes": ("3 po", "0,5 kg", 1, "Carillon de main, tintement clair."),
 }
 INSTRUMENT_USES = [{"label": "Jouer un air connu", "dd": 10}, {"label": "Improviser une chanson", "dd": 15}]
+GENERIC_GAME = "Boîte de jeux"
+# v53 : jeux (boîte de jeux au choix) — prix, poids, description
+GAMES = {
+    "Jeu de dés": ("1 pa", "—", "Dés d'os ou d'ivoire, pour les tavernes et les bivouacs."),
+    "Jeu de cartes": ("5 pa", "—", "Paquet de cartes à jouer."),
+    "Échecs des dragons": ("1 po", "250 g", "Plateau et pièces sculptées : un jeu de stratégie."),
+    "Jeu des trois dragons": ("1 po", "—", "Le célèbre jeu de cartes et de mises des Royaumes."),
+    "Osselets": ("1 pc", "—", "Petits os à lancer et rattraper."),
+}
+GAME_USES = [{"label": "Déterminer si quelqu'un triche", "dd": 10}, {"label": "Gagner la partie", "dd": 20}]
+# v53 : véhicules (maîtrises d'historique : Soldat, Marin…)
+VEHICLES = {
+    "Véhicules terrestres": ("Dextérité", "manœuvrer un attelage ou un chariot en terrain difficile (DD 15), "
+                                          "éviter un obstacle soudain (DD 15)"),
+    "Véhicules aquatiques": ("Sagesse", "manœuvrer un navire par gros temps (DD 15), tracer une route sûre (DD 15)"),
+}
+
+
+def is_game(name: str) -> bool:
+    k = _key(name)
+    return k == _key(GENERIC_GAME) or any(_key(n) == k for n in GAMES)
+
+
+def game_data(name: str) -> Optional[dict]:
+    hit = next((n for n in GAMES if _key(n) == _key(name)), None)
+    if not hit:
+        return None
+    prix, poids, desc = GAMES[hit]
+    return {"nom": hit, "categorie": "Boîte de jeux", "caracteristique": "Sagesse", "prix": prix, "poids": poids,
+            "description": desc, "utilisation": "déterminer si quelqu'un triche (DD 10), gagner la partie (DD 20)",
+            "artisanat": None}
+
+
+def vehicle_tools() -> list[dict]:
+    """Véhicules, ajoutés à la liste des outils au chargement (données non modifiées)."""
+    return [{"nom": n, "categorie": "Véhicules", "caracteristique": ab, "prix": "—", "poids": "—",
+             "utilisation": uses, "artisanat": None} for n, (ab, uses) in VEHICLES.items()]
 
 
 def is_instrument(name: str) -> bool:
@@ -64,10 +101,13 @@ def instrument_data(name: str) -> Optional[dict]:
 
 
 def instrument_equipment() -> dict:
-    """Entrées du catalogue d'équipement pour les instruments (ajoutées au chargement, données non modifiées)."""
-    return {n: {"nom": n, "prix": v[0], "poids": v[1], "categorie": "Équipement", "instrument": True,
-                "description": "Instrument de musique ({} main{}). {}".format(v[2], "s" * (v[2] > 1), v[3])}
-            for n, v in INSTRUMENTS.items()}
+    """Entrées du catalogue d'équipement pour les instruments et les jeux (ajoutées au chargement)."""
+    out = {n: {"nom": n, "prix": v[0], "poids": v[1], "categorie": "Équipement", "instrument": True,
+               "description": "Instrument de musique ({} main{}). {}".format(v[2], "s" * (v[2] > 1), v[3])}
+           for n, v in INSTRUMENTS.items()}
+    out.update({n: {"nom": n, "prix": v[0], "poids": v[1], "categorie": "Équipement", "jeu": True,
+                    "description": "Boîte de jeux. {}".format(v[2])} for n, v in GAMES.items()})
+    return out
 
 
 def _key(name: str) -> str:
@@ -79,7 +119,7 @@ class ToolsMixin:
 
     # ------------------------------------------------------------------ catalogue
     def tool_data(self, name: str) -> Optional[dict]:
-        inst = instrument_data(name)                     # v53 : instrument précis (Luth, Flûte…)
+        inst = instrument_data(name) or game_data(name)  # v53 : instrument / jeu précis (Luth, Jeu de dés…)
         if inst:
             return inst
         k = _key(name)
@@ -110,6 +150,12 @@ class ToolsMixin:
             key = "outil:classe"
             chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:total]
             out.append({"key": key, "label": label, "total": total, "options": opts, "chosen": chosen})
+        if _key(GENERIC_GAME) in {_key(x) for x in self._raw_tool_sources()}:   # v53 : jeu précis au choix
+            key = "outil:jeu"
+            opts = {n: "{} — {}".format(v[0], v[2]) for n, v in GAMES.items()}
+            chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:1]
+            out.append({"key": key, "label": "Boîte de jeux : jeu maîtrisé", "total": 1, "options": opts,
+                        "chosen": chosen})
         if any(e["nom"] == "Barde" for e in self.ch.classes[1:]):   # multiclassage Barde : un instrument
             key = "outil:multiclasse_barde"
             chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in inst_opts][:1]
@@ -128,12 +174,23 @@ class ToolsMixin:
             out += s["chosen"]
         return out
 
+    def _raw_tool_sources(self) -> list[str]:
+        """Outils de l'historique, des dons / sous-classes et ajoutés à la main (sans les choix de classe)."""
+        bg = (self.db.backgrounds.get(self.ch.historique) or {}).get("outil_maitrise", "") or ""
+        raw = [x.strip() for x in re.split(r",| et ", bg) if x.strip() and x.strip() not in ("-", "—")]
+        out = []
+        for x in raw:                                    # « un type de boîte de jeux », « un instrument »…
+            nx = _key(x)
+            out.append(GENERIC_GAME if "jeu" in nx else GENERIC_INSTRUMENT if "instrument" in nx else
+                       "Véhicules terrestres" if "vehicules terrestres" in nx else
+                       "Véhicules aquatiques" if "vehicules aquatiques" in nx else x)
+        return out + list(self.granted_tools()) + list(self.ch.outils or [])
+
     def tool_proficiencies(self) -> list[str]:
         """Tous les outils maîtrisés (noms du catalogue quand ils y sont), sans doublon."""
-        bg = (self.db.backgrounds.get(self.ch.historique) or {}).get("outil_maitrise", "") or ""
-        raw = list(self.class_tools()) + [x.strip() for x in re.split(r",| et ", bg) if x.strip() and
-                                          x.strip() not in ("-", "—")]
-        raw += list(self.granted_tools()) + list(self.ch.outils or [])
+        raw = list(self.class_tools()) + self._raw_tool_sources()
+        if any(is_game(x) and _key(x) != _key(GENERIC_GAME) for x in raw):   # jeu précis choisi : l'entrée
+            raw = [x for x in raw if _key(x) != _key(GENERIC_GAME)]          # générique disparaît
         out, seen = [], set()
         for name in raw:
             t = self.tool_data(name)
@@ -163,11 +220,14 @@ class ToolsMixin:
         fx = self.check_mods(ab)
         from . import rules as R
         detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab)))]
+        exp = prof and self.tool_expertise(name)
         if prof:
-            detail.append(("Maîtrise : {}".format(t.get("nom", name)), "{:+d}".format(self.prof)))
+            detail.append(("{} : {}".format("Expertise" if exp else "Maîtrise", t.get("nom", name)),
+                           "{:+d}".format(self.prof * (2 if exp else 1))))
         elif self.has_feature("touche-a-tout"):
             detail.append(("Touche-à-tout", "{:+d}".format(self.prof // 2)))
-        return {"carac": ab, "maitrise": prof, "bonus": self.mod(ab) + (self.prof if prof else 0) + fx["bonus"],
+        return {"carac": ab, "maitrise": prof, "expertise": bool(exp),
+                "bonus": self.mod(ab) + (self.prof * (2 if exp else 1) if prof else 0) + fx["bonus"],
                 "detail": detail + fx["detail"], "avantage": fx["avantage"], "desavantage": fx["desavantage"],
                 "echec": fx["echec"]}
 
@@ -309,3 +369,62 @@ class ToolsMixin:
                                                        else "+ bonus de maîtrise.") if self.instrument_proficient(name)
                                    else "\nInstrument non maîtrisé."),
                 "disponible": ok, "raison": why}
+
+    # ------------------------------------------------------------------ expertise et tableau des outils (v53)
+    def tool_expertise_options(self) -> list[str]:
+        """Outils pour lesquels une expertise peut être choisie : outils de voleur (Roublard 2014, Expertise)."""
+        e = self.ch.find_class("Roublard")
+        if e and self.class_edition(e) != 2024 and self.class_level("Roublard") >= 1:
+            return ["Outils de voleur"]
+        return []
+
+    def artificer_tool_expertise(self) -> bool:
+        """Artificier 6 (2014, Expertise des outils) : maîtrise doublée pour tous les outils maîtrisés."""
+        e = self.ch.find_class("Artificier")
+        return bool(e) and self.class_level("Artificier") >= 6
+
+    def tool_expertise(self, name: str) -> bool:
+        if self.artificer_tool_expertise():
+            return True
+        return _key(name) in {_key(x) for x in (getattr(self.ch, "outils_expertise", None) or [])}
+
+    def set_tool_expertise(self, name: str, on: bool) -> str:
+        """Coche / décoche l'expertise d'un outil (selon les règles : outils de voleur du Roublard 2014)."""
+        cur = [x for x in (getattr(self.ch, "outils_expertise", None) or []) if _key(x) != _key(name)]
+        if on:
+            if _key(name) not in {_key(x) for x in self.tool_expertise_options()}:
+                return "Expertise impossible pour {} (outils de voleur du Roublard seulement).".format(name)
+            if _key(name) not in {_key(x) for x in self.tool_proficiencies()}:
+                return "Maîtrisez d'abord {}.".format(name)
+            if self.expertise_missing() <= 0:
+                return "Plus d'expertise disponible."
+            cur.append(name)
+        self.ch.outils_expertise = cur
+        return ""
+
+    def tool_rows(self) -> list[dict]:
+        """Lignes de la section « Outils et véhicules » : outils maîtrisés avec bonus et source."""
+        from . import rules as R
+        cls = {_key(x) for x in self.class_tools()}
+        manual = {_key(x) for x in (self.ch.outils or [])}
+        out = []
+        for name in self.tool_proficiencies():
+            t = self.tool_data(name) or {}
+            d = self.tool_check_detail(name)
+            src = "Classe" if _key(name) in cls else "Ajouté" if _key(name) in manual else "Historique / don"
+            out.append({"nom": name, "carac": d["carac"], "bonus": d["bonus"], "texte": R.fmt_bonus(d["bonus"]),
+                        "expertise": d.get("expertise", False), "source": src,
+                        "expertise_possible": _key(name) in {_key(x) for x in self.tool_expertise_options()},
+                        "retirable": _key(name) in manual, "connu": bool(t)})
+        return out
+
+    def sync_game_item(self) -> None:
+        """Le jeu choisi (Boîte de jeux) rejoint l'inventaire une fois."""
+        pick = (self.ch.options_classe or {}).get("outil:jeu") or []
+        if not pick:
+            return
+        given = (self.ch.etat_classe or {}).get("jeu_donne")
+        if given != pick[0]:
+            if not any(_key(e["nom"]) == _key(pick[0]) for e in self.ch.equipement):
+                self.add_item(pick[0])
+            self.ch.etat_classe = dict(self.ch.etat_classe or {}, jeu_donne=pick[0])

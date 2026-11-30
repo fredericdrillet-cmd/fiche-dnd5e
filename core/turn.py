@@ -320,6 +320,9 @@ class TurnMixin:
                  "sans composante ni emplacement. Ensuite, indisponible pendant 1d4 repos longs.", cd == 0,
                  "Encore {} repos long{} avant de pouvoir le réutiliser.".format(cd, "s" * (cd > 1)) if cd else "",
                  ref={"souhait": True})
+        for st in self.sorcery_tiles():                    # v53 : Source de magie (Ensorceleur)
+            tile(st["id"], st["nom"], st["icone"], st["type"], st["origine"], st["description"], st["disponible"],
+                 st["raison"], ref={"sorc": st["id"].split(":")[1]})
         it = self.instrument_tile()                        # v53 : instrument équipé (case du mannequin)
         if it:
             tile(it["id"], it["nom"], it["icone"], it["type"], it["origine"], it["description"], it["disponible"],
@@ -696,6 +699,17 @@ class TurnMixin:
         elif tile_id == "souhait:limite":
             self.spend_economy(kind)
             res.update(ok=True, message=self.use_limited_wish())
+        elif tile_id.startswith("sorc:"):                 # v53 : Source de magie — choix fait par l'interface
+            pick = getattr(self, "sorc_choice", None)
+            if pick in (None, ""):
+                res.update(ok=False, message="Choisissez l'emplacement.")
+            else:
+                msg = self.create_spell_slot(int(pick)) if ref["sorc"] == "creer" else self.convert_slot_to_points(pick)
+                ok = msg.startswith("Source de magie")
+                if ok:
+                    self.spend_economy(kind)
+                res.update(ok=ok, message=msg)
+            self.sorc_choice = None
         elif tile_id == "instrument:jouer":              # v53 : Charisme (Représentation) avec l'instrument
             use, dd = getattr(self, "tool_use", None) or ("", 0)
             self.spend_economy(kind)

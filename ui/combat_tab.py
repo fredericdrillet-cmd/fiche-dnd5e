@@ -88,6 +88,11 @@ def speed_tip(eng) -> str:
                          "(soit {} au plus).</p>".format(icons[kind], label, _html.escape(R.fmt_speed(total / 2))))
         elif kind == "vol":
             parts.append("<p style='margin:4px 0 0 0'>{} {} : aucune.</p>".format(icons[kind], label))
+    j = eng.jump_distances()                             # v53 : sauts (Manuel des joueurs)
+    parts.append("<p style='margin:4px 0 0 0'><b>🦘 Saut</b><br/>&nbsp;&nbsp;En longueur : {} m avec élan (3 m de "
+                 "course), {} m sur place<br/>&nbsp;&nbsp;En hauteur : {} m avec élan, {} m sur place</p>".format(
+                     R.fmt_meters(j["longueur"]), R.fmt_meters(j["longueur_sur_place"]), R.fmt_meters(j["hauteur"]),
+                     R.fmt_meters(j["hauteur_sur_place"])))
     parts.append("<p style='margin:4px 0 0 0'>1 case = 1,50 m (règle officielle D&D 5e).</p></qt>")
     return "".join(parts)
 
@@ -276,6 +281,13 @@ class CombatTab(BaseTab):
         self.pact_strip[1].changed.connect(self._on_pact_used)
         sg.addWidget(self.pact_strip[0], 3, 0)
         sg.addWidget(self.pact_strip[1], 3, 1, 1, 5)
+        # v53 : points de sorcellerie à côté des emplacements (Ensorceleur, dons de métamagie)
+        self.sorc_strip = (make_label("Sorcellerie", "head"), OrbBar("sorcellerie", orb=18, gap=4, per_row=10),
+                           make_label("", "muted"))
+        self.sorc_strip[1].changed.connect(self._on_sorc_used)
+        sg.addWidget(self.sorc_strip[0], 4, 0)
+        sg.addWidget(self.sorc_strip[1], 4, 1, 1, 4)
+        sg.addWidget(self.sorc_strip[2], 4, 5)
         right_col.addWidget(self.slots_box)
         right_col.addWidget(self.style_box, 1)
         # v52 : bottes d'arme (maîtrise d'arme 2024) — nombre limité sur une fiche 2024
@@ -1180,6 +1192,11 @@ class CombatTab(BaseTab):
                 self.ch.tour_bonus = False
             else:
                 self.ch.tour_action = False
+        if slot["genre"] == "trousse":                   # v53 : trousse de soins — stabiliser sans jet
+            on_self = ask_yes_no(win, "Trousse de soins", "Qui soignez-vous (stabiliser une créature à 0 PV, sans "
+                                 "jet de Médecine) ?", yes="Moi", no="Un allié", default_no=True)
+            self._message(eng.use_healer_kit(on_self))
+            return
         if slot["genre"] != "parchemin":
             from .game_widgets import use_consumable
             if not use_consumable(win, slot["source"], slot["index"]):
@@ -1193,7 +1210,8 @@ class CombatTab(BaseTab):
                                         8000)
             return
         spells = eng.scroll_spells(slot["nom"])
-        picked = ask_choice(win, slot["nom"], "Quel sort ce parchemin contient-il ?", spells) if spells else ""
+        picked = spells[0] if len(spells) == 1 else (     # v53 : parchemin sur mesure : sort connu
+            ask_choice(win, slot["nom"], "Quel sort ce parchemin contient-il ?", spells) if spells else "")
         if not picked:
             refund()
             return
@@ -1403,6 +1421,19 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
+        if tile_id.startswith("sorc:"):                  # v53 : Source de magie — niveau / emplacement choisi
+            if tile_id == "sorc:creer":
+                from core.sorcery import SLOT_COST
+                opts = {"Niveau {} — {} points".format(n, SLOT_COST[n]): n for n in eng.creatable_slot_levels()}
+                title = "Créer un emplacement de sort"
+            else:
+                opts = {("Emplacement de Pacte (niveau {})" if k == "pacte" else "Emplacement de niveau {}").format(n)
+                        + " → +{} point{}".format(n, "s" * (n > 1)): k for k, n in eng.convertible_slots()}
+                title = "Convertir un emplacement"
+            picked = ask_choice(win, title, "Choisissez :", list(opts)) if opts else ""
+            if not picked:
+                return
+            eng.sorc_choice = opts[picked]
         if tile_id.startswith("outil:") or tile_id == "instrument:jouer":   # v53 : outils, instrument
             self._tool_flow(tile_id)
             return
@@ -1461,7 +1492,11 @@ class CombatTab(BaseTab):
                      "classe:cap:protection_projetee": NF.projected_ward_flow,
                      "classe:cap:ajustement_densite": NF.density_flow,
                      "classe:cap:magie_galvanisante_bonus": NF.galvanize_bonus_flow,      # v53
-                     "classe:cap:magie_galvanisante_emplacement": NF.galvanize_slot_flow}
+                     "classe:cap:magie_galvanisante_emplacement": NF.galvanize_slot_flow,
+                     "classe:cap:recuperation_arcanique": lambda w: NF.slot_recovery_flow(w, "arcanique"),
+                     "classe:cap:ressourcement": lambda w: NF.slot_recovery_flow(w, "naturelle"),
+                     "classe:cap:recuperation_naturelle_emplacements":
+                         lambda w: NF.slot_recovery_flow(w, "naturelle")}
             if tile_id in flows:
                 flows[tile_id](win)
                 self.changed()
@@ -2573,6 +2608,23 @@ class CombatTab(BaseTab):
         """Jet de toucher (d20 animé) puis « L'attaque touche-t-elle ? » : OUI -> dés de dégâts animés (dés doublés
         sur un 20 naturel), NON -> on ferme. Un 1 naturel rate toujours. Renvoie True si des dégâts ont été lancés."""
         win = self.win
+        if slot is not None and self.engine.is_ranged_attack(slot):   # v53 : distance de la cible avant le d20
+            w = self.db.weapons.get(slot.get("nom", "")) or {}
+            normal, long_ = self.engine.weapon_ranges(w)
+            cases = ask_int(win, "Distance de la cible", "À combien de cases (1 case = 1,50 m) est la cible ?\n"
+                            "Portée normale {:g} m ({} cases), longue {:g} m ({} cases).".format(
+                                normal, int(normal // 1.5), long_, int(long_ // 1.5)), 2, 1, 999)
+            if cases is None:
+                return False
+            chk = self.engine.range_check(slot, cases)
+            if not chk["ok"]:
+                ask_yes_no(win, "Attaque impossible", chk["message"], yes="OK", no="Fermer", default_no=False)
+                return False
+            if chk["desavantage"]:
+                attack_spec.desavantage = list(attack_spec.desavantage) + chk["desavantage"]
+            if chk["message"]:
+                attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + \
+                    "{:g} m : {}".format(chk["metres"], chk["message"])
         r = roll_dice(win, attack_spec)
         if r is not None:
             self.engine.reveal_after_attack()            # v52 : attaquer met fin à l'état Caché
@@ -2812,11 +2864,21 @@ class CombatTab(BaseTab):
         self.ch.pacte_utilises = used
         self.win.light_changed()
 
+    def _on_sorc_used(self, used: int) -> None:
+        self.engine.set_resource_used("sorcellerie", used)
+        self.win.light_changed()
+
     def _refresh_slot_strip(self) -> None:
         eng, ch = self.engine, self.ch
         slots = eng.spell_slots()
         n_pact, pact_lvl = eng.pact()
-        self.slots_box.setVisible(any(slots) or n_pact > 0)
+        left, total = eng.sorcery_points()
+        self.slots_box.setVisible(any(slots) or n_pact > 0 or total > 0)
+        for w in self.sorc_strip:
+            w.setVisible(total > 0)
+        if total:
+            self.sorc_strip[1].set_state(total, total - left)
+            self.sorc_strip[2].setText("{} / {}".format(left, total))
         for i, (lab, orbs) in enumerate(self.slot_strip):
             lab.setVisible(slots[i] > 0)
             orbs.setVisible(slots[i] > 0)
@@ -2933,7 +2995,8 @@ class CombatTab(BaseTab):
         self.stat_labels["prof"].setText(R.fmt_bonus(eng.prof))
         self.stat_labels["prof"].setToolTip(rich_tip("Bonus de maîtrise", "Dépend du niveau global du personnage "
                                                      "(+2 aux niveaux 1-4, +3 aux niveaux 5-8, … +6 aux niveaux 17-20)."))
-        self.stat_labels["perc"].setText(str(eng.passive_perception()))
+        self.stat_labels["perc"].setText("{}\nInv. {} · Persp. {}".format(        # v53 : passifs
+            eng.passive_perception(), eng.passive_skill("Investigation"), eng.passive_skill("Perspicacité")))
         self._refresh_vision()
         perc = next((r for r in eng.skill_rows() if r["nom"] == "Perception"), None)
         if perc:

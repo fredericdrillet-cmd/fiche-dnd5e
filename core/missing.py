@@ -116,6 +116,7 @@ class MissingChoicesMixin:
 
     def expertise_missing(self) -> int:
         have = sum(1 for s in self.ch.competences.values() if s.get("maitrise") and s.get("expertise"))
+        have += len(getattr(self.ch, "outils_expertise", None) or [])   # v53 : outils de voleur (Roublard 2014)
         return max(0, self.expertise_allowed() - have)
 
     # ------------------------------------------------------------------ langues

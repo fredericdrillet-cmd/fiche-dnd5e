@@ -2392,7 +2392,8 @@ class PicsMagieSauvageTests(unittest.TestCase):
         self.assertIn("37 pièces d'or", eng.surge_add_gold(37))
         self.assertEqual(eng.ch.pieces["po"], po + 37)
         self.assertTrue(eng.surge_is_narrative(eng.apply_house_surge(6, 1)))
-        self.assertEqual(eng.apply_house_surge(25, 1)["lignes"], ["Le MD tire en secret sur sa table (21-30)."])
+        self.assertEqual(eng.apply_house_surge(25, 1)["lignes"],
+                         ["La magie sauvage est imprévisible : le MJ décide de l'effet."])
 
     def test_regle_desactivee(self):
         eng = self._eng()
@@ -2461,3 +2462,148 @@ class InstrumentsEtPicsTests(unittest.TestCase):
         eng = sheet("Ensorceleur", 5)
         self.assertEqual(eng.double_dice("1d8+2"), "2d8+2")
         self.assertEqual(eng.magic_missile_darts(2), 4)
+
+
+class SourceDeMagieEtRecuperationsTests(unittest.TestCase):
+    """v53 — Source de magie, Récupération arcanique / naturelle, Chant reposant."""
+
+    def test_source_de_magie(self):
+        eng = sheet("Ensorceleur", 5)
+        self.assertEqual(eng.sorcery_points(), (5, 5))
+        eng.sorc_choice = 3
+        self.assertTrue(eng.use_turn_action("sorc:creer")["ok"])
+        self.assertEqual(eng.spell_slots()[2], 3)               # emplacement créé en plus
+        self.assertEqual(eng.sorcery_points()[0], 0)
+        eng.ch.tour_bonus = False
+        eng.sorc_choice = "slot:2"
+        self.assertTrue(eng.use_turn_action("sorc:convertir")["ok"])
+        self.assertEqual(eng.sorcery_points()[0], 2)
+        eng.long_rest()
+        self.assertEqual(eng.spell_slots()[2], 2)                # disparaît au repos long
+
+    def test_recuperation_arcanique(self):
+        eng = sheet("Magicien", 5)
+        self.assertTrue(eng.recovery_available("arcanique"))
+        eng.ch.emplacements_utilises[0] = 1
+        eng.ch.emplacements_utilises[1] = 1
+        self.assertEqual(eng.recovery_auto("arcanique"), [1, 2])   # tient dans la limite (3 niveaux)
+        eng.ch.emplacements_utilises[2] = 1
+        self.assertIsNone(eng.recovery_auto("arcanique"))          # choix nécessaire
+        self.assertIn("niveau 3", eng.recover_slots("arcanique", [3, 1]))
+        self.assertEqual(eng.ch.emplacements_utilises[:3], [1, 1, 0])
+
+    def test_recuperation_naturelle_et_chant(self):
+        eng = sheet("Druide", 4, "Cercle de la Terre")
+        self.assertTrue(eng.recovery_available("naturelle"))
+        self.assertEqual(eng.recovery_budget("naturelle"), 2)
+        self.assertEqual(sheet("Barde", 9).song_of_rest_die(), 8)
+
+    def test_interface(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        win = MainWindow(DB)
+        win.load_character(sheet("Ensorceleur", 5).ch, None)
+        win.combat_tab.refresh()
+        from ui.rest_dialog import RestDialog
+        win.load_character(sheet("Magicien", 5).ch, None)
+        RestDialog(win, "court")
+
+
+class ArmesLourdesEtDistanceTests(unittest.TestCase):
+    def test_arme_lourde_petite_taille(self):
+        eng = sheet("Barbare", 3, "", "Épée à deux mains")
+        eng.ch.race = "Halfelin"
+        eng.ch.methode = "manuel"
+        eng.ch.scores_manuel["Force"] = 10
+        eng.normalize()
+        self.assertEqual(eng.creature_size(), "Petite")
+        self.assertTrue(eng.weapon_attack_spec(eng.ch.armes_cac[0]).desavantage)
+        eng.ch.scores_manuel["Force"] = 15                      # Force 13+ : pas de désavantage
+        eng.normalize()
+        self.assertFalse(eng.weapon_attack_spec(eng.ch.armes_cac[0]).desavantage)
+
+    def test_distance(self):
+        eng = sheet("Guerrier", 3)
+        eng.ch.armes_distance[0]["nom"] = "Arc long"
+        eng.normalize()
+        slot = eng.ch.armes_distance[0]
+        self.assertTrue(eng.range_check(slot, 1)["desavantage"])          # au contact
+        self.assertFalse(eng.range_check(slot, 10)["desavantage"])
+        self.assertTrue(eng.range_check(slot, 40)["desavantage"])         # portée longue
+        self.assertFalse(eng.range_check(slot, 121)["ok"])                # hors de portée
+        eng.ch.dons_mj = ["Tireur d'élite"]
+        eng.normalize()
+        if "Tireur d'élite" in eng.chosen_feats():
+            self.assertFalse(eng.range_check(slot, 40)["desavantage"])
+
+
+class OutilsParcheminsEtPetitsAjoutsTests(unittest.TestCase):
+    """v53 — outils dans Compétences, véhicules, jeux, trousse de soins, parchemins, pièces, saut, passifs."""
+
+    def test_expertise_outils_de_voleur(self):
+        eng = sheet("Roublard", 1)
+        before = eng.expertise_missing()
+        self.assertEqual(eng.set_tool_expertise("Outils de voleur", True), "")
+        self.assertEqual(eng.expertise_missing(), before - 1)
+        row = next(r for r in eng.tool_rows() if r["nom"] == "Outils de voleur")
+        self.assertEqual(row["bonus"], eng.mod("Dextérité") + 2 * eng.prof)
+        self.assertTrue(sheet("Guerrier", 1).set_tool_expertise("Outils de voleur", True))   # refusé (message)
+
+    def test_vehicules_et_jeux(self):
+        self.assertIsNotNone(sheet("Guerrier", 1).tool_data("Véhicules terrestres"))
+        eng = sheet("Guerrier", 1)
+        eng.ch.outils.append("Boîte de jeux")
+        s = next(x for x in eng.option_sets() if x["key"] == "outil:jeu")
+        self.assertIn("Jeu de dés", s["options"])
+        eng.ch.options_classe["outil:jeu"] = ["Jeu de cartes"]
+        eng.normalize()
+        self.assertIn("Jeu de cartes", [e["nom"] for e in eng.ch.equipement])     # dans le sac
+        self.assertIn("Jeu de cartes", eng.tool_proficiencies())
+        self.assertNotIn("Boîte de jeux", eng.tool_proficiencies())
+        from core.tile_icons import ITEMS, _find
+        self.assertEqual(_find("Jeu de cartes", ITEMS), "objet_cartes")
+
+    def test_trousse_de_soins(self):
+        eng = sheet("Guerrier", 1)
+        eng.add_item("Trousse de soins")
+        self.assertTrue(eng.is_quick_item("Trousse de soins"))
+        self.assertEqual(eng.healer_kit_left(), 10)
+        eng.ch.pv_actuels = 0
+        eng.ch.mort_echecs = 2
+        self.assertIn("stabilisé", eng.use_healer_kit(True))
+        self.assertEqual((eng.ch.mort_echecs, eng.healer_kit_left()), (0, 9))
+
+    def test_parchemin_sur_mesure_et_apprentissage(self):
+        eng = sheet("Magicien", 5)
+        name = eng.create_spell_scroll("Boule de feu")
+        self.assertEqual(eng.scroll_spells(name), ["Boule de feu"])
+        self.assertEqual(eng.scroll_level(name), 3)
+        self.assertTrue(eng.scroll_learnable(name)[0])
+        eng.ch.pieces["po"] = 500
+        i = next(k for k, e in enumerate(eng.ch.equipement) if e["nom"] == name)
+        msg = eng.learn_scroll(i, "Boule de feu", 20)
+        self.assertIn("réussite", msg)
+        self.assertIn("Boule de feu", [s["nom"] for s in eng.ch.sorts["Magicien"]])
+        self.assertNotIn(name, [e["nom"] for e in eng.ch.equipement])           # parchemin détruit
+
+    def test_pieces_saut_passifs(self):
+        eng = sheet("Guerrier", 1)
+        w = eng.carried_weight()
+        eng.ch.pieces["po"] += 100
+        self.assertAlmostEqual(eng.carried_weight(), w + 1.0)
+        j = eng.jump_distances()
+        self.assertAlmostEqual(j["longueur"], eng.score("Force") * 0.3)
+        self.assertEqual(eng.passive_skill("Investigation"), 10 + next(
+            r["bonus"] for r in eng.skill_rows() if r["nom"] == "Investigation"))
+
+    def test_interface(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        win = MainWindow(DB)
+        eng = sheet("Roublard", 3)
+        eng.add_item("Trousse de soins")
+        win.load_character(eng.ch, None)
+        for tab in (win.skills_tab, win.combat_tab, win.inventory_tab):
+            tab.refresh()

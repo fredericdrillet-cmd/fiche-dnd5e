@@ -1096,8 +1096,10 @@ class ExtrasMixin:
         fx = self.attack_mods()
         note = "Dégâts si le coup porte : {} {}{}".format(
             st["degats"], st["type_degats"], " (critique : doublez les dés)" if st["degats"] else "")
+        heavy = self.heavy_weapon_penalty(self.db.weapons.get(slot.get("nom", "")) or {})   # v53 : petite taille
         spec = D.spec_from_detail("Attaque — " + st.get("affichage", st["nom"]), "attaque", detail + fx["detail"],
-                                  fx["avantage"], fx["desavantage"], fx["echec"], note)
+                                  fx["avantage"], list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"],
+                                  note)
         spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
         if spec.crit_min < 20:
             spec.note += " — critique sur {}-20".format(spec.crit_min)

@@ -124,7 +124,8 @@ class ClassActionTests(unittest.TestCase):
         self.assertEqual(win.ch.pv_actuels, 15)
 
     def test_no_actions_for_wizard(self):
-        self.assertEqual(make([("Magicien", 5, "")]).class_actions(), [])
+        self.assertEqual([a["id"] for a in make([("Magicien", 5, "")]).class_actions()],
+                         ["cap:recuperation_arcanique"])                  # v53 : Récupération arcanique
 
 
 class LibraryRestrictionTests(unittest.TestCase):

@@ -63,6 +63,11 @@ def house_surge_flow(win) -> None:
         roll = labels.get(ask_choice(win, "Chaos contrôlé", "Choisissez l'effet qui s'applique :", list(labels)),
                           rolls[0])
     out = eng.apply_house_surge(roll, check["niveau"], check["sort"])
+    if 21 <= out["d100"] <= 30:                          # v53 : table du MJ — simple pop-up
+        _info(win, "🌀 Pic de magie sauvage", "d100 = {}\n\nLa magie sauvage est imprévisible : le MJ décide de "
+              "l'effet.".format(out["d100"]))
+        win.changed()
+        return
     head = "d100 = {} — niveau de sort {} — DD des effets hors sort : {}".format(out["d100"], out["niveau"], out["dd"])
     lines = list(out["lignes"])
     if out.get("degats_info"):
@@ -395,3 +400,64 @@ def start_turn(win) -> None:
     eng = win.engine
     if "ms_regeneration" in eng.ch.effets_actifs:
         win.statusBar().showMessage("Magie sauvage : +{} PV.".format(eng.heal(5)), 6000)
+
+
+# ---------------------------------------------------------------- v53 : Récupération arcanique / naturelle
+def slot_recovery_flow(win, kind: str, spend_tile: bool = False) -> None:
+    """Choix des emplacements à récupérer (somme des niveaux ≤ moitié du niveau, aucun de niveau 6+) ; si tout tient
+    dans la limite, récupération directe et simple information. `spend_tile` : utilisation décomptée ici (repos
+    court) ; sinon la tuile l'a déjà été."""
+    from core.slot_recovery import RECOVERIES
+    eng = win.engine
+    name = RECOVERIES[kind][3]
+    tid = eng.recovery_tile_id(kind)
+    spent = eng.recovery_spent_levels()
+    if not spent:
+        if not spend_tile:                               # rien à récupérer : l'utilisation est rendue
+            eng.set_resource_used(tid, max(0, eng.resource_used(tid) - 1))
+        _info(win, name, "Aucun emplacement de sort dépensé (niveau 1 à 5) : rien à récupérer.")
+        return
+    if spend_tile:
+        eng.set_resource_used(tid, eng.resource_used(tid) + 1)
+    auto = eng.recovery_auto(kind)
+    if auto is not None:
+        _info(win, name, eng.recover_slots(kind, auto))
+        win.changed()
+        return
+    budget, picked = eng.recovery_budget(kind), []
+    while True:
+        left = budget - sum(picked)
+        pool = list(spent)
+        for p in picked:
+            pool.remove(p)
+        opts = sorted({lvl for lvl in pool if lvl <= left})
+        if not opts:
+            break
+        labels = {"Emplacement de niveau {}".format(lvl): lvl for lvl in opts}
+        done = "✔ Terminer ({} niveau{} choisi{})".format(sum(picked), "s" * (sum(picked) > 1),
+                                                         "s" * (sum(picked) > 1))
+        pick = ask_choice(win, name, "Encore {} niveau{} à récupérer. Choisissez un emplacement :".format(
+            left, "x" if left > 1 else ""), list(labels) + ([done] if picked else []))
+        if not pick or pick == done:
+            break
+        picked.append(labels[pick])
+    _info(win, name, eng.recover_slots(kind, picked))
+    win.changed()
+
+
+def song_of_rest_flow(win) -> None:
+    """Chant reposant (Barde 2014) : un dé, ajouté à vos soins de dés de vie ; les alliés ajoutent ce nombre aux
+    leurs (soin à saisir sur leur fiche)."""
+    eng = win.engine
+    die = eng.song_of_rest_die()
+    if not die:
+        return
+    n = _roll(win, "Chant reposant — 1d{}".format(die), "1d{}".format(die))
+    if n is None:
+        return
+    healed = eng.heal(n) if eng.spent_hit_dice_this_rest() else 0
+    _info(win, "🎶 Chant reposant", "1d{} = {}.\n\n{}Chaque allié qui a dépensé au moins un dé de vie pendant ce "
+          "repos regagne {} PV de plus (à ajouter comme un soin sur sa fiche).".format(
+              die, n, "Vous regagnez {} PV (vous avez dépensé des dés de vie).\n\n".format(healed) if healed else
+              "Vous n'avez pas dépensé de dé de vie : pas de bonus pour vous.\n\n", n))
+    win.changed()

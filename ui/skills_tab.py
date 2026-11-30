@@ -9,7 +9,7 @@ from core import rules as R
 from core.rules import ABILITIES
 from . import theme
 from .dice_dialog import d20_icon, roll_dice
-from .common import BaseTab, adv_badge, calc_tip, cell, check_item, make_label, rich_tip, style_table
+from .common import BaseTab, adv_badge, blocked, calc_tip, cell, check_item, make_label, rich_tip, style_table
 
 
 def fit_table_height(table) -> None:
@@ -41,6 +41,28 @@ class SkillsTab(BaseTab):
         self.table.setCursor(Qt.CursorShape.PointingHandCursor)
         self.table.cellClicked.connect(self._on_skill_click)      # clic n'importe où sur la ligne
         ll.addWidget(self.table)
+        # v53 : outils et véhicules maîtrisés — bonus, expertise (outils de voleur du Roublard), jet
+        self.tools_box = QGroupBox("Outils et véhicules")
+        tl = QVBoxLayout(self.tools_box)
+        self.tools_table = QTableWidget(0, 6)
+        self.tools_table.setHorizontalHeaderLabels(["Outil / véhicule", "Carac.", "Bonus", "Expertise", "Source",
+                                                    "Jet"])
+        self.tools_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        style_table(self.tools_table, stretch_col=0, row_h=26 if compact else 30)
+        self.tools_table.cellClicked.connect(self._on_tool_click)
+        tl.addWidget(self.tools_table)
+        from PyQt6.QtWidgets import QComboBox, QPushButton
+        add_row = QHBoxLayout()
+        self.tool_add_combo = QComboBox()
+        self.tool_add_btn = QPushButton("Maîtriser")
+        self.tool_add_btn.clicked.connect(self._on_tool_add)
+        self.tool_del_btn = QPushButton("Retirer")
+        self.tool_del_btn.clicked.connect(self._on_tool_del)
+        add_row.addWidget(self.tool_add_combo, 1)
+        add_row.addWidget(self.tool_add_btn)
+        add_row.addWidget(self.tool_del_btn)
+        tl.addLayout(add_row)
+        ll.addWidget(self.tools_box)
         root.addWidget(left, 3)
 
         right = QVBoxLayout()
@@ -79,6 +101,67 @@ class SkillsTab(BaseTab):
             self.table.setColumnHidden(self.ROLL_COL, True)
             self.saves.setColumnHidden(self.SAVE_ROLL_COL, True)
             self.legend.setText("Clic sur une ligne : maîtrise · colonne « Expertise » : expertise.")
+
+    # ------------------------------------------------------------------ v53 : outils
+    def _on_tool_click(self, row: int, col: int) -> None:
+        rows = getattr(self, "_tool_rows", [])
+        if not 0 <= row < len(rows):
+            return
+        r = rows[row]
+        if col == 5:
+            roll_dice(self.win, self.engine.tool_check_spec(r["nom"]))
+            return
+        if col == 3:
+            if not r["expertise_possible"]:
+                self.win.statusBar().showMessage("Expertise d'outil : seulement les outils de voleur du Roublard "
+                                                 "(2014) ; l'Artificier 6 double la maîtrise de tous ses outils.", 8000)
+                return
+            msg = self.engine.set_tool_expertise(r["nom"], not r["expertise"])
+            if msg:
+                self.win.statusBar().showMessage(msg, 6000)
+            self.changed()
+
+    def _on_tool_add(self) -> None:
+        name = self.tool_add_combo.currentText()
+        if name and name not in self.ch.outils:
+            self.ch.outils.append(name)
+            self.changed()
+
+    def _on_tool_del(self) -> None:
+        rows = [r for r in getattr(self, "_tool_rows", []) if r["retirable"]]
+        name = self.tool_add_combo.currentText()
+        target = next((r["nom"] for r in rows if r["nom"] == name), rows[-1]["nom"] if rows else "")
+        if target:
+            self.ch.outils = [x for x in self.ch.outils if x != target]
+            self.ch.outils_expertise = [x for x in (self.ch.outils_expertise or []) if x != target]
+            self.changed()
+
+    def _refresh_tools(self) -> None:
+        from core.tools import GAMES, INSTRUMENTS
+        eng = self.engine
+        rows = self._tool_rows = eng.tool_rows()
+        t = self.tools_table
+        t.setRowCount(len(rows))
+        for i, r in enumerate(rows):
+            t.setItem(i, 0, cell(r["nom"]))
+            t.setItem(i, 1, cell(r["carac"], "center"))
+            t.setItem(i, 2, cell(r["texte"], "center", bold=True))
+            t.setItem(i, 3, cell("✔" if r["expertise"] else ("○" if r["expertise_possible"] else "—"), "center"))
+            t.setItem(i, 4, cell(r["source"], "center"))
+            t.setItem(i, 5, self._roll_cell("Test de {} ({})".format(r["nom"], r["carac"])))
+        names = [x["nom"] for x in self.db.tools] + list(INSTRUMENTS) + list(GAMES)
+        owned = {r["nom"] for r in rows}
+        with blocked(self.tool_add_combo):
+            cur = self.tool_add_combo.currentText()
+            self.tool_add_combo.clear()
+            self.tool_add_combo.addItems([n for n in names if n not in owned] + [r["nom"] for r in rows
+                                                                                 if r["retirable"]])
+            if cur:
+                idx = self.tool_add_combo.findText(cur)
+                if idx >= 0:
+                    self.tool_add_combo.setCurrentIndex(idx)
+        if self.compact:
+            fit_table_height(t)
 
     # ------------------------------------------------------------------ handlers
     def _on_skill_click(self, row: int, col: int):
@@ -165,6 +248,7 @@ class SkillsTab(BaseTab):
         return calc_tip(title, row.get("detail", []), total, notes)
 
     def refresh(self):
+        self._refresh_tools()                             # v53 : outils et véhicules
         n = self.engine.missing_in("caracteristiques", "Compétences")
         exp = self.engine.expertise_missing()             # v53 : maîtrises et expertises comptées à part
         parts = []
@@ -248,4 +332,5 @@ class SkillsTab(BaseTab):
             eng.first_class(), n_cls, st["nombre"], ", ".join(st["options"]) or "—", race_txt, warn,
             "\nExpertises : {}/{} — colonne « Expertise », parmi les compétences que vous maîtrisez.".format(
                 have, allowed) if allowed else ""))
-        self.passive.setText("Perception passive : {}".format(eng.passive_perception()))
+        self.passive.setText("Perception passive : {}\nInvestigation passive : {}\nPerspicacité passive : {}".format(
+            eng.passive_perception(), eng.passive_skill("Investigation"), eng.passive_skill("Perspicacité")))

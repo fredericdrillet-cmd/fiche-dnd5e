@@ -99,6 +99,9 @@ from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
 from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
 from .tools import ToolsMixin  # noqa: E402
+from .sorcery import SorceryMixin  # noqa: E402
+from .slot_recovery import SlotRecoveryMixin  # noqa: E402
+from .ranged import RangedMixin  # noqa: E402
 from .initiative import InitiativeMixin  # noqa: E402
 from .creation import CreationMixin  # noqa: E402
 from .class_guide import ClassGuideMixin  # noqa: E402
@@ -165,7 +168,7 @@ def _m_plus(v) -> str:
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, PactWeaponMixin, ToolsMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
@@ -335,6 +338,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if not isinstance(ch.menagerie, list):
             ch.menagerie = []
         self.menagerie_sync()                            # Esprit du feu sauvage d'office, entrées caduques retirées
+        self.sync_game_item()                            # v53 : jeu choisi (Boîte de jeux) dans le sac
         for m in ch.menagerie:                           # PV des entités : bornés par leur maximum (mise à l'échelle)
             top = self.entity_sheet(m)["pv_max"]
             m["pv"] = top if m.get("pv") is None else max(0, min(int(m["pv"]), top))
@@ -933,9 +937,20 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def passive_perception(self) -> int:
         """10 + Perception (+5 avec avantage, -5 avec désavantage — PHB)."""
-        row = next((r for r in self.skill_rows() if r["nom"] == "Perception"), {"bonus": 0, "etat": ""})
+        return self.passive_skill("Perception") + self.feat_effect("perception_passive")
+
+    def passive_skill(self, skill: str) -> int:
+        """v53 : valeur passive d'une compétence (Perception, Investigation, Perspicacité) — 10 + bonus ± 5."""
+        row = next((r for r in self.skill_rows() if r["nom"] == skill), {"bonus": 0, "etat": ""})
         adv = 5 if row["etat"] == "avantage" else -5 if row["etat"] in ("désavantage", "échec") else 0
-        return 10 + row["bonus"] + adv + self.feat_effect("perception_passive")
+        return 10 + row["bonus"] + adv
+
+    def jump_distances(self) -> dict:
+        """v53 : saut en longueur (Force en × 30 cm, moitié sans élan) et en hauteur (90 cm + mod. de Force × 30 cm)."""
+        force, mod = self.score("Force"), self.mod("Force")
+        long_ = force * 0.3
+        high = max(0.0, 0.9 + mod * 0.3)
+        return {"longueur": long_, "longueur_sur_place": long_ / 2, "hauteur": high, "hauteur_sur_place": high / 2}
 
     def class_skill_status(self) -> dict:
         """Compétences de classe : liste de choix, nombre autorisé, nombre coché (hors historique)."""
@@ -1754,6 +1769,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def spell_slots(self) -> list[int]:
         """Emplacements de sorts ; en multiclassage, chaque classe compte selon son édition (core/editions.py)."""
         slots = E.spell_slots([(c["kind"], c["niveau"], c.get("edition", E.DEFAULT_EDITION)) for c in self.casters()])
+        extra = (self.ch.etat_classe or {}).get("emplacements_crees") if isinstance(self.ch.etat_classe, dict) else None
+        if extra:                                        # v53 : Source de magie — emplacements créés en plus
+            slots = [a + int(b) for a, b in zip(list(slots) + [0] * 9, (list(extra) + [0] * 9)[:9])][:9]
         if len(slots) > 8 and slots[8] and self.feat_flag("emplacement_9"):   # v53 : Faveur de haute magie
             slots = list(slots)
             slots[8] += 1
@@ -2796,7 +2814,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             total += self.db.catalog.get(it["nom"], {}).get("poids", 0.0) * it["qte"]
         for e in self.ch.objets_magiques:                 # objets sur mesure : poids saisi par le joueur
             total += float((self.ch.objets_perso or {}).get(e.get("nom", ""), {}).get("poids", 0.0) or 0.0)
-        return total
+        return total + self.coins_weight()
+
+    def coins_weight(self) -> float:
+        """v53 : poids des pièces — 50 pièces pèsent 500 g (10 g la pièce)."""
+        return sum(int(v or 0) for v in (self.ch.pieces or {}).values()) * 0.01
 
     def carry_multiplier(self) -> int:
         """×2 pour les races dotées de « Puissante carrure » (Goliath, Firbolg, Centaure...)."""
@@ -2943,6 +2965,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def long_rest(self) -> None:
         if isinstance(self.ch.etat_classe, dict):
+            self.ch.etat_classe.pop("emplacements_crees", None)   # v53 : emplacements créés (Source de magie)
             self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : Armure de mage du pic (8 heures)
         ch = self.ch
         self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…

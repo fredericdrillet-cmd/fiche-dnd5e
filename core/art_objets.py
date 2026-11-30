@@ -126,6 +126,25 @@ def _key():
              + R(3, 16, 10, 5, 1) + R(3, 23, 7, 5, 1), 32, 32, 40, 1.0)
 
 
+def _dice():
+    """v53 : jeu de dés — deux dés à points."""
+    return (R(8, 22, 26, 26, 5) + Cc(15, 29, 2.6, K) + Cc(27, 41, 2.6, K) + Cc(21, 35, 2.6, K)
+            + G(R(-12, -12, 24, 24, 5) + Cc(-5, -5, 2.4, K) + Cc(5, 5, 2.4, K) + Cc(5, -5, 2.4, K) + Cc(-5, 5, 2.4, K),
+                44, 24, 20, 1.0))
+
+
+def _cards():
+    """v53 : jeu de cartes — deux cartes en éventail."""
+    return (G(R(-11, -16, 22, 32, 3), 24, 34, -14, 1.0) + G(R(-11, -16, 22, 32, 3) + P("M0 -7 L6 0 L0 7 L-6 0 Z", K),
+                                                             38, 32, 12, 1.0))
+
+
+def _chess():
+    """v53 : échecs des dragons — une pièce (tour à créneaux) sur son socle."""
+    return (P("M20 8 H26 V14 H30 V8 H34 V14 H38 V8 H44 V20 H40 L42 44 H22 L24 20 H20 Z") + R(16, 46, 32, 6, 2)
+            + R(12, 52, 40, 6, 2) + R(28, 26, 8, 10, 1, K))
+
+
 def _generic():
     return _bag()
 
@@ -136,7 +155,8 @@ OBJECTS = {"objet_potion": _potion, "objet_parchemin": _scroll, "objet_anneau": 
            "objet_munitions": _ammo, "objet_livre": _book, "objet_gemme": _gem, "objet_sac": _bag,
            "objet_outil": _tools, "objet_torche": _torch, "objet_ration": _ration, "objet_corde": _rope,
            "objet_lanterne": _lantern, "objet_instrument": _instrument, "objet_gourde": _waterskin,
-           "objet_coffre": _chest, "objet_cle": _key, "objet": _generic}
+           "objet_coffre": _chest, "objet_cle": _key, "objet_des": _dice, "objet_cartes": _cards,
+           "objet_echecs": _chess, "objet": _generic}
 
 
 # v53 : icônes génériques (repli quand aucun dessin propre n'existe)

@@ -125,7 +125,7 @@ class WildSurgeMixin:
         out = {"d100": row["d100"], "texte": row["texte"], "lignes": [], "niveau": level, "dd": self.surge_dc(level)}
         done = out["lignes"]
         if a.get("table_mj"):
-            done.append("Le MD tire en secret sur sa table (21-30).")
+            done.append("La magie sauvage est imprévisible : le MJ décide de l'effet.")
         if a.get("effet"):
             key = a["effet"]
             if key == "aveugle":
@@ -235,6 +235,8 @@ class WildSurgeMixin:
     @staticmethod
     def surge_is_narrative(out: dict) -> bool:
         """Effet sans automatisation : purement narratif (à jouer avec le MJ)."""
+        if 21 <= int(out.get("d100", 0)) <= 30:          # 21-30 : le MJ décide (pas de mention « narratif »)
+            return False
         return not (out.get("lignes") or out.get("sort") or out.get("degats") or out.get("d20") or
                     out.get("question") or out.get("or"))
 

@@ -203,7 +203,18 @@ class InventoryGrid(QListWidget):
         if name.startswith("Élixir expérimental"):        # v53 : élixir de l'Alchimiste
             menu.addAction("🤝 Donner à un allié", lambda n=name: tab._on_give_elixir(n))
         menu.addAction("✨ Infusions d'objet…", tab._on_infusions)
+        if norm(name).startswith("parchemin"):            # v53 : parchemin — lire, apprendre (magicien), jeter
+            menu.addSeparator()
+            menu.addAction("📜 Lire le parchemin (lancer le sort)", lambda n=name: tab._on_scroll_use(n))
+            ok, why = tab.engine.scroll_learnable(name) if tab.engine.scroll_spell_name(name) else (
+                tab.engine.caster("Magicien") is not None, "")
+            act = menu.addAction("📖 Apprendre le sort (magicien)", lambda n=name: tab._on_scroll_learn(n))
+            act.setEnabled(bool(ok))
+            if why:
+                act.setToolTip(why)
+            menu.addAction("🗑 Jeter le parchemin", lambda n=name: tab._on_scroll_drop(n))
         menu.addSeparator()
+        menu.addAction("📜 Ajouter un parchemin de sort…", tab._on_scroll_create)
         menu.addAction("🗑 Retirer de l'inventaire", tab._on_del_item)
         menu.exec(self.mapToGlobal(pos))
 
