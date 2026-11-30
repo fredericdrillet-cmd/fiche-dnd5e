@@ -56,6 +56,14 @@ RULES: tuple[HouseRule, ...] = (
         "supplémentaires des listes… Celles qui remplacent une aptitude (Ennemi favori, Explorateur expert, "
         "Conscience primordiale, Voile de la nature, Frappes bénies) ne s'appliquent pas. Fiches 2014 seulement.",
         "Chaudron des merveilles de Tasha (2020)", "Classes", True, False),
+    HouseRule(
+        "magie_sauvage_maison", "Pics de magie sauvage systématiques (table maison d100)",
+        "Ensorceleur de Magie sauvage : après chaque sort d'ensorceleur de niveau 1 ou plus, la fiche lance un d20 ; "
+        "sur un 1 (1 à 10 après Vague de chaos), elle lance le d100 sur la table maison de 100 effets (21-30 : table "
+        "du MD) et applique le résultat. Un pic par tour au plus ; un sort produit est lancé au niveau du sort "
+        "déclencheur (ou à son niveau minimal), sans concentration ni métamagie ; DD des autres effets : 10 + niveau "
+        "du sort. Désactivée : table du Manuel des joueurs, excès déclenchés par le MJ ou par Marée du chaos.",
+        "Règle maison de la table", "Classes", True, True),
 )
 BY_KEY: dict[str, HouseRule] = {r.cle: r for r in RULES}
 

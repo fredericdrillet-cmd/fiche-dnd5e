@@ -656,6 +656,7 @@ class ExtrasMixin:
         renvoie les effets appliqués automatiquement (v52)."""
         self.ch.reaction_utilisee = ""
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
+        applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table
         self.ch.tour_action = self.ch.tour_bonus = False
         self.ch.tour_attaques = 0
         self.ch.tour_deplacement = 0.0
@@ -821,6 +822,9 @@ class ExtrasMixin:
             msg += " — Égide arcanique : {} / {} PV".format(self.ward()["pv"], self.ward()["max"])
         if getattr(self, "surge_due", False):
             msg += " — Marée du chaos : excès de magie sauvage !"
+        if getattr(self, "surge_check", None):            # v53 : d20 de magie sauvage (règle de la table)
+            msg += " — magie sauvage : d20 (pic sur {})".format(
+                "1" if self.surge_check["seuil"] == 1 else "1 à {}".format(self.surge_check["seuil"]))
         return {"ok": True, "message": msg + ".", "emplacement": slot, "niveau": cast_level}
 
     # ==================================================================================

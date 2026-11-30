@@ -1334,6 +1334,7 @@ class NicheLot1Tests(unittest.TestCase):
 
     def test_exces_apres_maree_du_chaos(self):
         eng = _niche("Ensorceleur", 14, "Magie sauvage")
+        eng.ch.regles_optionnelles["magie_sauvage_maison"] = False   # règle officielle (table du Manuel)
         eng.ch.sorts["Ensorceleur"] = [{"nom": "Projectile magique", "prepare": True}]
         self.assertIn("classe:cap:exces_magie_sauvage", _tiles(eng))
         eng.use_class_action("cap:marees_chaos")
@@ -2319,3 +2320,82 @@ class OutilsTests(unittest.TestCase):
         win.load_character(sheet("Roublard", 3).ch, None)
         win.combat_tab.refresh()
         win.inventory_tab.refresh()
+
+
+class PicsMagieSauvageTests(unittest.TestCase):
+    """v53 — règle de la table : pics de magie sauvage systématiques (table maison d100, Vague de chaos)."""
+
+    def _eng(self, lvl=5):
+        import random
+        ch = Engine.new_character(DB)
+        ch.edition_mode, ch.race = "2014", "Humain"
+        sub = next(s["nom"] for s in DB.subclasses("Ensorceleur") if "sauvage" in s["nom"].lower())
+        ch.classes = [{"nom": "Ensorceleur", "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+        eng = Engine(DB, ch)
+        eng.normalize()
+        ch.sorts["Ensorceleur"] = [{"nom": "Projectile magique", "prepare": True}]
+        self.rng = random.Random(3)
+        return eng
+
+    def test_table_complete(self):
+        from core.wild_surge import house_table
+        rows = house_table()
+        self.assertEqual([r["d100"] for r in rows], list(range(1, 101)))
+        for r in rows:
+            sp = r["auto"].get("sort")
+            if sp:
+                self.assertIsNotNone(DB.find_spell(sp), sp)
+
+    def test_d20_apres_un_sort_et_un_pic_par_tour(self):
+        eng = self._eng()
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertEqual(eng.surge_check["seuil"], 1)
+        self.assertFalse(eng.resolve_surge_check(2))
+        self.assertTrue(eng.resolve_surge_check(1))
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertIsNone(eng.surge_check)                  # déjà un pic ce tour-ci
+        eng.new_turn()
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertIsNotNone(eng.surge_check)
+
+    def test_vague_de_chaos(self):
+        eng = self._eng()
+        tile = next(t for t in eng.turn_actions() if t["id"] == "classe:cap:marees_chaos")
+        self.assertEqual(tile["nom"], "Vague de chaos")
+        eng.use_turn_action(tile["id"])
+        self.assertEqual(eng.surge_threshold(), 10)
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertTrue(eng.resolve_surge_check(7))
+        self.assertEqual(eng.surge_threshold(), 1)
+        self.assertEqual(eng.resource_used("cap:marees_chaos"), 0)   # la Vague revient
+
+    def test_effets_appliques(self):
+        eng = self._eng()
+        out = eng.apply_house_surge(10, 2, "Projectile magique", rng=self.rng)
+        self.assertEqual((out["sort"], out["sort_niveau"], out["degats"]), ("Boule de feu", 3, "6d6"))
+        eng.apply_house_surge(82, 2, rng=self.rng)
+        self.assertIn("ms_bouclier", eng.ch.effets_actifs)
+        eng.apply_house_surge(18, 1, rng=self.rng)
+        self.assertIn("aveugle", eng.ch.effets_actifs)
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertNotIn("aveugle", eng.ch.effets_actifs)  # jusqu'au prochain sort de niveau 1+
+        po = eng.ch.pieces["po"]
+        eng.apply_house_surge(57, 1, rng=self.rng)
+        self.assertGreater(eng.ch.pieces["po"], po)
+        self.assertEqual(eng.apply_house_surge(25, 1)["lignes"], ["Le MD tire en secret sur sa table (21-30)."])
+
+    def test_regle_desactivee(self):
+        eng = self._eng()
+        eng.ch.regles_optionnelles["magie_sauvage_maison"] = False
+        eng.cast_spell("Projectile magique", True, "", "", 1)
+        self.assertIsNone(eng.surge_check)
+
+    def test_interface(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        from ui import niche_flows as NF
+        win = MainWindow(DB)
+        win.load_character(self._eng().ch, None)
+        win.engine.cast_spell("Projectile magique", True, "", "", 1)
+        NF.run_pending_surge(win)

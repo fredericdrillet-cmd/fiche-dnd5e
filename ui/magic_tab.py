@@ -718,6 +718,8 @@ class MagicTab(BaseTab):
                 combat = getattr(self.win, "combat_tab", None)
                 resolve_spell(self.win, self.engine, row["nom"], self.last_cast_level or slot_level, cls,
                               getattr(combat, "_attack_flow", None))
+                from .niche_flows import run_pending_surge     # v53 : pic de magie sauvage (après le sort)
+                run_pending_surge(self.win)
 
     def cast(self, name: str, use_slot: bool = True, slot_level: int = 0, limit_key: str = "",
              self_only: bool = False, effect: str = "") -> bool:
@@ -835,6 +837,8 @@ class MagicTab(BaseTab):
         if not res["ok"]:
             return False
         slot = res.get("emplacement") or ""
+        from .niche_flows import run_pending_surge         # v53 : pic de magie sauvage
+        run_pending_surge(win)
         used_level = eng.pact()[1] if slot == "pacte" else int(slot[5:]) if slot.startswith("slot:") else level
         formula = eng.temp_hp_formula(name, used_level)
         if D.has_dice(formula):

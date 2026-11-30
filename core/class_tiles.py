@@ -659,6 +659,14 @@ class ClassTilesMixin:
                                                        is not None else {})
             if t.get("partage"):                         # v53 : utilisations partagées avec une autre tuile
                 cost = {"ressource": "cap:" + t["partage"], "n": 1}
+            if t["id"] in ("cap:marees_chaos", "cap:exces_magie_sauvage") and self.house_surge_active():
+                if t["id"] == "cap:exces_magie_sauvage":
+                    continue                             # règle de la table : le d20 est lancé après chaque sort
+                t = dict(t, nom="Vague de chaos", description=(
+                    "Avantage à un jet d'attaque, de caractéristique ou de sauvegarde (une fois par repos long). "
+                    "Ensuite, les pics de magie sauvage se déclenchent sur 1 à 10 au d20 (au lieu de 1) ; après un "
+                    "pic, les chances repassent à 1 et la Vague de chaos revient."))
+                desc = t["description"]
             kind = t["type"]
             if t["id"] == "cap:forme_sauvage" and ("lune" in norm((self.ch.find_class("Druide") or {}).get(
                     "sous_classe", "")) or self.sheet_edition == 2024):

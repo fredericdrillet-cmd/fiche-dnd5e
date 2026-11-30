@@ -1,0 +1,733 @@
+{
+ "_note": "Table de Pics de magie sauvage (règle de la table : remplace celle du Manuel des joueurs). 1 à 100 ; 21-30 : le MD tire sur sa table. Niveau de sort = celui du sort déclencheur (ou le niveau minimal du sort produit). « auto » : automatisation appliquée par la fiche ({N} = niveau de sort).",
+ "table": [
+  {
+   "d100": 1,
+   "texte": "Votre magie a attiré un démon. Un cercle d'invocation de 3x3 mètres apparaît dans l'espace libre le plus proche de vous. Le cercle ne peut être endommagé mais il peut être dissipé comme un sort de niveau 6. Le MD lance secrètement deux d6. Le premier résultat détermine le nombre de rounds qui précèdent l'émergence du démon. Le second résultat détermine le type du démon invoqué. Le démon apparaît toujours estropié et ne possède que 5% de ses points de vie par niveau de sort. Cela n'affecte pas ses autres capacités. S'il peut vous localiser, le démon s'attaque à vous de préférence. Sinon il s'en prend à la créature intelligente la plus proche. Il disparaît après avoir massacré une créature intelligente.",
+   "auto": {}
+  },
+  {
+   "d100": 2,
+   "texte": "Jusqu'à la fin de votre prochain tour, vous échangez votre place avec un goristro arraché aux Abysses. Le démon et vous-même êtes immunisés à tous les types de dégâts pendant cet échange. L'initiative du démon est inférieure de 1 point à la vôtre et son nombre d'attaques est limité à un, plus un tous les 4 niveaux de sort. Le MD peut décider ce qui vous arrive tandis que vous effectuez votre bref séjour sur l'un des 666 plans des abysses, ou considérer que vous en avez perdu tout souvenir à votre retour.",
+   "auto": {}
+  },
+  {
+   "d100": 3,
+   "texte": "Vous lancez boule de feu à retardement centrée sur vous, avec des dégâts de base de 1d6 par niveau de sort et une durée fixée secrètement par le MD à 1d10 rounds.",
+   "auto": {
+    "sort": "Boule de feu à retardement",
+    "degats": "{N}d6",
+    "type": "feu"
+   }
+  },
+  {
+   "d100": 4,
+   "texte": "Toutes les pièces dans un rayon de 9 mètres autour de vous changent de nature. Déterminez le cycle suivi en lançant un d20. [1-10] cuivre -> argent -> or -> cuivre ; [11-20] or -> argent -> cuivre -> or.",
+   "auto": {
+    "d20": [
+     "cuivre -> argent -> or -> cuivre",
+     "or -> argent -> cuivre -> or"
+    ]
+   }
+  },
+  {
+   "d100": 5,
+   "texte": "S'il s'agit d'un sort à concentration, vous ne pouvez pas rompre volontairement la concentration ni lancer un autre sort à concentration pendant qu'il fait effet. Sinon, votre sort échoue et n'a aucun effet mais vous pouvez le relancer au début de votre prochain tour.",
+   "auto": {
+    "condition": "concentration_verrou"
+   }
+  },
+  {
+   "d100": 6,
+   "texte": "Tous les moyens de fermeture non magique (serrures, cadenas, loquets, boucles de ceinture, lacets, sangles, etc.) dans un rayon de 18 mètres autour de vous se débloquent.",
+   "auto": {}
+  },
+  {
+   "d100": 7,
+   "texte": "Vous lancez sommeil centré sur vous avec un rayon de 18 mètres.",
+   "auto": {
+    "sort": "Sommeil"
+   }
+  },
+  {
+   "d100": 8,
+   "texte": "Tous les autres sorts de niveaux inférieurs ou égaux dans un rayon de 9 mètres autour de vous sont dissipés. Si aucun sort ne peut être ainsi dissipé, votre sort échoue et n'a aucun effet.",
+   "auto": {
+    "note": "sort_echoue_si_rien"
+   }
+  },
+  {
+   "d100": 9,
+   "texte": "Pendant une minute, tous les dégâts subis par d'autres créatures dans un rayon de 9 mètres autour de vous sont partagés équitablement avec vous. Si vous subissez directement des dégâts, ceux-ci sont partagés équitablement avec une cible au hasard dans un rayon de 9 mètres autour de vous. Si aucun ennemi visible ne se trouve dans un rayon de 36 mètres autour de vous, cet effet ne s'applique pas et votre sort échoue et n'a aucun effet.",
+   "auto": {}
+  },
+  {
+   "d100": 10,
+   "texte": "Vous lancez boule de feu, centré sur vous, avec des dégâts égaux à 2d6 par niveau de sort.",
+   "auto": {
+    "sort": "Boule de feu",
+    "degats": "{2*N}d6",
+    "type": "feu"
+   }
+  },
+  {
+   "d100": 11,
+   "texte": "Une couche de glace de 20 cm par niveau de sort recouvre toute la zone dans un rayon de 9 mètres autour de vous. Les créatures dans la zone sont entravées jusqu'à ce que la zone qui les retient subisse un total de 3 dégâts par niveau de sort. Une créature prise totalement sous la glace est paralysée et peut retenir sa respiration un nombre de minutes égal à 1 + son modificateur de constitution, après quoi elle bénéficie de 1 round par bonus de constitution avant de suffoquer. Tant que la glace n'a pas été brisée, le terrain est considéré difficile.",
+   "auto": {
+    "js": null,
+    "note_dd": true
+   }
+  },
+  {
+   "d100": 12,
+   "texte": "Vous vomissez un babélien dont les points de vie sont égaux à 10 fois le niveau de sort. La créature est dirigée par le MD.",
+   "auto": {
+    "note_dd": false
+   }
+  },
+  {
+   "d100": 13,
+   "texte": "Vous lancez tentacules désopilantes de Cécile sur vous. Ne cherchez pas ce sort ailleurs : il n'existe pas en dehors de la magie sauvage. Tous ses effets s'apparentent à ceux des tentacules noirs d'Evard mais le sort ne fait pas de dégâts. A la place, les tentacules harcèlent les créatures de savantes chatouilles. Une créature chatouillée a un désavantage à tous ses jets.",
+   "auto": {
+    "sort": "Tentacules noirs d'Evard",
+    "sans_degats": true
+   }
+  },
+  {
+   "d100": 14,
+   "texte": "Vous lancez confusion centré sur vous.",
+   "auto": {
+    "sort": "Confusion"
+   }
+  },
+  {
+   "d100": 15,
+   "texte": "Vous lancez pétrification sur vous. Si vous deviez être physiquement brisé tandis que vous êtes pétrifié, l'effet est dissipé et vous reprenez votre état normal, sans souffrir d'aucune difformité.",
+   "auto": {
+    "sort": "Pétrification",
+    "soi": true
+   }
+  },
+  {
+   "d100": 16,
+   "texte": "Pendant 10 minutes, vous pouvez voir dans le noir (y compris les ténèbres magiques) mais la présence de lumière non magique vous oblige à fermer les yeux (si vous vous trouvez dans une zone éclairée ou faiblement éclairée par une lumière non magique, vous êtes considéré comme aveuglé).",
+   "auto": {
+    "effet": "pic_vision_noir"
+   }
+  },
+  {
+   "d100": 17,
+   "texte": "Vous perdez 1 dé de vie en réserve par niveau de sort.",
+   "auto": {
+    "des_vie": "N"
+   }
+  },
+  {
+   "d100": 18,
+   "texte": "Vous êtes aveuglé jusqu'à ce que vous lanciez un autre sort de niveau 1 ou supérieur.",
+   "auto": {
+    "effet": "aveugle",
+    "jusqu_au_sort": true
+   }
+  },
+  {
+   "d100": 19,
+   "texte": "Lancez un d20. [1-10] les vêtements et les armures légères non magiques que vous portez tombent en poussière ; [11-20] les vêtements et les armures légères non magiques que portent les autres créatures dans un rayon de 9 mètres autour de vous tombent en poussière.",
+   "auto": {
+    "d20": [
+     "vos vêtements et armures légères non magiques tombent en poussière",
+     "ceux des autres créatures à 9 m tombent en poussière"
+    ]
+   }
+  },
+  {
+   "d100": 20,
+   "texte": "Pendant un jour par niveau de sort, vous disposez d'un nouveau bras sous l'un de ceux que vous possédiez déjà. Si vous ne l'attachez pas fermement, il témoigne de tendances cleptomanes incontrôlables, mais vous permet de bénéficier d'un avantage à vos jets d'escamotage ainsi que d'une seconde interaction objet à chacun de vos tours.",
+   "auto": {
+    "effet": "pic_bras"
+   }
+  },
+  {
+   "d100": 21,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 22,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 23,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 24,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 25,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 26,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 27,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 28,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 29,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 30,
+   "texte": "Les effets de la magie sauvage sont parfois si imprévisibles qu'ils vous échappent. Le MD tire sur la table qui lui est réservée.",
+   "auto": {
+    "table_mj": true
+   }
+  },
+  {
+   "d100": 31,
+   "texte": "Vous ouvrez une brèche vers un autre plan à 3 mètres de hauteur, 1,50 mètre devant vous. La brèche a une épaisseur nulle, une longueur de 1,50 mètre et une largeur maximale de 50 centimètres en son centre. Elle ne peut être franchie de votre côté et se referme après une minute par niveau de sort. De l'eau de mer en jaillit à raison de 1 cube de 1,50 mètre de côté par round. Une créature sous la brèche doit faire un jet de sauvegarde de force ou subir 1d10 dégâts contondants par niveau de sort. Les dégâts sont réduits de moitié en cas de réussite.",
+   "auto": {
+    "degats": "{N}d10",
+    "type": "contondant",
+    "js": "Force",
+    "moitie": true
+   }
+  },
+  {
+   "d100": 32,
+   "texte": "Pendant une heure par niveau de sort, les objets inflammables qui ne sont pas portés ou tenus par une créature s'enflamment quand vous les saisissez (que vos mains soient ou non protégées).",
+   "auto": {}
+  },
+  {
+   "d100": 33,
+   "texte": "Vous lancez projectile magique avec le double de missiles. Vous dirigez la moitié des missiles sur vous.",
+   "auto": {
+    "sort": "Projectile magique",
+    "double": true
+   }
+  },
+  {
+   "d100": 34,
+   "texte": "Vous lancez métal brûlant sur les trois objets métalliques les plus gros dans un rayon de 9 mètres autour de vous.",
+   "auto": {
+    "sort": "Métal brûlant"
+   }
+  },
+  {
+   "d100": 35,
+   "texte": "A mi-chemin entre vous et votre cible, une explosion de force invisible se produit. Dans un rayon de 3 mètres, tous les objets de taille P et toutes les créatures sont repoussés de 3 mètres.",
+   "auto": {}
+  },
+  {
+   "d100": 36,
+   "texte": "Vous êtes transporté dans le Plan Astral jusqu'à la fin de votre prochain tour, après quoi vous retournez à votre position d'origine ou dans l'espace inoccupé le plus proche.",
+   "auto": {}
+  },
+  {
+   "d100": 37,
+   "texte": "Tout le bois non magique dans un rayon de 18 mètres autour de vous verdit. Lancez un d20. [1-10] le bois gonfle, se craquelle et finit rongé par les champignons ; [11-20] le bois se couvre de fleurs magnifiques.",
+   "auto": {
+    "d20": [
+     "le bois gonfle, se craquelle et finit rongé par les champignons",
+     "le bois se couvre de fleurs magnifiques"
+    ]
+   }
+  },
+  {
+   "d100": 38,
+   "texte": "Vous lancez inversion de la gravité centré sur vous, mais sans effet sur les créatures.",
+   "auto": {
+    "sort": "Inversion de la gravité"
+   }
+  },
+  {
+   "d100": 39,
+   "texte": "Pendant une heure par niveau de sort, vous émettez une lumière faible sur 12 mètres.",
+   "auto": {
+    "effet": "pic_lumiere"
+   }
+  },
+  {
+   "d100": 40,
+   "texte": "Pendant une minute, à la fin de chacun de vos tours vous regagnez 1d20-10 points de vie. Si le résultat est négatif, vous perdez autant de points de vie.",
+   "auto": {
+    "effet": "pic_regen_aleatoire"
+   }
+  },
+  {
+   "d100": 41,
+   "texte": "Vous lancez globe d'invulnérabilité sur la cible.",
+   "auto": {
+    "sort": "Globe d'invulnérabilité"
+   }
+  },
+  {
+   "d100": 42,
+   "texte": "Votre Sagesse est définitivement modifiée de 1d4-2.",
+   "auto": {
+    "carac": [
+     "Sagesse",
+     "1d4-2"
+    ]
+   }
+  },
+  {
+   "d100": 43,
+   "texte": "L'intelligence, la sagesse et le charisme des cibles est réduite de 2d6 (minimum 1) jusqu'à la fin de votre prochain tour.",
+   "auto": {
+    "degats_info": "2d6"
+   }
+  },
+  {
+   "d100": 44,
+   "texte": "Pendant une minute par niveau de sort, vous gagnez la résistance à un type de dégât de votre choix et la vulnérabilité à tous les autres types.",
+   "auto": {
+    "effet": "pic_resistance_choix"
+   }
+  },
+  {
+   "d100": 45,
+   "texte": "Vous lancez peau de pierre sur toutes les créatures dans un rayon de 18 mètres autour de vous. Tant qu'elles en bénéficient, la peau des créatures prend l'apparence minérale de votre choix.",
+   "auto": {
+    "sort": "Peau de pierre",
+    "soi": true
+   }
+  },
+  {
+   "d100": 46,
+   "texte": "Vous lancez globe d'invulnérabilité sur la cible, avec un effet inverse de celui décrit dans le sort.",
+   "auto": {
+    "sort": "Globe d'invulnérabilité"
+   }
+  },
+  {
+   "d100": 47,
+   "texte": "Vous lancez nappe de brouillard centré sur vous.",
+   "auto": {
+    "sort": "Nappe de brouillard"
+   }
+  },
+  {
+   "d100": 48,
+   "texte": "Vous lancez déguisement sur toutes les créatures dans un rayon de 9 mètres autour de vous. Chaque créature ainsi déguisée prend l'apparence de la vision idéalisée qu'elle a consciemment ou non d'elle-même.",
+   "auto": {
+    "sort": "Déguisement"
+   }
+  },
+  {
+   "d100": 49,
+   "texte": "Un quasit apparaît, dévore votre familier si vous en aviez un, grimpe sur votre dos, profère des injures puis se rend invisible. Il ne fait plus rien sinon se défendre jusqu'à ce que vous lui donniez un ordre qu'il accepte d'exécuter. L'ordre doit contribuer à semer désordre, confusion ou destruction. Il disparaît après l'avoir accompli.",
+   "auto": {}
+  },
+  {
+   "d100": 50,
+   "texte": "Des décharges d'énergie touchent toutes les créatures dans un rayon de 18 mètres autour de vous, leur infligeant 1d10 dégâts de foudre, plus 1d10 tous les 3 niveaux de sort. Les créatures qui ne sont pas au contact du sol ne sont pas affectées.",
+   "auto": {
+    "degats": "{1+N//3}d10",
+    "type": "foudre"
+   }
+  },
+  {
+   "d100": 51,
+   "texte": "Vous perdez 1d6 points de vie par niveau de sort. Chaque fois que le sort inflige des dégâts, il en inflige 1d6 de plus par niveau de sort.",
+   "auto": {
+    "degats_soi": "{N}d6",
+    "type": "",
+    "effet": "pic_degats_sup"
+   }
+  },
+  {
+   "d100": 52,
+   "texte": "Toutes les créatures dans un rayon de 9 mètres autour de vous subissent 1d10 dégâts nécrotiques. Vous regagnez autant de points de vie que la somme des dégâts ainsi infligés.",
+   "auto": {
+    "degats": "1d10",
+    "type": "nécrotique",
+    "soin_egal": true
+   }
+  },
+  {
+   "d100": 53,
+   "texte": "Vous lancez minuscules météores de Melf. Le MD tire secrètement un d6. S'il obtient 1, le sort est hostile et chaque météore que vous cherchez à employer se retournera contre vous ou vos alliés. S'il obtient 2 ou 3, il s'agit d'une illusion parfaite.",
+   "auto": {
+    "sort": "Minuscules météores de Melf"
+   }
+  },
+  {
+   "d100": 54,
+   "texte": "Toutes les créatures ciblées s'enflamment. Elles subissent 1d6 dégâts de feu au début de chacun de leurs tours jusqu'à ce qu'une action soit consacrée à étouffer les flammes.",
+   "auto": {
+    "degats": "1d6",
+    "type": "feu"
+   }
+  },
+  {
+   "d100": 55,
+   "texte": "Toutes les créatures ciblées se couvrent d'une fine couche de givre. Elles subissent 1d6 dégâts de froid et leur vitesse de déplacement est réduite de 3 mètres jusqu'au début de votre prochain tour.",
+   "auto": {
+    "degats": "1d6",
+    "type": "froid"
+   }
+  },
+  {
+   "d100": 56,
+   "texte": "La pierre non magique de plus grande valeur dans un rayon de 18 mètres autour de vous (ou à défaut la gemme la plus proche au-delà) est altérée. Lancez un d20. [1-10] elle est réduite en poussière ; [11-20] sa valeur est doublée.",
+   "auto": {
+    "d20": [
+     "la pierre est réduite en poussière",
+     "sa valeur est doublée"
+    ]
+   }
+  },
+  {
+   "d100": 57,
+   "texte": "Un pièce d'or apparaît dans votre bouche. À votre prochain tour, vous utilisez votre action pour régurgiter 1d100 pièces d'or.",
+   "auto": {
+    "or": "1d100"
+   }
+  },
+  {
+   "d100": 58,
+   "texte": "Vous créez une bulle temporelle qui dure une minute, suit vos mouvements et altère le passage du temps pour les créatures qui débutent leur tour dans un rayon de 9 mètres autour de vous. Lancez un d20 pour déterminer l'effet. [1-10] les créatures subissent les effets d'un sort de lenteur ; [11-20] les créatures bénéficient des effets d'un sort de hâte.",
+   "auto": {
+    "d20": [
+     "lenteur sur les créatures à 9 m",
+     "hâte sur les créatures à 9 m"
+    ],
+    "effet_d20": [
+     null,
+     "hate"
+    ]
+   }
+  },
+  {
+   "d100": 59,
+   "texte": "Pendant un jour par niveau de sort, vous allumez ou éteignez automatiquement toutes les sources de feu non magique quand vous vous en approchez à 1,50 mètre ou moins.",
+   "auto": {}
+  },
+  {
+   "d100": 60,
+   "texte": "Pendant un jour par niveau de sort vos paupières représentent des yeux peints animés par la magie sauvage. Tant que vous avez les yeux ouverts, vous avez un désavantage à vos jets de Sagesse (Perception). Quand vous gardez les yeux fermés, vous pouvez activer librement la magie des yeux peints pour voir normalement, percevoir les objets et les créatures invisibles ou sur le plan éthéré, et bénéficier d'un avantage à vos jets de Sagesse (Perception) pendant 2 rounds. Vous pouvez activer cette magie pour un total de 6 rounds entre chaque repos long.",
+   "auto": {
+    "effet": "pic_yeux_peints"
+   }
+  },
+  {
+   "d100": 61,
+   "texte": "Si le sort devait consommer une composante matérielle, il ne le consomme pas. Sinon, vous regagnez votre emplacement de sort dépensé le plus faible.",
+   "auto": {
+    "emplacement_si": "pas_materielle_consommee"
+   }
+  },
+  {
+   "d100": 62,
+   "texte": "S'il s'agit d'un sort à concentration, il ne requiert pas de concentration et sa durée devient égale à sa durée maximale. Vous pouvez toujours l'interrompre prématurément. Sinon, vous pouvez le relancer au début de votre prochain tour.",
+   "auto": {
+    "condition": "concentration_libre"
+   }
+  },
+  {
+   "d100": 63,
+   "texte": "Si le sort inflige à une créature des dégâts de feu, de froid ou de foudre, elle subit jusqu'à la fin de votre prochain tour la condition effrayée, entravée ou aveuglée, selon l'élément. Sinon, vous regagnez votre emplacement de sort dépensé le plus faible.",
+   "auto": {
+    "emplacement_si": "pas_feu_froid_foudre"
+   }
+  },
+  {
+   "d100": 64,
+   "texte": "Si vous avez utilisé une métamagie à ce tour, les autres usages que vous ferez de cette métamagie avant votre prochain repos long ne vous coûtent aucun point de sorcellerie. Sinon, vous regagnez votre emplacement de sort dépensé le plus faible.",
+   "auto": {
+    "emplacement_si": "question_metamagie"
+   }
+  },
+  {
+   "d100": 65,
+   "texte": "Vous lancez projectile magique.",
+   "auto": {
+    "sort": "Projectile magique"
+   }
+  },
+  {
+   "d100": 66,
+   "texte": "Vous lancez lame de feu.",
+   "auto": {
+    "sort": "Lame de feu",
+    "soi": true
+   }
+  },
+  {
+   "d100": 67,
+   "texte": "Vous lancez vague tonnante.",
+   "auto": {
+    "sort": "Vague tonnante"
+   }
+  },
+  {
+   "d100": 68,
+   "texte": "Vous lancez éclair.",
+   "auto": {
+    "sort": "Éclair"
+   }
+  },
+  {
+   "d100": 69,
+   "texte": "Vous lancez lévitation sur une créature visible de votre choix à 9 mètres ou moins de vous.",
+   "auto": {
+    "sort": "Lévitation",
+    "choix_cible": true
+   }
+  },
+  {
+   "d100": 70,
+   "texte": "Vous lancez flou sur une créature visible de votre choix à 9 mètres ou moins de vous.",
+   "auto": {
+    "sort": "Flou",
+    "choix_cible": true
+   }
+  },
+  {
+   "d100": 71,
+   "texte": "Vous lancez clignotement sur une créature visible de votre choix à 9 mètres ou moins de vous.",
+   "auto": {
+    "sort": "Clignotement",
+    "choix_cible": true
+   }
+  },
+  {
+   "d100": 72,
+   "texte": "Vous lancez image miroir sur une créature visible de votre choix à 9 mètres ou moins de vous.",
+   "auto": {
+    "sort": "Image miroir",
+    "choix_cible": true
+   }
+  },
+  {
+   "d100": 73,
+   "texte": "Vous lancez peau d'écorce sur une créature visible de votre choix à 9 mètres ou moins de vous.",
+   "auto": {
+    "sort": "Peau d'écorce",
+    "choix_cible": true
+   }
+  },
+  {
+   "d100": 74,
+   "texte": "Vous lancez flammes. Si vous attaquez et touchez une créature avec cette flamme, doublez les dégâts.",
+   "auto": {
+    "sort": "Flammes",
+    "double_degats": true
+   }
+  },
+  {
+   "d100": 75,
+   "texte": "Vous lancez armure de mage sur vous. La classe d'armure prodiguée par cette armure est augmentée de 1 point, plus 1 point tous les 3 niveaux de sort.",
+   "auto": {
+    "sort": "Armure de mage",
+    "soi": true,
+    "ca_bonus": "{1+N//3}"
+   }
+  },
+  {
+   "d100": 76,
+   "texte": "Vous lancez tentacules noirs d'Evard centrés sur la cible. Si le niveau de sort est inférieur ou égal à 3, les tentacules apparaissent éthérés et ne peuvent entraver les créatures.",
+   "auto": {
+    "sort": "Tentacules noirs d'Evard"
+   }
+  },
+  {
+   "d100": 77,
+   "texte": "Vous lancez minuscules météores de Melf, avec un nombre de météores égal au niveau de sort.",
+   "auto": {
+    "sort": "Minuscules météores de Melf"
+   }
+  },
+  {
+   "d100": 78,
+   "texte": "Vous lancez arme magique avec une durée de un jour par niveau de sort sur une lame non magique aléatoire dans un rayon de 9 mètres autour de vous. Quand le sort prend fin, l'arme garde de manière permanente une aura lumineuse. Si l'effet a duré 3 jours ou plus sans être dissipé, l'aura éclaire comme une torche et l'arme garde un bonus de +1 aux jets d'attaque et aux dégâts.",
+   "auto": {
+    "sort": "Arme magique"
+   }
+  },
+  {
+   "d100": 79,
+   "texte": "Vous lancez arrêt du temps, mais pour une durée d'un seul tour. A la fin de ce tour, faites un jet de sauvegarde d'intelligence. En cas d'échec, vous êtes incapable d'agir (pas d'action ni de réaction possible) au tour suivant.",
+   "auto": {
+    "sort": "Arrêt du temps"
+   }
+  },
+  {
+   "d100": 80,
+   "texte": "Vous devenez invisible pendant une minute. Pendant ce temps, les autres créatures ne peuvent pas vous entendre. L'invisibilité prend fin lorsque vous attaquez ou lancez un sort.",
+   "auto": {
+    "effet": "invisible"
+   }
+  },
+  {
+   "d100": 81,
+   "texte": "Le prochain sort capable de faire des dégâts que vous lancez avant votre prochain repos long fait le maximum de dégâts.",
+   "auto": {
+    "effet": "pic_degats_max"
+   }
+  },
+  {
+   "d100": 82,
+   "texte": "Un bouclier spectral vous entoure pendant une minute, vous faisant bénéficier d'un bonus de +2 à la CA et de l'immunité au sort projectile magique.",
+   "auto": {
+    "effet": "ms_bouclier"
+   }
+  },
+  {
+   "d100": 83,
+   "texte": "Un œil apparaît sur votre front pendant une minute. Pendant cette durée, vous avez un avantage à vos jets de Sagesse (Perception) qui se basent sur la vue.",
+   "auto": {
+    "effet": "pic_oeil"
+   }
+  },
+  {
+   "d100": 84,
+   "texte": "Vous obtenez 1 action supplémentaire à utiliser immédiatement.",
+   "auto": {
+    "action_sup": true
+   }
+  },
+  {
+   "d100": 85,
+   "texte": "A chaque tour pendant une minute, vous pouvez utiliser votre action bonus pour vous téléporter sur une distance de 6 mètres ou moins.",
+   "auto": {
+    "effet": "pic_teleportation"
+   }
+  },
+  {
+   "d100": 86,
+   "texte": "Vous vous téléportez dans un espace inoccupé que vous pouvez voir dans un rayon de 18 mètres autour de vous.",
+   "auto": {}
+  },
+  {
+   "d100": 87,
+   "texte": "Jusqu'à la fin de votre prochain tour vous pouvez vous déplacer librement à travers les objets, les créatures et les murs. Si l'effet cesse alors que vous êtes dans un obstacle, vous en êtes violemment expulsé et subissez 4d6 dégâts de force.",
+   "auto": {
+    "effet": "pic_intangible",
+    "degats_info": "4d6"
+   }
+  },
+  {
+   "d100": 88,
+   "texte": "Pendant une minute, vous regagnez 5 points de vie au début de chacun de vos tours.",
+   "auto": {
+    "effet": "ms_regeneration"
+   }
+  },
+  {
+   "d100": 89,
+   "texte": "Vous regagnez 1d6 points de vie par point de sorcellerie déjà dépensé (minimum 1 dé).",
+   "auto": {
+    "soin_sorcellerie": true
+   }
+  },
+  {
+   "d100": 90,
+   "texte": "L'animal non hostile de taille P le plus proche de vous acquiert une anomalie physique visible de votre choix (sans effet) et devient votre familier de manière permanente, comme si vous l'aviez invoqué avec appel de Familier. Si vous le renvoyez dans une poche dimensionnelle, il disparaît à jamais. Si vous aviez déjà un familier, celui le remplace.",
+   "auto": {}
+  },
+  {
+   "d100": 91,
+   "texte": "De une à trois créatures de votre choix dans un rayon de 9 mètres autour de vous subissent chacune 4d10 dégâts de foudre.",
+   "auto": {
+    "degats": "4d10",
+    "type": "foudre"
+   }
+  },
+  {
+   "d100": 92,
+   "texte": "Vous effrayez de une à trois créatures de votre choix dans un rayon de 9 mètres autour de vous jusqu'au début de votre prochain tour.",
+   "auto": {}
+  },
+  {
+   "d100": 93,
+   "texte": "Pendant une heure par niveau de sort, vous avez accès à toutes les formes de métamagie.",
+   "auto": {
+    "effet": "pic_metamagie_acces"
+   }
+  },
+  {
+   "d100": 94,
+   "texte": "Vous regagnez tous vos points de sorcellerie. Si vous n'en aviez dépensé aucun, vous regagnez votre emplacement de sort le plus faible.",
+   "auto": {
+    "sorcellerie_toutes": true
+   }
+  },
+  {
+   "d100": 95,
+   "texte": "Choisissez une métamagie : jusqu'à votre prochain repos long, vous pouvez l'utiliser et elle coûte 1 point de sorcellerie de moins.",
+   "auto": {
+    "effet": "pic_metamagie_un"
+   }
+  },
+  {
+   "d100": 96,
+   "texte": "Toutes les métamagies coûtent 1 point de sorcellerie de moins jusqu'à votre prochain repos long.",
+   "auto": {
+    "effet": "pic_metamagie_toutes"
+   }
+  },
+  {
+   "d100": 97,
+   "texte": "Pendant un jour par niveau de sort votre ombre devient celle d'un illithid avec le même équipement que vous. Les mouvements des tentacules et la forme du crâne peuvent révéler cette anomalie aux observateurs attentifs. Une fois entre chaque repos long, vous pouvez utiliser une action pour réaliser une décharge mentale. Chaque créature dans un cône de 18 mètres doit alors réussir un jet de sauvegarde d'intelligence DD 15 ou subir 4d8+4 dégâts psychiques et être étourdie pendant une minute. Les créatures affectées peuvent lancer une nouvelle sauvegarde à l'issue de chacun de leur tour pour mettre fin à cette condition.",
+   "auto": {
+    "effet": "pic_ombre_illithid",
+    "degats_info": "4d8+4"
+   }
+  },
+  {
+   "d100": 98,
+   "texte": "Pendant un jour par niveau de sort, vos mains et avant-bras se couvrent d'un pigment vivant de couleur bleu et vos ongles s'allongent et prennent une teinte jaune vif. Une fois entre chaque repos long, vous pouvez lancer modification de mémoire avec une portée de Contact.",
+   "auto": {}
+  },
+  {
+   "d100": 99,
+   "texte": "Pendant un jour par niveau de sort, votre vitesse de déplacement augmente de 1,50 mètre et vous vous déplacez en flottant à 1 cm du niveau du sol. Vous n'exercez par conséquent aucune pression là où vous mettez les pieds. Ceci ne vous permet pas de marcher sur des surfaces impraticables, d'ignorer les terrains difficiles liés à un relief accidenté ou d'annuler le bruit de vos pas, mais bien de marcher effectivement 1 cm plus haut que l'endroit où vous devriez normalement poser le pied. Vous pouvez ainsi éviter de laisser des empreintes ou de vous enfoncer dans un sol meuble, et vous ne glissez jamais sur un sol gelé, ni ne déclenchez les dalles à pression.",
+   "auto": {
+    "effet": "pic_flottement"
+   }
+  },
+  {
+   "d100": 100,
+   "texte": "Pendant une seconde, vous ne faites qu'un avec l'énergie entropique. Toutes les créatures à 1,50 mètre de vous sont repoussées de 3 mètres, et vous bénéficiez immédiatement des effets d'un repos long.",
+   "auto": {
+    "repos_long": true
+   }
+  }
+ ]
+}

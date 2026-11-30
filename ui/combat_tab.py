@@ -1441,6 +1441,8 @@ class CombatTab(BaseTab):
             else:                                        # 3. résolution : attaque, DD de sauvegarde, dégâts, soins
                 resolve_spell(win, eng, spell["nom"], getattr(magic, "last_cast_level", 0) or level or 0, "",
                               self._attack_flow)
+                from .niche_flows import run_pending_surge     # v53 : pic de magie sauvage (après le sort)
+                run_pending_surge(win)
             self.changed()
             return
         if res.get("modele_changer"):                     # v53 : Armurier — Gardien ⇄ Infiltré

@@ -38,6 +38,110 @@ def surge_flow(win) -> None:
     win.changed()
 
 
+def house_surge_flow(win) -> None:
+    """v53 — règle de la table : d20 après un sort d'ensorceleur (pic sur 1, ou 1 à 10 après Vague de chaos), puis d100
+    sur la table maison et application automatique (effets, PV, emplacements… ; sort produit résolu, dégâts lancés)."""
+    eng = win.engine
+    check = getattr(eng, "surge_check", None)
+    eng.surge_check = None
+    if not check:
+        return
+    seuil = check["seuil"]
+    r = _roll(win, "Magie sauvage — d20 (pic sur {})".format("1" if seuil == 1 else "1 à {}".format(seuil)), "1d20")
+    if r is None:
+        return
+    if not eng.resolve_surge_check(r):
+        win.statusBar().showMessage("Magie sauvage : d20 = {} — pas de pic.".format(r), 6000)
+        return
+    rolls = [x for x in (_roll(win, "🌀 Pic de magie sauvage — d100", "1d100")
+                         for _ in range(eng.surge_rolls_count())) if x is not None]
+    if not rolls:
+        return
+    roll = rolls[0]
+    if len(rolls) > 1:                                   # Chaos contrôlé (niveau 14) : on choisit
+        labels = {"{} — {}".format(x, eng.surge_row(x)["texte"][:90]): x for x in rolls}
+        roll = labels.get(ask_choice(win, "Chaos contrôlé", "Choisissez l'effet qui s'applique :", list(labels)),
+                          rolls[0])
+    out = eng.apply_house_surge(roll, check["niveau"], check["sort"])
+    head = "d100 = {} — niveau de sort {} — DD des effets hors sort : {}".format(out["d100"], out["niveau"], out["dd"])
+    lines = list(out["lignes"])
+    if out.get("degats_info"):
+        lines.append("Dégâts éventuels : {}.".format(out["degats_info"]))
+    _info(win, "🌀 Pic de magie sauvage", "{}\n\n{}{}".format(head, out["texte"], "\n\n✔ " + "\n✔ ".join(lines)
+                                                                if lines else ""))
+    if out.get("d20"):                                   # effet à deux branches [1-10] / [11-20]
+        d = _roll(win, "Pic de magie sauvage — d20", "1d20")
+        if d is not None:
+            i = 0 if d <= 10 else 1
+            effects = out["d20"].get("effets") or []
+            if i < len(effects) and effects[i]:
+                eng._add_timed(effects[i])
+            _info(win, "🌀 Pic de magie sauvage", "d20 = {} : {}.".format(d, out["d20"]["options"][i]))
+    if out.get("question"):
+        q = out["question"]
+        used = ask_yes_no(win, "🌀 Pic de magie sauvage", q["texte"], yes="Oui", no="Non", default_no=True)
+        _info(win, "🌀 Pic de magie sauvage", eng.surge_metamagic_answer(used))
+    if out.get("sort"):
+        _surge_spell(win, out)
+    elif out.get("degats"):
+        _surge_damage(win, out)
+    win.changed()
+
+
+def _surge_spell(win, out: dict) -> None:
+    """Sort produit par le pic : sans emplacement, sans concentration ; sur vous, ses bonus s'appliquent."""
+    eng = win.engine
+    name, level = out["sort"], out["sort_niveau"]
+    on_self = out.get("cible") == "soi" or (out.get("cible") == "choix" and ask_yes_no(
+        win, "Pic de magie sauvage — " + name, "Sur quelle créature lancez-vous {} ?".format(name),
+        yes="Sur moi", no="Sur une autre créature", default_no=False))
+    buffs = eng.buff_options(name)
+    if on_self and buffs:
+        eng._add_timed(buffs[0])                         # pas de concentration (règle des pics)
+        extra = " (+{} à la CA de l'armure)".format(out["ca_bonus"]) if out.get("ca_bonus") else ""
+        win.statusBar().showMessage("Pic : {} actif sur vous, sans concentration{}.".format(name, extra), 8000)
+        return
+    if out.get("degats"):                                # dégâts propres à la table (Boule de feu 2d6 / niveau…)
+        _surge_damage(win, out, name)
+        return
+    if out.get("sans_degats"):
+        _info(win, "Pic de magie sauvage — " + name, "Le sort ne fait pas de dégâts : les créatures prises ont le "
+              "désavantage à tous leurs jets (chatouilles).")
+        return
+    from .spell_flow import resolve_spell
+    combat = getattr(win, "combat_tab", None)
+    resolve_spell(win, eng, name, level, "Ensorceleur", getattr(combat, "_attack_flow", None))
+    if out.get("double"):
+        win.statusBar().showMessage("Pic : {} — double (missiles doublés, la moitié sur vous / dégâts doublés au "
+                                    "toucher).".format(name), 10000)
+
+
+def _surge_damage(win, out: dict, spell_name: str = "") -> None:
+    from .dice_dialog import roll_damage_dialog
+    eng = win.engine
+    save = ""
+    if out.get("js"):
+        save = " — JS de {} DD {}, moitié en cas de réussite".format(out["js"], out["dd"])
+    elif spell_name:
+        sp = eng.db.find_spell(spell_name) or {}
+        caster = next((c for c in eng.casters() if c["classe"] == "Ensorceleur"), None)
+        if sp.get("test") and caster:
+            save = " — {} DD {}".format(sp["test"], caster["dc"])
+    title = "Pic de magie sauvage{}{}".format(" — " + spell_name if spell_name else "", save)
+    r = roll_damage_dialog(win, D.DamageSpec(title, out["degats"], out.get("type", "")))
+    if r is not None and out.get("soin_egal"):
+        total = ask_int(win, "Pic de magie sauvage", "Somme des dégâts réellement infligés (vous regagnez autant de "
+                        "PV) :", r.total, 0, 999)
+        if total:
+            win.statusBar().showMessage("Pic : +{} PV.".format(eng.heal(total)), 8000)
+
+
+def run_pending_surge(win) -> None:
+    """À appeler après la résolution d'un sort : d20 de magie sauvage s'il est dû."""
+    if getattr(win.engine, "surge_check", None):
+        house_surge_flow(win)
+
+
 def dm_surge_flow(win) -> None:
     """Le MJ demande un jet : d20, sur un 1, excès."""
     r = _roll(win, "Magie sauvage — d20 (1 : excès)", "1d20")

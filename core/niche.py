@@ -102,13 +102,18 @@ class NicheMixin:
 
     def on_tides_used(self) -> None:
         """Marée du chaos utilisée : le prochain sort d'ensorceleur de niveau 1+ déclenche un excès (et la rend)."""
+        if self.house_surge_active():                    # v53 : règle de la table — Vague de chaos (1 à 10 sur le d20)
+            self.etat["vague_chaos"] = True
+            return
         self.etat["maree_utilisee"] = True
 
     def after_spell_cast(self, spell: dict, slot_level: int) -> None:
         """Après un sort lancé : excès automatique (Magie sauvage), Égide arcanique (Abjuration)."""
         lvl = int(spell.get("niveau") or 0)
         self.surge_due = False
-        if lvl >= 1 and self.wild_sorcerer_level() and self.etat.get("maree_utilisee"):
+        self.queue_surge_check(spell, slot_level)         # v53 : pic systématique (règle de la table)
+        if lvl >= 1 and self.wild_sorcerer_level() and self.etat.get("maree_utilisee") and \
+                not self.house_surge_active():
             self.etat["maree_utilisee"] = False
             self.set_resource_used("cap:marees_chaos", 0)
             self.surge_due = True                         # l'interface lance le d100

@@ -302,6 +302,47 @@ _e("ms_bouclier", "Magie sauvage : bouclier spectral", "🛡️", "Bonus", "Exc�
    "+2 à la CA et immunité à projectile magique.", ca=2)
 _e("ms_resistance", "Magie sauvage : résistance", "✨", "Bonus", "Excès de magie sauvage", "1 minute",
    "Résistance à tous les dégâts.", resistances=list(_ALL_DMG))
+# v53 : effets de la table de Pics de magie sauvage (règle de la table, data/tables/magie_sauvage_maison.json)
+_PIC = "Pic de magie sauvage"
+_e("pic_vision_noir", "Pic : vision des ténèbres", "🌑", "Bonus", _PIC, "10 minutes",
+   "Vous voyez dans le noir, ténèbres magiques comprises ; en lumière non magique (vive ou faible), vous êtes "
+   "aveuglé.", notes=["Aveuglé en lumière non magique"])
+_e("pic_bras", "Pic : troisième bras", "💪", "Bonus", _PIC, "1 jour par niveau de sort",
+   "Un bras de plus : avantage aux jets d'Escamotage et une seconde interaction avec un objet par tour ; "
+   "tendances cleptomanes s'il n'est pas attaché.", notes=["Avantage en Escamotage", "2e interaction d'objet"])
+_e("pic_lumiere", "Pic : lumière faible", "🕯️", "Aptitude", _PIC, "1 heure par niveau de sort",
+   "Vous émettez une lumière faible sur 12 m.")
+_e("pic_regen_aleatoire", "Pic : énergie instable", "🎲", "Bonus", _PIC, "1 minute",
+   "À la fin de chacun de vos tours, vous regagnez 1d20 − 10 PV (perte si le résultat est négatif) — appliqué au "
+   "début de votre tour par la fiche.", notes=["1d20 − 10 PV par tour"])
+_e("pic_resistance_choix", "Pic : résistance et vulnérabilités", "⚖️", "Aptitude", _PIC, "1 minute par niveau de sort",
+   "Résistance à un type de dégâts de votre choix, vulnérabilité à tous les autres.")
+_e("pic_degats_sup", "Pic : sort amplifié", "💥", "Aptitude", _PIC, "Le sort déclencheur",
+   "Chaque fois que le sort déclencheur inflige des dégâts, il en inflige 1d6 de plus par niveau de sort.")
+_e("pic_yeux_peints", "Pic : yeux peints", "👁️", "Aptitude", _PIC, "1 jour par niveau de sort",
+   "Yeux ouverts : désavantage en Perception. Yeux fermés : voir normalement, l'invisible et l'éthéré, avantage en "
+   "Perception pendant 2 rounds (6 rounds au total par repos long).", notes=["Désavantage en Perception"])
+_e("pic_degats_max", "Pic : dégâts maximaux", "🔥", "Bonus", _PIC, "Jusqu'au prochain sort de dégâts",
+   "Le prochain sort capable d'infliger des dégâts que vous lancez avant votre prochain repos long inflige le "
+   "maximum de dégâts.", notes=["Prochain sort de dégâts : dégâts maximaux"])
+_e("pic_oeil", "Pic : œil frontal", "🧿", "Bonus", _PIC, "1 minute",
+   "Avantage aux jets de Sagesse (Perception) basés sur la vue.", notes=["Avantage en Perception (vue)"])
+_e("pic_teleportation", "Pic : téléportations", "✨", "Bonus", _PIC, "1 minute",
+   "À chaque tour, par une action bonus, téléportez-vous de 6 m au plus.", notes=["Action bonus : téléportation 6 m"])
+_e("pic_intangible", "Pic : intangible", "👻", "Bonus", _PIC, "Jusqu'à la fin de votre prochain tour",
+   "Vous traversez objets, créatures et murs ; si l'effet cesse dans un obstacle : expulsé, 4d6 dégâts de force.")
+_e("pic_metamagie_acces", "Pic : toutes les métamagies", "🔮", "Bonus", _PIC, "1 heure par niveau de sort",
+   "Vous avez accès à toutes les options de Métamagie.")
+_e("pic_metamagie_un", "Pic : métamagie allégée", "🔮", "Bonus", _PIC, "Jusqu'au prochain repos long",
+   "Une métamagie choisie : utilisable et 1 point de sorcellerie de moins.")
+_e("pic_metamagie_toutes", "Pic : métamagies allégées", "🔮", "Bonus", _PIC, "Jusqu'au prochain repos long",
+   "Toutes les métamagies coûtent 1 point de sorcellerie de moins.")
+_e("pic_ombre_illithid", "Pic : ombre d'illithid", "🦑", "Aptitude", _PIC, "1 jour par niveau de sort",
+   "Une fois par repos long, par une action : décharge mentale en cône de 18 m, JS d'Intelligence DD 15 ou 4d8+4 "
+   "dégâts psychiques et étourdi 1 minute (nouveau JS à la fin de chaque tour).")
+_e("pic_flottement", "Pic : flottement", "🪶", "Bonus", _PIC, "1 jour par niveau de sort",
+   "Vitesse +1,50 m ; vous flottez à 1 cm du sol (pas d'empreintes, jamais de glissade, pas de dalles à "
+   "pression).", vitesse_bonus=1.5)
 _e("sanctuaire_crepuscule", "Sanctuaire du crépuscule", "🌒", "Aura", "Conduit divin (Domaine du Crépuscule)",
    "1 minute", "Sphère de 9 m : une créature qui termine son tour dedans gagne 1d6 + niveau de clerc PV "
    "temporaires, ou met fin à un effet qui la charme ou l'effraie.")
