@@ -2446,6 +2446,8 @@ class InstrumentsEtPicsTests(unittest.TestCase):
         eng.add_item("Luth")
         eng.equip_slot("instrument", {"nom": "Luth", "kind": "objet"})
         self.assertFalse(eng.instrument_hands_free()[0])
+        tile = next(t for t in eng.turn_actions() if t["id"] == "instrument:jouer")
+        self.assertTrue(tile["disponible"])                     # on change à la volée : jamais grisée
 
     def test_armure_de_mage_du_pic(self):
         eng = sheet("Ensorceleur", 5)

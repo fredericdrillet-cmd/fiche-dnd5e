@@ -294,8 +294,8 @@ class ToolsMixin:
         name = self.equipped_instrument()
         if not name:
             return None
-        ok, why = self.instrument_hands_free()
-        spec = self.instrument_check_spec()
+        ok, why = True, ""                                # choix de table : on passe des armes à l'instrument
+        spec = self.instrument_check_spec()             # à la volée, comme entre corps à corps et distance
         bonus = sum(t.value for t in spec.terms if not t.dice)
         from . import rules as R
         data = instrument_data(name) or {}
