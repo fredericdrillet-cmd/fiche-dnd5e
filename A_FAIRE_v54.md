@@ -3,6 +3,12 @@
 Liste tenue avec l'auteur à la fin de la v53 (branche `claude/v53-ergonomie`). Rien n'est engagé ; l'ordre est une
 proposition. Les points « limite connue » viennent des passes de la v53.
 
+## 0. ⚠ À rappeler à l'auteur en début d'itération
+
+- **L'auteur va partager les textes des classes d'AideDD** (aidedd.org) : les comparer, classe par classe et
+  sous-classe par sous-classe, à ce que la fiche prend en compte (aptitudes, tuiles, passifs, choix de montée de
+  niveau) et lister les écarts. **Le lui rappeler** s'il ne les a pas encore envoyés.
+
 ## 1. Inspiration bardique — donner, recevoir, utiliser (à concevoir avec l'auteur)
 
 État actuel : le Barde a une tuile qui dépense une utilisation (d6 → d12, repos long puis court au niveau 5) ;
