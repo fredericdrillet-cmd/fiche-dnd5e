@@ -87,7 +87,8 @@ MULTICLASS_PROFS_2024 = {
 
 # v53 : compétences et outils gagnés en ajoutant une classe (multiclassage) — (nombre, liste : None = toutes)
 MULTICLASS_SKILLS = {"Barde": (1, None), "Rôdeur": (1, "classe"), "Roublard": (1, "classe")}
-MULTICLASS_TOOLS = {"Roublard": ["Outils de voleur"], "Artificier": ["Outils de voleur", "Outils de bricoleur"]}
+MULTICLASS_TOOLS = {"Roublard": ["Outils de voleur"], "Artificier": ["Outils de voleur", "Outils de bricoleur"],
+                    "Barde": ["Instrument de musique"]}
 
 # --------------------------------------------------------------------------------------
 # Utilitaires de texte

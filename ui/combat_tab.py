@@ -1318,6 +1318,40 @@ class CombatTab(BaseTab):
         self._refresh_turn()
         self.win.light_changed()
 
+    def _tool_flow(self, tile_id: str) -> None:
+        """Outil : choix de l'utilisation (DD du livre), d'un autre test ou d'une fabrication, puis jet de d20."""
+        eng, win = self.engine, self.win
+        tile = next((t for t in eng.turn_actions() if t["id"] == tile_id), None)
+        if tile is None:
+            return
+        tool = tile["ref"]["outil"]
+        uses = {"{}{}".format(u["label"], " (DD {})".format(u["dd"]) if u["dd"] else ""): (u["label"], u["dd"])
+                for u in eng.tool_uses(tool)}
+        other, craft = "Autre test d'outil (DD donné par le MJ)", "Fabriquer un objet (hors combat, sans action)"
+        opts = list(uses) + [other] + ([craft] if eng.tool_craftables(tool) else [])
+        picked = ask_choice(win, tool, "Que faites-vous avec cet outil ?", opts)
+        if not picked:
+            return
+        if picked == craft:
+            items = {eng.craft_text(tool, c): c for c in eng.tool_craftables(tool)}
+            what = ask_choice(win, "Fabriquer — " + tool, "Objet à fabriquer (ajouté à l'inventaire) :", list(items))
+            if what:
+                self._message(eng.craft_item(tool, items[what]))
+                self.changed()
+            return
+        if not tile["disponible"]:
+            win.statusBar().showMessage("{} : {}".format(tool, tile["raison"]), 6000)
+            return
+        eng.tool_use = uses.get(picked, ("", 0))
+        res = eng.use_turn_action(tile_id)
+        win.statusBar().showMessage(res["message"], 6000)
+        if res.get("ok") and res.get("test") is not None:
+            r = roll_dice(win, res["test"])
+            if r is not None and res.get("dd"):
+                self._message("{} : {} contre DD {} — {}.".format(tool, r.total, res["dd"],
+                                                                  "réussite" if r.total >= res["dd"] else "échec"))
+        self.changed()
+
     def _ask_pact_choice(self, tile_id: str) -> bool:
         """Pacte de la lame : forme de l'arme invoquée (ou arme magique à lier), puis en 2024 le type de dégâts.
         Le choix est passé au moteur (pact_choice / pact_damage) ; False si annulé."""
@@ -1367,6 +1401,9 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
+        if tile_id.startswith("outil:"):                  # v53 : outils — utilisation, autre test ou fabrication
+            self._tool_flow(tile_id)
+            return
         if tile_id in ("pacte:invoquer", "pacte:lier"):   # v53 : Pacte de la lame — forme / arme, type de dégâts
             if not self._ask_pact_choice(tile_id):
                 return

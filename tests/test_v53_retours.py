@@ -2277,3 +2277,45 @@ class MulticlassageAuditTests(unittest.TestCase):
         self.assertEqual(d["valeur"], 13 + 4)                    # CA du loup + Int (Chant de la lame)
         self.assertEqual(eng.speed(), 15.0)                      # 12 m + 3 m
         self.assertEqual(eng.spell_block_reason()[0], "forme")
+
+
+class OutilsTests(unittest.TestCase):
+    """v53 — outils : maîtrises de classe, tuiles de test (DD du livre) et fabrication."""
+
+    def test_outils_de_classe_et_tuile(self):
+        eng = sheet("Roublard", 3)
+        self.assertIn("Outils de voleur", eng.tool_proficiencies())
+        tile = next(t for t in eng.turn_actions() if t.get("ref", {}).get("outil") == "Outils de voleur")
+        self.assertEqual(tile["type"], "Action")
+        self.assertEqual([u["dd"] for u in eng.tool_uses("Outils de voleur")], [15, 15])
+        eng.tool_use = ("Crocheter une serrure", 15)
+        res = eng.use_turn_action(tile["id"])
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["dd"], 15)
+        self.assertEqual(sum(t.value for t in res["test"].terms), eng.mod("Dextérité") + eng.prof)
+        self.assertTrue(eng.ch.tour_action)
+        self.assertIn("Matériel d’herboriste", sheet("Druide", 1).tool_proficiencies())
+
+    def test_fabrication(self):
+        eng = sheet("Druide", 1)
+        info = eng.craft_info("Matériel d’herboriste", "potion de guérison")
+        self.assertEqual((info["matieres_po"], info["jours"]), (25.0, 1))
+        eng.craft_item("Matériel d’herboriste", "antidote")
+        self.assertEqual(eng.ch.equipement[-1]["nom"], "Antidote")
+        self.assertIn("Il faut maîtriser", sheet("Guerrier", 1).craft_item("Matériel d’alchimiste", "acide"))
+
+    def test_choix_d_outil_du_moine(self):
+        eng = sheet("Moine", 1)
+        s = next(x for x in eng.option_sets() if x["key"] == "outil:classe")
+        self.assertIn("Instrument de musique", s["options"])
+        eng.ch.options_classe["outil:classe"] = ["Outils de forgeron"]
+        self.assertIn("Outils de forgeron", eng.tool_proficiencies())
+
+    def test_interface(self):
+        import qt_stub
+        qt_stub.install()
+        from ui.main_window import MainWindow
+        win = MainWindow(DB)
+        win.load_character(sheet("Roublard", 3).ch, None)
+        win.combat_tab.refresh()
+        win.inventory_tab.refresh()

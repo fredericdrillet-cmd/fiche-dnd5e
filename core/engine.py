@@ -98,6 +98,7 @@ from .proficiencies import ProficiencyMixin  # noqa: E402
 from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
 from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
+from .tools import ToolsMixin  # noqa: E402
 from .initiative import InitiativeMixin  # noqa: E402
 from .creation import CreationMixin  # noqa: E402
 from .class_guide import ClassGuideMixin  # noqa: E402
@@ -163,7 +164,7 @@ def _m_plus(v) -> str:
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, PactWeaponMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, ToolsMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,

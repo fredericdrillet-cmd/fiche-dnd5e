@@ -320,6 +320,9 @@ class TurnMixin:
                  "sans composante ni emplacement. Ensuite, indisponible pendant 1d4 repos longs.", cd == 0,
                  "Encore {} repos long{} avant de pouvoir le réutiliser.".format(cd, "s" * (cd > 1)) if cd else "",
                  ref={"souhait": True})
+        for tt in self.tool_tiles():                       # v53 : outils maîtrisés (test de l'outil, fabrication)
+            tile(tt["id"], tt["nom"], tt["icone"], tt["type"], tt["origine"], tt["description"],
+                 ref={"outil": tt["outil"]})
         for pt in self.pact_tiles():                       # v53 : Pacte de la lame (invoquer, lier, congédier)
             tile(pt["id"], pt["nom"], pt["icone"], pt["type"], pt["origine"], pt["description"],
                  ref={"pacte": pt["id"].split(":", 1)[1]})
@@ -689,6 +692,12 @@ class TurnMixin:
         elif tile_id == "souhait:limite":
             self.spend_economy(kind)
             res.update(ok=True, message=self.use_limited_wish())
+        elif tile_id.startswith("outil:"):                 # v53 : test d'outil (utilisation choisie par l'interface)
+            use, dd = getattr(self, "tool_use", None) or ("", 0)
+            self.spend_economy(kind)
+            res.update(ok=True, outil=ref["outil"], test=self.tool_check_spec(ref["outil"], use, dd), dd=dd,
+                       message="{} : {}.".format(ref["outil"], use or "test d'outil"))
+            self.tool_use = None
         elif tile_id.startswith("pacte:"):                 # v53 : Pacte de la lame — choix fait par l'interface
             what, pick = ref["pacte"], getattr(self, "pact_choice", None)
             dtype = getattr(self, "pact_damage", "") or ""

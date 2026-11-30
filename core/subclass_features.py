@@ -148,6 +148,7 @@ class SubclassFeaturesMixin:
         if bm:
             out.append(bm)
         out += self.draconic_option_sets()               # v52 : couleur du dragon (Drakéide, Ensorceleur)
+        out += self.class_tool_option_sets()             # v53 : outil au choix (Artificier, Moine)
         masteries = self.mastery_option_set()            # v52 : bottes d'arme (maîtrise des armes 2024)
         if masteries:
             out.append(masteries)
