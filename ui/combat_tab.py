@@ -1324,11 +1324,13 @@ class CombatTab(BaseTab):
         tile = next((t for t in eng.turn_actions() if t["id"] == tile_id), None)
         if tile is None:
             return
-        tool = tile["ref"]["outil"]
+        tool = tile["ref"].get("outil") or tile["ref"].get("instrument")
+        from core.tools import INSTRUMENT_USES
+        src = INSTRUMENT_USES if tile_id == "instrument:jouer" else eng.tool_uses(tool)
         uses = {"{}{}".format(u["label"], " (DD {})".format(u["dd"]) if u["dd"] else ""): (u["label"], u["dd"])
-                for u in eng.tool_uses(tool)}
+                for u in src}
         other, craft = "Autre test d'outil (DD donné par le MJ)", "Fabriquer un objet (hors combat, sans action)"
-        opts = list(uses) + [other] + ([craft] if eng.tool_craftables(tool) else [])
+        opts = list(uses) + [other] + ([craft] if tile_id != "instrument:jouer" and eng.tool_craftables(tool) else [])
         picked = ask_choice(win, tool, "Que faites-vous avec cet outil ?", opts)
         if not picked:
             return
@@ -1401,7 +1403,7 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
-        if tile_id.startswith("outil:"):                  # v53 : outils — utilisation, autre test ou fabrication
+        if tile_id.startswith("outil:") or tile_id == "instrument:jouer":   # v53 : outils, instrument
             self._tool_flow(tile_id)
             return
         if tile_id in ("pacte:invoquer", "pacte:lier"):   # v53 : Pacte de la lame — forme / arme, type de dégâts

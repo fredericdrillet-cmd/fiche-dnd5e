@@ -1292,6 +1292,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                     options["Garde de pugiliste"] = [("10", 10), ("Dex", dex), ("Con", self.mod("Constitution"))]
             if "armure_mage" in self.active_effect_keys():             # effet actif « Armure du mage »
                 options["Armure du mage"] = [("13", 13), ("Dex", dex)]
+                pic = int((self.ch.etat_classe or {}).get("armure_mage_pic", 0) or 0)
+                if pic:                                   # v53 : Pic de magie sauvage n° 75 (+1, +1 / 3 niveaux)
+                    options["Armure du mage"].append(("{} (Pic de magie sauvage)".format(pic), pic))
             note, terms = max(options.items(), key=lambda kv: sum(v for _, v in kv[1]))
         shield = self.shield_bonus()
         if shield:
@@ -2939,6 +2942,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             self.ch.ressources_utilisees["sorcellerie"] = max(0, self.ch.ressources_utilisees.get("sorcellerie", 0) - 4)
 
     def long_rest(self) -> None:
+        if isinstance(self.ch.etat_classe, dict):
+            self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : Armure de mage du pic (8 heures)
         ch = self.ch
         self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…
         ch.nouveautes = []                                 # v52 : badges « Nouveau » retirés au repos long

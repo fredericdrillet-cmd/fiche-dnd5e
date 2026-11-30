@@ -578,6 +578,9 @@ class Database:
         self.languages = [{"nom": x["langue"], "categorie": x.get("categorie", ""),
                            "locuteurs": x.get("locuteurs_typiques", "")} for x in raw["langues"]]
         self.equipment = {e["nom"]: normalize_equipment(e) for e in raw["equipement"]["equipement_aventurier_dnd_5e"]}
+        from .tools import instrument_equipment          # v53 : instruments de musique (catalogue)
+        for name, item in instrument_equipment().items():
+            self.equipment.setdefault(name, item)
         key_class = {"paladin": "Paladin", "guerrier": "Guerrier", "rodeur": "Rôdeur", "barde_des_epees": "Barde"}
         block = raw["styles"]["styles_de_combat_et_armures"]
         self.styles_by_class = {key_class[k]: {x["nom"]: x["description"] for x in v}

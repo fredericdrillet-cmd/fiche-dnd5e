@@ -2316,7 +2316,7 @@ class OutilsTests(unittest.TestCase):
     def test_choix_d_outil_du_moine(self):
         eng = sheet("Moine", 1)
         s = next(x for x in eng.option_sets() if x["key"] == "outil:classe")
-        self.assertIn("Instrument de musique", s["options"])
+        self.assertIn("Luth", s["options"])                    # v53 : instrument précis au choix
         eng.ch.options_classe["outil:classe"] = ["Outils de forgeron"]
         self.assertIn("Outils de forgeron", eng.tool_proficiencies())
 
@@ -2409,3 +2409,53 @@ class PicsMagieSauvageTests(unittest.TestCase):
         win.load_character(self._eng().ch, None)
         win.engine.cast_spell("Projectile magique", True, "", "", 1)
         NF.run_pending_surge(win)
+
+
+class InstrumentsEtPicsTests(unittest.TestCase):
+    """v53 — instruments au choix, case du mannequin, tuile « Jouer » ; pics n° 33, 74, 75."""
+
+    def test_choix_et_case_instrument(self):
+        eng = sheet("Barde", 1)
+        s = next(x for x in eng.option_sets() if x["key"] == "outil:classe")
+        self.assertEqual(s["total"], 3)
+        for n in ("Flûte", "Violon", "Tambour", "Petite harpe", "Luth"):
+            self.assertIn(n, s["options"])
+            self.assertIn(n, DB.equipment)                       # au catalogue du sac
+        eng.ch.options_classe["outil:classe"] = ["Luth", "Flûte", "Tambour"]
+        self.assertIn("Luth", eng.tool_proficiencies())
+        eng.add_item("Luth")
+        self.assertIn("Luth", [c["nom"] for c in eng.slot_inventory("instrument")])
+        eng.equip_slot("instrument", {"nom": "Luth", "kind": "objet"})
+        self.assertEqual(eng.paperdoll()["instrument"]["nom"], "Luth")
+        tile = next(t for t in eng.turn_actions() if t["id"] == "instrument:jouer")
+        eng.ch.armes_cac[0]["nom"] = ""                           # mains libres
+        eng.normalize()
+        tile = next(t for t in eng.turn_actions() if t["id"] == "instrument:jouer")
+        self.assertTrue(tile["disponible"])
+        eng.tool_use = ("Jouer un air connu", 10)
+        res = eng.use_turn_action("instrument:jouer")
+        self.assertEqual(res["dd"], 10)
+        row = next(r for r in eng.skill_rows() if r["nom"] == "Représentation")
+        if row["maitrise"]:
+            self.assertTrue(res["test"].avantage)                 # instrument + Représentation : avantage
+        eng.unequip_slot("instrument")
+        self.assertNotIn("instrument:jouer", [t["id"] for t in eng.turn_actions()])
+
+    def test_mains_occupees(self):
+        eng = sheet("Barde", 1, weapon="Épée à deux mains")
+        eng.add_item("Luth")
+        eng.equip_slot("instrument", {"nom": "Luth", "kind": "objet"})
+        self.assertFalse(eng.instrument_hands_free()[0])
+
+    def test_armure_de_mage_du_pic(self):
+        eng = sheet("Ensorceleur", 5)
+        base = eng.armor_class()[0]
+        eng.surge_mage_armor(2)
+        self.assertEqual(eng.armor_class()[0], base + 3 + 2)       # 13 + Dex au lieu de 10 + Dex, +2
+        eng.cast_spell("Armure de mage", False, "soi", "armure_mage")
+        self.assertEqual(eng.armor_class()[0], base + 3)           # relancé normalement : sans le bonus
+
+    def test_doubles(self):
+        eng = sheet("Ensorceleur", 5)
+        self.assertEqual(eng.double_dice("1d8+2"), "2d8+2")
+        self.assertEqual(eng.magic_missile_darts(2), 4)

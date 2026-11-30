@@ -23,7 +23,7 @@ SLOTS = [
     ("armure", "Armure", "🛡"), ("gants", "Gants, bracelets", "🧤"), ("ceinture", "Ceinture", "🎗"),
     ("bottes", "Bottes", "👢"), ("anneau_1", "Anneau", "💍"), ("anneau_2", "Anneau", "💍"),
     ("main_principale", "Main principale", "⚔"), ("main_secondaire", "Main secondaire", "🛡"),
-    ("distance", "Distance", "🏹"),
+    ("distance", "Distance", "🏹"), ("instrument", "Instrument", "🎵"),   # v53 : instrument de musique
 ]
 TATTOO_SLOTS = [("tatouage_{}".format(n), "Tatouage", "🖋") for n in range(1, 5)]   # v53 : sous le mannequin
 SLOT_LABELS = {k: lab for k, lab, _ in SLOTS + TATTOO_SLOTS}
@@ -135,6 +135,8 @@ class EquipmentMixin:
                 ch.armes_cac[1] = {"nom": "", "bonus": 0, "maitrise": None}
         elif slot == "distance":
             ch.armes_distance[0] = {"nom": "", "bonus": 0, "maitrise": None}
+        elif slot == "instrument":
+            ch.instrument = ""
         for e in ch.objets_magiques:
             if e.get("emplacement") == slot:
                 e["equipe"], e["emplacement"] = False, ""
@@ -201,6 +203,10 @@ class EquipmentMixin:
         elif slot == "distance":
             names = [n for n in owned if weapon_ok(n, "distance")]
             cur = ch.armes_distance[0].get("nom", "")
+        elif slot == "instrument":                       # v53 : instruments de musique du sac
+            from .tools import is_instrument
+            names = [n for n in owned if is_instrument(n)]
+            cur = getattr(ch, "instrument", "") or ""
         else:
             return []
         gear = self.gear_candidates(slot)                # v45 : armes / armures / boucliers magiques
@@ -210,7 +216,7 @@ class EquipmentMixin:
                                                                         if len(ch.armes_cac) > 1 else None)}.get(slot)
         return [{"nom": n, "kind": "objet", "equipe": n == cur and not bound} for n in names] + gear
 
-    BAG_SLOTS = ("armure", "main_principale", "distance", "main_secondaire")
+    BAG_SLOTS = ("armure", "main_principale", "distance", "main_secondaire", "instrument")
 
     @staticmethod
     def bag_key(magic_index: int = -1, name: str = "") -> str:
@@ -285,6 +291,9 @@ class EquipmentMixin:
                 ch.armes_cac[1] = {"nom": name, "bonus": 0, "maitrise": None}
         elif slot == "distance":
             ch.armes_distance[0] = {"nom": name, "bonus": 0, "maitrise": None}
+        elif slot == "instrument":
+            ch.instrument = name
+            note = " — tuile « Jouer d'un instrument » dans l'onglet En partie"
         return "{} : {}{}.".format(SLOT_LABELS.get(slot, slot), name, note)
 
     def equipment_warnings(self) -> list[str]:
@@ -332,6 +341,10 @@ class EquipmentMixin:
             out["distance"] = {"nom": rng.get("affichage") or rng["nom"], "source": "arme",
                                "detail": "{} {}".format(st["degats"], st["type_degats"]) if st else "",
                                "harmonise": False}
+        inst = self.equipped_instrument() if hasattr(self, "equipped_instrument") else ""
+        if inst:                                          # v53 : instrument de musique
+            out["instrument"] = {"nom": inst, "source": "instrument", "harmonise": False,
+                                 "detail": "maîtrisé" if self.instrument_proficient(inst) else "non maîtrisé"}
         bound = {"armure": ch.armure.get("objet"), "main_principale": main.get("objet"), "distance": rng.get("objet"),
                  "main_secondaire": ch.armure.get("bouclier_objet") if ch.armure.get("bouclier") else
                  (ch.armes_cac[1].get("objet") if len(ch.armes_cac) > 1 else None)}

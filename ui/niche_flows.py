@@ -102,11 +102,26 @@ def _surge_spell(win, out: dict) -> None:
         win, "Pic de magie sauvage — " + name, "Sur quelle créature lancez-vous {} ?".format(name),
         yes="Sur moi", no="Sur une autre créature", default_no=False))
     buffs = eng.buff_options(name)
+    if on_self and out.get("ca_bonus"):                  # n° 75 : Armure de mage améliorée, CA appliquée
+        _info(win, "🌀 Pic de magie sauvage", eng.surge_mage_armor(out["ca_bonus"]))
+        return
     if on_self and buffs:
         eng._add_timed(buffs[0])                         # pas de concentration (règle des pics)
-        extra = " (+{} à la CA de l'armure)".format(out["ca_bonus"]) if out.get("ca_bonus") else ""
-        win.statusBar().showMessage("Pic : {} actif sur vous, sans concentration{}.".format(name, extra), 8000)
+        win.statusBar().showMessage("Pic : {} actif sur vous, sans concentration.".format(name), 8000)
         return
+    if out["d100"] == 33:                                # projectile magique : missiles doublés, moitié sur vous
+        _surge_magic_missile(win, level)
+        return
+    if out["d100"] == 74:                                # flammes : dégâts doublés si l'attaque touche
+        res = eng.spell_resolution(name, level, "Ensorceleur")
+        combat = getattr(win, "combat_tab", None)
+        flow = getattr(combat, "_attack_flow", None)
+        if res and res.get("attaque") is not None and res.get("degats") is not None and flow is not None:
+            dmg = res["degats"]
+            dmg.formula = eng.double_dice(dmg.formula)
+            dmg.title = (dmg.title or name) + " — dégâts doublés (pic)"
+            flow(res["attaque"], dmg)
+            return
     if out.get("degats"):                                # dégâts propres à la table (Boule de feu 2d6 / niveau…)
         _surge_damage(win, out, name)
         return
@@ -120,6 +135,20 @@ def _surge_spell(win, out: dict) -> None:
     if out.get("double"):
         win.statusBar().showMessage("Pic : {} — double (missiles doublés, la moitié sur vous / dégâts doublés au "
                                     "toucher).".format(name), 10000)
+
+
+def _surge_magic_missile(win, level: int) -> None:
+    """n° 33 : deux fois plus de fléchettes ; la moitié vous touche (dégâts appliqués à vos PV)."""
+    from .dice_dialog import roll_damage_dialog
+    eng = win.engine
+    n = eng.magic_missile_darts(level)
+    roll_damage_dialog(win, D.DamageSpec("Pic — Projectile magique : {} fléchettes sur vos cibles".format(n),
+                                         "{}d4+{}".format(n, n), "force"))
+    mine = roll_damage_dialog(win, D.DamageSpec("Pic — Projectile magique : {} fléchettes sur VOUS".format(n),
+                                                "{}d4+{}".format(n, n), "force"))
+    if mine is not None:
+        _info(win, "🌀 Pic de magie sauvage", "Projectile magique : {}".format(eng.take_damage(mine.total, "force",
+                                                                                              True)))
 
 
 def _surge_damage(win, out: dict, spell_name: str = "") -> None:

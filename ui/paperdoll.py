@@ -23,6 +23,7 @@ from .dialogs import ask_choice
 
 LAYOUT = {"tete": (0, 0), "amulette": (1, 0), "cape": (2, 0), "armure": (3, 0), "gants": (4, 0),
           "ceinture": (0, 2), "bottes": (1, 2), "anneau_1": (2, 2), "anneau_2": (3, 2),
+          "instrument": (4, 2),                           # v53 : case libre sous les anneaux
           "main_principale": (5, 0), "main_secondaire": (5, 1), "distance": (5, 2)}
 EMPTY = "— vide —"
 CLEAR = "✖ Vider la case"

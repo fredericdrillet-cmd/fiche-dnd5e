@@ -65,6 +65,7 @@ class Character:
     competences_historique: list[str] = field(default_factory=list)  # compétences accordées par l'historique
     sauvegardes: dict[str, bool] = field(default_factory=lambda: {ab: False for ab in ABILITIES})
     outils: list[str] = field(default_factory=list)
+    instrument: str = ""                                 # v53 : instrument de musique équipé (case du mannequin)
     langues: str = ""                                               # autres langues (texte libre)
     langues_liste: list[str] = field(default_factory=lambda: ["Commun"])  # langues de Langues.json
 

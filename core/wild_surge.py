@@ -238,6 +238,21 @@ class WildSurgeMixin:
         return not (out.get("lignes") or out.get("sort") or out.get("degats") or out.get("d20") or
                     out.get("question") or out.get("or"))
 
+    def surge_mage_armor(self, bonus: int) -> str:
+        """n° 75 : Armure de mage sur vous, CA de l'armure augmentée (+1, +1 tous les 3 niveaux de sort)."""
+        self._add_timed("armure_mage")
+        self.etat["armure_mage_pic"] = int(bonus)
+        return "Armure de mage : CA {} (13 + Dex + {} du pic) pendant 8 heures.".format(self.armor_class()[0], bonus)
+
+    @staticmethod
+    def double_dice(formula: str) -> str:
+        """« 1d8+2 » -> « 2d8+2 » (dés doublés, bonus fixe inchangé)."""
+        return re.sub(r"(\d*)d(\d+)", lambda m: "{}d{}".format(2 * int(m.group(1) or 1), m.group(2)), formula or "")
+
+    @staticmethod
+    def magic_missile_darts(level: int) -> int:
+        return 3 + max(0, int(level) - 1)
+
     def surge_metamagic_answer(self, used: bool) -> str:
         if used:
             self.etat["pic_metamagie_gratuite"] = True

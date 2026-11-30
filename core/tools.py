@@ -21,9 +21,53 @@ from typing import Optional
 from .rules import norm
 
 CLASS_TOOLS = {"Roublard": ["Outils de voleur"], "Druide": ["Matériel d’herboriste"],
-               "Artificier": ["Outils de voleur", "Outils de bricoleur"], "Barde": ["Instrument de musique"]}
-CLASS_TOOL_CHOICES = {"Artificier": ("artisan", "Outil d'artisan (Artificier)"),
-                      "Moine": ("artisan_instrument", "Outil d'artisan ou instrument de musique (Moine)")}
+               "Artificier": ["Outils de voleur", "Outils de bricoleur"]}
+CLASS_TOOL_CHOICES = {"Artificier": ("artisan", "Outil d'artisan (Artificier)", 1),
+                      "Moine": ("artisan_instrument", "Outil d'artisan ou instrument de musique (Moine)", 1),
+                      "Barde": ("instrument", "Instruments de musique (Barde : trois au choix)", 3)}
+GENERIC_INSTRUMENT = "Instrument de musique"
+# v53 : instruments de musique (Manuel des joueurs + quelques classiques) — prix, poids, mains, son
+INSTRUMENTS = {
+    "Chalemie": ("2 po", "0,5 kg", 2, "Anche nasillarde qui porte loin."),
+    "Cor": ("3 po", "1 kg", 1, "Puissant : s'entend à des centaines de mètres ; idéal pour sonner la charge."),
+    "Cornemuse": ("30 po", "3 kg", 2, "Bourdon continu, très sonore."),
+    "Flûte": ("2 po", "0,5 kg", 2, "Douce et légère, facile à transporter."),
+    "Flûte de pan": ("12 po", "1 kg", 2, "Tuyaux de roseau, sonorité champêtre."),
+    "Luth": ("35 po", "1 kg", 2, "L'instrument des ménestrels par excellence."),
+    "Lyre": ("30 po", "1 kg", 2, "Cordes pincées, sonorité antique."),
+    "Petite harpe": ("25 po", "1,5 kg", 2, "Harpe de voyage, aux accords limpides."),
+    "Tambour": ("6 po", "1,5 kg", 1, "Rythme martial ; se joue d'une main avec une baguette."),
+    "Tympanon": ("25 po", "5 kg", 2, "Cordes frappées, lourd : se pose pour jouer."),
+    "Viole": ("30 po", "0,5 kg", 2, "Archet et cordes, voix chaude."),
+    "Violon": ("30 po", "0,5 kg", 2, "Archet vif, mélodies entraînantes."),
+    "Mandoline": ("20 po", "1 kg", 2, "Cordes doublées, trémolos brillants."),
+    "Ocarina": ("1 po", "0,25 kg", 2, "Petite flûte en terre cuite, se glisse dans une poche."),
+    "Tambourin": ("2 po", "0,5 kg", 1, "Cymbalettes et peau, se secoue d'une main."),
+    "Clochettes": ("3 po", "0,5 kg", 1, "Carillon de main, tintement clair."),
+}
+INSTRUMENT_USES = [{"label": "Jouer un air connu", "dd": 10}, {"label": "Improviser une chanson", "dd": 15}]
+
+
+def is_instrument(name: str) -> bool:
+    k = _key(name)
+    return k == _key(GENERIC_INSTRUMENT) or any(_key(n) == k for n in INSTRUMENTS)
+
+
+def instrument_data(name: str) -> Optional[dict]:
+    hit = next((n for n in INSTRUMENTS if _key(n) == _key(name)), None)
+    if not hit:
+        return None
+    prix, poids, mains, desc = INSTRUMENTS[hit]
+    return {"nom": hit, "categorie": "Instrument de musique", "caracteristique": "Charisme", "prix": prix,
+            "poids": poids, "mains": mains, "description": desc,
+            "utilisation": "jouer un air connu (DD 10), improviser une chanson (DD 15)", "artisanat": None}
+
+
+def instrument_equipment() -> dict:
+    """Entrées du catalogue d'équipement pour les instruments (ajoutées au chargement, données non modifiées)."""
+    return {n: {"nom": n, "prix": v[0], "poids": v[1], "categorie": "Équipement", "instrument": True,
+                "description": "Instrument de musique ({} main{}). {}".format(v[2], "s" * (v[2] > 1), v[3])}
+            for n, v in INSTRUMENTS.items()}
 
 
 def _key(name: str) -> str:
@@ -35,6 +79,9 @@ class ToolsMixin:
 
     # ------------------------------------------------------------------ catalogue
     def tool_data(self, name: str) -> Optional[dict]:
+        inst = instrument_data(name)                     # v53 : instrument précis (Luth, Flûte…)
+        if inst:
+            return inst
         k = _key(name)
         for t in self.db.tools:
             if _key(t["nom"]) == k:
@@ -50,23 +97,33 @@ class ToolsMixin:
         if not self.ch.classes:
             return []
         first = self.ch.classes[0]["nom"]
+        out = []
+        inst_opts = {n: "{} — {}".format(v[0], v[3]) for n, v in INSTRUMENTS.items()}
         rule = CLASS_TOOL_CHOICES.get(first)
-        if not rule:
-            return []
-        kind, label = rule
-        opts = {t["nom"]: "{} — {}".format(t.get("caracteristique", ""), t.get("utilisation", ""))
-                for t in self.db.tools if t.get("categorie") == "Outils d'artisan" or
-                (kind == "artisan_instrument" and _key(t["nom"]) == _key("Instrument de musique"))}
-        key = "outil:classe"
-        chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:1]
-        return [{"key": key, "label": label, "total": 1, "options": opts, "chosen": chosen}]
+        if rule:
+            kind, label, total = rule
+            opts = {} if kind == "instrument" else {
+                t["nom"]: "{} — {}".format(t.get("caracteristique", ""), t.get("utilisation", ""))
+                for t in self.db.tools if t.get("categorie") == "Outils d'artisan"}
+            if kind in ("instrument", "artisan_instrument"):
+                opts.update(inst_opts)
+            key = "outil:classe"
+            chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:total]
+            out.append({"key": key, "label": label, "total": total, "options": opts, "chosen": chosen})
+        if any(e["nom"] == "Barde" for e in self.ch.classes[1:]):   # multiclassage Barde : un instrument
+            key = "outil:multiclasse_barde"
+            chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in inst_opts][:1]
+            out.append({"key": key, "label": "Instrument de musique (multiclassage Barde)", "total": 1,
+                        "options": inst_opts, "chosen": chosen})
+        return out
 
     def class_tools(self) -> list[str]:
         """Outils maîtrisés grâce aux classes (départ : liste complète ; multiclassage : rules.MULTICLASS_TOOLS)."""
         from .rules import MULTICLASS_TOOLS
         out = []
         for i, e in enumerate(self.ch.classes):
-            out += CLASS_TOOLS.get(e["nom"], []) if i == 0 else MULTICLASS_TOOLS.get(e["nom"], [])
+            out += CLASS_TOOLS.get(e["nom"], []) if i == 0 else [
+                t for t in MULTICLASS_TOOLS.get(e["nom"], []) if not is_instrument(t)]   # instrument : au choix
         for s in self.class_tool_option_sets():
             out += s["chosen"]
         return out
@@ -169,7 +226,7 @@ class ToolsMixin:
         out = []
         for i, name in enumerate(self.tool_proficiencies()):
             t = self.tool_data(name)
-            if not t:
+            if not t or is_instrument(name):              # instruments : tuile « Jouer d'un instrument »
                 continue
             d = self.tool_check_detail(name)
             uses = "; ".join("{}{}".format(u["label"], " (DD {})".format(u["dd"]) if u["dd"] else "")
@@ -182,3 +239,73 @@ class ToolsMixin:
                             "\nFabrication (hors combat) : " + ", ".join(craft) if craft else ""),
                         "outil": name})
         return out
+
+    # ------------------------------------------------------------------ instruments (v53)
+    def instrument_proficient(self, name: str) -> bool:
+        """Maîtrise de cet instrument (ou d'« un instrument de musique » sans précision)."""
+        profs = {_key(x) for x in self.tool_proficiencies()}
+        return _key(name) in profs or _key(GENERIC_INSTRUMENT) in profs
+
+    def equipped_instrument(self) -> str:
+        name = getattr(self.ch, "instrument", "") or ""
+        owned = {_key(e["nom"]) for e in self.ch.equipement if int(e.get("qte", 1) or 0) > 0}
+        return name if name and _key(name) in owned else ""
+
+    def instrument_hands_free(self) -> tuple[bool, str]:
+        """Mains libres pour jouer : un instrument à deux mains demande les deux (ni arme ni bouclier tenus)."""
+        name = self.equipped_instrument()
+        data = instrument_data(name) or {"mains": 2}
+        ch = self.ch
+        main = bool(ch.armes_cac and ch.armes_cac[0].get("nom"))
+        off = bool(ch.armure.get("bouclier")) or bool(len(ch.armes_cac) > 1 and ch.armes_cac[1].get("nom"))
+        two_handed_weapon = main and self.two_handed_main()
+        busy = (int(main) + int(off) + int(two_handed_weapon))
+        if busy + int(data["mains"]) > 2:
+            held = [x for x, on in (("arme en main principale", main), ("bouclier / arme en main secondaire", off))
+                    if on]
+            return False, "Mains occupées ({}) : rangez-les pour jouer de cet instrument ({} main{}).".format(
+                ", ".join(held), data["mains"], "s" * (data["mains"] > 1))
+        return True, ""
+
+    def instrument_check_spec(self, use: str = "", dd: int = 0):
+        """Jet de Charisme (Représentation) en jouant de l'instrument équipé : maîtrise de l'instrument -> + bonus de
+        maîtrise, ou avantage si vous maîtrisez aussi Représentation (règle 2024 / Xanathar)."""
+        name = self.equipped_instrument()
+        spec = self.skill_spec("Représentation")
+        from . import dice as D
+        row = next(r for r in self.skill_rows() if r["nom"] == "Représentation")
+        notes = []
+        if name and self.instrument_proficient(name):
+            if row["maitrise"]:
+                spec.avantage = list(spec.avantage) + ["Maîtrise de l'instrument ({}) et de Représentation".format(name)]
+                notes.append("avantage : instrument et Représentation maîtrisés")
+            else:
+                spec.terms.append(D.Term("Maîtrise de l'instrument ({})".format(name), self.prof))
+                notes.append("+ maîtrise de l'instrument")
+        elif name:
+            notes.append("instrument non maîtrisé : pas de bonus d'instrument")
+        spec.title = "Jouer — {}{}{}".format(name or "instrument", " — " + use if use else "",
+                                             " — DD {}".format(dd) if dd else "")
+        if notes:
+            spec.note = (spec.note + " — " if spec.note else "") + " ; ".join(notes)
+        return spec
+
+    def instrument_tile(self) -> Optional[dict]:
+        name = self.equipped_instrument()
+        if not name:
+            return None
+        ok, why = self.instrument_hands_free()
+        spec = self.instrument_check_spec()
+        bonus = sum(t.value for t in spec.terms if not t.dice)
+        from . import rules as R
+        data = instrument_data(name) or {}
+        return {"id": "instrument:jouer", "nom": "Jouer d'un instrument — " + name, "icone": "🎵", "type": "Action",
+                "origine": "Instrument (Représentation {}{})".format(R.fmt_bonus(bonus),
+                                                                     ", avantage" if spec.avantage else ""),
+                "description": "Jet de Charisme (Représentation) avec {} : jouer un air connu (DD 10), improviser "
+                               "(DD 15) ou autre test.{}{}".format(
+                                   name, " " + data.get("description", "") if data.get("description") else "",
+                                   "\nMaîtrisé : " + ("avantage (Représentation maîtrisée aussi)." if spec.avantage
+                                                       else "+ bonus de maîtrise.") if self.instrument_proficient(name)
+                                   else "\nInstrument non maîtrisé."),
+                "disponible": ok, "raison": why}
