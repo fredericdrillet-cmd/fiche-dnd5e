@@ -11,8 +11,8 @@ l'effet « Inspiration bardique » existe mais n'est relié à aucun jet ; une f
 Proposition :
 - **Donner** (fiche du barde, action bonus) : la tuile demande le nom de l'allié (journal de session) ; dé et
   utilisations décomptés comme aujourd'hui. 2014 : le barde ne peut pas s'inspirer lui-même.
-- **Recevoir** (n'importe quelle fiche) : tuile « Recevoir l'inspiration bardique » (comme « Recevoir l'inspiration
-  (MJ) ») — taille du dé (d6 / d8 / d10 / d12), nom du barde, Collège (Vaillance, Création…) facultatif.
+- **Recevoir** (n'importe quelle fiche) : bouton à côté du point d'inspiration (voir décisions ci-dessous) — taille
+  du dé (d6 / d8 / d10 / d12) et collège du barde si sa variante change l'usage (Vaillance, Éloquence, Création…).
   La fiche garde un seul dé à la fois (une nouvelle inspiration remplace l'ancienne), affiché dans la barre d'états
   avec sa durée : 10 minutes (2014) ou 1 heure (2024), décomptée en rounds puis retirée.
 - **Utiliser** : dans la fenêtre du d20 (test, attaque, sauvegarde), bouton « + Inspiration bardique (d8) » proposé
@@ -23,8 +23,15 @@ Proposition :
   perdu si l'ajout ne suffit pas). Mots cinglants (Savoir) : réaction du barde contre un jet ennemi — déjà en tuile ?
   à vérifier.
 - Plus tard, avec la plateforme de table : l'inspiration donnée apparaît directement sur la fiche de l'allié.
-- Questions à trancher : tout proposer à chaque jet ou seulement quand le jet est raté ? Garder le nom du barde ?
-  Gérer les variantes de collège dès le départ ou en second temps ?
+
+**Décisions de l'auteur (fin v53) :**
+- Le bouton « + Inspiration bardique » apparaît **à chaque jet** (test, attaque, sauvegarde), mais **seulement si
+  la fiche possède une inspiration bardique**.
+- **Pas besoin de garder le nom du barde.**
+- **Recevoir** : un bouton « Recevoir une inspiration bardique » **à côté de l'emplacement du point d'inspiration**
+  (onglet En partie — ou là où c'est le plus pertinent) ; on y choisit la **valeur du dé reçu** (d6 / d8 / d10 /
+  d12), utilisable plus tard dans les jets.
+- **Variantes de collège gérées dès le départ** (Vaillance, Éloquence, Création…).
 
 ## 2. Limites connues relevées pendant la v53
 
