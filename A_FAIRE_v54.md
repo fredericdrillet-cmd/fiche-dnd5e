@@ -8,6 +8,11 @@ proposition. Les points « limite connue » viennent des passes de la v53.
 - **L'auteur va partager les textes des classes d'AideDD** (aidedd.org) : les comparer, classe par classe et
   sous-classe par sous-classe, à ce que la fiche prend en compte (aptitudes, tuiles, passifs, choix de montée de
   niveau) et lister les écarts. **Le lui rappeler** s'il ne les a pas encore envoyés.
+- **Attention aux noms** : AideDD et la fiche n'utilisent pas toujours la même traduction (aptitudes, sous-classes
+  et surtout **sorts** — ex. « Terreur » / Peur, « Trait guidé » / Éclair traçant, « Phare d'espoir » / Lueur
+  d'espoir). Comparer sur le sens et l'effet, pas seulement sur le nom ; s'appuyer sur les alias existants
+  (`ITEM_SPELL_ALIASES` dans core/magic_gear.py, renommages des sous-classes, `nom_en` des données) et noter
+  chaque correspondance trouvée plutôt que signaler un faux « manquant ».
 
 ## 1. Inspiration bardique — donner, recevoir, utiliser (à concevoir avec l'auteur)
 
