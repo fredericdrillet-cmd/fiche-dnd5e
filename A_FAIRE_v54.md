@@ -8,6 +8,9 @@ proposition. Les points « limite connue » viennent des passes de la v53.
 - **L'auteur va partager les textes des classes d'AideDD** (aidedd.org) : les comparer, classe par classe et
   sous-classe par sous-classe, à ce que la fiche prend en compte (aptitudes, tuiles, passifs, choix de montée de
   niveau) et lister les écarts. **Le lui rappeler** s'il ne les a pas encore envoyés.
+- **Textes déjà reçus** (rangés dans `reference/aidedd/`, règles 2014) : Artificier, Barbare, Barde, Clerc, Druide.
+  Restent à recevoir : Ensorceleur, Guerrier, Magicien, Moine, Occultiste, Paladin, Rôdeur, Roublard (le lui
+  rappeler).
 - **Attention aux noms** : AideDD et la fiche n'utilisent pas toujours la même traduction (aptitudes, sous-classes
   et surtout **sorts** — ex. « Terreur » / Peur, « Trait guidé » / Éclair traçant, « Phare d'espoir » / Lueur
   d'espoir ; aptitudes : les « Infusions » d'objet de l'Artificier s'appellent « Imprégnation » sur AideDD). Comparer sur le sens et l'effet, pas seulement sur le nom ; s'appuyer sur les alias existants
