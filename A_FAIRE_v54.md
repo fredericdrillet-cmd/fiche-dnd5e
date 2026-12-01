@@ -10,7 +10,7 @@ proposition. Les points « limite connue » viennent des passes de la v53.
   niveau) et lister les écarts. **Le lui rappeler** s'il ne les a pas encore envoyés.
 - **Attention aux noms** : AideDD et la fiche n'utilisent pas toujours la même traduction (aptitudes, sous-classes
   et surtout **sorts** — ex. « Terreur » / Peur, « Trait guidé » / Éclair traçant, « Phare d'espoir » / Lueur
-  d'espoir). Comparer sur le sens et l'effet, pas seulement sur le nom ; s'appuyer sur les alias existants
+  d'espoir ; aptitudes : les « Infusions » d'objet de l'Artificier s'appellent « Imprégnation » sur AideDD). Comparer sur le sens et l'effet, pas seulement sur le nom ; s'appuyer sur les alias existants
   (`ITEM_SPELL_ALIASES` dans core/magic_gear.py, renommages des sous-classes, `nom_en` des données) et noter
   chaque correspondance trouvée plutôt que signaler un faux « manquant ».
 
