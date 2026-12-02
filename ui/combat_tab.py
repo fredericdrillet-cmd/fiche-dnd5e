@@ -22,6 +22,7 @@ from . import theme
 from .orbs import GaugeBar, OrbBar
 from core import dice as D
 from core import durations as D_
+from core import bardic as BI
 from .common import (CENTER, BaseTab, DamageLabel, adv_badge, blocked, no_truncate, calc_tip, center, fill_combo, formula_html,
                      head, hline, make_label, rich_tip)
 from .dialogs import ask_choice, ask_int, ask_yes_no
@@ -603,6 +604,12 @@ class CombatTab(BaseTab):
         self.insp_check.toggled.connect(self._on_inspiration)
         no_truncate(self.insp_check)
         hl.addWidget(self.insp_check)
+        # v54 : inspiration bardique reçue d'un barde (dé choisi à la réception, utilisé dans la fenêtre des jets)
+        self.bardic_btn = QPushButton("🎵 Recevoir une inspiration bardique")
+        self.bardic_btn.setProperty("role", "ghost")
+        self.bardic_btn.clicked.connect(lambda _=False: self.on_bardic())
+        no_truncate(self.bardic_btn)
+        hl.addWidget(self.bardic_btn)
         # v53 : jets contre la mort dans le bandeau, à droite de l'inspiration (visibles à 0 PV seulement)
         death = QHBoxLayout()
         death.setSpacing(4)
@@ -735,6 +742,7 @@ class CombatTab(BaseTab):
             lab.setText("{} ({})".format(eng.score(ab), R.fmt_bonus(eng.mod(ab))))
         with blocked(self.insp_check):
             self.insp_check.setChecked(bool(ch.inspiration))
+        self._refresh_bardic()
         styles = []
         for sid, name in (ch.styles_combat or {}).items():
             if name and "|modele" not in sid:
@@ -749,6 +757,70 @@ class CombatTab(BaseTab):
     def _on_inspiration(self, on: bool) -> None:
         self.ch.inspiration = bool(on)
         self.changed()
+
+    # ------------------------------------------------------------------ v54 : inspiration bardique reçue
+    def _refresh_bardic(self) -> None:
+        eng = self.engine
+        held = eng.bardic_held()
+        if held:
+            left = eng.effect_rounds_text("inspiration_bardique")
+            self.bardic_btn.setText("🎵 Inspiration bardique {}{}".format(eng.bardic_label(),
+                                                                         " ({})".format(left) if left else ""))
+            self.bardic_btn.setToolTip(rich_tip("Inspiration bardique reçue", "Le bouton « + Inspiration "
+                                                "bardique » apparaît dans la fenêtre de chaque jet de d20. " +
+                                                BI.COLLEGE_HELP.get(held.get("college", ""), "") +
+                                                "\nCliquez pour la remplacer, l'utiliser contre une attaque "
+                                                "(Vaillance) ou la retirer."))
+        else:
+            self.bardic_btn.setText("🎵 Recevoir une inspiration bardique")
+            self.bardic_btn.setToolTip(rich_tip("Inspiration bardique", "Un barde vous inspire : choisissez la "
+                                                "taille du dé reçu (d6 à d12) et son collège si sa variante "
+                                                "change l'usage. Le dé s'utilise ensuite dans la fenêtre des jets."))
+
+    def on_bardic(self) -> str:
+        """Bouton du bandeau : recevoir un dé, ou agir sur celui qu'on a (CA Vaillance, remplacer, retirer)."""
+        eng = self.engine
+        held = eng.bardic_held()
+        if held:
+            opts = []
+            if held.get("college") == "vaillance":
+                opts.append("🛡 Ajouter le dé à la CA contre une attaque (réaction)")
+            opts += ["🎵 Recevoir une nouvelle inspiration (remplace)", "✖ Retirer l'inspiration"]
+            picked = ask_choice(self.win, "Inspiration bardique {}".format(eng.bardic_label()),
+                                "Que faire de votre inspiration bardique ?", opts)
+            if not picked:
+                return ""
+            if picked.startswith("🛡"):
+                msg = eng.use_bardic_ac()
+                return self._bardic_done(msg)
+            if picked.startswith("✖"):
+                eng.drop_bardic()
+                return self._bardic_done("Inspiration bardique retirée.")
+        die = ask_choice(self.win, "Recevoir une inspiration bardique",
+                         "Quel dé le barde vous donne-t-il ?", ["d6", "d8", "d10", "d12"])
+        if not die:
+            return ""
+        labels = {v: k for k, v in BI.COLLEGES.items()}
+        college = ask_choice(self.win, "Collège du barde",
+                             "Son collège change-t-il l'usage du dé ? (sinon : « {} »)".format(BI.COLLEGES[""]),
+                             list(BI.COLLEGES.values()))
+        if not college:
+            return ""
+        college = labels.get(college, "")
+        cha = 0
+        if college == "creation":
+            cha = ask_int(self.win, "Note de potentiel", "Modificateur de Charisme du barde (PV temporaires sur "
+                          "un jet de sauvegarde) :", 3, -5, 10)
+            if cha is None:
+                return ""
+        return self._bardic_done(eng.receive_bardic(int(die[1:]), college, cha))
+
+    def _bardic_done(self, msg: str) -> str:
+        if msg:
+            self.win.statusBar().showMessage(msg, 8000)
+            self.engine.log(msg)
+        self.changed()
+        return msg
 
     def open_damage(self) -> bool:
         from .hp_dialogs import DamageDialog
@@ -1356,7 +1428,16 @@ class CombatTab(BaseTab):
             items = {eng.craft_text(tool, c): c for c in eng.tool_craftables(tool)}
             what = ask_choice(win, "Fabriquer — " + tool, "Objet à fabriquer (ajouté à l'inventaire) :", list(items))
             if what:
-                self._message(eng.craft_item(tool, items[what]))
+                info = eng.craft_info(tool, items[what])
+                pay = spend = False
+                if info["connu"]:                        # v54 : or et temps décomptés si le joueur le veut
+                    pay = ask_yes_no(win, "Fabriquer — " + info["objet"], "Déduire {:g} po de matières premières "
+                                     "de votre bourse ?".format(info["matieres_po"]), yes="Oui", no="Non",
+                                     default_no=False)
+                    spend = ask_yes_no(win, "Fabriquer — " + info["objet"], "Avancer l'horloge de jeu de {} jour{} "
+                                       "de travail (8 heures chacun) ?".format(info["jours"], "s" * (info["jours"] > 1)),
+                                       yes="Oui", no="Non", default_no=False)
+                self._message(eng.craft_item(tool, items[what], pay=pay, spend_time=spend))
                 self.changed()
             return
         if not tile["disponible"]:
@@ -1641,6 +1722,12 @@ class CombatTab(BaseTab):
         DD, dégâts, soins) ; autre capacité -> rappel de l'effet."""
         from .spell_flow import resolve_spell
         win, info = self.win, res["objet"]
+        if info.get("table") and not res.get("objet_sort"):   # v54 : effet tiré sur la table (Baguette des merveilles)
+            ask_yes_no(win, "[Objet Magique : {}]".format(info["objet"]), info["message"], yes="OK", no="Fermer",
+                       default_no=False)
+            return
+        if info.get("table"):
+            win.statusBar().showMessage(info["message"][:300], 12000)
         if res.get("objet_sort"):
             self.engine.item_spell_override = info.get("stats")   # v53 : DD / attaque fixes (Tatouage sortilège)
             try:
@@ -2608,7 +2695,34 @@ class CombatTab(BaseTab):
         """Jet de toucher (d20 animé) puis « L'attaque touche-t-elle ? » : OUI -> dés de dégâts animés (dés doublés
         sur un 20 naturel), NON -> on ferme. Un 1 naturel rate toujours. Renvoie True si des dégâts ont été lancés."""
         win = self.win
-        if slot is not None and self.engine.is_ranged_attack(slot):   # v53 : distance de la cible avant le d20
+        thrown = False
+        if slot is not None and self.engine.is_thrown_weapon(slot):   # v54 : arme lancée -> attaque à distance
+            w = self.db.weapons.get(slot.get("nom", "")) or {}
+            n, lg = self.engine.weapon_ranges(w)
+            how = ask_choice(win, "Attaque avec {}".format(slot.get("affichage") or slot.get("nom", "")),
+                             "Frappez-vous au corps à corps ou lancez-vous l'arme ?",
+                             ["⚔ Au corps à corps", "🎯 Arme lancée (portée {:g} / {:g} m)".format(n, lg)])
+            thrown = how.startswith("🎯")
+            if thrown:
+                attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + "Arme lancée."
+        spell = self.db.find_spell(getattr(attack_spec, "spell_name", "") or "") \
+            if getattr(attack_spec, "spell_name", "") else None
+        reach = self.engine.ranged_spell_reach(spell) if spell else 0.0
+        if reach:                                        # v54 : attaque de sort à distance -> distance de la cible
+            cases = ask_int(win, "Distance de la cible", "À combien de cases (1 case = 1,50 m) est la cible ?\n"
+                            "Portée du sort {:g} m ({} cases).".format(reach, int(reach // 1.5)), 2, 1, 999)
+            if cases is None:
+                return False
+            chk = self.engine.range_check_spell(spell, cases)
+            if not chk["ok"]:
+                ask_yes_no(win, "Attaque impossible", chk["message"], yes="OK", no="Fermer", default_no=False)
+                return False
+            if chk["desavantage"]:
+                attack_spec.desavantage = list(attack_spec.desavantage) + chk["desavantage"]
+            if chk["message"]:
+                attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + \
+                    "{:g} m : {}".format(chk["metres"], chk["message"])
+        if slot is not None and (thrown or self.engine.is_ranged_attack(slot)):   # v53 : distance avant le d20
             w = self.db.weapons.get(slot.get("nom", "")) or {}
             normal, long_ = self.engine.weapon_ranges(w)
             cases = ask_int(win, "Distance de la cible", "À combien de cases (1 case = 1,50 m) est la cible ?\n"

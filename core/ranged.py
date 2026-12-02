@@ -6,6 +6,9 @@ Taille, armes lourdes et distance des attaques à distance (v53) — logique pur
 - Distance (en cases de 1,50 m, demandée avant le d20) : ennemi au contact (1 case) -> désavantage, sauf Expert en
   arbalètes / Tireur d'élite 2024 ; au-delà de la portée normale -> désavantage, sauf Tireur d'élite ; au-delà de la
   portée longue -> impossible.
+- v54 : aussi les armes de corps à corps LANCÉES (propriété « lancer », portée 6 / 18 m…) et les attaques de sort
+  à distance (test « A » : portée du sort, pas de portée longue ; Artillerie magique 2014 double la portée, 2024 :
+  +18 m et pas de désavantage au contact).
 """
 from __future__ import annotations
 
@@ -55,6 +58,48 @@ class RangedMixin:
     def is_ranged_attack(self, slot: dict) -> bool:
         w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
         return w.get("type") == "distance"
+
+    def is_thrown_weapon(self, slot: dict) -> bool:
+        """v54 : arme de corps à corps qu'on peut lancer (dague, hachette, javeline…) avec une portée lisible."""
+        w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
+        props = [norm(p) for p in w.get("proprietes", [])]
+        return w.get("type") != "distance" and any(p.startswith("lancer") for p in props) and \
+            self.weapon_ranges(w)[0] > 0
+
+    @staticmethod
+    def spell_range_m(spell: dict) -> float:
+        """Portée en mètres d'un sort (« 36 m », « 18 mètres ») ; 0 pour contact / personnel / portée non chiffrée."""
+        m = re.match(r"\s*([\d,.]+)\s*m", norm(str((spell or {}).get("portee", ""))))
+        return float(m.group(1).replace(",", ".")) if m else 0.0
+
+    def ranged_spell_reach(self, spell: dict) -> float:
+        """Portée effective d'une attaque de sort à distance (0 si le sort n'en est pas une)."""
+        if (spell or {}).get("test") != "A":
+            return 0.0
+        reach = self.spell_range_m(spell)
+        if reach <= CASE:
+            return 0.0
+        if self._has_feat("artillerie magique"):
+            reach = reach + 18 if self.sheet_edition == 2024 else reach * 2
+        return reach
+
+    def range_check_spell(self, spell: dict, cases: int) -> dict:
+        """{ok, desavantage, metres, message} pour une attaque de sort à distance contre une cible à `cases` cases."""
+        reach = self.ranged_spell_reach(spell)
+        dist = max(1, int(cases)) * CASE
+        out = {"ok": True, "desavantage": [], "metres": dist, "message": ""}
+        if reach and dist > reach:
+            out.update(ok=False, message="Cible à {} m : au-delà de la portée du sort ({} m), l'attaque est "
+                                         "impossible.".format(fmt_meters(dist), fmt_meters(reach)))
+            return out
+        sniper24 = self._has_feat("artillerie magique") and self.sheet_edition == 2024
+        if int(cases) <= 1 and not sniper24:
+            out["desavantage"].append("Ennemi au contact (1,50 m)")
+        notes = list(out["desavantage"])
+        if int(cases) <= 1 and sniper24:
+            notes.append("Artillerie magique : pas de désavantage au contact")
+        out["message"] = "; ".join(notes)
+        return out
 
     def _has_feat(self, frag: str) -> bool:
         return any(norm(f).startswith(frag) for f in self.chosen_feats())

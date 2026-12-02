@@ -234,6 +234,8 @@ class ExtrasMixin:
         if key == "concentration":                        # retirer l'icône rompt la concentration
             self.break_concentration()
             return
+        if key == "inspiration_bardique":                 # v54 : retirer l'icône = perdre le dé reçu
+            self.on_bardic_effect_removed()
         if key == "suffoque" and self.ch.suffocation_niveaux:   # v52 : on respire, épuisement de suffocation retiré
             self.breathe_again()
         if self.innate_source(key) and key not in self.ch.effets_retires:
@@ -1451,7 +1453,7 @@ class ExtrasMixin:
         else:
             ch.mort_echecs = min(3, ch.mort_echecs + 1)
         if ch.mort_echecs >= 3:
-            return "Troisième échec : le personnage meurt."
+            return "Troisième échec : le personnage meurt." + self.pact_on_death()
         if ch.mort_reussites >= 3:
             ch.mort_reussites = ch.mort_echecs = 0
             return "Troisième réussite : vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures)."
@@ -1461,7 +1463,8 @@ class ExtrasMixin:
     def death_damage(self) -> str:
         """Dégâts subis à 0 PV : un échec (deux sur un coup critique, à cocher à la main)."""
         self.ch.mort_echecs = min(3, self.ch.mort_echecs + 1)
-        return "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs)
+        return "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs) + (
+            self.pact_on_death() if self.ch.mort_echecs >= 3 else "")
 
     def receive_healing(self, amount: int) -> str:
         """Soins reçus (forme sauvage d'abord) ; sortir de 0 PV remet les jets contre la mort à zéro."""

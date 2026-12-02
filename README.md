@@ -347,6 +347,16 @@ l'injectent dans le tableau « Sorts accordés » avec leur source. Données : `
   - Si le style est remplacé, la manœuvre, l'action et le dé disparaissent.
   - Description du style corrigée : il n'y a pas de « DD 14 » fixe, et le dé revient au repos court ou long.
 
+## Nouveautés v54 — inspiration bardique reçue, limites levées, comparaison AideDD
+- **Recevoir une inspiration bardique** (toute fiche, onglet En partie, à côté du point d'inspiration) : choix du dé (d6 à d12) et du collège du barde. Un seul dé à la fois, affiché dans la barre d'états avec sa durée (10 minutes en 2014, 1 heure en 2024).
+- **Utiliser le dé** : bouton « 🎵 + Inspiration bardique » dans la fenêtre du d20 (test, attaque, sauvegarde), seulement si la fiche en possède une. Variantes : Vaillance (dégâts, ou CA contre une attaque en réaction), Éloquence (dé gardé si le jet échoue quand même), Création (deux dés sur un test, explosion de tonnerre sur une attaque, PV temporaires sur une sauvegarde).
+- **Magie sauvage (table maison)** : n° 58 applique Lenteur sur un résultat bas ; n° 64 rend la métamagie utilisée gratuite ; n° 95 donne une métamagie au choix (1 point de moins) ; n° 96 baisse toutes les métamagies d'un point. Ces effets disparaissent au repos long.
+- **Outils** : en 2024, avantage proposé quand une compétence maîtrisée s'applique aussi au test d'outil. La fabrication peut payer les matières premières et avancer l'horloge (8 heures par jour de travail).
+- **Portée** : la fenêtre de distance couvre aussi les armes lancées (dague, javeline…) et les attaques de sort à distance (portée du sort, Artillerie magique, désavantage au contact).
+- **Objets magiques** : Baguette des merveilles en une seule tuile qui tire sur sa table d100 (sort lancé au DD 15) ; Déluge : 1d8 de plus en arme lancée, 2d8 à la place contre un géant.
+- **Arme de pacte** : l'arme invoquée disparaît à la mort de l'occultiste (3 échecs aux JS contre la mort, épuisement 6).
+- **Comparaison avec AideDD** (13 classes, règles 2014, `reference/aidedd/`) : tout est présent sauf deux écarts, corrigés : sort « Écrire dans le ciel » ajouté (Xanathar), discipline « Défense de la montagne éternelle » au niveau 17. Détail : `RAPPORT_v54.md`.
+
 ## Nouveautés v52 — éditions 2014 / 2024, règles de la table, ergonomie de table
 - **Édition choisie à la création** (2014 ou 2024), une par fiche : classes, sous-classes, espèces, historiques, dons et sorts de l'édition ; classes 2024 jouables (tables, compteurs, sous-classe au niveau 3, historique 2024 avec bonus et don d'origine, styles de combat en dons, bottes d'arme, Occultiste et Métamagie 2024, actions de combat 2024). Détails : `ARCHITECTURE_EDITIONS_v52.md`.
 - **Données complétées** (`data/editions/`) : sous-classes, dons, historiques et sorts officiels qui manquaient ; corrections de l'audit 2014 (compétences de classe, Druide, Demi-orque, armes). Audit : `AUDIT_CONFORMITE_5E2014.md`.

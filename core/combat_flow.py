@@ -335,6 +335,7 @@ class CombatFlowMixin:
         if test in ("A", "AC"):
             out["mode"] = "attaque"
             out["attaque"] = self.spell_attack_spec(spell["nom"], class_name, slot_level)
+            out["attaque"].spell_name = spell["nom"]     # v54 : distance de la cible (attaque de sort à distance)
         elif test in ("For", "Dex", "Con", "Int", "Sag", "Cha"):
             out["mode"] = "sauvegarde"
             out["carac"] = R.ABBR_TO_FULL.get(norm(test)[:3], test)

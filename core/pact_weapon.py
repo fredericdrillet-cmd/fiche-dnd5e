@@ -142,6 +142,14 @@ class PactWeaponMixin:
                 self.unequip_magic_gear(i)
         return "Arme de pacte congédiée{}.".format(" : " + ", ".join(names) if names else "")
 
+    def pact_on_death(self) -> str:
+        """v54 : l'arme conjurée disparaît à la mort de l'occultiste (l'arme magique liée reste dans l'inventaire)."""
+        conj = [e for _, e in self.pact_entries() if e.get("invoquee")]
+        if not conj:
+            return ""
+        self._drop_conjured()
+        return " L'arme de pacte invoquée disparaît."
+
     # ------------------------------------------------------------------ tuiles
     def pact_tiles(self) -> list[dict]:
         if not self.has_pact_blade():

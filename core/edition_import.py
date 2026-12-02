@@ -121,6 +121,7 @@ def merge(db) -> dict:
     for cls in db.classes.values():
         for sub in cls.get("sous_classes", []):
             sub.setdefault("edition", 2014)
+    _add_missing_spells(db)
     cat = db.editions
     stats = {"sorts": 0, "dons": 0, "dons_corriges": 0, "historiques": 0, "sous_classes": 0, "especes": 0,
              "armes": 0, "objets_magiques": 0, "races_2014": 0, "equipement_2024": 0, "listes_sorts": 0}
@@ -139,6 +140,33 @@ def merge(db) -> dict:
     _merge_gear_2024(db, cat, stats)
     db._spell_index = {norm(n): n for n in db.spells}
     return stats
+
+
+# v54 : sorts 2014 absents de data/Magie-*.json et de la référence (relevés en comparant avec AideDD)
+MISSING_SPELLS_2014 = [
+    {"nom": "Écrire dans le ciel", "nom_en": "Skywrite", "niveau": 2, "ecole": "transmutation",
+     "incantation": "1 action", "portee": "vue", "composantes": "V, S", "concentration": True, "rituel": True,
+     "duree": "Concentration, jusqu'à 1 heure", "source": "Xanathar's Guide to Everything",
+     "classes": ["Artificier", "Barde", "Druide", "Magicien"],
+     "description": "Jusqu'à dix mots se forment dans une partie du ciel que vous pouvez voir. Les mots semblent "
+                    "faits de nuages et restent en place pendant la durée du sort. Ils disparaissent si vous mettez "
+                    "fin au sort. Un vent fort peut disperser les nuages et mettre fin au sort prématurément."},
+]
+
+
+def _add_missing_spells(db) -> None:
+    from .data_loader import normalize_spell
+    present = {norm(n) for n in db.spells}
+    for raw in MISSING_SPELLS_2014:
+        if norm(raw["nom"]) in present:
+            continue
+        sp = normalize_spell(dict(raw, classes=list(raw["classes"])), {})
+        sp.update(edition=2014, source=raw["source"], nom_en=raw["nom_en"], duree=raw["duree"])
+        sp.setdefault("classes", list(raw["classes"]))
+        for cls in raw["classes"]:
+            if cls not in sp["classes"]:
+                sp["classes"].append(cls)
+        db.spells[sp["nom"]] = sp
 
 
 # v53 : objets qui « fonctionnent comme » un objet du catalogue (Tombe de l'Annihilation) -> mêmes effets et case

@@ -745,8 +745,16 @@ class ClassTilesMixin:
 
     def metamagic_actions(self) -> list[dict]:
         out = []
-        for name in self.chosen_metamagic():
+        names = self.chosen_metamagic()
+        if hasattr(self, "surge_metamagic_names") and self.class_level("Ensorceleur"):
+            names = self.surge_metamagic_names(names)     # v54 : pics de magie sauvage n° 95 et « accès »
+        for name in names:
             cost, desc = self.metamagic_table()[name]
+            note = ""
+            if hasattr(self, "surge_metamagic_cost"):     # v54 : pics n° 64 / 95 / 96 — coût réellement baissé
+                cost, note = self.surge_metamagic_cost(name, cost)
+            if note:
+                desc = "{} Coût : {} ({}).".format(desc, cost, note)
             out.append({"id": "meta:" + norm(name).replace(" ", "_"), "nom": "Métamagie : " + name, "icone": "🔮",
                         "classe": "Ensorceleur", "sous_classe": "", "niveau": 3, "type": "Spécial",
                         "cout": {"ressource": "sorcellerie", "n": cost}, "jet": "aucun", "degats": "",

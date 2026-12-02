@@ -19,8 +19,8 @@ proposition. Les points « limite connue » viennent des passes de la v53.
      d'artificier AideDD ; aussi druide et magicien) ;
   2. discipline **« Défense de la montagne éternelle »** : niveau 17 requis sur AideDD, 11 dans
      `core/disciplines.py` (`LEVELS`).
-  Reste à faire à la main : relire le **détail des règles** de chaque capacité (texte, effets, tuiles), que la
-  comparaison automatique ne couvre pas.
+  ✅ **v54 : les deux écarts sont corrigés.** Relecture des valeurs chiffrées (dés, distances, durées, DD) de
+  chaque capacité : aucun autre écart (voir `RAPPORT_v54.md`).
 - **Correspondances de noms relevées** (AideDD → fiche) : Imprégnation d'objet → Infusion d'objets ; Spécialité
   d'artificier → Artificier spécialisé ; Outil de circonstance → Le bon outil pour la tâche ; Trait de génie →
   Éclair de génie ; Forgeron de guerre → Forgeur d'armes ; Arme radiante → Arme radieuse ; Arme boomerang → Arme
@@ -43,7 +43,11 @@ proposition. Les points « limite connue » viennent des passes de la v53.
   (`ITEM_SPELL_ALIASES` dans core/magic_gear.py, renommages des sous-classes, `nom_en` des données) et noter
   chaque correspondance trouvée plutôt que signaler un faux « manquant ».
 
-## 1. Inspiration bardique — donner, recevoir, utiliser (à concevoir avec l'auteur)
+## 1. Inspiration bardique — donner, recevoir, utiliser
+
+✅ **Fait en v54** (`core/bardic.py`, voir `RAPPORT_v54.md` §2) : recevoir, utiliser dans les jets, variantes
+Vaillance / Éloquence / Création. Reste pour plus tard : inspiration donnée qui arrive sur la fiche de l'allié
+(plateforme de table).
 
 État actuel : le Barde a une tuile qui dépense une utilisation (d6 → d12, repos long puis court au niveau 5) ;
 l'effet « Inspiration bardique » existe mais n'est relié à aucun jet ; une fiche non barde ne peut pas la recevoir.
@@ -75,19 +79,19 @@ Proposition :
 
 ## 2. Limites connues relevées pendant la v53
 
-- **Magie sauvage (table maison)** : métamagies allégées (n° 64, 95, 96) seulement rappelées (coût non baissé) ;
+- ✅ v54 — **Magie sauvage (table maison)** : métamagies allégées (n° 64, 95, 96) seulement rappelées (coût non baissé) ;
   n° 58 « Lenteur » non appliquée ; effets narratifs à jouer à la main.
-- **Outils** : avantage outil + compétence sur le même test (règle 2024) non géré ; la fabrication ne déduit pas
+- ✅ v54 — **Outils** : avantage outil + compétence sur le même test (règle 2024) non géré ; la fabrication ne déduit pas
   l'or ni le temps.
-- **Instruments** : pas de bonus propres à chaque instrument (aucune règle officielle) — à décider si on en veut.
-- **Arme de pacte** : disparition automatique (distance, mort) non suivie.
-- **Multiclassage 2024** : seuls les écarts sûrs (Druide, Moine, Barbare) sont repris ; vérifier la table 2024
+- ⏳ à décider — **Instruments** : pas de bonus propres à chaque instrument (aucune règle officielle) — à décider si on en veut.
+- ✅ v54 (mort ; la distance reste à la main) — **Arme de pacte** : disparition automatique (distance, mort) non suivie.
+- ⏳ à décider — **Multiclassage 2024** : seuls les écarts sûrs (Druide, Moine, Barbare) sont repris ; vérifier la table 2024
   complète ; Canalisation divine Clerc + Paladin en 2024 à vérifier.
-- **Objets magiques** : Baguette des merveilles (table), états éveillé / exalté des armes qui évoluent, Dents de
+- ✅ v54 Baguette des merveilles et Déluge ; ⏳ armes éveillé / exalté et Dahlver-Nar à décider — **Objets magiques** : Baguette des merveilles (table), états éveillé / exalté des armes qui évoluent, Dents de
   Dahlver-Nar ; Déluge : les 2d8 contre un géant s'ajoutent aux 1d8 au lieu de les remplacer.
-- **Attaques à distance** : la fenêtre de distance ne concerne que les armes à distance (pas les armes lancées ni les
+- ✅ v54 — **Attaques à distance** : la fenêtre de distance ne concerne que les armes à distance (pas les armes lancées ni les
   sorts d'attaque à distance).
-- **Armes lourdes à distance** : la règle de la table utilise la Dextérité (2024) — confirmer avec l'auteur.
+- ⏳ à décider — **Armes lourdes à distance** : la règle de la table utilise la Dextérité (2024) — confirmer avec l'auteur.
 - **Combat sous l'eau, flanquer, mode de vie, intermède, combat monté** : non traités (laissés de côté).
 
 ## 3. Vérifications à faire en jeu (piste 2)

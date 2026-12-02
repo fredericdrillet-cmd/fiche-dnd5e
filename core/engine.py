@@ -98,6 +98,7 @@ from .proficiencies import ProficiencyMixin  # noqa: E402
 from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
 from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
+from .bardic import BardicInspirationMixin  # noqa: E402
 from .tools import ToolsMixin  # noqa: E402
 from .sorcery import SorceryMixin  # noqa: E402
 from .slot_recovery import SlotRecoveryMixin  # noqa: E402
@@ -168,7 +169,7 @@ def _m_plus(v) -> str:
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, PactWeaponMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
@@ -2967,7 +2968,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if isinstance(self.ch.etat_classe, dict):
             self.ch.etat_classe.pop("emplacements_crees", None)   # v53 : emplacements créés (Source de magie)
             self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : Armure de mage du pic (8 heures)
+            self.ch.etat_classe.pop("pic_metamagie_gratuite", None)   # v54 : pics n° 64 / 95 (jusqu'au repos long)
+            self.ch.etat_classe.pop("pic_metamagie_un", None)
         ch = self.ch
+        for key in list(ch.effets_actifs):               # v54 : effets « jusqu'au prochain repos long » terminés
+            if "prochain repos long" in norm(FX.EFFECTS.get(key, {}).get("duree", "")):
+                self.remove_effect(key)
         self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…
         ch.nouveautes = []                                 # v52 : badges « Nouveau » retirés au repos long
         ch.munitions_tirees, ch.combat_etat = {}, {}       # v52 : combat terminé

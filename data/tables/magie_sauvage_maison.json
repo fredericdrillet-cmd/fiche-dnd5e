@@ -428,7 +428,7 @@
      "hâte sur les créatures à 9 m"
     ],
     "effet_d20": [
-     null,
+     "lenteur",
      "hate"
     ]
    }

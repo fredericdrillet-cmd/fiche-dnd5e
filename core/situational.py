@@ -191,7 +191,21 @@ class SituationalMixin:
             cond = o["condition"] if len(o["condition"]) <= 80 else o["condition"][:78].rsplit(" ", 1)[0] + "…"
             out.append({"label": "{} — {}".format(cond[:1].upper() + cond[1:], o["source"]), "detail": o["condition"],
                         "source": o["source"]})
+        out += self._tool_skill_options(spec)
         return out
+
+    TOOL_SKILL = "Outil + compétence (règle 2024)"
+
+    def _tool_skill_options(self, spec) -> list[dict]:
+        """v54 — règle 2024 : maîtriser un outil ET une compétence qui s'appliquent au même test donne l'avantage."""
+        if getattr(self, "sheet_edition", 2014) != 2024 or self.TOOL_SKILL in (getattr(spec, "avantage", []) or []):
+            return []
+        kind, tool = getattr(spec, "kind", ""), getattr(spec, "tool", "")
+        # proposé sur les tests d'OUTIL seulement : sur chaque test de compétence, la fenêtre s'ouvrirait sans cesse
+        if tool and kind == "test" and any(r["maitrise"] for r in self.skill_rows()):
+            return [{"label": "Une compétence que vous maîtrisez s'applique aussi à ce test", "source": self.TOOL_SKILL,
+                     "detail": "si une compétence maîtrisée s'applique aussi à ce test (règle 2024)"}]
+        return []
 
     @staticmethod
     def apply_situational(spec, chosen: list[str]):

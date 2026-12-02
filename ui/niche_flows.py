@@ -91,7 +91,16 @@ def house_surge_flow(win) -> None:
     if out.get("question"):
         q = out["question"]
         used = ask_yes_no(win, "🌀 Pic de magie sauvage", q["texte"], yes="Oui", no="Non", default_no=True)
-        _info(win, "🌀 Pic de magie sauvage", eng.surge_metamagic_answer(used))
+        name = ""
+        known = eng.surge_metamagic_names(eng.chosen_metamagic()) if used else []
+        if used and known:                               # v54 : laquelle devient gratuite
+            name = ask_choice(win, "🌀 Pic de magie sauvage", "Quelle métamagie avez-vous utilisée ?", known)
+        _info(win, "🌀 Pic de magie sauvage", eng.surge_metamagic_answer(used, name))
+    if out.get("choix_metamagie"):                       # v54 : n° 95 — une métamagie au choix, allégée
+        name = ask_choice(win, "🌀 Pic de magie sauvage", "Choisissez une métamagie : utilisable et 1 point de "
+                          "sorcellerie de moins jusqu'au repos long.", out["choix_metamagie"])
+        if name:
+            _info(win, "🌀 Pic de magie sauvage", eng.surge_metamagic_one(name))
     if out.get("sort"):
         _surge_spell(win, out)
     elif out.get("degats"):

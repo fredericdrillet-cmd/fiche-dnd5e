@@ -14,7 +14,7 @@ from typing import Optional
 from .paths import get_resource_path
 from .rules import norm
 
-LEVELS = {"Étreinte du vent du nord": 6, "Gong du sommet": 6, "Défense de la montagne éternelle": 11,
+LEVELS = {"Étreinte du vent du nord": 6, "Gong du sommet": 6, "Défense de la montagne éternelle": 17,
           "Flammes du phénix": 11, "Posture de brume": 11, "Destrier des vents": 11, "Souffle de l'hiver": 17,
           "Torrent de flammes voraces": 17, "Vague de terre grondante": 17}
 ALWAYS = "Lien élémentaire"

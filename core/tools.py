@@ -114,6 +114,8 @@ def _key(name: str) -> str:
     return re.sub(r"[’']", "'", norm(name or "")).strip()
 
 
+COIN_COPPER = {"pp": 1000, "po": 100, "pe": 50, "pa": 10, "pc": 1}   # v54 : valeur des pièces en pc
+
 class ToolsMixin:
     """Mélangé à Engine."""
 
@@ -238,6 +240,7 @@ class ToolsMixin:
         spec = D.spec_from_detail(title, "test", d["detail"], d["avantage"], d["desavantage"], d["echec"],
                                   note="DD {}".format(dd) if dd else "")
         spec.ability = d["carac"]
+        spec.tool = name                                  # v54 : outil + compétence (règle 2024, avantage)
         if dd:
             spec.title += " — DD {}".format(dd)
         return self._apply_floors(spec, d["carac"], "test")
@@ -261,17 +264,47 @@ class ToolsMixin:
         return {"objet": name, "prix_po": price, "matieres_po": price / 2, "jours": max(1, math.ceil(price / 10)),
                 "connu": hit is not None and price > 0}
 
-    def craft_item(self, tool: str, item: str) -> str:
-        """Ajoute l'objet fabriqué à l'inventaire (les matières premières et le temps sont rappelés)."""
+    def purse_copper(self) -> int:
+        p = self.ch.pieces or {}
+        return sum(int(p.get(k, 0) or 0) * v for k, v in COIN_COPPER.items())
+
+    def pay_copper(self, amount: int) -> bool:
+        """v54 : paie `amount` pc avec la bourse (rendu de monnaie en po / pa / pc) ; False si elle ne suffit pas."""
+        total = self.purse_copper()
+        if amount > total:
+            return False
+        left = total - int(amount)
+        p = self.ch.pieces
+        for k in COIN_COPPER:                            # les pièces rares (pp, pe) sont converties en po
+            if k not in ("po", "pa", "pc"):
+                p[k] = 0
+        p["po"], rest = divmod(left, 100)
+        p["pa"], p["pc"] = divmod(rest, 10)
+        return True
+
+    def craft_item(self, tool: str, item: str, pay: bool = False, spend_time: bool = False) -> str:
+        """Ajoute l'objet fabriqué à l'inventaire. v54 : `pay` déduit les matières premières de la bourse,
+        `spend_time` avance l'horloge de jeu (8 heures par jour de travail)."""
         if _key(tool) not in {_key(x) for x in self.tool_proficiencies()}:
             return "Il faut maîtriser {} pour fabriquer cet objet.".format(tool)
         info = self.craft_info(tool, item)
-        self.add_item(info["objet"])
         if not info["connu"]:
+            self.add_item(info["objet"])
             return "Fabriqué avec {} : {} (coût et durée : voir le MJ — règles de fabrication).".format(
                 tool, info["objet"])
-        return "Fabriqué avec {} : {} ({:g} po de matières premières, {} jour{} de travail de 8 heures).".format(
-            tool, info["objet"], info["matieres_po"], info["jours"], "s" * (info["jours"] > 1))
+        cost = int(round(info["matieres_po"] * 100))
+        extra = []
+        if pay:
+            if not self.pay_copper(cost):
+                return "Pas assez d'argent : il faut {:g} po de matières premières.".format(info["matieres_po"])
+            extra.append("{:g} po payées".format(info["matieres_po"]))
+        if spend_time:
+            self.advance_time(info["jours"] * 8 * 60)
+            extra.append("horloge avancée de {} × 8 heures".format(info["jours"]))
+        self.add_item(info["objet"])
+        return "Fabriqué avec {} : {} ({:g} po de matières premières, {} jour{} de travail de 8 heures){}.".format(
+            tool, info["objet"], info["matieres_po"], info["jours"], "s" * (info["jours"] > 1),
+            " — " + ", ".join(extra) if extra else "")
 
     def craft_text(self, tool: str, item: str) -> str:
         info = self.craft_info(tool, item)

@@ -126,6 +126,7 @@ class Character:
     dernier_repos_long: int = -1            # instant (minutes) du dernier repos long, -1 = jamais
     initiative_jet: int = 0                 # v45 : dernier jet d'initiative (0 = aucun)
     inspiration: bool = False               # v52 : inspiration (règle 2014 ou inspiration héroïque 2024)
+    inspiration_bardique: dict = field(default_factory=dict)   # v54 : dé reçu {"de", "college", "cha"} (core/bardic.py)
     bottes_choisies: list[str] = field(default_factory=list)   # v52 : armes dont la botte est maîtrisée (2024)
     journal: list[dict] = field(default_factory=list)            # v52 : journal de session (500 derniers événements)
     historique_jets: list[dict] = field(default_factory=list)  # v52 : 50 derniers lancers (Ctrl+H)

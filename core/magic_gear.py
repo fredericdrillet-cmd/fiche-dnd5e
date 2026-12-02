@@ -153,6 +153,18 @@ def text_weapon_bonus(item: dict) -> int:
     return 0
 
 
+
+# v54 : dégâts supplémentaires mal lus dans le texte de l'objet -> décrits à la main (une case à cocher chacun)
+RIDER_OVERRIDES = {
+    "Déluge": [{"des": "1d8", "type": "contondants", "condition": "cible",
+                "note": "arme lancée — cible qui n'est pas un géant"},
+               {"des": "2d8", "type": "contondants", "condition": "cible",
+                "note": "arme lancée contre un géant — à la place du 1d8"}],
+}
+
+# v54 : objets dont l'effet se tire sur une table d100 de leur description (une seule tuile, plus de sort au choix)
+TABLE_ITEMS = {"Baguette des merveilles": {"dd": 15}}
+
 class MagicGearMixin:
     """Mélangé à Engine."""
 
@@ -387,7 +399,8 @@ class MagicGearMixin:
         if item.get("lien") and not entry.get("harmonise"):
             return always, conditional                    # pas harmonisée : aucun pouvoir
         name = self.magic_display_name(entry)
-        for d in item.get("degats_sup") or []:
+        extra = item.get("degats_sup") or RIDER_OVERRIDES.get(item.get("nom", ""))   # v54 : textes à corriger
+        for d in extra or []:
             dice, dtype = str(d.get("des", "")).strip(), str(d.get("type", "")).strip()
             if not re.fullmatch(r"\d*d\d+(?:\s*\+\s*\d+)?", dice):
                 continue
@@ -396,7 +409,7 @@ class MagicGearMixin:
             if cond != "toujours":
                 label += " ({})".format(d.get("note") or ("créature visée" if cond == "cible" else "arme activée"))
             (always if cond == "toujours" else conditional).append((label, dice, dtype))
-        if item.get("degats_sup"):
+        if extra:
             return always, conditional
         desc = item.get("description", "") or ""
         for sentence in re.split(r"(?<=[.!?])\s+", desc):
@@ -514,6 +527,11 @@ class MagicGearMixin:
             kind = economy or "Action"
             extra = {"multi": rules["multi"], "elements": rules["elements"][1] if rules["elements"] else "",
                      "destruction": rules["destroy"]}
+            if item.get("nom") in TABLE_ITEMS:            # v54 : effet tiré au hasard (Baguette des merveilles)
+                out.append(dict({"id": "objet:{}:table".format(key), "entree": i, "objet": label,
+                                 "nom": "{} — d100".format(label), "type": kind, "sort": "", "charges": charges,
+                                 "cout": 1 if charges else 0, "description": desc, "table": True}, **extra))
+                continue
             if not spells:                                # objet à sorts : une tuile par sort suffit
                 out.append(dict({"id": "objet:{}:effet".format(key), "entree": i, "objet": label,
                                  "nom": "Utiliser — " + label, "type": kind, "sort": "", "charges": charges,
@@ -619,7 +637,29 @@ class MagicGearMixin:
         entry.pop("charges_utilisees", None)
         entry.pop("epuise", None)
 
-    def use_item_power(self, power_id: str, count: int = 0) -> dict:
+    @staticmethod
+    def item_table_rows(desc: str) -> list[tuple[int, int, str]]:
+        """Table d100 d'une description : lignes « 01-05 » / « 98-00 » suivies de leur texte -> [(min, max, texte)]."""
+        rows, lines = [], [x.strip() for x in (desc or "").splitlines()]
+        for i, line in enumerate(lines[:-1]):
+            m = re.fullmatch(r"(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?", line)
+            if m:
+                lo = int(m.group(1)) or 100
+                hi = int(m.group(2)) if m.group(2) else lo
+                hi = 100 if hi == 0 else hi
+                rows.append((lo, hi, lines[i + 1]))
+        return rows
+
+    def item_table_roll(self, desc: str, rng=None, roll: int = 0) -> dict:
+        """Tire le d100 (ou applique `roll`) : {d100, texte, sort} — `sort` si la ligne fait lancer un sort."""
+        import random as _r
+        roll = int(roll) or (rng or _r).randint(1, 100)
+        text = next((t for lo, hi, t in self.item_table_rows(desc) if lo <= roll <= hi), "voir la table de l'objet")
+        m = re.match(r"vous lancez le sort ([^.]+?)(?: sur [^.]*)?\.", text, re.I)
+        sp = self.db.find_spell(m.group(1).strip()) if m else None
+        return {"d100": roll, "texte": text, "sort": sp["nom"] if sp else ""}
+
+    def use_item_power(self, power_id: str, count: int = 0, rng=None) -> dict:
         """Décompte les charges de la capacité ; renvoie {ok, message, sort, niveau, description, objet, destruction}.
         `count` : charges (baguette qui surclasse) ou éléments (perles) dépensés, au moins le coût de base."""
         p = next((x for x in self.magic_item_powers() if x["id"] == power_id), None)
@@ -650,6 +690,17 @@ class MagicGearMixin:
             destroy = True
             msg += " Dernière charge : lancez le d20 (sur un 1, l'objet est détruit)."
         extra = {}
+        if p.get("table"):                               # v54 : d100 sur la table de l'objet
+            row = self.item_table_roll(p["description"], rng)
+            msg += " d100 = {} : {}".format(row["d100"], row["texte"])
+            extra["table"] = row
+            if row.get("sort"):
+                sp = self.db.find_spell(row["sort"]) or {}
+                extra.update(stats={"dd": TABLE_ITEMS.get(self.magic_item(entry.get("nom", "")).get("nom", ""), {})
+                                    .get("dd", 15)})
+                return dict({"ok": True, "message": msg, "sort": sp.get("nom", row["sort"]),
+                             "niveau": int(sp.get("niveau") or 0), "description": p["description"],
+                             "objet": p["objet"], "destruction": destroy, "entree": p["entree"]}, **extra)
         if p.get("effet"):                               # v53 : état appliqué (Maillet occulte, forme fantomatique)
             self.add_effect(p["effet"])
             msg += " État « {} » actif.".format(__import__("core.effects", fromlist=["EFFECTS"]).EFFECTS.get(

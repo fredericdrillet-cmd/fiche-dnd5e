@@ -197,6 +197,8 @@ class WildSurgeMixin:
             out["question"] = {"texte": "Avez-vous utilisé une métamagie ce tour-ci ?",
                                "oui": "Cette métamagie ne coûte plus de points de sorcellerie jusqu'au repos long.",
                                "non": "emplacement"}
+        if a.get("effet") == "pic_metamagie_un":           # n° 95 : l'interface fait choisir la métamagie
+            out["choix_metamagie"] = list(self.metamagic_table())
         if a.get("d20"):
             out["d20"] = {"options": list(a["d20"]), "effets": list(a.get("effet_d20") or [])}
         if a.get("sort"):
@@ -255,11 +257,47 @@ class WildSurgeMixin:
     def magic_missile_darts(level: int) -> int:
         return 3 + max(0, int(level) - 1)
 
-    def surge_metamagic_answer(self, used: bool) -> str:
+    def surge_metamagic_answer(self, used: bool, name: str = "") -> str:
+        """n° 64 : métamagie utilisée ce tour-ci (`name`) -> gratuite jusqu'au repos long ; sinon emplacement rendu."""
         if used:
-            self.etat["pic_metamagie_gratuite"] = True
-            return "Cette métamagie ne coûte plus de points de sorcellerie jusqu'à votre prochain repos long."
+            self.etat["pic_metamagie_gratuite"] = name or True
+            return "{} ne coûte plus de points de sorcellerie jusqu'à votre prochain repos long.".format(
+                "Métamagie : " + name if name else "Cette métamagie")
         return self._lowest_spent_slot().capitalize() + "."
+
+    def surge_metamagic_one(self, name: str) -> str:
+        """n° 95 : métamagie choisie — utilisable même si elle n'est pas connue, 1 point de moins."""
+        self.etat["pic_metamagie_un"] = name
+        return "Métamagie : {} — utilisable et 1 point de sorcellerie de moins jusqu'à votre prochain repos " \
+               "long.".format(name)
+
+    def surge_metamagic_names(self, known: list[str]) -> list[str]:
+        """Métamagies utilisables : connues + toutes (pic « accès ») + celle du n° 95."""
+        table = self.metamagic_table()
+        names = list(known)
+        if "pic_metamagie_acces" in self.ch.effets_actifs:
+            names += [n for n in table if n not in names]
+        one = self.etat.get("pic_metamagie_un") if "pic_metamagie_un" in self.ch.effets_actifs else None
+        if one in table and one not in names:
+            names.append(one)
+        return names
+
+    def surge_metamagic_cost(self, name: str, cost: int) -> tuple[int, str]:
+        """Coût réel d'une métamagie après les pics n° 64 (gratuite), 95 (−1 sur une) et 96 (−1 sur toutes)."""
+        free = self.etat.get("pic_metamagie_gratuite")
+        if free and (free is True or free == name):
+            return 0, "gratuite (pic de magie sauvage)"
+        variable = "jumeau" in norm(name) and self.sheet_edition != 2024   # coût = niveau du sort (min. 1)
+        notes = []
+        if "pic_metamagie_toutes" in self.ch.effets_actifs:
+            cost -= 1
+            notes.append("−1 (pic)")
+        if "pic_metamagie_un" in self.ch.effets_actifs and self.etat.get("pic_metamagie_un") == name:
+            cost -= 1
+            notes.append("−1 (pic, métamagie choisie)")
+        if variable and notes:                           # Sort jumeau : la baisse porte sur le niveau du sort
+            return max(0, cost + len(notes)), "niveau du sort " + " ".join(notes)
+        return max(0, cost), " ".join(notes)
 
     def surge_turn_start(self) -> list[str]:
         """Début de tour : un nouveau pic redevient possible ; régénérations de la table."""

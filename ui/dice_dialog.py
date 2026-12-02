@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLa
                              QToolButton, QVBoxLayout, QWidget)
 
 from core import dice as D
+from core import bardic as BI
 from . import theme
 from .common import make_label
 from .dialogs import BlurBackdrop
@@ -417,6 +418,17 @@ class DiceRollDialog(QDialog):
             self.favor_btn.setToolTip("Jet raté : ajoutez 2d4 au total (une fois par repos court).")
             self.favor_btn.clicked.connect(lambda _=False: self._favor())
             modes.addWidget(self.favor_btn)
+        self.bardic_btn = None                            # v54 : inspiration bardique reçue — après avoir vu le d20
+        self.bardic_keep_btn = None
+        self._modes = modes
+        if eng is not None and hasattr(eng, "bardic_available_for") and eng.bardic_available_for(spec.kind):
+            held = eng.bardic_held()
+            self.bardic_btn = QPushButton("🎵 + Inspiration bardique (d{})".format(held["de"]))
+            self.bardic_btn.setToolTip("Lancez votre dé d'inspiration bardique et ajoutez-le au total ({}). {}".format(
+                "quand le jet échoue" if eng.sheet_edition == 2024 else "après avoir vu le d20, avant que le MJ "
+                "annonce le résultat", BI.COLLEGE_HELP.get(held.get("college", ""), "")))
+            self.bardic_btn.clicked.connect(lambda _=False: self._bardic())
+            modes.addWidget(self.bardic_btn)
         self.dephase_btn = None                           # v53 : Déphasage chronal (Chronurgie)
         if eng is not None and hasattr(eng, "dephasing_left") and spec.kind in ("test", "competence",
                                                                                  "sauvegarde", "attaque") \
@@ -563,6 +575,33 @@ class DiceRollDialog(QDialog):
             "Favori des dieux +{} (2d4)".format(bonus)
         self._done()
         self.favor_btn.setEnabled(False)
+
+    def _bardic(self) -> None:
+        """Inspiration bardique : le dé s'ajoute au total déjà tiré (variantes de collège dans core/bardic.py)."""
+        self.finish_now()
+        use = self._eng.use_bardic(self.spec.kind)
+        if not use["text"]:
+            return
+        self.result.total += use["bonus"]
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + use["text"]
+        self._done()
+        if use["note"]:
+            self.other.setText(html.escape(use["note"]))
+        self.bardic_btn.setEnabled(False)
+        if use["eloquence"]:                              # Éloquence : échec malgré le dé -> on garde l'inspiration
+            self.bardic_keep_btn = QPushButton("↩ Raté quand même : garder le dé (Éloquence)")
+            self.bardic_keep_btn.setToolTip("Inspiration infaillible : si le jet échoue malgré le dé, "
+                                            "l'inspiration bardique n'est pas perdue.")
+            self.bardic_keep_btn.clicked.connect(lambda _=False: self._bardic_keep())
+            self._modes.insertWidget(max(0, self._modes.count() - 1), self.bardic_keep_btn)
+        self.bardic_used = use
+
+    def _bardic_keep(self) -> None:
+        msg = self._eng.keep_bardic_after_fail()
+        if msg:
+            self.other.setText(html.escape(msg))
+        if self.bardic_keep_btn is not None:
+            self.bardic_keep_btn.setEnabled(False)
 
     def _dephase(self) -> None:
         self._eng.spend_dephasing()
@@ -854,6 +893,16 @@ class DamageRollDialog(QDialog):
             self.torrent_btn.setEnabled(False)
             self.torrent_btn.clicked.connect(lambda _=False: self._torrent())
             buttons.addWidget(self.torrent_btn)
+        self.bardic_btn = None                            # v54 : Inspiration martiale (Vaillance) reçue
+        eng = getattr(parent, "engine", None)
+        self._eng = eng
+        if eng is not None and spec.kind == "degats" and hasattr(eng, "bardic_available_for") \
+                and eng.bardic_available_for("degats"):
+            self.bardic_btn = QPushButton("🎵 + Inspiration (Vaillance, d{})".format(eng.bardic_held()["de"]))
+            self.bardic_btn.setToolTip("Inspiration martiale : ajoutez votre dé d'inspiration bardique aux dégâts "
+                                       "de cette attaque qui touche (l'inspiration est consommée).")
+            self.bardic_btn.clicked.connect(lambda _=False: self._bardic())
+            buttons.addWidget(self.bardic_btn)
         self.skip_btn = QPushButton("Passer l'animation")
         self.skip_btn.setProperty("role", "ghost")
         self.close_btn = QPushButton("Continuer")
@@ -928,6 +977,17 @@ class DamageRollDialog(QDialog):
             eng.mark_per_turn("torrent_arcanique")
         self.total.setText(self.total.text() + "  (+{} Torrent arcanique : d{} relancé)".format(extra, sides))
         self.torrent_btn.setEnabled(False)
+
+    def _bardic(self) -> None:
+        """Vaillance : le dé d'inspiration bardique s'ajoute aux dégâts."""
+        self.finish_now()
+        use = self._eng.use_bardic("degats")
+        if not use["text"]:
+            return
+        self.result.total += use["bonus"]
+        self.total.setText(self.total.text() + "  (+{} inspiration bardique)".format(use["bonus"]))
+        self.bardic_btn.setEnabled(False)
+        self._fit_text()
 
     def _fit_text(self) -> None:
         """v52 : la fenêtre s'élargit pour le total détaillé (plusieurs dés et types de dégâts), sans rien tronquer."""
