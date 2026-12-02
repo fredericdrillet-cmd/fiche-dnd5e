@@ -229,11 +229,13 @@ class MagicGearMixin:
     def magic_display_name(self, entry: dict) -> str:
         """Nom affiché d'une entrée d'objet magique : « Épée à deux mains +2 », « Bouclier +2 »…"""
         name = entry.get("nom", "")
+        state = self.evolution_state(entry)              # v54 : objet qui évolue — état affiché
         if entry.get("base"):
-            item = self.magic_item(name) or {"nom": name}
-            return self._gear_display(name, entry["base"], self.magic_gear_tier(item, entry))
+            item = self.entry_item(entry) or {"nom": name}
+            return self._gear_display(name, entry["base"], self.magic_gear_tier(item, entry)) + (
+                " · " + state if state else "")
         name = name.replace("+1, +2 ou +3", "+{}".format(entry["bonus"])) if entry.get("bonus") else name
-        detail = entry.get("resistance_choisie") or entry.get("palier") or entry.get("sort_tatouage")   # v53
+        detail = entry.get("resistance_choisie") or entry.get("palier") or entry.get("sort_tatouage") or state
         return name + (" ({})".format(detail) if detail else "")
 
     # ------------------------------------------------------------------ ajout
@@ -258,7 +260,7 @@ class MagicGearMixin:
 
     def gear_effective_bonus(self, entry: dict) -> int:
         """Bonus appliqué : 0 si l'objet exige une harmonisation qui n'est pas faite."""
-        item = self.magic_item(entry.get("nom", "")) or {}
+        item = self.entry_item(entry)
         if item.get("lien") and not entry.get("harmonise"):
             return 0
         return self.magic_gear_tier(item, entry)
@@ -336,7 +338,7 @@ class MagicGearMixin:
         entry = self.gear_entry((slot or {}).get("objet", "")) if slot else None
         if entry is None:
             return None, {}
-        item = self.magic_item(entry.get("nom", "")) or {}
+        item = self.entry_item(entry)
         if item.get("lien") and not entry.get("harmonise"):
             return None, {}
         return entry, item
@@ -395,7 +397,7 @@ class MagicGearMixin:
         entry = self.gear_entry((slot or {}).get("objet", "")) if slot else None
         if entry is None:
             return always, conditional
-        item = self.magic_item(entry.get("nom", "")) or {}
+        item = self.entry_item(entry)
         if item.get("lien") and not entry.get("harmonise"):
             return always, conditional                    # pas harmonisée : aucun pouvoir
         name = self.magic_display_name(entry)
@@ -496,7 +498,7 @@ class MagicGearMixin:
         """Capacités activables des objets actifs : [{id, entree, objet, nom, type, sort, charges, cout, description}]."""
         out = []
         for i, e in enumerate(self.ch.objets_magiques):
-            item = self.magic_item(e.get("nom", "")) or {}
+            item = self.entry_item(e)
             if not item or item.get("type") in NO_TILE_TYPES or self.is_ammo_item(item):
                 continue
             if not e.get("equipe") or (item.get("lien") and not e.get("harmonise")):
@@ -718,7 +720,7 @@ class MagicGearMixin:
     def resolve_item_destruction(self, index: int, roll: int) -> str:
         entry = self.ch.objets_magiques[index]
         name = self.magic_display_name(entry)
-        rules = self.item_rules(self.magic_item(entry.get("nom", "")) or {})
+        rules = self.item_rules(self.entry_item(entry))
         if int(roll) == 1:
             if not rules.get("detruit"):                 # « se transforme en… » : le MJ applique le texte
                 return "d20 = 1 : {} — {}.".format(name, rules.get("consequence") or "voir la description")
@@ -736,7 +738,7 @@ class MagicGearMixin:
         for i, e in enumerate(self.ch.objets_magiques):
             if not int(e.get("charges_utilisees", 0)) or e.get("detruit") or e.get("elements") is not None:
                 continue
-            formula = self.item_rules(self.magic_item(e.get("nom", "")) or {})["recharge"]
+            formula = self.item_rules(self.entry_item(e))["recharge"]
             if formula and "d" in formula:
                 out.append((i, self.magic_display_name(e), formula))
         return out
@@ -753,7 +755,7 @@ class MagicGearMixin:
             used = int(e.get("charges_utilisees", 0))
             if not used or e.get("detruit") or e.get("elements") is not None:
                 continue
-            rules = self.item_rules(self.magic_item(e.get("nom", "")) or {})
+            rules = self.item_rules(self.entry_item(e))
             formula = rules["recharge"]
             if rules.get("sans_recharge"):
                 continue                                  # charges perdues pour de bon (le texte n'en rend pas)

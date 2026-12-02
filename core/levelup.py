@@ -124,7 +124,7 @@ class LevelUpMixin:
     # ------------------------------------------------------------------ v52 : remplacer UN choix au niveau gagné
     def level_replace_allowed(self, sim, key: str, class_name: str) -> bool:
         """Règles : manœuvres (2014 : quand on en apprend ; 2024 : à chaque niveau de Guerrier), manifestations (à
-        chaque niveau d'Occultiste), runes et Tirs arcaniques (quand on en apprend), Métamagie 2024 (quand on en
+        chaque niveau d'Occultiste), runes, Tirs arcaniques et disciplines élémentaires (quand on en apprend), Métamagie 2024 (quand on en
         gagne)."""
         if key == "manifestations":
             return class_name == "Occultiste" and bool(self.ch.manifestations)
@@ -135,7 +135,7 @@ class LevelUpMixin:
         grew = after[key]["total"] > before[key]["total"]
         if key == "manoeuvres":
             return class_name == "Guerrier" and (grew or self.sheet_edition == 2024)
-        if key in ("runes", "tirs"):
+        if key in ("runes", "tirs", "disciplines"):      # v54 : disciplines élémentaires (Quatre Éléments)
             return grew
         if key == "metamagie":
             return grew and self.sheet_edition == 2024

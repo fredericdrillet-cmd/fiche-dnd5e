@@ -879,7 +879,7 @@ class ReglesRetours53Tests(unittest.TestCase):
     def test_autres_armes_sur_un_20(self):
         eng, slot = self._sword("Épée acérée")
         self.assertEqual([o["dice"] for o in eng.on_hit_options(slot, [], True) if o["key"].startswith("crit")], ["14"])
-        eng, slot = self._sword("Cri du faucheur")
+        eng, slot = self._sword("Cri du faucheur", "Morgenstern")   # v54 : arme de base lue dans le sous-type
         opts = eng.on_hit_options(slot, [], True)
         self.assertEqual(eng.apply_on_hit(opts, [o["key"] for o in opts if o["key"].startswith("crit")]), [])
         self.assertEqual(eng.ch.pv_temporaires, 10)

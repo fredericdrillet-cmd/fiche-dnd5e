@@ -58,10 +58,28 @@ bouton « Recevoir » à côté du point d'inspiration, variantes de collège d�
   - déjà conformes : prérequis, emplacements (Paladin / Rôdeur 2024 arrondis au supérieur), Conduit divin Clerc +
     Paladin (le plus grand nombre d'utilisations, pas de cumul), Attaque supplémentaire non cumulée, Défense sans
     armure de la première classe seulement, compétence / instrument / outils de voleur.
-- En attente : armes qui évoluent (éveillé / exalté) et Dents de Dahlver-Nar.
 - Toujours hors périmètre : combat sous l'eau, flanquer, mode de vie, intermède, combat monté ; distance de l'arme de
   pacte (1,50 m pendant 1 minute) à gérer à la main.
 
-## 5. Tests
+## 5. Objets qui évoluent, Dents de Dahlver-Nar, disciplines élémentaires
 
-`tests/test_v54_inspiration.py` (inspiration, écarts AideDD) et `tests/test_v54_limites.py` (limites levées).
+- **Sélecteur d'état** (`core/evolving.py`) pour les 19 objets qui évoluent : Bras des Traîtres et Vestiges de la
+  Divergence (Wildemount : Dormant → Éveillé → Exalté) et objets de trésor de Fizban (Endormi → Agité → Éveillé →
+  Ascendant). L'état se choisit à l'ajout, puis par clic droit dans l'inventaire (« 🌟 État de l'objet »). Les
+  états sont cumulatifs : le bonus de l'arme (+1 → +3) ou de CA de l'armure suit l'état, et seules les capacités des
+  états atteints donnent des tuiles, des dégâts au toucher et des effets passifs. L'état est affiché dans le nom
+  (« Grovelthrash (Marteau de guerre) · Éveillé »).
+- Arme de base des objets importés lue dans leur sous-type (Grovelthrash : marteau de guerre ; Volonté de la Serre :
+  pic de guerre), au lieu de toute la liste des armes.
+- **Dents de Dahlver-Nar retirées** du catalogue (décision de l'auteur) ; une ancienne sauvegarde qui les contient
+  s'ouvre normalement, l'objet disparaît.
+- Limite : les dégâts supplémentaires « du type du souffle du dragon » (Fizban) restent à ajouter à la main (le
+  type dépend du dragon).
+- **Disciplines élémentaires** (Moine, Voie des Quatre Éléments) : choisies dans l'assistant de montée de niveau
+  (niveaux 3, 6, 11, 17) ou dans Options ; chacune a sa tuile (coût en ki, ki supplémentaire jusqu'au maximum).
+  v54 : quand on en apprend une nouvelle, on peut aussi en remplacer une ancienne (règle du Manuel des joueurs).
+
+## 6. Tests
+
+`tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
+multiclassage 2024) et `tests/test_v54_evolution.py` (objets qui évoluent, disciplines).

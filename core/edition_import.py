@@ -179,6 +179,10 @@ MAGIC_ALIASES = {"Anneau de protection d'Obo'laka": "Anneau de protection",
                  "Robe de couleurs scintillantes d'Unkh": "Robe prismatique"}
 
 
+# v54 : objets retirés du catalogue (trop compliqués à suivre sur la fiche — décision de l'auteur)
+REMOVED_MAGIC_ITEMS = {"Dents de Dahlver-Nar"}
+
+
 def _merge_magic_items(db, cat, stats):
     """v53 : objets magiques de la référence absents de data/objets_magiques.json (Tasha, Xanathar, Eberron,
     Wildemount, Fizban…) — même format que les objets chargés. Doublons écartés par nom français, nom anglais et
@@ -193,14 +197,21 @@ def _merge_magic_items(db, cat, stats):
     except (OSError, ValueError, AttributeError):
         pass
     present = {norm(n) for n in db.magic_items}
+    states = {}
     for o in cat.items("objets"):
         name = o.get("nom", "")
+        if name in REMOVED_MAGIC_ITEMS:                  # v54 : retiré à la demande de l'auteur
+            continue
+        if o.get("etats"):                               # v54 : objets de Fizban — états fournis à part
+            states[name] = o["etats"]
         if not name or norm(name) in present or norm(o.get("nom_en") or "-") in names_en:
             continue
         if "+1, +2 ou +3" in name and norm(name.replace("+1, +2 ou +3", "+1")) in present:
             continue
         m = re.match(r"\s*([^(]+?)\s*(?:\((.*)\))?\s*$", o.get("type", "") or "")
         kind, prec = (m.group(1), m.group(2) or "") if m else (o.get("type", ""), "")
+        if not prec and o.get("sous_type"):              # v54 : « marteau de guerre ; Bras des Traîtres »
+            prec = o["sous_type"].split(";")[0].strip().replace("pioche de guerre", "pic de guerre")
         raw = {"id": o.get("id", name), "nom": name, "type": kind or "Objet merveilleux", "type_precision": prec,
                "rarete_texte": o.get("rarete", ""), "lien": bool(o.get("attunement")),
                "lien_condition": o.get("attunement_precision") or "", "description": _text(o.get("description", "")),
@@ -214,6 +225,10 @@ def _merge_magic_items(db, cat, stats):
         db.magic_items[name] = item
         present.add(norm(name))
         stats["objets_magiques"] += 1
+    for name in REMOVED_MAGIC_ITEMS:
+        db.magic_items.pop(name, None)
+    from .evolving import mark_evolving                  # v54 : objets qui évoluent (sélecteur d'état)
+    mark_evolving(db, states)
 
 
 def _merge_spells(db, cat, stats):

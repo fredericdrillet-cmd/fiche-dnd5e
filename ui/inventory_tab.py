@@ -429,6 +429,26 @@ class InventoryTab(BaseTab):
             if m >= 0:
                 self.equip_btn.setText("✨ Déséquiper" if self.ch.objets_magiques[m].get("equipe") else "✨ Équiper")
 
+    def _on_evolution(self) -> str:
+        """v54 : objet qui évolue (Wildemount, Fizban) — le MJ fait progresser l'objet : état choisi ici."""
+        from .dialogs import ask_choice
+        m = self.magic_row(self.table.currentRow())
+        if m < 0:
+            return ""
+        entry = self.ch.objets_magiques[m]
+        states = self.engine.evolution_states(entry)
+        if not states:
+            return ""
+        picked = ask_choice(self.win, "État de l'objet — {}".format(entry.get("nom", "")),
+                            "Le MJ fait évoluer l'objet au fil de la campagne. État actuel : {}.\nLes états sont "
+                            "cumulatifs : bonus, tuiles et effets de l'état choisi et des précédents s'appliquent."
+                            .format(self.engine.evolution_state(entry)), states)
+        msg = self.engine.set_evolution_state(m, picked) if picked else ""
+        if msg:
+            self.win.statusBar().showMessage(msg, 6000)
+            self.changed()
+        return msg
+
     def _on_equip_magic(self) -> bool:
         m = self.magic_row(self.table.currentRow())
         if m < 0:

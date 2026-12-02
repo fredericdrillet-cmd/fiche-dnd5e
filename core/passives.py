@@ -198,7 +198,7 @@ class PassivesMixin:
                 if spec:
                     out.append(("Capacité : " + f["nom"], spec))
         for entry in ch.objets_magiques:
-            item = self.magic_item(entry.get("nom", "")) or {}
+            item = self.entry_item(entry)
             if not entry.get("equipe", True) or entry.get("detruit") or (item.get("lien") and
                                                                           not entry.get("harmonise")):
                 continue

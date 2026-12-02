@@ -273,12 +273,31 @@ def ask_gear_base(win, engine, item: dict) -> str:
                       .format(what if what != "bouclier" else "pièce d'équipement", prec), options)
 
 
+def ask_evolution(win, engine) -> None:
+    """v54 : objet qui évolue tout juste ajouté — état de départ (Dormant / Endormi par défaut)."""
+    if not engine.ch.objets_magiques:
+        return
+    index = len(engine.ch.objets_magiques) - 1
+    states = engine.evolution_states(engine.ch.objets_magiques[index])
+    if not states:
+        return
+    from .dialogs import ask_choice
+    picked = ask_choice(win, engine.ch.objets_magiques[index].get("nom", ""),
+                        "Cet objet évolue au fil de la campagne. Dans quel état est-il ? (modifiable plus tard : "
+                        "clic droit sur l'objet dans l'inventaire)", states)
+    if picked:
+        engine.set_evolution_state(index, picked)
+
+
 def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
     """Ajoute un objet du catalogue ; une arme / armure / un bouclier magique demande d'abord son objet de base.
     Renvoie le nom affiché (« » si annulé)."""
     if engine.magic_gear_kind(item):
         base = ask_gear_base(win, engine, item)
-        return engine.add_magic_gear(item["nom"], base, bonus) if base else ""
+        label = engine.add_magic_gear(item["nom"], base, bonus) if base else ""
+        if label:
+            ask_evolution(win, engine)
+        return label
     if not engine.add_magic_item(item["nom"], bonus):
         return ""
     from core.item_passives import needs_resistance_choice, DAMAGE_TYPES
@@ -299,6 +318,7 @@ def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
                                 engine.spell_tattoo_options())
         if picked:
             engine.set_tattoo_choice(len(engine.ch.objets_magiques) - 1, picked)
+    ask_evolution(win, engine)
     elements = engine.item_rules(item)["elements"]
     entry = engine.ch.objets_magiques[-1] if engine.ch.objets_magiques else {}
     if elements and entry.get("nom") == item["nom"]:     # v52 : nombre de perles… indiqué par le joueur
@@ -541,6 +561,8 @@ class MagicItemsPanel(BaseTab):
             self.changed()
 
     def _show_item(self, item: dict, entry: dict | None):
+        if entry and self.engine.evolution_states(entry):   # v54 : objet qui évolue — états atteints seulement
+            item = self.engine.entry_item(entry)
         state, _ = self.engine.attune_status(item["nom"])
         if item["lien"]:
             attune = "requise" + (" — {} {}".format(html.escape(item["condition"]), STATE_ICON[state])

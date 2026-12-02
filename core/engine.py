@@ -99,6 +99,7 @@ from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
 from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
 from .bardic import BardicInspirationMixin  # noqa: E402
+from .evolving import EvolvingItemsMixin  # noqa: E402
 from .tools import ToolsMixin  # noqa: E402
 from .sorcery import SorceryMixin  # noqa: E402
 from .slot_recovery import SlotRecoveryMixin  # noqa: E402
@@ -169,7 +170,7 @@ def _m_plus(v) -> str:
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
@@ -297,6 +298,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                 (ch.forme_type == "sauvage" and self.class_level("Druide") < 2)):
             ch.forme_active, ch.forme_type, ch.forme_pv = "", "", 0
         # objets magiques : structure, harmonisation limitée aux objets qui l'exigent et au maximum autorisé
+        from .edition_import import REMOVED_MAGIC_ITEMS     # v54 : objets retirés du catalogue
+        ch.objets_magiques = [e for e in ch.objets_magiques if e.get("nom") not in REMOVED_MAGIC_ITEMS]
         for entry in ch.objets_magiques:
             entry.setdefault("bonus", 0)
             entry.setdefault("equipe", True)
@@ -2754,7 +2757,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Objets dont les effets s'appliquent : équipés et, si l'harmonisation est requise, harmonisés."""
         out = []
         for entry in self.ch.objets_magiques:
-            item = self.magic_item(entry["nom"])
+            item = self.entry_item(entry) or None        # v54 : état d'évolution appliqué
             if item and entry.get("equipe") and (not item["lien"] or entry.get("harmonise")):
                 out.append({"entry": entry, "item": item})
         return out

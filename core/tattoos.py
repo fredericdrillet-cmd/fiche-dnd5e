@@ -189,7 +189,7 @@ class TattoosMixin:
         """Rareté choisie (Tatouage barrière, objets à bonus selon la rareté) ou sort du Tatouage sortilège."""
         e = self.ch.objets_magiques[index]
         kind = self.tattoo_choice(e.get("nom", "")) or (
-            "palier" if self.rarity_choice_needed(self.magic_item(e.get("nom", "")) or {}) else "")
+            "palier" if self.rarity_choice_needed(self.entry_item(e)) else "")
         if kind == "palier" and norm(value) in BARRIER:
             e["palier"] = value
         elif kind == "sort" and self.db.find_spell(value):
@@ -258,7 +258,7 @@ class SpellItemBonusMixin:
         atk = dd = 0
         src = []
         for e in self.ch.objets_magiques:
-            item = self.magic_item(e.get("nom", "")) or {}
+            item = self.entry_item(e)
             if not e.get("equipe") or e.get("detruit") or (item.get("lien") and not e.get("harmonise")):
                 continue
             if item.get("bonus_sorts"):                  # v53 : Focaliseur arcanique amélioré (infusion)

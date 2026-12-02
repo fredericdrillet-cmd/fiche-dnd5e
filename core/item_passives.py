@@ -165,7 +165,7 @@ class ItemPassivesMixin:
         (nain) +18 m (et 18 m pour un non-nain : elle fonctionne comme un ceinturon des nains)."""
         best = (0.0, "", 0.0)
         for entry in self.ch.objets_magiques:
-            item = self.magic_item(entry.get("nom", "")) or {}
+            item = self.entry_item(entry)
             if not entry.get("equipe", True) or entry.get("detruit") or (item.get("lien") and
                                                                           not entry.get("harmonise")):
                 continue
@@ -215,7 +215,7 @@ class ItemPassivesMixin:
         """États contre lesquels un objet porté (et harmonisé si besoin) vous immunise : {clé: source}."""
         out = {}
         for entry in self.ch.objets_magiques:
-            item = self.magic_item(entry.get("nom", "")) or {}
+            item = self.entry_item(entry)
             if not entry.get("equipe", True) or entry.get("detruit") or (item.get("lien") and
                                                                           not entry.get("harmonise")):
                 continue

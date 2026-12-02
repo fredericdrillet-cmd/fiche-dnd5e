@@ -197,6 +197,10 @@ class InventoryGrid(QListWidget):
             menu.addAction(tab.use_btn.text(), tab._on_use_item)
         if tab.magic_row(tab.table.currentRow()) >= 0:
             menu.addAction("✨ Équiper / déséquiper", tab._on_equip_magic)
+            entry = tab.ch.objets_magiques[tab.magic_row(tab.table.currentRow())]
+            if tab.engine.evolution_states(entry):       # v54 : objet qui évolue
+                menu.addAction("🌟 État de l'objet ({})…".format(tab.engine.evolution_state(entry)),
+                               tab._on_evolution)
         else:
             menu.addAction("🧍 Équiper", lambda n=it.data(KEY_ROLE): self.equip_to_best_slot(n))
         name = str(it.data(KEY_ROLE) or "")

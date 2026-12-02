@@ -322,7 +322,7 @@ class ExtrasMixin:
         if "densite_lourde" in self.ch.effets_actifs:
             out.append(("Densité doublée", {"tests": {"Force": ["avantage"]}, "js": {"Force": ["avantage"]}}))
         for entry in self.ch.objets_magiques:              # objets magiques équipés (et harmonisés si requis)
-            item = (self.magic_item(entry.get("nom", "")) or {})
+            item = self.entry_item(entry)
             m = dict(M.item_mech(entry.get("nom", "")) or M.item_mech(item.get("comme", "") or "-"))
             from .tattoos import tattoo_key
             m.update(self.tattoo_mech(tattoo_key(entry.get("nom", ""))))   # v53 : Gisombre, Fontaine de vie
