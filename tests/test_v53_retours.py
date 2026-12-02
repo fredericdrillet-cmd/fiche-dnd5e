@@ -2078,7 +2078,7 @@ class PouvoirsObjetsAuditTests(unittest.TestCase):
         self.assertEqual(entry.get("charges_utilisees"), 3)
 
     def test_degats_au_toucher_conditionnels(self):
-        for name, always in (("Épée vorpale", 0), ("Déluge", 0), ("Brise-crépuscule", 0), ("Fer gelé", 1))   # v54 : Déluge conditionnel (lancer, géant):
+        for name, always in (("Épée vorpale", 0), ("Déluge", 0), ("Brise-crépuscule", 0), ("Fer gelé", 1)):   # v54 : Déluge conditionnel (lancer, géant)
             eng = sheet("Guerrier", 5)
             eng.add_magic_gear(name, eng.magic_base_options(name)[0], 1)
             eng.equip_magic_gear(len(eng.ch.objets_magiques) - 1)
