@@ -8,9 +8,35 @@ proposition. Les points « limite connue » viennent des passes de la v53.
 - **L'auteur va partager les textes des classes d'AideDD** (aidedd.org) : les comparer, classe par classe et
   sous-classe par sous-classe, à ce que la fiche prend en compte (aptitudes, tuiles, passifs, choix de montée de
   niveau) et lister les écarts. **Le lui rappeler** s'il ne les a pas encore envoyés.
-- **Textes déjà reçus** (rangés dans `reference/aidedd/`, règles 2014) : Artificier, Barbare, Barde, Clerc, Druide.
-  Restent à recevoir : Ensorceleur, Guerrier, Magicien, Moine, Occultiste, Paladin, Rôdeur, Roublard (le lui
-  rappeler).
+- **Textes reçus** (rangés dans `reference/aidedd/`, règles 2014) : les 13 classes.
+- **Première comparaison automatique faite** (fin v53) — capacités de classe et leurs niveaux, toutes les
+  sous-classes AideDD (la fiche en a davantage), capacités de sous-classes, sorts de domaine / cercle / serment /
+  patron, terrains du Cercle de la Terre, tables de progression (emplacements, sorts mineurs et connus, rages, ki,
+  arts martiaux, déplacement sans armure, attaque sournoise, points de sorcellerie, manifestations, imprégnations,
+  Fougue / Inflexible, dés d'inspiration et de chant reposant), manœuvres, métamagie, manifestations, disciplines
+  élémentaires, objets reproductibles de l'Artificier. **Tout est présent**, sauf deux écarts :
+  1. sort **« Écrire dans le ciel »** (Skywriting, Xanathar, niv. 2, rituel) absent de la base de sorts (liste
+     d'artificier AideDD ; aussi druide et magicien) ;
+  2. discipline **« Défense de la montagne éternelle »** : niveau 17 requis sur AideDD, 11 dans
+     `core/disciplines.py` (`LEVELS`).
+  Reste à faire à la main : relire le **détail des règles** de chaque capacité (texte, effets, tuiles), que la
+  comparaison automatique ne couvre pas.
+- **Correspondances de noms relevées** (AideDD → fiche) : Imprégnation d'objet → Infusion d'objets ; Spécialité
+  d'artificier → Artificier spécialisé ; Outil de circonstance → Le bon outil pour la tâche ; Trait de génie →
+  Éclair de génie ; Forgeron de guerre → Forgeur d'armes ; Arme radiante → Arme radieuse ; Arme boomerang → Arme
+  de retour ; Chant reposant → Chanson de repos ; Intervention divine supérieure → garantie ; Jeunesse éternelle →
+  Corps intemporel ; Incantation animale → Sorts de bête ; Restauration magique → Restauration de sorcellerie ;
+  Fougue → Sursaut d'activité ; Inflexible → Indomptable ; Tradition arcanique → Tradition d'arcanes ; Frappes de
+  ki → Frappes renforcées par le Ki ; Esquive totale → Dérobade (Moine) / Évasion (Roublard) ; Pureté physique →
+  Pureté du corps ; Âme de diamant → Âme diamantée ; Désertion de l'âme → Corps vide ; Perfection de l'être → Yô
+  perfectionné ; Patron d'Outremonde → Protecteur d'outre-monde ; Faveur de pacte → Pacte divin ; Manifestations
+  → Invocations occultes ; Vigilance primitive → Conscience primitive ; Foulée tellurique → Déplacement
+  terrestre ; Camouflage naturel → Camouflage ; Tueur implacable → Tueur d'ennemis ; Ruse → Action rusée ;
+  Savoir-faire → Talent fiable ; Domaine de la duperie → Domaine de la Ruse ; Escroc arcanique → Arnaqueur
+  arcanique ; Voie du guerrier totem → Voie totémique (Ours / Aigle / Loup) ; métamagie : Sort ample → distant,
+  prévenant → prudent, renforcé → amplifié, subtil → discret ; manœuvres : Balayage → Attaque balayage,
+  Diversion → Distraction, Feinte → Attaque avec feinte, Instruction → Commandement, Regain → Ralliement,
+  Repousser → Attaque repoussante.
 - **Attention aux noms** : AideDD et la fiche n'utilisent pas toujours la même traduction (aptitudes, sous-classes
   et surtout **sorts** — ex. « Terreur » / Peur, « Trait guidé » / Éclair traçant, « Phare d'espoir » / Lueur
   d'espoir ; aptitudes : les « Infusions » d'objet de l'Artificier s'appellent « Imprégnation » sur AideDD). Comparer sur le sens et l'effet, pas seulement sur le nom ; s'appuyer sur les alias existants
