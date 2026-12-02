@@ -59,7 +59,7 @@ class ProficiencyMixin:
                             "armures": [a for a in info["armures"] if norm(a) != "aucune"], "armes": list(info["armes"]),
                             "mode": "depart"})
             else:
-                arm, wpn = R.MULTICLASS_PROFS.get(e["nom"], ([], []))
+                arm, wpn = self._mc_profs(e)               # v54 : table selon l'édition de la classe
                 out.append({"source": "{} (multiclassage)".format(e["nom"]), "classe": e["nom"], "armures": list(arm),
                             "armes": list(wpn), "mode": "multiclassage"})
         for cls, frag, lvl, arm, wpn in SUBCLASS_PROFS:

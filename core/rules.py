@@ -78,11 +78,17 @@ MULTICLASS_PROFS = {
     "Artificier": (["Armures légères", "Armures intermédiaires", "Boucliers"], []),
 }
 
-# v53 : multiclassage 2024 — différences avec la table 2014 (Druide : plus d'armures intermédiaires ; Moine : rien)
+# Multiclassage 2024 — différences avec la table 2014, d'après « En tant que personnage multiclassé » de chaque classe
+# (PHB 2024, data/editions/classes_fr.json). Plus d'armes courantes gagnées (toutes les classes 2024 les ont au départ) ;
+# Druide : plus d'armures intermédiaires ; Moine : rien ; Occultiste : armures légères seulement.
 MULTICLASS_PROFS_2024 = {
     "Druide": (["Armures légères", "Boucliers"], []),
     "Moine": ([], []),
     "Barbare": (["Boucliers"], ["Armes de guerre"]),
+    "Guerrier": (["Armures légères", "Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
+    "Paladin": (["Armures légères", "Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
+    "Rôdeur": (["Armures légères", "Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
+    "Occultiste": (["Armures légères"], []),
 }
 
 # v53 : compétences et outils gagnés en ajoutant une classe (multiclassage) — (nombre, liste : None = toutes)

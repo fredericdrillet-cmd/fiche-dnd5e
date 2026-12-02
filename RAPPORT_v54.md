@@ -45,14 +45,22 @@ bouton « Recevoir » à côté du point d'inspiration, variantes de collège d�
 | Baguette des merveilles | une tuile, tirage d100 sur la table de la description, sort au DD 15 |
 | Distance : armes à distance seulement | armes lancées (choix corps à corps / lancer) et attaques de sort à distance |
 
-## 4. Restent à décider avec l'auteur
+## 4. Décisions de l'auteur et multiclassage 2024
 
-- Bonus propres aux instruments (aucune règle officielle).
-- Armes lourdes à distance à la Dextérité (règle de la table, 2024) : confirmer.
-- Multiclassage 2024 : vérifier la table complète (Canalisation divine Clerc + Paladin).
-- Armes qui évoluent (éveillé / exalté) et Dents de Dahlver-Nar.
-- Toujours hors périmètre : combat sous l'eau, flanquer, mode de vie, intermède, combat monté.
-- Distance de l'arme de pacte (1,50 m pendant 1 minute) : reste à gérer à la main.
+- Bonus propres aux instruments : **non**.
+- Armes lourdes à distance : **Dextérité** < 13 pour une petite créature (déjà en place depuis la v53, test ajouté).
+- **Multiclassage 2024 vérifié** sur le texte « En tant que personnage multiclassé » de chaque classe
+  (`data/editions/classes_fr.json`) :
+  - maîtrises : Guerrier, Paladin, Rôdeur ne donnent plus les armes courantes (toutes les classes 2024 les ont au
+    départ), Occultiste : armures légères seulement — ajoutés à `MULTICLASS_PROFS_2024` ;
+  - **bug corrigé** : le récapitulatif des maîtrises (et l'alerte « équipement non maîtrisé ») lisait toujours la
+    table 2014 (ex. Magicien 2024 → Druide : armures intermédiaires accordées à tort) ;
+  - déjà conformes : prérequis, emplacements (Paladin / Rôdeur 2024 arrondis au supérieur), Conduit divin Clerc +
+    Paladin (le plus grand nombre d'utilisations, pas de cumul), Attaque supplémentaire non cumulée, Défense sans
+    armure de la première classe seulement, compétence / instrument / outils de voleur.
+- En attente : armes qui évoluent (éveillé / exalté) et Dents de Dahlver-Nar.
+- Toujours hors périmètre : combat sous l'eau, flanquer, mode de vie, intermède, combat monté ; distance de l'arme de
+  pacte (1,50 m pendant 1 minute) à gérer à la main.
 
 ## 5. Tests
 

@@ -354,6 +354,7 @@ l'injectent dans le tableau « Sorts accordés » avec leur source. Données : `
 - **Outils** : en 2024, avantage proposé quand une compétence maîtrisée s'applique aussi au test d'outil. La fabrication peut payer les matières premières et avancer l'horloge (8 heures par jour de travail).
 - **Portée** : la fenêtre de distance couvre aussi les armes lancées (dague, javeline…) et les attaques de sort à distance (portée du sort, Artillerie magique, désavantage au contact).
 - **Objets magiques** : Baguette des merveilles en une seule tuile qui tire sur sa table d100 (sort lancé au DD 15) ; Déluge : 1d8 de plus en arme lancée, 2d8 à la place contre un géant.
+- **Multiclassage 2024** : maîtrises gagnées selon la table 2024 (le récapitulatif lisait encore la table 2014) ; règles vérifiées classe par classe.
 - **Arme de pacte** : l'arme invoquée disparaît à la mort de l'occultiste (3 échecs aux JS contre la mort, épuisement 6).
 - **Comparaison avec AideDD** (13 classes, règles 2014, `reference/aidedd/`) : tout est présent sauf deux écarts, corrigés : sort « Écrire dans le ciel » ajouté (Xanathar), discipline « Défense de la montagne éternelle » au niveau 17. Détail : `RAPPORT_v54.md`.
 

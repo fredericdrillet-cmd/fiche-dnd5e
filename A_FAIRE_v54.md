@@ -83,15 +83,15 @@ Proposition :
   n° 58 « Lenteur » non appliquée ; effets narratifs à jouer à la main.
 - ✅ v54 — **Outils** : avantage outil + compétence sur le même test (règle 2024) non géré ; la fabrication ne déduit pas
   l'or ni le temps.
-- ⏳ à décider — **Instruments** : pas de bonus propres à chaque instrument (aucune règle officielle) — à décider si on en veut.
+- ❌ décidé : pas de bonus d'instrument — **Instruments** : pas de bonus propres à chaque instrument (aucune règle officielle) — à décider si on en veut.
 - ✅ v54 (mort ; la distance reste à la main) — **Arme de pacte** : disparition automatique (distance, mort) non suivie.
-- ⏳ à décider — **Multiclassage 2024** : seuls les écarts sûrs (Druide, Moine, Barbare) sont repris ; vérifier la table 2024
+- ✅ v54 (table 2024 vérifiée classe par classe ; Conduit divin Clerc + Paladin : utilisations non cumulées) — **Multiclassage 2024** : seuls les écarts sûrs (Druide, Moine, Barbare) sont repris ; vérifier la table 2024
   complète ; Canalisation divine Clerc + Paladin en 2024 à vérifier.
-- ✅ v54 Baguette des merveilles et Déluge ; ⏳ armes éveillé / exalté et Dahlver-Nar à décider — **Objets magiques** : Baguette des merveilles (table), états éveillé / exalté des armes qui évoluent, Dents de
+- ✅ v54 Baguette des merveilles et Déluge ; ⏳ armes éveillé / exalté et Dents de Dahlver-Nar : expliquées à l'auteur, en attente de sa décision — **Objets magiques** : Baguette des merveilles (table), états éveillé / exalté des armes qui évoluent, Dents de
   Dahlver-Nar ; Déluge : les 2d8 contre un géant s'ajoutent aux 1d8 au lieu de les remplacer.
 - ✅ v54 — **Attaques à distance** : la fenêtre de distance ne concerne que les armes à distance (pas les armes lancées ni les
   sorts d'attaque à distance).
-- ⏳ à décider — **Armes lourdes à distance** : la règle de la table utilise la Dextérité (2024) — confirmer avec l'auteur.
+- ✅ confirmé par l'auteur (déjà en place) — **Armes lourdes à distance** : la règle de la table utilise la Dextérité (2024) — confirmer avec l'auteur.
 - **Combat sous l'eau, flanquer, mode de vie, intermède, combat monté** : non traités (laissés de côté).
 
 ## 3. Vérifications à faire en jeu (piste 2)

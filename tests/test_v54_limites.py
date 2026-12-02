@@ -145,5 +145,58 @@ class PactDeathTests(unittest.TestCase):
         self.assertEqual(sheet("Occultiste", 3).pact_on_death(), "")
 
 
+def multi(classes, edition="2014"):
+    ch = Engine.new_character(DB)
+    ch.classes = [{"nom": n, "niveau": lv, "sous_classe": "", "pv_jets": []} for n, lv in classes]
+    eng = Engine(DB, ch)
+    eng.normalize()
+    if edition == "2024":
+        eng.set_edition_mode("2024")
+        eng.normalize()
+    return eng
+
+
+class Multiclass2024Tests(unittest.TestCase):
+    """Table 2024 vérifiée sur « En tant que personnage multiclassé » de chaque classe (data/editions)."""
+
+    def _gained(self, eng, cls):
+        src = next(s for s in eng.proficiency_sources() if s["source"] == "{} (multiclassage)".format(cls))
+        return src["armures"], src["armes"]
+
+    def test_proficiency_sources_follow_edition(self):
+        self.assertIn("Armures intermédiaires", self._gained(multi([("Magicien", 3), ("Druide", 1)]), "Druide")[0])
+        self.assertNotIn("Armures intermédiaires",
+                         self._gained(multi([("Magicien", 3), ("Druide", 1)], "2024"), "Druide")[0])
+        self.assertEqual(self._gained(multi([("Magicien", 3), ("Occultiste", 1)], "2024"), "Occultiste"),
+                         (["Armures légères"], []))
+        self.assertEqual(self._gained(multi([("Magicien", 3), ("Guerrier", 1)], "2024"), "Guerrier")[1],
+                         ["Armes de guerre"])
+
+    def test_half_casters_round_up_in_2024(self):
+        self.assertEqual(multi([("Paladin", 3), ("Rôdeur", 3)]).spell_slots()[:2], [3, 0])
+        self.assertEqual(multi([("Paladin", 3), ("Rôdeur", 3)], "2024").spell_slots()[:2], [4, 3])
+
+    def test_channel_divinity_uses_do_not_stack(self):
+        for ed, want in (("2014", 2), ("2024", 3)):
+            eng = multi([("Clerc", 6), ("Paladin", 3)], ed)
+            cd = [t for t in eng.resource_trackers() if t.get("key") == "conduit"]
+            self.assertEqual([t["total"] for t in cd], [want], ed)
+
+    def test_extra_attack_does_not_stack(self):
+        self.assertEqual(multi([("Guerrier", 5), ("Paladin", 5)], "2024").attacks_per_action(), 2)
+
+
+class HeavyRangedTests(unittest.TestCase):
+    def test_small_creature_uses_dex_for_heavy_ranged(self):
+        eng = sheet()
+        eng.creature_size = lambda: "Petite"
+        eng.ch.methode = "manuel"
+        eng.ch.scores_manuel.update({"Force": 8, "Dextérité": 14})
+        self.assertEqual(eng.heavy_weapon_penalty(DB.weapons["Arc long"]), "")
+        self.assertIn("Force", eng.heavy_weapon_penalty(DB.weapons["Hallebarde"]))
+        eng.ch.scores_manuel.update({"Force": 14, "Dextérité": 10})
+        self.assertIn("Dextérité", eng.heavy_weapon_penalty(DB.weapons["Arc long"]))
+
+
 if __name__ == "__main__":
     unittest.main()
