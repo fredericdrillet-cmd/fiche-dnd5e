@@ -357,6 +357,7 @@ l'injectent dans le tableau « Sorts accordés » avec leur source. Données : `
 - **Multiclassage 2024** : maîtrises gagnées selon la table 2024 (le récapitulatif lisait encore la table 2014) ; règles vérifiées classe par classe.
 - **Objets qui évoluent** (Wildemount, Fizban) : état choisi à l'ajout puis par clic droit dans l'inventaire ; bonus, tuiles et effets suivent l'état. Les Dents de Dahlver-Nar sont retirées du catalogue.
 - **Disciplines élémentaires** : une ancienne discipline peut être remplacée quand on en apprend une nouvelle.
+- **Espèces relues avec Monstres du Multivers et Theros** : Aasimar de MotM ajouté pour les fiches 2014 ; Gobelours, Centaure, Elfe des mers et Genasi de terre corrigés.
 - **Arme de pacte** : l'arme invoquée disparaît à la mort de l'occultiste (3 échecs aux JS contre la mort, épuisement 6).
 - **Comparaison avec AideDD** (13 classes, règles 2014, `reference/aidedd/`) : tout est présent sauf deux écarts, corrigés : sort « Écrire dans le ciel » ajouté (Xanathar), discipline « Défense de la montagne éternelle » au niveau 17. Détail : `RAPPORT_v54.md`.
 

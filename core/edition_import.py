@@ -126,6 +126,8 @@ def merge(db) -> dict:
     stats = {"sorts": 0, "dons": 0, "dons_corriges": 0, "historiques": 0, "sous_classes": 0, "especes": 0,
              "armes": 0, "objets_magiques": 0, "races_2014": 0, "equipement_2024": 0, "listes_sorts": 0}
     if not cat.available():
+        from . import race_fixes                         # v54 : corrections des espèces (MotM, Theros)
+        race_fixes.apply(db)
         return stats
     _merge_spells(db, cat, stats)
     _merge_spell_lists(db, cat, stats)
@@ -138,6 +140,8 @@ def merge(db) -> dict:
     _merge_weapons(db, cat, stats)
     _merge_magic_items(db, cat, stats)
     _merge_gear_2024(db, cat, stats)
+    from . import race_fixes                             # v54 : corrections des espèces (MotM, Theros)
+    race_fixes.apply(db)
     db._spell_index = {norm(n): n for n in db.spells}
     return stats
 

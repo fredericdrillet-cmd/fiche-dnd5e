@@ -79,7 +79,24 @@ bouton « Recevoir » à côté du point d'inspiration, variantes de collège d�
   (niveaux 3, 6, 11, 17) ou dans Options ; chacune a sa tuile (coût en ki, ki supplémentaire jusqu'au maximum).
   v54 : quand on en apprend une nouvelle, on peut aussi en remplacer une ancienne (règle du Manuel des joueurs).
 
-## 6. Tests
+## 6. Espèces relues avec Monstres du Multivers et Theros
+
+Texte fourni par l'auteur (MotM : 33 espèces, Theros : Léonin), comparé trait par trait (dés, distances, vitesses,
+vision, résistances, sorts et niveaux, utilisations, maîtrises) aux espèces de la fiche. Presque tout concorde.
+Corrections au chargement (`core/race_fixes.py`, `data/` non réécrit) :
+
+- **Aasimar de MotM ajouté** pour les fiches 2014 (« Aasimar (Multivers) ») : une fiche 2014 ne voyait que les trois
+  Aasimar de Volo ; l'« Aasimar » de la base est celui de 2024. Révélation choisie au niveau 3 (Linceul nécrotique,
+  Consumation radieuse, Âme radieuse) ; tuiles Mains guérisseuses et Révélation céleste, Lumière.
+- **Gobelours** : Attaque surprise n'est plus limitée à une fois par combat (règle de Volo, pas de MotM).
+- **Centaure** : Morphologie équine compte pour pousser ou tirer, pas pour soulever.
+- **Elfe des mers** : +2/+1 ou +1/+1/+1 et Commun + une langue au choix (comme les autres espèces de MotM) ; Ami de la
+  mer : Bêtes ayant une vitesse de nage (pas les Élémentaires ni les Créatures monstrueuses, qui sont pour le Triton).
+- **Genasi de terre** : Passage sans trace au niveau 5 (il se débloquait au niveau 3) ; Marche sur la terre vaut pour
+  tout terrain difficile au sol, pas seulement de terre ou de pierre.
+
+## 7. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
-multiclassage 2024) et `tests/test_v54_evolution.py` (objets qui évoluent, disciplines).
+multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) et `tests/test_v54_especes.py`
+(espèces).
