@@ -174,6 +174,9 @@ class SubclassFeaturesMixin:
         primal = self.primal_option_set()                # v52 : compagnon primitif (Maître des bêtes 2024)
         if primal:
             out.append(primal)
+        ranger = self.ranger_option_set()                # v54 : compagnon du rôdeur (Maître des bêtes 2014)
+        if ranger:
+            out.append(ranger)
         forms = self.known_forms_option_set()            # v52 : formes connues (Forme sauvage 2024)
         if forms:
             out.append(forms)

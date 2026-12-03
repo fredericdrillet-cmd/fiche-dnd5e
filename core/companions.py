@@ -128,6 +128,14 @@ def spell_base(name: str) -> str:
     return SUMMON_ALIASES.get(base, base)
 
 
+# Maître des bêtes 2014 (PHB) : aptitudes du compagnon selon le niveau de rôdeur
+RANGER_2014_FEATURES = (
+    (7, "Entraînement exceptionnel : quand vous ne lui ordonnez pas d'attaquer, vous pouvez utiliser votre action "
+        "bonus pour lui faire prendre l'action Foncer, Se désengager ou Aider ; ses attaques comptent comme magiques."),
+    (11, "Fureur bestiale : lorsque vous lui ordonnez d'Attaquer, il effectue deux attaques (ou l'action Attaques "
+         "multiples s'il en a une)."),
+    (15, "Partage des sorts : un sort qui vous cible peut aussi cibler votre compagnon s'il se trouve à 9 m ou moins."),
+)
 THRALL_SPELLS = {"animation des morts", "creation de mort-vivant"}
 
 
@@ -257,11 +265,20 @@ class CompanionsMixin:
         if not ents:
             return
         self.ch.menagerie = [m for m in self.ch.menagerie if m.get("id") in ents]
+        self._adopt_ranger_companion()
         wanted = {eid for eid, ok in self.auto_entities().items() if ok}
         self.ch.menagerie = [m for m in self.ch.menagerie if not m.get("auto") or m["id"] in wanted]
-        have = {m["id"] for m in self.ch.menagerie}
+        have = {m["id"] for m in self.ch.menagerie if not m.get("sort")}   # une créature convoquée ne compte pas
         for eid in wanted - have:
             self.menagerie_add(eid, auto=True)
+        for m in self.ch.menagerie:                      # v54 : PV max qui suivent le niveau (montée de niveau)
+            if m.get("sort"):
+                continue
+            top = self.entity_sheet(m)["pv_max"]
+            known = m.get("pv_max_connu")
+            if known is not None and known != top and m.get("pv") is not None:
+                m["pv"] = max(0, min(top, int(m["pv"]) + top - int(known)))
+            m["pv_max_connu"] = top
 
     PRIMAL_2024 = {"Bête de la terre": "esprit_terre", "Bête de la mer": "esprit_mer", "Bête du ciel": "esprit_ciel"}
 
@@ -285,6 +302,73 @@ class CompanionsMixin:
                             "Bête du ciel": "Volante : vol 18 m ; Survol (pas d'attaque d'opportunité)."},
                 "chosen": list((self.ch.options_classe or {}).get("compagnon_primitif", []))[:1]}
 
+    # ---------------------------------------------------------------- v54 : compagnon du rôdeur (Maître des bêtes 2014)
+    RANGER_KEY = "compagnon_rodeur"
+    BEAST_SIZES = ("TP", "P", "M")
+
+    def _beast_master_2014(self) -> int:
+        e = self.ch.find_class("Rôdeur")
+        if self.sheet_edition == 2024 or not e or e["niveau"] < 3 or "maitre des betes" not in norm(
+                e.get("sous_classe", "")):
+            return 0
+        return e["niveau"]
+
+    def ranger_beasts_2014(self) -> dict[str, str]:
+        """{libellé: id} des compagnons possibles : bête de FP 1/4 ou moins, de taille moyenne ou inférieure
+        (PHB) ; bêtes primitives si les options de Tasha s'appliquent."""
+        out = {}
+        if self.rule_active("options_tasha"):
+            for label, eid in self.PRIMAL_2024.items():
+                if self.entity(eid):
+                    out["{} (compagnon primal, Tasha)".format(label)] = eid
+        beasts = sorted((e for e in getattr(self.db, "entities", {}).values()
+                         if norm(e.get("type", "")).startswith("bete") and str(e.get("cr")) in ("0", "1/8", "1/4")
+                         and e.get("size") in self.BEAST_SIZES and e.get("category") != "pact_chain"),
+                        key=lambda e: norm(e["name"]))
+        for e in beasts:
+            out.setdefault("{} (FP {})".format(e["name"], e["cr"]), e["id"])
+        return out
+
+    def ranger_companion_2014(self) -> str:
+        """Identifiant du compagnon choisi par le Maître des bêtes 2014 (niveau 3+), "" sinon."""
+        if not self._beast_master_2014():
+            return ""
+        picked = (self.ch.options_classe or {}).get(self.RANGER_KEY, [])
+        return self.ranger_beasts_2014().get(picked[0], "") if picked else ""
+
+    def is_ranger_companion(self, inst: dict) -> bool:
+        """Instance du compagnon PHB 2014 (bête ordinaire renforcée par le niveau de rôdeur)."""
+        eid = self.ranger_companion_2014()
+        return bool(eid) and inst.get("id") == eid and not inst.get("sort") and eid not in self.PRIMAL_2024.values()
+
+    def _adopt_ranger_companion(self) -> None:
+        """Ancienne fiche 2014 : une seule bête possible déjà ajoutée à la main devient le compagnon choisi."""
+        if not self._beast_master_2014() or (self.ch.options_classe or {}).get(self.RANGER_KEY):
+            return
+        by_id = {eid: label for label, eid in self.ranger_beasts_2014().items()}
+        found = {m["id"] for m in self.ch.menagerie if not m.get("sort") and m.get("id") in by_id}
+        if len(found) == 1:
+            self.ch.options_classe = dict(self.ch.options_classe or {})
+            self.ch.options_classe[self.RANGER_KEY] = [by_id[found.pop()]]
+
+    def ranger_option_set(self) -> Optional[dict]:
+        if not self._beast_master_2014():
+            return None
+        beasts = self.ranger_beasts_2014()
+        opts = {}
+        for label, eid in beasts.items():
+            e = self.entity(eid) or {}
+            if eid in self.PRIMAL_2024.values():
+                opts[label] = "Suit votre niveau de rôdeur : CA 13 + BM, PV 5 + 5 × niveau, attaque au modificateur " \
+                              "des sorts. Remplace le Compagnon du rôdeur (option de Tasha)."
+            else:
+                atk = ", ".join("{} {}".format(a["name"], a.get("damage_dice", "")) for a in e.get("actions") or []
+                                if a.get("attack_type") not in (None, "none"))
+                opts[label] = "CA {} · PV {} · {}{}".format(e.get("ac"), e.get("hp_base"), atk or "aucune attaque",
+                                                           " — renforcé par votre niveau de rôdeur.")
+        return {"key": self.RANGER_KEY, "label": "Compagnon du rôdeur (Maître des bêtes 2014)", "total": 1,
+                "options": opts, "chosen": list((self.ch.options_classe or {}).get(self.RANGER_KEY, []))[:1]}
+
     def auto_entities(self) -> dict[str, bool]:
         """Entités ajoutées d'office : {id: condition remplie}."""
         druid = self.ch.find_class("Druide")
@@ -293,6 +377,9 @@ class CompanionsMixin:
         primal = self.primal_companion_2024()                 # v52 : compagnon primitif 2024 choisi
         for eid in self.PRIMAL_2024.values():
             out[eid] = eid == primal
+        ranger = self.ranger_companion_2014()             # v54 : compagnon du rôdeur 2014 choisi
+        if ranger:
+            out[ranger] = True
         return out
 
     def companion_hints(self) -> list[dict]:
@@ -306,7 +393,7 @@ class CompanionsMixin:
 
         rules = []
         lvl, sub = sub_of("Rôdeur")
-        if lvl >= 3 and "maitre des betes" in sub:
+        if lvl >= 3 and "maitre des betes" in sub and self.sheet_edition == 2024:
             rules.append(("Rôdeur (Maître des bêtes)", ["esprit_terre", "esprit_mer", "esprit_ciel"]))
         if lvl >= 3 and "drake" in sub:
             rules.append(("Rôdeur (Gardien des drakes)", ["compagnon_drake"]))
@@ -318,6 +405,10 @@ class CompanionsMixin:
         lvl, sub = sub_of("Occultiste")
         if lvl >= 6 and "lame maudite" in sub:
             rules.append(("Occultiste (La Lame maudite, niveau 6)", ["spectre_maudit"]))
+        if self._beast_master_2014() and not self.ranger_companion_2014():
+            out.append({"niveau": "warning", "recommandes": [],
+                        "texte": "Rôdeur (Maître des bêtes) : choisissez votre compagnon dans l'onglet Classes "
+                                 "(« Compléter les choix… », Compagnon du rôdeur) ; il est ensuite ajouté ici et suit votre niveau de rôdeur."})
         for label, ids in rules:
             ids = [i for i in ids if self.entity(i)]
             if ids and not have & set(ids):
@@ -456,6 +547,36 @@ class CompanionsMixin:
                         row["damage_dice"] = join_damage(dice, flat)
             if cur.get("class_level", 0) >= 11:
                 multi = 2                                     # Fureur bestiale : deux Frappes de la bête
+        ac_note = ent.get("ac_note", "")
+        if not scaled and self.is_ranger_companion(inst):
+            # v54 : Compagnon du rôdeur (PHB 2014) — bonus de maîtrise à la CA, aux attaques, aux dégâts, aux
+            # sauvegardes et compétences maîtrisées ; PV max = max(normal, 4 × niveau de rôdeur)
+            bm, rlvl = self.prof, self._beast_master_2014()
+            ac = int(ent.get("ac") or 10) + bm
+            ac_note = "{} + BM".format(ent.get("ac_note") or "CA de base").strip()
+            hp_max = max(hp_max, 4 * rlvl)
+            for row in actions:
+                if row.get("attack_type") not in (None, "none"):
+                    row["attack_bonus"] = int(row.get("attack_bonus") or 0) + bm
+                    if row.get("damage_dice"):
+                        dice, flat = split_damage(str(row["damage_dice"]))
+                        row["damage_dice"] = join_damage(dice, flat + bm)
+            for k, name in AB_KEYS.items():
+                if k in (ent.get("saves") or {}):
+                    saves[name] = int(ent["saves"][k]) + bm
+            skills = {n: int(v) + bm for n, v in (ent.get("skills") or {}).items()}
+            cur = dict(cur, BM=bm, class_level=rlvl)
+            level_feats.append({"name": "Compagnon du rôdeur (niveau {})".format(rlvl), "description":
+                                "+{0} (bonus de maîtrise) à la CA, aux jets d'attaque et de dégâts, aux sauvegardes "
+                                "et compétences maîtrisées ; PV max = le plus élevé entre ses PV normaux ({1}) et "
+                                "4 × niveau de rôdeur ({2}). Il agit à votre initiative, se déplace seul et ne prend "
+                                "que l'action Esquiver tant que vous ne lui ordonnez rien (votre action : Attaquer, "
+                                "Foncer, Se désengager ou Aider).".format(bm, int(ent.get("hp_base") or 1), 4 * rlvl)})
+            for lvl, txt in RANGER_2014_FEATURES:
+                if rlvl >= lvl:
+                    level_feats.append({"name": "Niveau {}".format(lvl), "description": txt})
+            if rlvl >= 11:
+                multi = 2
         thralls = self.undead_thralls_level() if inst.get("sort") in THRALL_SPELLS else 0
         if thralls:                                       # v54 : Serviteurs morts-vivants (Nécromancien 2014)
             hp_max += thralls
@@ -467,7 +588,7 @@ class CompanionsMixin:
                                 "et +{} (bonus de maîtrise) aux dégâts de ses attaques d'arme.".format(
                                     thralls, self.prof)})
         return {"entite": ent, "nom": inst.get("nom") or ent.get("name", "?"),
-                "ca": ac if ac is not None else ent.get("ac"), "ca_note": ent.get("ac_note", ""),
+                "ca": ac if ac is not None else ent.get("ac"), "ca_note": ac_note,
                 "pv_max": hp_max, "pv_temp_sort": temp or 0, "taille": SIZE_LABELS.get(size, size),
                 "vitesses": {SPEED_LABELS.get(k, k): v for k, v in (ent.get("speed") or {}).items()},
                 "stats": stats, "mods": mods, "tests": checks, "sauvegardes": saves, "competences": skills,

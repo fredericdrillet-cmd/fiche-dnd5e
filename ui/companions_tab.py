@@ -285,11 +285,12 @@ class CompanionsTab(BaseTab):
             row = QHBoxLayout()
             lab = make_label(("⚠ " if h["niveau"] == "warning" else "✦ ") + h["texte"],
                              "warn" if h["niveau"] == "warning" else "head", wrap=True)
-            btn = QPushButton("Voir les recommandés ★")
-            btn.clicked.connect(lambda _=False, ids=tuple(h["recommandes"]): self._on_add(
-                eng.entity(ids[0])["entity_type"], set(ids)))
             row.addWidget(lab, 1)
-            row.addWidget(btn)
+            if h["recommandes"]:                          # v54 : conseil sans liste (choix dans les options de classe)
+                btn = QPushButton("Voir les recommandés ★")
+                btn.clicked.connect(lambda _=False, ids=tuple(h["recommandes"]): self._on_add(
+                    eng.entity(ids[0])["entity_type"], set(ids)))
+                row.addWidget(btn)
             box = QWidget()
             box.setLayout(row)
             self.hints_box.addWidget(box)

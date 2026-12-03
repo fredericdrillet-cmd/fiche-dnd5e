@@ -191,6 +191,15 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   morts-vivants d'Animation des morts / Création de mort-vivant gagnent le niveau de magicien en PV max et le bonus
   de maîtrise aux dégâts de leurs attaques d'arme (rappel dans les traits de la fiche).
 
+- Compagnon du rôdeur (Maître des bêtes 2014) : choisi à la montée de niveau 3 (option `compagnon_rodeur` :
+  bête de FP 1/4 ou moins et de taille moyenne ou inférieure, ou bête primitive de Tasha si les options de Tasha
+  s'appliquent), puis ajouté d'office à l'onglet Familiers / Invocations. La fiche de base n'est pas modifiée : la
+  fiche calculée ajoute le bonus de maîtrise à la CA, aux attaques, aux dégâts, aux sauvegardes et compétences
+  maîtrisées, prend PV max = max(PV normaux, 4 × niveau de rôdeur), et ajoute Entraînement exceptionnel (7), Fureur
+  bestiale (11, deux attaques) et Partage des sorts (15). Les PV actuels suivent la hausse du maximum à chaque
+  montée de niveau. En partie, l'ordre d'attaque prend votre action (action bonus pour le compagnon primal). Une
+  ancienne fiche qui avait déjà ajouté une seule bête possible la garde comme compagnon.
+
 ## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,

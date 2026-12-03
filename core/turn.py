@@ -503,15 +503,17 @@ class TurnMixin:
         # v52 — compagnons de classe actifs (Maître des bêtes…) : une tuile par attaque, sur votre ordre
         for inst in self.ch.menagerie:
             ent = self.entity(inst.get("id", "")) or {}
-            if ent.get("entity_type") != "class_companion" or inst.get("statut", "Actif") != "Actif":
+            phb = self.is_ranger_companion(inst)          # v54 : compagnon du rôdeur 2014 (ordre = votre action)
+            if (ent.get("entity_type") != "class_companion" and not phb) or inst.get("statut", "Actif") != "Actif":
                 continue
             sheet = self.entity_sheet(inst)
             for i, a in enumerate(sheet["actions"]):
                 if a.get("attack_type") in (None, "none"):
                     continue
                 tile("compagnon:{}:{}".format(inst["uid"], i), "{} : {}".format(sheet["nom"], a["name"]), "🐾",
-                     "Action bonus", "Compagnon", "Ordre à votre compagnon (action bonus, ou à la place d'une de vos "
-                     "attaques) : +{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), a.get("damage_dice", ""),
+                     "Action" if phb else "Action bonus", "Compagnon", ("Ordre à votre compagnon (votre action) : "
+                     if phb else "Ordre à votre compagnon (action bonus, ou à la place d'une de vos attaques) : ") +
+                     "+{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), a.get("damage_dice", ""),
                                                                  a.get("damage_type", ""), " Deux attaques (Fureur "
                                                                  "bestiale)." if sheet.get("attaques_multiples") == 2
                                                                  else ""),

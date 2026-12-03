@@ -110,6 +110,60 @@ class FichesManuellesTests(unittest.TestCase):
         self.assertEqual(ids(plain.summon_options("Animation des morts", 3))["zombi"], 1)
 
 
+class CompagnonRodeur2014Tests(unittest.TestCase):
+    """Maître des bêtes 2014 : choix du compagnon à la montée de niveau, ajout automatique, fiche selon le niveau."""
+
+    def test_choix_a_la_montee_de_niveau(self):
+        eng = make("Rôdeur", 2)
+        sim = eng.simulate_level_up("Rôdeur")
+        sim.ch.find_class("Rôdeur")["sous_classe"] = "Maître des bêtes"
+        sim.normalize()
+        self.assertEqual(eng.level_option_keys(sim), {"compagnon_rodeur"})
+        self.assertIn("options", {m["kind"] for m in eng.level_up_report(sim, "Rôdeur")["dans_assistant"]})
+        opts = next(s for s in sim.option_sets() if s["key"] == "compagnon_rodeur")["options"]
+        self.assertIn("Loup (FP 1/4)", opts)
+        self.assertNotIn("Cheval de selle (FP 1/4)", opts)             # taille G : exclu
+        self.assertIn("Bête de la terre (compagnon primal, Tasha)", opts)
+        sim.set_class_option("compagnon_rodeur", 0, "Loup (FP 1/4)")
+        sim.normalize()
+        self.assertEqual([(m["id"], m["auto"]) for m in sim.ch.menagerie], [("loup", True)])
+
+    def test_fiche_suit_le_niveau(self):
+        eng = make("Rôdeur", 3)
+        eng.ch.classes[0]["sous_classe"] = "Maître des bêtes"
+        eng.set_class_option("compagnon_rodeur", 0, "Loup (FP 1/4)")
+        eng.normalize()
+        inst = eng.ch.menagerie[0]
+        sh = eng.entity_sheet(inst)                                     # loup : CA 13, 11 PV, +4, 2d4+2
+        self.assertEqual((sh["ca"], sh["pv_max"], inst["pv"]), (15, 12, 12))
+        self.assertEqual((sh["actions"][0]["attack_bonus"], sh["actions"][0]["damage_dice"]), (6, "2d4+4"))
+        self.assertEqual(sh["competences"], {"Discrétion": 6, "Perception": 5})
+        self.assertIsNone(sh["attaques_multiples"])
+        eng.ch.classes[0]["niveau"] = 11
+        eng.normalize()
+        sh = eng.entity_sheet(inst)
+        self.assertEqual((sh["ca"], sh["pv_max"], inst["pv"]), (17, 44, 44))   # PV suivent la montée de niveau
+        self.assertEqual((sh["actions"][0]["attack_bonus"], sh["actions"][0]["damage_dice"]), (8, "2d4+6"))
+        self.assertEqual(sh["attaques_multiples"], 2)
+        self.assertIn("Niveau 11", [t["name"] for t in sh["traits"]])
+        tiles = [t for t in eng.turn_actions() if str(t.get("id", "")).startswith("compagnon:")]
+        self.assertTrue(tiles and "votre action" in tiles[0]["description"])
+
+    def test_bete_convoquee_independante(self):
+        eng = make("Rôdeur", 5)
+        eng.ch.classes[0]["sous_classe"] = "Maître des bêtes"
+        eng.set_class_option("compagnon_rodeur", 0, "Loup (FP 1/4)")
+        eng.normalize()
+        spell = eng.summon_cast("Invocation d'animaux", 3, "loup", 2)
+        eng.normalize()
+        self.assertEqual(len(eng.ch.menagerie), 3)
+        self.assertEqual(eng.entity_sheet(spell[0])["ca"], 13)            # loup convoqué : non renforcé
+
+    def test_2024_et_autres_classes(self):
+        self.assertIsNone(make("Rôdeur", 5, ed="2024").ranger_option_set())
+        self.assertIsNone(make("Rôdeur", 5).ranger_option_set())        # sans sous-classe
+
+
 class SrdImportTests(unittest.TestCase):
     """Créatures du bestiaire SRD (GrimoireMJ) ajoutées au chargement par data/Invocations_SRD.json."""
 

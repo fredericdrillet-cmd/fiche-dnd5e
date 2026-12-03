@@ -69,13 +69,18 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual([m["id"] for m in eng.ch.menagerie], ["chat"])
 
     def test_beast_master_hint(self):
+        """v54 : en 2014 le compagnon se choisit dans les options de classe (montée de niveau) ; une bête déjà
+        ajoutée à la main sur une ancienne fiche devient le compagnon choisi."""
         eng = make("Rôdeur", 3, "Maître des bêtes")
         hints = eng.companion_hints()
         self.assertEqual(hints[0]["niveau"], "warning")
-        self.assertIn("lier un compagnon spécifique", hints[0]["texte"])
-        self.assertEqual(set(hints[0]["recommandes"]), {"esprit_terre", "esprit_mer", "esprit_ciel"})
+        self.assertIn("Compagnon du rôdeur", hints[0]["texte"])
+        self.assertEqual(hints[0]["recommandes"], [])
         eng.menagerie_add("esprit_ciel")
+        eng.normalize()
+        self.assertEqual(eng.ranger_companion_2014(), "esprit_ciel")
         self.assertEqual(eng.companion_hints(), [])
+        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_ciel"])
 
     def test_artificer_hints(self):
         self.assertEqual(make("Artificier", 3, "Artilleur").companion_hints()[0]["recommandes"], ["canon_occulte"])
