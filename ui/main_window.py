@@ -1089,9 +1089,10 @@ def run(db: Database, settings: dict | None = None) -> int:
     win = MainWindow(db, settings)
     from .crash_guard import install as install_crash_guard   # v52 : une erreur ne ferme plus l'application
     install_crash_guard(win)
-    win.show()
-    # v48 : le dernier personnage est rouvert ; sinon (premier lancement) l'assistant de création s'ouvre
+    # v48 : le dernier personnage est rouvert ; sinon (premier lancement) l'assistant de création s'ouvre.
+    # v54 : il s'ouvre AVANT la fenêtre principale (choix d'édition puis assistant, seuls à l'écran).
     if not win.restore_last_session() and settings.get("assistant_au_demarrage", True):
         from .creation_wizard import run_creation
         run_creation(win)
+    win.show()
     return app.exec()

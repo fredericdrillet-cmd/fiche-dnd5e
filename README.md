@@ -360,6 +360,7 @@ l'injectent dans le tableau « Sorts accordés » avec leur source. Données : `
 - **Espèces relues avec Monstres du Multivers et Theros** : Aasimar de MotM ajouté pour les fiches 2014 ; Gobelours, Centaure, Elfe des mers et Genasi de terre corrigés.
 - **Arme de pacte** : l'arme invoquée disparaît à la mort de l'occultiste (3 échecs aux JS contre la mort, épuisement 6).
 - **Comparaison avec AideDD** (13 classes, règles 2014, `reference/aidedd/`) : tout est présent sauf deux écarts, corrigés : sort « Écrire dans le ciel » ajouté (Xanathar), discipline « Défense de la montagne éternelle » au niveau 17. Détail : `RAPPORT_v54.md`.
+- **Premier lancement** : la fenêtre « Créer un personnage de niveau 1 » s'ouvre seule, avant la fenêtre principale (qui n'apparaît qu'après la création ou l'annulation). Elle compare les deux éditions côte à côte : nombre d'espèces, de classes, d'historiques, de dons et de sorts, classes avec leur nombre de sous-classes, points clés. Un bouton « Créer un personnage 2014 / 2024 » par édition.
 
 ## Nouveautés v52 — éditions 2014 / 2024, règles de la table, ergonomie de table
 - **Édition choisie à la création** (2014 ou 2024), une par fiche : classes, sous-classes, espèces, historiques, dons et sorts de l'édition ; classes 2024 jouables (tables, compteurs, sous-classe au niveau 3, historique 2024 avec bonus et don d'origine, styles de combat en dons, bottes d'arme, Occultiste et Métamagie 2024, actions de combat 2024). Détails : `ARCHITECTURE_EDITIONS_v52.md`.

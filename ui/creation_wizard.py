@@ -1113,21 +1113,37 @@ class CreationWizard(QDialog):
 
 
 def run_creation(win) -> bool:
-    """Ouvre l'assistant ; « Créer le personnage » remplace la fiche (non enregistrée : à sauvegarder)."""
+    """Ouvre l'assistant ; « Créer le personnage » remplace la fiche (non enregistrée : à sauvegarder).
+    v54 : si la fenêtre principale est encore cachée (premier lancement), le choix d'édition et l'assistant
+    s'ouvrent seuls (fenêtres indépendantes, bouton dans la barre des tâches), sans voile flou."""
     from .rules_dialog import ask_edition
-    edition = ask_edition(win)                                         # v52 : 2014 ou 2024
+    standalone = not _visible(win)
+    edition = ask_edition(win, None) if standalone else ask_edition(win)   # v52 : 2014 ou 2024
     if edition is None:
         return False
-    backdrop = BlurBackdrop(win)
+    backdrop = None if standalone else BlurBackdrop(win)
     dialog = CreationWizard(win, edition)
+    if standalone:
+        try:                                               # sans parent visible : fenêtre de premier plan
+            dialog.setParent(None, dialog.windowFlags())
+        except Exception:
+            pass
     try:
         ok = dialog.exec() == 1
     finally:
-        backdrop.dispose()
+        if backdrop is not None:
+            backdrop.dispose()
     if not ok:
         return False
     apply_creation(win, dialog)
     return True
+
+
+def _visible(win) -> bool:
+    try:
+        return bool(win.isVisible())
+    except Exception:
+        return True
 
 
 def apply_creation(win, dialog: "CreationWizard") -> None:

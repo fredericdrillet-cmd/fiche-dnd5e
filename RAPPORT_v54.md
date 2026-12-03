@@ -95,8 +95,18 @@ Corrections au chargement (`core/race_fixes.py`, `data/` non réécrit) :
 - **Genasi de terre** : Passage sans trace au niveau 5 (il se débloquait au niveau 3) ; Marche sur la terre vaut pour
   tout terrain difficile au sol, pas seulement de terre ou de pierre.
 
-## 7. Tests
+## 7. Premier lancement : choix de l'édition
+
+- Sans dernière fiche à rouvrir, le choix de l'édition puis l'assistant de création s'ouvrent **avant** la fenêtre
+  principale (`ui/main_window.py`) ; elle s'affiche ensuite, avec le personnage créé ou la fiche vierge si l'on annule.
+  Fenêtres sans parent dans ce cas (bouton dans la barre des tâches), sans voile flou (`run_creation`).
+- `ui/rules_dialog.py` : `EditionChoiceDialog` remplace la question oui/non. Chiffres calculés par
+  `core/edition_overview.py` avec les mêmes filtres que l'assistant : 2014 = 13 classes (Artificier compris,
+  7 à 16 sous-classes), 92 espèces, 119 historiques, 138 dons, 519 sorts ; 2024 = 12 classes à 4 sous-classes,
+  10 espèces, 16 historiques, 75 dons, 391 sorts.
+
+## 8. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
-multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) et `tests/test_v54_especes.py`
-(espèces).
+multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
+(espèces) et `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage).

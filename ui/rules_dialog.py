@@ -127,22 +127,73 @@ def apply_table_defaults(ch, settings: dict) -> None:
     ch.regles_optionnelles = HR.clean(settings.get("regles_defaut"))
 
 
-def ask_edition(win):
-    """Nouveau personnage : édition 2014 ou 2024 (None = annulé). Valeur proposée : préférence de la table."""
-    from PyQt6.QtWidgets import QMessageBox
-    box = QMessageBox(win)
-    box.setWindowTitle("Nouveau personnage")
-    box.setText("Quelle édition des règles pour ce personnage ?")
-    box.setInformativeText("{}\n{}\n\nL'édition s'applique à toute la fiche (classes, sous-classes, espèces, "
-                           "historiques, dons et sorts proposés).".format(E.MODE_HELP[E.MODE_2014],
-                                                                          E.MODE_HELP[E.MODE_2024]))
-    b14 = box.addButton("Édition 2014", QMessageBox.ButtonRole.AcceptRole)
-    b24 = box.addButton("Édition 2024", QMessageBox.ButtonRole.AcceptRole)
-    cancel = box.addButton("Annuler", QMessageBox.ButtonRole.RejectRole)
+class EditionChoiceDialog(QDialog):
+    """v54 — Nouveau personnage : les deux éditions côte à côte (espèces, classes et sous-classes, historiques, dons,
+    sorts, points clés), un bouton « Créer » par édition. `choice` : MODE_2014 / MODE_2024, ou None (annulé)."""
+
+    def __init__(self, parent, db, default: str = E.MODE_2014):
+        super().__init__(parent)
+        from core.edition_overview import edition_overview
+        self.choice = None
+        self.setWindowTitle("Nouveau personnage — quelle édition ?")
+        self.setMinimumWidth(940)
+        root = QVBoxLayout(self)
+        root.addWidget(make_label("Créer un personnage de niveau 1", "title"))
+        root.addWidget(make_label("Choisissez l'édition des règles. Elle s'applique à toute la fiche : seules les "
+                                  "espèces, classes, historiques, dons et sorts de cette édition sont proposés.",
+                                  "muted", wrap=True))
+        row = QHBoxLayout()
+        self.buttons = {}
+        for mode in (E.MODE_2014, E.MODE_2024):
+            row.addWidget(self._card(mode, edition_overview(db, mode), mode == default), 1)
+        root.addLayout(row, 1)
+        foot = QHBoxLayout()
+        foot.addWidget(make_label("Vous pourrez changer plus tard dans Options › Règles de la table (mode libre : "
+                                  "les deux éditions mélangées).", "muted", wrap=True), 1)
+        cancel = QPushButton("Annuler")
+        cancel.setProperty("role", "ghost")
+        cancel.clicked.connect(self.reject)
+        foot.addWidget(cancel)
+        root.addLayout(foot)
+        self.buttons[default].setDefault(True)
+        try:                                              # textes repliés : hauteur calculée à la largeur finale
+            self.resize(940, self.heightForWidth(940) if self.hasHeightForWidth() else self.sizeHint().height())
+        except Exception:
+            pass
+
+    def _card(self, mode: str, info: dict, recommended: bool) -> QWidget:
+        box = QGroupBox("Édition {}{}".format(mode, " — choix habituel de la table" if recommended else ""))
+        lay = QVBoxLayout(box)
+        lay.addWidget(make_label("<b>{}</b> espèces · <b>{}</b> classes · <b>{}</b> historiques · <b>{}</b> dons · "
+                                 "<b>{}</b> sorts".format(info["especes"], len(info["classes"]), info["historiques"],
+                                                          info["dons"], info["sorts"]), wrap=True))
+        lay.addWidget(make_label("<ul style='margin-left:-20px'>{}</ul>".format(
+            "".join("<li>{}</li>".format(p) for p in info["points"])), wrap=True))
+        lay.addWidget(make_label("Classes (nombre de sous-classes)", "head"))
+        names = ["{} ({})".format(c, n) for c, n in info["classes"]]
+        per = (len(names) + 2) // 3                       # trois colonnes : la carte reste compacte
+        cols = QHBoxLayout()
+        for k in range(3):
+            cols.addWidget(make_label("<br/>".join(names[k * per:(k + 1) * per])), 1)
+        lay.addLayout(cols)
+        lay.addStretch(1)
+        btn = QPushButton("Créer un personnage {} ▶".format(mode))
+        btn.clicked.connect(lambda _=False, m=mode: self._pick(m))
+        lay.addWidget(btn)
+        self.buttons[mode] = btn
+        return box
+
+    def _pick(self, mode: str) -> None:
+        self.choice = mode
+        self.accept()
+
+
+def ask_edition(win, parent=...):
+    """Nouveau personnage : édition 2014 ou 2024 (None = annulé). Valeur proposée : préférence de la table.
+    v54 : fenêtre comparative ; `parent=None` l'ouvre seule (premier lancement, avant la fenêtre principale)."""
     default = E.normalize_mode((getattr(win, "settings", {}) or {}).get("edition_defaut"))
-    box.setDefaultButton(b24 if default == E.MODE_2024 else b14)
-    box.exec()
-    clicked = box.clickedButton()
-    if clicked is cancel:
-        return None
-    return E.MODE_2024 if clicked is b24 else (E.MODE_2014 if clicked is b14 else default)
+    if default not in (E.MODE_2014, E.MODE_2024):
+        default = E.MODE_2014
+    dialog = EditionChoiceDialog(win if parent is ... else parent, win.db, default)
+    dialog.exec()
+    return dialog.choice
