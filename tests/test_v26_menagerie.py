@@ -31,11 +31,11 @@ def window():
 
 class CatalogueTests(unittest.TestCase):
     def test_entities_loaded(self):
-        self.assertEqual(len(DB.entities), 148)    # 95 + 7 montures (v36) + 41 créatures SRD + 5 fiches manuelles (v54)
+        self.assertEqual(len(DB.entities), 150)    # 95 + 7 montures (v36) + 41 créatures SRD + 7 fiches manuelles (v54)
         eng = make("Guerrier", 1)
         self.assertEqual(len(eng.entities_of_type("summons")), 105)
         self.assertEqual(len(eng.entities_of_type("familiar")), 23)
-        self.assertEqual(len(eng.entities_of_type("class_companion")), 9)
+        self.assertEqual(len(eng.entities_of_type("class_companion")), 11)   # v54 : objet dansant, drone
 
     def test_formula_evaluator(self):
         ctx = {"BM": 3, "class_level": 7, "spell_level": 5}
@@ -48,12 +48,13 @@ class CatalogueTests(unittest.TestCase):
 
 class DetectionTests(unittest.TestCase):
     def test_wildfire_auto_add_and_remove(self):
+        """v54 : l'esprit du feu sauvage n'est plus permanent — sa tuile le fait apparaître (1 heure)."""
         eng = make("Druide", 2, "Cercle des Fournaises")
-        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_feu_sauvage"])
-        self.assertTrue(eng.ch.menagerie[0]["auto"])
-        eng.ch.classes[0]["sous_classe"] = "Cercle de la Lune"
-        eng.normalize()
         self.assertEqual(eng.ch.menagerie, [])
+        eng.feature_creature_create("cap:esprit_feu")
+        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_feu_sauvage"])
+        eng.feature_creature_create("cap:esprit_feu")                    # nouvelle invocation : remplace
+        self.assertEqual(len(eng.ch.menagerie), 1)
 
     def test_wildfire_removed_on_class_change(self):
         eng = make("Druide", 2, "Cercle des Fournaises")

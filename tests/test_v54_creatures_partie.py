@@ -123,6 +123,7 @@ class ArtificierTests(unittest.TestCase):
         self.assertEqual([(a["nom"], a["degats"], a["save"]["ability"]) for a in row["attaques"]],
                          [("Lance-flammes", "2d8", "DEX")])
         self.assertEqual(row["cout"], "Action bonus")
+        self.assertEqual(eng.ch.menagerie[0]["sort_nom"], "Canon occulte (1 heure)")
         _i, msg = eng.cannon_create("Baliste de force")                  # un seul canon : l'ancien disparaît
         self.assertIn("disparaît", msg)
         self.assertEqual([m.get("canon_type") for m in eng.ch.menagerie], ["Baliste de force"])
@@ -133,6 +134,73 @@ class ArtificierTests(unittest.TestCase):
         self.assertEqual([r["attaques"][0]["degats"] for r in rows], ["3d8", "1d8+1"])   # Canon explosif ; Int 10 -> minimum +1
         self.assertIn("disparaît", eng.creature_damage(rows[0]["uid"], 999))
         self.assertEqual(artificer(5, "Forgeur d'armes").cannon_create("Protecteur"), (None, ""))
+
+
+def sheet(cls, lvl, sub, ed="2014"):
+    ch = Engine.new_character(DB)
+    ch.edition_mode = ed
+    ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+    eng = Engine(DB, ch)
+    eng.normalize()
+    return eng
+
+
+class CapacitesTests(unittest.TestCase):
+    """Chaque capacité de classe qui fait apparaître une créature la met dans le bloc Créatures."""
+
+    def test_chaque_tuile_existe(self):
+        from core.companions import FEATURE_CREATURES
+        from core.class_tiles import TILES
+        ids = {t["id"] if t["id"].startswith("cap:") else "cap:" + t["id"] for t in TILES}
+        self.assertEqual(set(FEATURE_CREATURES) - ids, set())
+        for spec in FEATURE_CREATURES.values():
+            self.assertIn(spec["entite"], DB.entities)
+
+    def test_drake(self):
+        eng = sheet("Rôdeur", 7, "Gardien de drake")
+        eng.feature_creature_create("cap:invoquer_drake", "Feu")
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["nom"], row["ca"], row["membres"][0]["pv_max"], row["cout"]),
+                         ("Drake (Feu)", 17, 40, "Action bonus"))
+        self.assertEqual(row["attaques"][0]["degats"], "1d6+3+1d6")      # essence au niveau 7
+
+    def test_spectre_maudit_jusqu_au_repos_long(self):
+        eng = sheet("Occultiste", 6, "La Lame maudite")
+        eng.feature_creature_create("cap:spectre_maudit")
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["cout"], row["membres"][0]["pv_temp"]), ("", 3))
+        self.assertFalse([t for t in eng.turn_actions() if t["id"].startswith("compagnon:")])
+        eng.long_rest()
+        self.assertEqual(eng.ch.menagerie, [])
+
+    def test_chien_objet_zombi(self):
+        eng = sheet("Ensorceleur", 6, "Magie des ombres")
+        eng.feature_creature_create("cap:chien_presage")
+        self.assertEqual(eng.creature_rows()[0]["membres"][0]["pv_temp"], 3)
+        eng = sheet("Barde", 6, "Collège de la Création")
+        eng.feature_creature_create("cap:representation_animee")
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["nom"], row["membres"][0]["pv_max"], row["cout"]), ("Objet dansant", 40, "Action bonus"))
+        eng = sheet("Druide", 6, "Cercle des Spores")
+        eng.feature_creature_create("cap:animation_fongique")
+        eng.feature_creature_create("cap:animation_fongique")
+        rows = eng.creature_rows()
+        self.assertEqual([(r["nom"], r["nombre"], r["membres"][1]["pv_max"]) for r in rows],
+                         [("Zombi fongique", 2, 1)])
+        self.assertIn("disparaît", eng.creature_damage(rows[0]["uid"], 1))
+
+    def test_drone_et_berger(self):
+        self.assertEqual([r["nom"] for r in sheet("Artificier", 3, "Automaturge").creature_rows()], ["Drone"])
+        eng = sheet("Druide", 6, "Cercle du Berger")
+        inst = eng.summon_cast("Invocation d'animaux", 3, "loup", 1)[0]
+        self.assertEqual(eng.entity_sheet(inst)["pv_max"], 15)            # 11 + 2 × 2 dés de vie
+
+    def test_creatures_fantasmagoriques(self):
+        eng = sheet("Magicien", 6, "Illusionniste", "2024")
+        inst = eng.summon_cast("Convocation de bête (2024)", 2, "esprit_bestial_terre")[0]
+        full = eng.entity_sheet(inst)["pv_max"]
+        inst["moitie_pv"] = True
+        self.assertEqual(eng.entity_sheet(inst)["pv_max"], full // 2)
 
 
 class UiTests(unittest.TestCase):
@@ -187,6 +255,25 @@ class UiTests(unittest.TestCase):
                 mock.patch.object(CB, "ask_int", return_value=99):
             panel._on_damage(rows[1])
         self.assertEqual(len(win.engine.creature_rows()[1]["membres"]), 2)
+
+    def test_tuile_drake_et_fantasmagorie(self):
+        win = self._win(sheet("Rôdeur", 3, "Gardien de drake"))
+        tab = win.combat_tab
+        import ui.combat_tab as CT
+        with mock.patch.object(CT, "ask_choice", return_value="Froid"):
+            self.assertTrue(tab._feature_summon("cap:invoquer_drake", "Invoquer le drake"))
+        self.assertEqual(win.engine.creature_rows()[0]["nom"], "Drake (Froid)")
+        win = self._win(sheet("Druide", 2, "Cercle des Fournaises"))
+        self.assertFalse(win.combat_tab._feature_summon("cap:esprit_feu", "Esprit"))   # flammes lancées ensuite
+        win = self._win(sheet("Magicien", 6, "Illusionniste", "2024"))
+        import ui.summon_flow as SF
+        with mock.patch.object(CT, "ask_choice", return_value="Convocation de bête (niveau 2)"), \
+                mock.patch.object(SF, "ask_choice", side_effect=lambda *a: a[3][0]), \
+                mock.patch.object(SF, "ask_int", return_value=1):
+            self.assertTrue(win.combat_tab._feature_summon("cap:creatures_fantasmagoriques", "x"))
+        inst = win.engine.ch.menagerie[0]
+        self.assertTrue(inst["moitie_pv"])
+        self.assertEqual(inst["pv"], win.engine.entity_sheet(inst)["pv_max"])
 
     def test_tuile_canon(self):
         win = self._win(artificer(5, "Artilleur"))

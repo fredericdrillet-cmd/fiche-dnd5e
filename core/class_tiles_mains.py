@@ -473,6 +473,9 @@ def _druide():
         _T("chemins_secrets_allie", "Chemins secrets : allié", "🧚", D, "cercle des reves", 10, "Action",
            "Téléportez une créature consentante touchée jusqu'à 9 m.", capacite="Chemins secrets",
            partage="chemins_secrets"),
+        _T("animation_fongique", "Animation fongique", "🍄", D, "cercle des spores", 6, "Réaction",
+           "Une bête ou un humanoïde de taille P ou M meurt à 3 m de vous : il se relève en zombi avec 1 PV, qui "
+           "agit juste après vous (seulement l'action Attaquer) pendant 1 heure.", uses="MOD:Sagesse"),
         _T("domination_spores", "Domination des spores", "🍄", D, "cercle des spores", 10, "Action bonus",
            "Symbiote actif : cube de spores de 3 m à 9 m, 1 minute. Une créature qui y entre ou y commence son tour "
            "subit les dégâts du Halo (JS de Constitution, une fois par tour). Pas de réaction du Halo tant que le "
@@ -651,6 +654,7 @@ FORMULES.update({
     "eclair tracant (carte stellaire)": "parchemin+etoile", "presage cosmique : bonne fortune": "etoile+plus",
     "presage cosmique : mauvais sort": "etoile+lune", "chemins secrets": "portail+feuille",
     "chemins secrets : allie": "portail+silhouette", "domination des spores": "feuille+crane",
+    "animation fongique": "crane+feuille",
     "chair adaptable": "silhouette+griffes", "griffes (chair adaptable)": "griffes+feuille",
     "forme monstrueuse": "bete+tentacules", "lien de fluide vital": "goutte+soin", "emprise de la lymphe": "cercle:goutte",
     "compagnon sauvage": "oiseau+feuille", "compagnon sauvage (emplacement)": "oiseau+gemme",

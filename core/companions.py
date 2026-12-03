@@ -128,6 +128,22 @@ def spell_base(name: str) -> str:
     return SUMMON_ALIASES.get(base, base)
 
 
+# v54 : capacités de classe qui font apparaître une créature (tuile « cap:<id> ») :
+# entité, choix éventuel, nombre maximal (0 = illimité), fin au repos long, tour de jeu, PV fixés, nom
+FEATURE_CREATURES = {
+    "cap:invoquer_drake": {"entite": "compagnon_drake", "choix": ("Acide", "Feu", "Foudre", "Froid", "Poison"),
+                           "question": "Essence draconique du drake ?", "max": 1, "nom": "Drake ({})"},
+    "cap:spectre_maudit": {"entite": "spectre_maudit", "max": 1, "fin": "repos long",
+                           "tour": "Sa propre initiative ; obéit à vos ordres verbaux (sans action)"},
+    "cap:chien_presage": {"entite": "loup_sanguinaire", "max": 1, "nom": "Chien de mauvais augure",
+                          "pv_temp": ("Ensorceleur", 2),
+                          "tour": "Agit à votre tour ; ne se déplace et n'attaque que vers sa cible"},
+    "cap:representation_animee": {"entite": "objet_dansant", "max": 1},
+    "cap:animation_fongique": {"entite": "zombi", "max": 0, "pv_max": 1, "nom": "Zombi fongique",
+                               "tour": "Agit juste après vous ; seulement l'action Attaquer"},
+    "cap:esprit_feu": {"entite": "esprit_feu_sauvage", "max": 1, "des": True},
+}
+NO_COMMAND = {"spectre_maudit"}                          # compagnon de classe qui obéit sans coûter d'action
 # Maître des bêtes 2014 (PHB) : aptitudes du compagnon selon le niveau de rôdeur
 RANGER_2014_FEATURES = (
     (7, "Entraînement exceptionnel : quand vous ne lui ordonnez pas d'attaquer, vous pouvez utiliser votre action "
@@ -185,6 +201,11 @@ class CompanionsMixin:
         return inst
 
     # ---------------------------------------------------------------- v54 : créatures appelées par un sort
+    def mighty_summoner(self) -> bool:
+        """Druide du Cercle du Berger niveau 6 (2014) : bêtes et fées convoquées renforcées."""
+        e = self.ch.find_class("Druide")
+        return bool(e and e["niveau"] >= 6 and "berger" in norm(e.get("sous_classe", "")))
+
     def undead_thralls_level(self) -> int:
         """Niveau de magicien si Serviteurs morts-vivants s'applique (École de la Nécromancie 2014, niveau 6+)."""
         e = self.ch.find_class("Magicien")
@@ -371,11 +392,11 @@ class CompanionsMixin:
 
     def auto_entities(self) -> dict[str, bool]:
         """Entités ajoutées d'office : {id: condition remplie}."""
-        druid = self.ch.find_class("Druide")
-        wildfire = bool(druid and druid["niveau"] >= 2 and "fournaise" in sub_norm_of(druid))
         art = self.ch.find_class("Artificier")
         smith = bool(art and art["niveau"] >= 3 and "forgeur d'armes" in sub_norm_of(art))
-        out = {"esprit_feu_sauvage": wildfire, "defenseur_acier": smith}   # v54 : défenseur d'acier d'office
+        drone = bool(art and art["niveau"] >= 3 and "automaturge" in sub_norm_of(art))
+        # v54 : défenseur d'acier et drone d'office ; l'esprit du feu sauvage vient de sa tuile (1 heure)
+        out = {"esprit_feu_sauvage": False, "defenseur_acier": smith, "drone_automaturge": drone}
         primal = self.primal_companion_2024()                 # v52 : compagnon primitif 2024 choisi
         for eid in self.PRIMAL_2024.values():
             out[eid] = eid == primal
@@ -397,12 +418,8 @@ class CompanionsMixin:
         lvl, sub = sub_of("Rôdeur")
         if lvl >= 3 and "maitre des betes" in sub and self.sheet_edition == 2024:
             rules.append(("Rôdeur (Maître des bêtes)", ["esprit_terre", "esprit_mer", "esprit_ciel"]))
-        if lvl >= 3 and "drake" in sub:
-            rules.append(("Rôdeur (Gardien des drakes)", ["compagnon_drake"]))
         # v54 : défenseur d'acier ajouté d'office ; canon occulte créé par sa tuile (En partie)
-        lvl, sub = sub_of("Occultiste")
-        if lvl >= 6 and "lame maudite" in sub:
-            rules.append(("Occultiste (La Lame maudite, niveau 6)", ["spectre_maudit"]))
+        # v54 : drake, spectre maudit, chien, objet dansant, zombi fongique, esprit du feu : créés par leur tuile
         if self._beast_master_2014() and not self.ranger_companion_2014():
             out.append({"niveau": "warning", "recommandes": [],
                         "texte": "Rôdeur (Maître des bêtes) : choisissez votre compagnon dans l'onglet Classes "
@@ -592,6 +609,30 @@ class CompanionsMixin:
                     row["damage_dice"] = "3d8"
                 kept.append(row)
             actions = kept
+        fspec = FEATURE_CREATURES.get(inst.get("capacite", ""), {})
+        if fspec.get("pv_max"):                           # v54 : zombi fongique — 1 PV
+            hp_max = int(fspec["pv_max"])
+        if inst.get("id") == "compagnon_drake" and inst.get("choix"):   # v54 : essence draconique du drake
+            rlvl = cur.get("class_level", 0)
+            extra = "2d6" if rlvl >= 15 else "1d6" if rlvl >= 7 else ""
+            for row in actions:
+                if row.get("attack_type") not in (None, "none") and extra:
+                    row["damage_dice"] = "{}+{}".format(row["damage_dice"], extra)
+                    row["damage_type"] = "{} + {} {}".format(row.get("damage_type", ""), extra, inst["choix"].lower())
+            level_feats.append({"name": "Essence draconique : {}".format(inst["choix"]),
+                                "description": "Résistance aux dégâts de ce type ; dégâts d'essence de la Morsure "
+                                               "(niveau 7 : +1d6, niveau 15 : +2d6)."})
+        mighty = self.mighty_summoner() if inst.get("sort") and not inst.get("capacite") else False
+        if mighty and norm(ent.get("type", "")).startswith(("bete", "fee")):
+            hd = sum(int(n) for n in re.findall(r"(\d+)d\d+", str(ent.get("hp_formula", "")).split("+")[0])[:1])
+            if hd:                                        # v54 : Puissant invocateur (Druide du Berger 6)
+                hp_max += 2 * hd
+                level_feats.append({"name": "Puissant invocateur", "description": "+2 PV par dé de vie (+{}) ; "
+                                    "ses armes naturelles comptent comme magiques.".format(2 * hd)})
+        if inst.get("moitie_pv"):                         # v54 : Créatures fantasmagoriques (Illusionniste 2024)
+            hp_max = max(1, hp_max // 2)
+            level_feats.append({"name": "Créature fantasmagorique", "description": "Forme spectrale : PV maximum "
+                                "réduits de moitié (sort lancé sans emplacement)."})
         thralls = self.undead_thralls_level() if inst.get("sort") in THRALL_SPELLS else 0
         if thralls:                                       # v54 : Serviteurs morts-vivants (Nécromancien 2014)
             hp_max += thralls
@@ -634,8 +675,12 @@ class CompanionsMixin:
                 by_key[key]["membres"].append(member)
                 continue
             phb = self.is_ranger_companion(inst)
-            commanded = phb or ent.get("entity_type") == "class_companion"
-            if commanded:
+            cost = self.command_cost(inst, ent)
+            commanded = bool(cost)
+            fspec = FEATURE_CREATURES.get(inst.get("capacite", ""), {})
+            if fspec.get("tour"):
+                turn = fspec["tour"]
+            elif commanded:
                 turn = "Sur votre ordre ({})".format("votre action" if phb else "action bonus")
             elif inst.get("sort") and (ent.get("scaling") or {}).get("spell_level_min"):
                 turn = "Agit juste après vous"
@@ -655,9 +700,9 @@ class CompanionsMixin:
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
-            row = {"cout": ("Action" if phb else "Action bonus") if commanded else "",
-                   "cle": key, "uid": inst["uid"], "nom": ent.get("name", sh["nom"]) if inst.get("sort") and not inst.get("canon_type")
-                   else sh["nom"],
+            row = {"cout": cost,
+                   "cle": key, "uid": inst["uid"], "nom": fspec["nom"] if fspec.get("max") == 0 else ent.get("name", sh["nom"])
+                   if inst.get("sort") and not inst.get("canon_type") and not inst.get("capacite") else sh["nom"],
                    "origine": inst.get("sort_nom") or TYPE_LABELS.get(ent.get("entity_type"), ""), "tour": turn,
                    "ca": sh["ca"], "membres": [member], "attaques": attacks, "ordre": commanded,
                    "multi": sh.get("attaques_multiples")}
@@ -666,6 +711,66 @@ class CompanionsMixin:
         for r in rows:
             r["nombre"] = len(r["membres"])
         return rows
+
+    def feature_creature_create(self, aid: str, choice: str = "") -> tuple[Optional[dict], str]:
+        """Tuile d'une capacité de classe (FEATURE_CREATURES) : la créature rejoint le bloc Créatures. Au-delà du
+        nombre maximal, la plus ancienne disparaît. Renvoie (instance, message)."""
+        spec = FEATURE_CREATURES.get(aid)
+        if not spec or not self.entity(spec["entite"]):
+            return None, ""
+        key = "capacite:" + aid[len("cap:"):]
+        mine = [m for m in self.ch.menagerie if m.get("sort") == key]
+        gone = ""
+        while spec.get("max") and len(mine) >= spec["max"]:
+            old = mine.pop(0)
+            self.menagerie_remove(old["uid"])
+            gone = " ({} disparaît)".format(old.get("nom", ""))
+        name = spec.get("nom", "")
+        if "{}" in name:
+            name = name.format(choice)
+        elif spec.get("max") == 0 and name:
+            name = "{} {}".format(name, len(mine) + 1)
+        inst = self.menagerie_add(spec["entite"], name)
+        if inst is None:
+            return None, ""
+        inst.update(sort=key, sort_nom=self._feature_label(aid), capacite=aid)
+        if choice:
+            inst["choix"] = choice
+        if spec.get("fin"):
+            inst["fin"] = spec["fin"]
+        sh = self.entity_sheet(inst)
+        inst["pv"] = sh["pv_max"]
+        if spec.get("pv_temp"):
+            cls, div = spec["pv_temp"]
+            inst["pv_temp"] = self.class_level(cls) // div
+        elif sh.get("pv_temp_sort"):
+            inst["pv_temp"] = sh["pv_temp_sort"]
+        return inst, "{} apparaît{}.".format(inst["nom"], gone)
+
+    def _feature_label(self, aid: str) -> str:
+        tid = aid[len("cap:"):]
+        try:
+            from .class_tiles import TILES
+            for t in TILES:
+                if t.get("id") in (tid, aid):
+                    return t.get("nom", tid)
+        except Exception:                                 # registre indisponible : identifiant lisible
+            pass
+        return tid.replace("_", " ").capitalize()
+
+    def menagerie_long_rest(self) -> list[str]:
+        """Repos long : les créatures « jusqu'au prochain repos long » (spectre maudit) disparaissent."""
+        gone = [m["nom"] for m in self.ch.menagerie if m.get("fin") == "repos long"]
+        self.ch.menagerie = [m for m in self.ch.menagerie if m.get("fin") != "repos long"]
+        return gone
+
+    def command_cost(self, inst: dict, ent: dict) -> str:
+        """Coût d'un ordre donné à la créature : "Action", "Action bonus" ou "" (pas d'ordre payant)."""
+        if self.is_ranger_companion(inst):
+            return "Action"
+        if ent.get("entity_type") == "class_companion" and ent.get("id") not in NO_COMMAND:
+            return "Action bonus"
+        return ""
 
     CANNON_TYPES = ("Lance-flammes", "Baliste de force", "Protecteur")
 

@@ -2979,6 +2979,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if "prochain repos long" in norm(FX.EFFECTS.get(key, {}).get("duree", "")):
                 self.remove_effect(key)
         self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…
+        self.menagerie_long_rest()                       # v54 : spectre maudit (jusqu'au repos long)
         ch.nouveautes = []                                 # v52 : badges « Nouveau » retirés au repos long
         ch.munitions_tirees, ch.combat_etat = {}, {}       # v52 : combat terminé
         ch.pv_actuels = self.hp_max()

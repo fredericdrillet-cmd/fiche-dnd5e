@@ -573,6 +573,194 @@
     "control": "Obéit aux ordres verbaux du lanceur (aucune action requise) ; initiative propre. À la fin de chacun de ses tours, JS de Charisme (désavantage si son nom véritable est prononcé) : sur une réussite, il échappe au contrôle et attaque les créatures les plus proches."
    },
    "scaling": null
+  },
+  {
+   "id": "objet_dansant",
+   "name": "Objet dansant",
+   "name_en": "Dancing Item",
+   "entity_type": "class_companion",
+   "source": "TCoE",
+   "category": "class_companion",
+   "type": "Créature artificielle",
+   "size": "G",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 16,
+   "ac_note": "armure naturelle",
+   "hp_formula": "10 + (5 * class_level)",
+   "hp_base": 40,
+   "speed": {
+    "walk": "9m",
+    "fly": "9m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 14,
+    "con": 16,
+    "int": 4,
+    "wis": 10,
+    "cha": 6
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "poison",
+    "psychique"
+   ],
+   "condition_immunities": [
+    "charmé",
+    "épuisement",
+    "empoisonné",
+    "effrayé"
+   ],
+   "languages": "Comprend les langues que vous parlez",
+   "traits": [
+    {
+     "name": "Forme immuable",
+     "description": "L'objet est immunisé contre tout sort ou effet qui modifierait sa forme."
+    },
+    {
+     "name": "Danse irrépressible",
+     "description": "Quand une créature commence son tour à 3 m ou moins de l'objet, celui-ci peut augmenter ou réduire (au choix du barde) de 3 m la vitesse au sol de cette créature jusqu'à la fin de son tour, s'il n'est pas neutralisé."
+    },
+    {
+     "name": "Commandement",
+     "description": "Il agit pendant votre tour, juste après vous. Il se déplace et utilise sa réaction seul, mais ne prend que l'action Esquiver, sauf si vous lui ordonnez une autre action par une action bonus. Il disparaît au bout d'une heure, à 0 PV ou si vous mourez."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de force",
+     "description": "Attaque d'arme au corps à corps : modificateur d'attaque des sorts du barde au toucher, allonge 1,5 m, une cible. Touché : 1d10 + BM dégâts de force.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "1d10+3",
+     "damage_type": "Force",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "class_feature",
+    "sources": [
+     {
+      "name": "Représentation animée (Barde, Collège de la Création)",
+      "kind": "feature",
+      "level_min": 6,
+      "book": "TCoE",
+      "notes": "Une fois par repos long, ou en dépensant un emplacement de niveau 3 ou plus."
+     }
+    ],
+    "concentration": false,
+    "duration": "1 heure, jusqu'à 0 PV ou mort du barde",
+    "control": "Action bonus du barde pour lui ordonner une action autre qu'Esquiver."
+   },
+   "scaling": {
+    "class": "Barde",
+    "scaling_attribute": "cha",
+    "reference": {
+     "class_level": 6,
+     "BM": 3,
+     "ability_mod": 3,
+     "spell_attack_modifier": 6,
+     "spell_save_dc": 14
+    },
+    "ac_formula": "16",
+    "hp_formula": "10 + (5 * class_level)",
+    "attack_bonus_formula": "spell_attack_modifier",
+    "damage_formula": "1d10 + BM",
+    "damage_bonus_formula": "BM"
+   }
+  },
+  {
+   "id": "drone_automaturge",
+   "name": "Drone",
+   "name_en": "Drone",
+   "entity_type": "class_companion",
+   "source": "Communauté",
+   "category": "class_companion",
+   "type": "Créature artificielle",
+   "size": "TP",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 14,
+   "ac_note": "",
+   "hp_formula": "2 * class_level",
+   "hp_base": 6,
+   "speed": {
+    "walk": "6m",
+    "fly": "9m"
+   },
+   "stats": {
+    "str": 4,
+    "dex": 14,
+    "con": 10,
+    "int": 6,
+    "wis": 12,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision dans le noir 18 m",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "poison"
+   ],
+   "condition_immunities": [
+    "empoisonné"
+   ],
+   "languages": "Comprend les langues que vous parlez",
+   "traits": [
+    {
+     "name": "Caractéristiques",
+     "description": "La sous-classe (création de la communauté) ne donne que CA, PV, vitesses et sens : les valeurs de caractéristiques sont indicatives."
+    },
+    {
+     "name": "Commandement",
+     "description": "Il agit à votre initiative et ne prend que l'action Esquiver, sauf si vous lui ordonnez par une action bonus de se déplacer et d'utiliser Aider, Chercher, Se cacher ou Utiliser un objet. Il peut délivrer vos sorts d'artificier de contact (30 m)."
+    }
+   ],
+   "actions": [],
+   "reactions": [],
+   "summon_info": {
+    "origin": "class_feature",
+    "sources": [
+     {
+      "name": "Concepteur de drones (Artificier, Automaturge)",
+      "kind": "feature",
+      "level_min": 3,
+      "book": "Communauté",
+      "notes": "Assemblé à la fin d'un repos long ; reconstruit en 1 minute avec un emplacement."
+     }
+    ],
+    "concentration": false,
+    "duration": "Permanente (jusqu'à destruction)",
+    "control": "Action bonus pour ordonner Aider, Chercher, Se cacher ou Utiliser un objet."
+   },
+   "scaling": {
+    "class": "Artificier",
+    "scaling_attribute": "int",
+    "reference": {
+     "class_level": 3,
+     "BM": 2,
+     "ability_mod": 3,
+     "spell_attack_modifier": 5,
+     "spell_save_dc": 13
+    },
+    "ac_formula": "14",
+    "hp_formula": "2 * class_level"
+   }
   }
  ],
  "liens_sources": {

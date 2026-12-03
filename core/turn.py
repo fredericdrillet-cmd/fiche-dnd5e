@@ -504,8 +504,8 @@ class TurnMixin:
         for inst in self.ch.menagerie:
             ent = self.entity(inst.get("id", "")) or {}
             phb = self.is_ranger_companion(inst)          # v54 : compagnon du rôdeur 2014 (ordre = votre action)
-            if (ent.get("entity_type") != "class_companion" and not phb) or inst.get("statut", "Actif") != "Actif":
-                continue
+            if not self.command_cost(inst, ent) or inst.get("statut", "Actif") != "Actif":
+                continue                                  # v54 : spectre maudit — obéit sans coûter d'action
             sheet = self.entity_sheet(inst)
             for i, a in enumerate(sheet["actions"]):
                 if a.get("attack_type") in (None, "none"):

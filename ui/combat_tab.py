@@ -2683,6 +2683,30 @@ class CombatTab(BaseTab):
                 _inst, msg = self.engine.cannon_create(kind)
                 self.win.statusBar().showMessage(msg + " Activez-le par son bloc (action bonus).", 8000)
             return True
+        from core.companions import FEATURE_CREATURES
+        spec = FEATURE_CREATURES.get(aid)
+        if spec:                                          # v54 : drake, spectre, chien, objet dansant, zombi, esprit
+            choice = ""
+            if spec.get("choix"):
+                choice = ask_choice(self.win, label, spec.get("question", "Choisissez :"), list(spec["choix"]))
+                if not choice:
+                    return True
+            _inst, msg = self.engine.feature_creature_create(aid, choice)
+            if msg:
+                self.win.statusBar().showMessage(msg + " Elle est dans le bloc Créatures.", 8000)
+            return not spec.get("des")                    # esprit du feu sauvage : flammes de l'apparition ensuite
+        if aid == "cap:creatures_fantasmagoriques":       # v54 : Illusionniste 2024 — sort sans emplacement
+            from .summon_flow import summon_flow
+            spells = {"Convocation de bête (niveau 2)": ("Convocation de bête (2024)", 2),
+                      "Convocation de fée (niveau 3)": ("Convocation de fée (2024)", 3)}
+            picked = ask_choice(self.win, label, "Quel sort lancez-vous (forme spectrale, PV de moitié) ?",
+                                list(spells))
+            if picked:
+                name, lvl = spells[picked]
+                for inst in summon_flow(self.win, self.engine, name, lvl, source=label) or []:
+                    inst["moitie_pv"] = True
+                    inst["pv"] = self.engine.entity_sheet(inst)["pv_max"]
+            return True
         if aid in FEATURE_SUMMONS:
             from .summon_flow import summon_flow
             summon_flow(self.win, self.engine, FEATURE_SUMMONS[aid], 1, source=label)

@@ -220,6 +220,25 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   1d8 + Int (minimum +1). La tuile ne lance plus de dés à la création : le canon tire par son bloc, en dépensant
   l'action bonus. Corrigé : dégâts du canon 3d8 dès le niveau 9 (et non 15) sur la tuile.
 
+- Audit des capacités de classe qui font apparaître une créature (2014 et 2024). Toutes passent désormais par
+  le bloc Créatures :
+  - créées par leur tuile (`FEATURE_CREATURES`, `core/companions.py`) : drake du Gardien de drake (essence au
+    choix, +1d6 / +2d6 d'essence aux niveaux 7 / 15), spectre maudit (PV temporaires = moitié du niveau
+    d'occultiste, obéit sans coûter d'action, disparaît au repos long), chien de mauvais augure (loup sanguinaire,
+    PV temporaires = moitié du niveau d'ensorceleur), objet dansant du Collège de la Création (nouvelle fiche :
+    PV 10 + 5 × niveau, Coup de force 1d10 + BM), zombi fongique du Cercle des Spores (nouvelle tuile Animation
+    fongique, réaction, 1 PV), esprit du feu sauvage (n'est plus permanent : sa tuile le fait apparaître, puis
+    lance les flammes de l'apparition) ;
+  - d'office : défenseur d'acier, drone de l'Automaturge (nouvelle fiche ; la sous-classe de la communauté ne
+    donne pas ses caractéristiques, valeurs indicatives), compagnon du Maître des bêtes ;
+  - renforcements : Puissant invocateur (Cercle du Berger 6 : bêtes et fées convoquées +2 PV par dé de vie,
+    armes naturelles magiques) ; Créatures fantasmagoriques (Illusionniste 2024 : la tuile lance Convocation de
+    bête ou de fée sans emplacement, PV de moitié).
+  - Non concernés (pas une créature avec des PV) : écho du Chevalier de l'Écho (ses tuiles), tentacule des
+    profondeurs, essaim du Gardien de l'essaim, totem spirituel, Cavalcade mécanique, illusion de Duplicité.
+  - Sorts lancés gratuitement par une capacité 2024 (Renforts féeriques, Compagnon draconique, Asservissement) :
+    le sort lancé depuis l'onglet Magie appelle sa créature comme tout sort de convocation.
+
 ## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
