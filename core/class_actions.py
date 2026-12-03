@@ -287,12 +287,34 @@ class ClassActionsMixin:
                          "contondants, perforants ou tranchants) : réduisez les dégâts de 1d10 + mod. de Dextérité + "
                          "niveau de moine. S'ils tombent à 0, dépensez 1 point de concentration pour renvoyer l'attaque "
                          "(2 dés d'arts martiaux + Dextérité, JS de Dextérité).")
+            elif aid == "renvoi":                         # v54 : Renvoi 2024 ; Brûlure des morts-vivants (niveau 5)
+                a["nom"] = "Conduit divin : Renvoi des morts-vivants"
+                a["description"] = ("Chaque mort-vivant à 9 m fait un JS de Sagesse (DD de sorts) ou est effrayé et "
+                                    "neutralisé 1 minute (ou jusqu'à des dégâts).")
+                if self.class_level("Clerc") >= 5:
+                    n = max(1, self.mod("Sagesse"))
+                    a.update(jet="degats", degats="{}d8".format(n), type_degats="radiants",
+                             description=a["description"] + " Brûlure des morts-vivants : chaque mort-vivant qui "
+                             "rate le JS subit {}d8 dégâts radiants.".format(n))
             elif aid == "coup_etourdissant":
                 a["description"] = ("1 point de concentration, une fois par tour, quand vous touchez : JS de "
                                     "Constitution, sinon la cible est étourdie jusqu'au début de votre prochain tour ; "
                                     "réussite : sa vitesse est réduite de moitié et la prochaine attaque contre elle a "
                                     "l'avantage.")
             out.append(a)
+        cleric = self.class_level("Clerc")
+        if cleric >= 2:                                  # v54 : Étincelle divine (Conduit divin 2024)
+            n = 1 if cleric < 7 else 2 if cleric < 13 else 3 if cleric < 18 else 4
+            formula = clean_formula("{}d8+{}".format(n, self.mod("Sagesse")))
+            base = {"icone": "✨", "classe": "Clerc", "sous_classe": "", "niveau": 2, "type": "Action",
+                    "cout": {"ressource": "conduit", "n": 1}, "jet": "degats", "degats": formula, "effet": ""}
+            out.append(dict(base, id="etincelle_divine", nom="Étincelle divine (dégâts)", type_degats="radiants ou "
+                            "nécrotiques", description="Conduit divin : une créature à 9 m fait un JS de Constitution "
+                            "(DD de sorts) : {} dégâts nécrotiques ou radiants (au choix), moitié en cas de "
+                            "réussite.".format(formula)))
+            out.append(dict(base, id="etincelle_divine_soin", nom="Étincelle divine (soins)", type_degats="",
+                            soin=True, description="Conduit divin : une créature à 9 m (vous compris) regagne {} "
+                            "points de vie.".format(formula)))
         if rogue >= 5:
             out += self.cunning_strike_actions(rogue)
         sorc = self.class_level("Ensorceleur")
@@ -485,6 +507,12 @@ class ClassActionsMixin:
                 continue
             names = [x.strip() for x in f["nom"].split(":", 1)[-1].split("&") if x.strip()]
             desc = f["description"]
+            if norm(f["nom"]) == "conduit divin":        # v54 : options listées dans le texte (Parjure, Couronne)
+                from .save_effects import CHANNEL_SPLIT
+                split = next((v for k, v in CHANNEL_SPLIT.items() if k in norm(sub.get("nom", ""))), None)
+                if split:
+                    names = list(split)
+                    desc = re.sub(r"({})\.".format("|".join(re.escape(n) for n in split)), r"\1 :", desc)
             for i, name in enumerate(names):
                 start = desc.find(name + " :")
                 if start < 0 or len(names) == 1:
@@ -754,8 +782,11 @@ class ClassActionsMixin:
                 self.ch.tour_action = True
             msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else "",
                                    " — réaction du round consommée" if reaction else "")
+            save = self.action_save(a, choice)           # v54 : JS de la cible après le coup (tir arcanique…)
+            if save and dmg is not None:
+                dmg.save = save
             return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": False,
-                    "lancer_maintenant": False}
+                    "lancer_maintenant": False, "save": save}
         attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
         dmg = None
         if state["formule"] and a.get("jet") in ("degats", "attaque_mains_nues"):
@@ -765,9 +796,16 @@ class ClassActionsMixin:
             note = (self.maneuvers_note(choice) if a["id"] == "manoeuvre" else
                     self.maneuvers_note(a["manoeuvre"]) if a["id"] == "manoeuvre_style" or a.get("flux") else "")
             dmg = D.DamageSpec(title, state["formule"], a.get("type_degats", ""), note, kind)
+        save = self.action_save(a, choice)               # v54 : JS imposé (DD, effets d'un échec / d'une réussite)
+        if save and save.get("des") and dmg is None:     # dés propres à l'option (Radiance de l'aube)
+            formula = save["des"].replace("{NIV}", str(self.class_level(a.get("classe", ""))))
+            dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
+        if save and dmg is not None and dmg.kind not in ("soins",):
+            dmg.save = save
         msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
+                "save": save,
                 "lancer_maintenant": a.get("jet") != "attaque_mains_nues",
                 "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0)}    # v53 : Mâchoires affamées
 

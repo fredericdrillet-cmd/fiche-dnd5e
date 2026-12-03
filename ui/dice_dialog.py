@@ -1058,6 +1058,15 @@ POOL_HELP = ("<b>Comment répartir la réserve :</b> on part de la créature qui
              "s'arrête dès que la suivante a plus de PV qu'il n'en reste.")
 
 
+def show_save_info(win, save: dict, total=None) -> None:
+    """v54 : fenêtre d'un jet de sauvegarde imposé sans dés à lancer (DD à annoncer, effets échec / réussite)."""
+    if not save or not save.get("carac"):
+        return
+    from .dialogs import ask_yes_no
+    ask_yes_no(win, "Jet de sauvegarde — DD {}".format(save.get("dd", "?")), D.save_info_text(save, total),
+               yes="OK", no="Fermer", default_no=False)
+
+
 def roll_damage_dialog(win, spec) -> "D.DamageResult | None":
     """Ouvre l'animation multi-dés (fond flouté) et renvoie le résultat ; None si la formule n'a pas de dé."""
     if spec is None or not D.has_dice(spec.formula) or dice_blocked(win):

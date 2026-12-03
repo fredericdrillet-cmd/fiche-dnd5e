@@ -122,9 +122,42 @@ Corrections au chargement (`core/race_fixes.py`, `data/` non réécrit) :
 - Couteau de glace (2014 et 2024) : l'explosion (2d6 froid, JS de Dextérité, touché ou non, +1d6 par niveau) est
   lancée après l'attaque ; en 2024, le surclassement n'augmente plus les dégâts perforants.
 
-## 9. Tests
+## 9. Capacités de classe et de sous-classe à jet de sauvegarde
+
+Toutes les classes et sous-classes (2014 et 2024) relues : chaque capacité qui impose un JS à une cible donne
+maintenant le DD (calculé sur la bonne caractéristique du personnage, avec son calcul), l'effet d'un échec et
+l'effet d'une réussite.
+
+- Registre unique `core/save_effects.py` : 120 entrées de tuiles (dont variantes `@2024`), 24 actions (Renvoi
+  des morts-vivants, Étincelle divine, Frappe rusée 2024, runes du Chevalier runique, tirs de l'Archer arcanique,
+  manœuvres Attaque menaçante / repoussante, Croc-en-jambe, Désarmement, Provocation, Frappe étourdissante,
+  Déchirer l'esprit), 20 options de Conduit divin, 6 effets au toucher. Règle des dégâts : moitié, aucun,
+  toujours (le jet n'évite que l'effet), « réussite » (Paume vibratoire : un échec fait tomber à 0 PV) ou effets
+  seuls. `Engine.action_save()` construit `{dd, carac, succes, echec, reussite, calcul, source}`.
+- Codes de DD : caractéristique (8 + maîtrise + mod.), `SORT` (DD des sorts de la classe), `MANOEUVRE`
+  (Force ou Dextérité, la meilleure). Corrections par édition : Présence intimidante 2024 sur la Force (2014 :
+  Charisme, immunité 24 h sur une réussite) ; Échappatoire brumeuse, Combattant clairvoyant, Foulée des fées et
+  Majesté souveraine 2024 avec leurs nouveaux effets.
+- Ajouts : Étincelle divine (Clerc 2024, dégâts ou soins), Brûlure des morts-vivants (Renvoi 2024, niveau 5),
+  Tempête déchaînée (Désert, Mer, Toundra — trois tuiles), JS déclaré pour Ange de la vengeance, Essaim et Lien
+  élémentaire ; Radiance de l'aube lance ses dés (2d10 + niveau de clerc) ; les options de Conduit divin du
+  Parjure et du Serment de la Couronne sont séparées (elles n'apparaissaient que sous « Conduit divin »).
+- Au toucher (fenêtre « Quand vous touchez ») : Frappe étourdissante 2014 et 2024 (une fois par tour en 2024),
+  Technique de la paume (renverser / repousser / pas de réaction, une seule par coup), Coup meurtrier 2014 /
+  Frappe mortelle 2024, manœuvres. Le JS s'affiche dans la fenêtre des dés, ou dans une fenêtre d'information si
+  plusieurs effets sont choisis.
+- Interface : capacité avec des dés → la fenêtre des dés affiche « Croc-en-jambe : DD 14 — jet de sauvegarde de
+  Force (DD : 8 + maîtrise + mod. de Force ou de Dextérité) » puis « Échec : 9 dégâts — à terre » / « Réussite :
+  9 dégâts… ». Sans dés (ou dégâts fixes) → fenêtre « Jet de sauvegarde — DD 14 » avec les deux effets.
+- Hors du registre (pas de JS imposé à une cible par le personnage, ou résolu ailleurs) : Grain de potentiel
+  (inspiration d'un allié), tables des Récits d'outre-tombe, Parmi les morts (passif), modes de la Main de Bigby
+  (sort).
+
+## 10. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV).
+`tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
+fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024).

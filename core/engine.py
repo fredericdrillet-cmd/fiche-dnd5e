@@ -94,6 +94,7 @@ from .subclass_features import SubclassFeaturesMixin  # noqa: E402
 from .invocations import InvocationsMixin  # noqa: E402
 from .combat_flow import CombatFlowMixin, MasteryFlowMixin, OnHitMixin  # noqa: E402
 from .class_tiles import ClassTilesMixin  # noqa: E402
+from .save_effects import SaveEffectsMixin  # noqa: E402
 from .proficiencies import ProficiencyMixin  # noqa: E402
 from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
@@ -179,7 +180,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
-             InfusionsMixin, ElixirsMixin, NicheMixin, WildSurgeMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin):
+             InfusionsMixin, ElixirsMixin, NicheMixin, WildSurgeMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin, SaveEffectsMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db

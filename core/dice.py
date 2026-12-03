@@ -172,27 +172,66 @@ def save_banner(save: dict) -> str:
     """v54 : « DD 15 — jet de sauvegarde de Dextérité » (à annoncer au MJ), vide si pas de JS."""
     if not save or not save.get("carac"):
         return ""
-    return ("DD {} — jet de sauvegarde de {}".format(save["dd"], save["carac"]) if save.get("dd") else
-            "Jet de sauvegarde de {}".format(save["carac"]))
+    txt = ("DD {} — jet de sauvegarde de {}".format(save["dd"], save["carac"]) if save.get("dd") else
+           "Jet de sauvegarde de {}".format(save["carac"]))
+    if save.get("calcul"):                               # capacité de classe : d'où vient le DD
+        txt += " (DD : {})".format(save["calcul"])
+    if save.get("source") and save.get("calcul"):
+        txt = "{} : {}".format(save["source"], txt)
+    return txt
 
 
-def save_outcomes(save: dict, total: int) -> list[tuple[str, str]]:
-    """v54 : dégâts selon le JS de la cible : [("Échec", "28 dégâts"), ("Réussite", "14 dégâts (moitié…)")].
-    Réussite « moitié » : arrondie à l'inférieur (28 -> 14, 27 -> 13)."""
+def save_info_text(save: dict, total: Optional[int] = None) -> str:
+    """v54 : texte de la fenêtre d'un JS imposé sans dés à lancer (DD, effets d'un échec / d'une réussite)."""
+    lines = [save_banner(save), ""]
+    lines += ["{} : {}".format(k, v) for k, v in save_outcomes(save, total)]
+    return "\n".join(lines).strip()
+
+
+def _adds(text: str) -> bool:
+    """Texte d'effet qui apporte quelque chose au nombre de dégâts (pas « dégâts de feu complets »…)."""
+    n = text.lower()
+    if not n:
+        return False
+    plain = n.startswith(("dégâts", "moitié des dégâts", "aucun dégât")) and not any(
+        w in n for w in (" et ", ",", ";", " : ", "vous ", "elle ", "doubl"))
+    return not plain
+
+
+def save_outcomes(save: dict, total: Optional[int] = None) -> list[tuple[str, str]]:
+    """v54 : dégâts et effets selon le JS de la cible : [("Échec", "28 dégâts — à terre"), ("Réussite", ...)].
+    Réussite « moitié » : arrondie à l'inférieur (28 -> 14, 27 -> 13). Sans total (capacité sans dés), seulement
+    les effets. Règles : moitie, aucun, toujours, reussite (dégâts seulement sur une réussite), double, "" (les
+    dés ne dépendent pas du jet), ou un texte libre."""
     if not save or not save.get("carac"):
         return []
+    fail_fx, ok_fx = save.get("echec", ""), save.get("reussite", "")
+    rule = save.get("succes", "moitie")
+    if total is None or rule == "":
+        if not fail_fx:
+            return []
+        return [("Échec", fail_fx), ("Réussite", ok_fx or "aucun effet")]
     word = "dégâts"
     full = "{} {}".format(total, word)
-    rule = save.get("succes", "moitie")
+    fail = full
     if rule == "moitie":
         ok = "{} {} (moitié, arrondie à l'inférieur)".format(total // 2, word)
     elif rule == "aucun":
         ok = "aucun dégât"
     elif rule == "toujours":
         ok = "{} (dégâts complets ; le jet n'évite que l'effet)".format(full)
+    elif rule == "reussite":
+        fail, ok = "", full
+    elif rule == "double":
+        fail, ok = "{} {} (doublés)".format(2 * total, word), full
     else:
         ok = str(rule)
-    return [("Échec", full), ("Réussite", ok)]
+
+    def join(num: str, fx: str) -> str:
+        if not _adds(fx) or (fx.lower() == "aucun effet" and num):
+            return num or fx
+        return "{} — {}".format(num, fx) if num else fx
+    return [("Échec", join(fail, fail_fx)), ("Réussite", join(ok, ok_fx))]
 
 
 def flat_breakdown(labels: list, total: int) -> str:

@@ -1469,6 +1469,17 @@ def _complements():
         _T("ame_tempetes_toundra", "Âme des tempêtes : geler l'eau", "❄️", "Barbare", "toundra", 6, "Action",
            "Gelez un cube d'eau de 1,50 m (fond après 1 minute). (Résistance au froid.)",
            capacite="Âme des tempêtes (Toundra)"),
+        _T("tempete_desert", "Tempête déchaînée : désert", "🔥", "Barbare", "desert", 14, "Réaction",
+           "En rage, quand une créature dans votre aura vous touche avec une attaque : JS de Dextérité, sinon dégâts "
+           "de feu égaux à la moitié de votre niveau de barbare.", capacite="Tempête déchaînée (Désert)",
+           degats="{DEMI_NIV}", type_degats="feu", js="CON", js_carac="Dextérité", requiert="rage"),
+        _T("tempete_mer", "Tempête déchaînée : mer", "🌊", "Barbare", "mer", 14, "Réaction",
+           "En rage, quand vous touchez une créature dans votre aura avec une attaque : JS de Force, sinon elle "
+           "tombe à terre.", capacite="Tempête déchaînée (Mer)", js="CON", js_carac="Force", requiert="rage"),
+        _T("tempete_toundra", "Tempête déchaînée : toundra", "❄️", "Barbare", "toundra", 14, "Spécial",
+           "Chaque fois que votre aura s'active : une créature visible dans l'aura fait un JS de Force, sinon sa "
+           "vitesse tombe à 0 jusqu'au début de votre prochain tour.", capacite="Tempête déchaînée (Toundra)",
+           js="CON", js_carac="Force", requiert="rage"),
         _T("consulter_esprits", "Consulter les esprits", "🔮", "Barbare", "gardien ancestral", 10, "Action",
            "Lancez Augure ou Clairvoyance sans emplacement ni composante matérielle (Sagesse).", uses=1,
            recover=SHORT),
@@ -1590,6 +1601,8 @@ NO_TILE.update({k: "règle ou bonus appliqué au jet (pas d'activation)" for k i
 FORMULES.update({
     "bricolage magique": "outil+etoile", "faire exploser le canon": "mousquet+explosion",
     "rage implacable": "flamme+coeur", "ame des tempetes : enflammer": "main+flamme",
+    "tempete dechainee : desert": "flamme+explosion", "tempete dechainee : mer": "vague+fleche",
+    "tempete dechainee : toundra": "flocon+chaine",
     "ame des tempetes : geler l'eau": "vague+flocon", "consulter les esprits": "fantome+oeil",
     "obstination fanatique": "soleil+cycle", "concentration fanatique": "soleil+cible", "rage des dieux": "ange+flamme",
     "source d'inspiration : emplacement": "note+gemme", "magie envoutante": "masque+spirale",

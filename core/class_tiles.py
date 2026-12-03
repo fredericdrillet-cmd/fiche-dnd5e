@@ -673,6 +673,8 @@ class ClassTilesMixin:
                  "degats": dmg, "type_degats": t["type_degats"], "description": desc, "effet": t["effet"],
                  "soin": t["soin"], "par_tour": t["par_tour"], "attaque_arme": t["attaque_arme"],
                  "requiert_effet": t["requiert_effet"], "ui": t["ui"], "origine_cap": True}
+            if t["js"]:                                  # v54 : JS imposé (DD et effets : core/save_effects.py)
+                a["js"], a["js_carac"] = t["js"], t["js_carac"]
             if isinstance(t.get("soin_fixe"), str):      # v53 : « {NIV} », « {TROIS_NIV}+1 »
                 a["soin_fixe"] = sum(int(x or 0) for x in re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(
                     m.group(1), "0"), t["soin_fixe"]).split("+"))

@@ -26,7 +26,8 @@ from core import bardic as BI
 from .common import (CENTER, BaseTab, DamageLabel, adv_badge, blocked, no_truncate, calc_tip, center, fill_combo, formula_html,
                      head, hline, make_label, rich_tip)
 from .dialogs import ask_choice, ask_int, ask_yes_no
-from .dice_dialog import d20_button, d20_icon, die_icon, retain_when_hidden, roll_damage_dialog, roll_dice
+from .dice_dialog import (d20_button, d20_icon, die_icon, retain_when_hidden, roll_damage_dialog, roll_dice,
+                          show_save_info)
 from .game_widgets import ActionChip, EffectBadge, clear_layout
 from .rest_dialog import run_rest
 
@@ -1648,6 +1649,9 @@ class CombatTab(BaseTab):
             r = roll_damage_dialog(win, res["degats"])
             if r is not None and res.get("soin"):
                 eng.heal(r.total)
+            self._save_info_after(res, r)
+        else:
+            self._save_info_after(res, None)
         if res.get("pv_temp_si_touche") and ask_yes_no(   # v53 : Mâchoires affamées — PV temp. si l'attaque touche
                 win, "L'attaque touche-t-elle ?", "Si l'attaque touche, vous gagnez {} PV temporaires.".format(
                     res["pv_temp_si_touche"]), yes="Oui : gagner les PV temporaires", no="Non"):
@@ -2652,7 +2656,24 @@ class CombatTab(BaseTab):
             if r is not None and res["soin"]:
                 gained = eng.heal(r.total)
                 win.statusBar().showMessage("{} : +{} PV (jet {}).".format(a["nom"], gained, r.total), 8000)
+            self._save_info_after(res, r)
+        else:
+            self._save_info_after(res, None)
         self.changed()
+
+    def _save_info_after(self, res: dict, rolled) -> None:
+        """v54 : capacité à JS sans fenêtre des dés (pas de dés, dégâts fixes) : DD et effets dans une fenêtre."""
+        save = res.get("save")
+        if not save or res.get("attaque") is not None or rolled is not None:
+            return
+        spec = res.get("degats")
+        total = None
+        if spec is not None and not D.has_dice(spec.formula):
+            try:
+                total = int(str(spec.formula).replace(" ", ""))
+            except ValueError:
+                total = None
+        show_save_info(self.win, save, total)
 
     def _roll_action_damage(self, aid: str):
         a = next((x for x in self.engine.class_actions() if x["id"] == aid), None)
@@ -2774,6 +2795,7 @@ class CombatTab(BaseTab):
         spec = D.DamageSpec(damage_spec.title, damage_spec.formula, damage_spec.damage_type, damage_spec.note,
                             damage_spec.kind)
         spec.parts = list(getattr(damage_spec, "parts", []) or [])   # v52 : dégâts par type
+        spec.save = dict(getattr(damage_spec, "save", None) or {})   # v54 : JS de la capacité (tir arcanique…)
         if mastery:
             spec.note = (spec.note + " ; " if spec.note else "") + mastery
         added = self.engine.apply_on_hit(options, chosen)
@@ -2793,7 +2815,16 @@ class CombatTab(BaseTab):
                                 spec.damage_type, "Coup critique : dés doublés." + (" " + spec.note if spec.note else ""),
                                 spec.kind)
             spec.parts = parts
+        saves = list(getattr(self.engine, "last_on_hit_saves", []) or [])   # v54 : JS imposés au toucher
+        if crit or not spec.save:
+            base = dict(getattr(damage_spec, "save", None) or {})
+            if base:
+                spec.save = base
+            elif saves:                                   # effets seulement : le JS ne change pas les dégâts
+                spec.save = dict(saves.pop(0), succes="")
         r = roll_damage_dialog(win, spec)
+        for sv in ([spec.save] if r is None and spec.save else []) + saves:
+            show_save_info(win, dict(sv, succes=""))
         if r is not None and "sournoise" in (chosen or []):   # v53 : Fantôme — Lamentations sépulcrales
             from . import niche_flows as NF
             NF.wails_flow(win)

@@ -422,7 +422,9 @@ class OnHitMixin:
             if slot.get("nom") == "Mains nues" or w.get("type") == "cac":
                 out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 ki : JS de Constitution "
                             "DD {} ou étourdie jusqu'à la fin de votre prochain tour".format(dd), "dice": "",
-                            "cout": "1 point de ki", "action": "", "niveau": 0, "ressource": "ki"})
+                            "cout": "1 point de ki", "action": "", "niveau": 0, "ressource": "ki",
+                            "save": self.on_hit_save("frappe_etourdissante", "Moine")})
+        out += self._save_on_hit(slot, monk, ki)         # v54 : effets au toucher qui imposent un JS
         plural, single, glvl = self.genie_kind() if hasattr(self, "genie_kind") else ("", "", 0)
         if glvl and single and not self.per_turn_used("courroux_genie"):   # v53 : Courroux du génie
             out.append({"key": "courroux_genie", "label": "Courroux du génie — dégâts de {} (une fois par tour)".format(
@@ -468,6 +470,45 @@ class OnHitMixin:
             if any(x in norm(a.get("description", "")) for x in self._HIT_WORDS) and D.has_dice(a["formule"]):
                 out.append({"key": a["id"], "label": a["nom"], "dice": a["formule"],
                             "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0})
+        return out
+
+    def _save_on_hit(self, slot: Optional[dict], monk: int, ki: Optional[dict]) -> list[dict]:
+        """v54 — effets au toucher à JS : Frappe étourdissante 2024, Technique de la paume, Coup meurtrier /
+        Frappe mortelle (Assassin)."""
+        out = []
+        if slot is None:
+            return out
+        w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
+        unarmed = slot.get("nom") == "Mains nues"
+        ki_left = bool(ki) and (ki.get("total") or 0) - self.resource_used("ki") > 0
+        if monk >= 5 and self.sheet_edition == 2024 and ki_left and (unarmed or w.get("type") == "cac") \
+                and not self.per_turn_used("frappe_etourdissante"):
+            sv = self.on_hit_save("frappe_etourdissante", "Moine")
+            out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 point de concentration, "
+                        "une fois par tour : JS de Constitution DD {}".format(sv["dd"]), "dice": "",
+                        "cout": "1 point de concentration", "action": "", "niveau": 0, "ressource": "ki",
+                        "tour": "frappe_etourdissante", "save": sv})
+        entry = self.ch.find_class("Moine")
+        if monk >= 3 and unarmed and entry and "paume" in norm(entry.get("sous_classe", "")):
+            label = "Technique de la paume (frappe du Déluge de coups)"
+            for key, what in (("paume_renverser", "à terre"), ("paume_repousser", "repoussée de 4,50 m")):
+                sv = self.on_hit_save(key, "Moine")
+                out.append({"key": key, "label": "{} — JS de {} DD {}, sinon {}".format(label, sv["carac"], sv["dd"],
+                                                                                        what),
+                            "dice": "", "cout": "", "action": "", "niveau": 0, "groupe": "paume", "save": sv})
+            out.append({"key": "paume_reactions", "label": label + (" — Déconcerter : pas d'attaque d'opportunité "
+                        "jusqu'au début de son prochain tour" if self.sheet_edition == 2024 else
+                        " — pas de réaction jusqu'à la fin de votre prochain tour"), "dice": "", "cout": "",
+                        "action": "", "niveau": 0, "groupe": "paume"})
+        rogue = self.ch.find_class("Roublard")
+        props = self._props(slot)
+        if rogue and rogue["niveau"] >= 17 and "assassin" in norm(rogue.get("sous_classe", "")) and \
+                ("finesse" in props or w.get("type") == "distance"):
+            sv = self.on_hit_save("coup_meurtrier", "Roublard")
+            name = "Frappe mortelle (premier round, Attaque sournoise)" if self.sheet_edition == 2024 else \
+                "Coup meurtrier (créature surprise)"
+            out.append({"key": "coup_meurtrier", "label": "{} — JS de Constitution DD {}, sinon dégâts doublés".format(
+                name, sv["dd"]), "dice": "", "cout": "", "action": "", "niveau": 0, "save": sv})
         return out
 
     def _extra_on_hit(self, slot: Optional[dict], acts: dict) -> list[dict]:
@@ -521,11 +562,18 @@ class OnHitMixin:
 
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
-        out, smite_done, man_done = [], False, False
+        out, smite_done, man_done, palm_done = [], False, False, False
         self.last_on_hit_temp = 0
+        self.last_on_hit_saves = []                       # v54 : JS imposés par les effets choisis
         for o in options:
             if o["key"] not in chosen:
                 continue
+            if o.get("groupe") == "paume":                # v54 : un seul effet de Technique de la paume
+                if palm_done:
+                    continue
+                palm_done = True
+            if o.get("save"):
+                self.last_on_hit_saves.append(dict(o["save"], source=o["label"].split(" — ")[0].split(" (")[0]))
             if o.get("groupe") == "chatiment":
                 if smite_done:                            # un seul Châtiment par coup
                     continue
@@ -551,6 +599,8 @@ class OnHitMixin:
                 res = self.use_class_action(o["action"], o.get("niveau") or 0)
                 if not res.get("ok"):
                     continue
+                if res.get("save"):                       # v54 : manœuvre au toucher (Croc-en-jambe…)
+                    self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" (")[0]))
                 if o.get("groupe") == "chatiment" and self.sheet_edition == 2024:
                     self.ch.tour_bonus = True                # Châtiment divin 2024 : action bonus
             out.append((o["label"].split(" (")[0], o["dice"]))
