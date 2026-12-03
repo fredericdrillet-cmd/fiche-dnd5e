@@ -6,6 +6,7 @@ pour les nouveaux personnages » les mémorise aussi dans les préférences.
 """
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QGroupBox, QHBoxLayout, QPushButton, QScrollArea,
                              QVBoxLayout, QWidget)
 
@@ -156,17 +157,37 @@ class EditionChoiceDialog(QDialog):
         foot.addWidget(cancel)
         root.addLayout(foot)
         self.buttons[default].setDefault(True)
-        try:                                              # textes repliés : hauteur calculée à la largeur finale
-            self.resize(940, self.heightForWidth(940) if self.hasHeightForWidth() else self.sizeHint().height())
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Textes repliés : la hauteur dépend de la largeur réelle (police, mise à l'échelle Windows). On la recalcule
+        à l'affichage, avec une marge, pour que rien ne soit coupé ; jamais plus haut que l'écran."""
+        try:
+            lay = self.layout()
+            lay.activate()
+            width = max(self.width(), 940, self.fontMetrics().averageCharWidth() * 110)   # grande police : plus large
+            need = lay.totalHeightForWidth(width) if lay.hasHeightForWidth() else lay.totalSizeHint().height()
+            need = max(need, lay.totalMinimumSize().height()) + 24
+            screen = self.screen()
+            if screen is not None:
+                need = min(need, screen.availableGeometry().height() - 60)
+            self.setMinimumHeight(need)
+            self.resize(width, need)
         except Exception:
             pass
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._fit_height()
 
     def _card(self, mode: str, info: dict, recommended: bool) -> QWidget:
         box = QGroupBox("Édition {}{}".format(mode, " — choix habituel de la table" if recommended else ""))
         lay = QVBoxLayout(box)
-        lay.addWidget(make_label("<b>{}</b> espèces · <b>{}</b> classes · <b>{}</b> historiques · <b>{}</b> dons · "
-                                 "<b>{}</b> sorts".format(info["especes"], len(info["classes"]), info["historiques"],
-                                                          info["dons"], info["sorts"]), wrap=True))
+        stats = [(info["especes"], "espèces"), (len(info["classes"]), "classes"), (info["historiques"], "historiques"),
+                 (info["dons"], "dons"), (info["sorts"], "sorts")]
+        # espaces insécables : une coupure de ligne ne tombe qu'après un « · », jamais au milieu d'un chiffre
+        lay.addWidget(make_label(" · ".join("<b>{}</b>\u00a0{}".format(n, w) for n, w in stats)
+                                 .replace(" · ", "\u00a0· "), wrap=True))
         lay.addWidget(make_label("<ul style='margin-left:-20px'>{}</ul>".format(
             "".join("<li>{}</li>".format(p) for p in info["points"])), wrap=True))
         lay.addWidget(make_label("Classes (nombre de sous-classes)", "head"))
@@ -174,8 +195,9 @@ class EditionChoiceDialog(QDialog):
         per = (len(names) + 2) // 3                       # trois colonnes : la carte reste compacte
         cols = QHBoxLayout()
         for k in range(3):
-            cols.addWidget(make_label("<br/>".join(names[k * per:(k + 1) * per])), 1)
+            cols.addWidget(make_label("<br/>".join(names[k * per:(k + 1) * per])), 1, Qt.AlignmentFlag.AlignTop)
         lay.addLayout(cols)
+        lay.addSpacing(6)
         lay.addStretch(1)
         btn = QPushButton("Créer un personnage {} ▶".format(mode))
         btn.clicked.connect(lambda _=False, m=mode: self._pick(m))

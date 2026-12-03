@@ -9,7 +9,7 @@ from . import editions as E
 
 HIGHLIGHTS = {
     E.MODE_2014: [
-        "Bonus de caractéristiques donnés par l'espèce (règle «\u00a0Tasha\u00a0» +2/+1 libre en option)",
+        "Bonus de caractéristiques donnés par l'espèce (règle\u00a0«\u00a0Tasha\u00a0» +2/+1 libre en option)",
         "Sous-classe choisie au niveau 1, 2 ou 3 selon la classe",
         "Artificier jouable, nombreuses sous-classes des suppléments (Xanathar, Tasha, Wildemount…)",
     ],
