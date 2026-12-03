@@ -213,6 +213,13 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   - « Sauvegarde » : un jet direct, ou un jet par créature du groupe en un clic ; « Tests et compétences » :
     fenêtre des 6 caractéristiques (test, sauvegarde) et des compétences de la créature.
 
+- Artificier : le défenseur d'acier (Forgeur d'armes, niveau 3) est ajouté d'office (Réparation 2d8 + BM) ; le
+  serviteur homoncule l'était déjà par son infusion. La tuile Canon occulte demande le type (Lance-flammes, Baliste
+  de force, Protecteur) et crée le canon dans le bloc Créatures (CA 18, PV 5 × niveau, 1 heure, disparaît à 0 PV) :
+  un seul canon, deux au niveau 15 (le plus ancien disparaît au-delà) ; Canon explosif (niveau 9) : 3d8 ; Protecteur
+  1d8 + Int (minimum +1). La tuile ne lance plus de dés à la création : le canon tire par son bloc, en dépensant
+  l'action bonus. Corrigé : dégâts du canon 3d8 dès le niveau 9 (et non 15) sur la tuile.
+
 ## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,

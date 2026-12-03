@@ -86,6 +86,55 @@ class MoteurTests(unittest.TestCase):
         self.assertEqual((save["dd"], save["carac"]), (11, "Force"))
 
 
+def artificer(lvl, sub):
+    ch = Engine.new_character(DB)
+    ch.classes = [{"nom": "Artificier", "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
+    eng = Engine(DB, ch)
+    eng.normalize()
+    return eng
+
+
+class ArtificierTests(unittest.TestCase):
+    def test_defenseur_acier_d_office(self):
+        eng = artificer(5, "Forgeur d'armes")
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["nom"], row["cout"]), ("Défenseur d'acier", "Action bonus"))
+        self.assertEqual([(a["nom"], a["degats"]) for a in row["attaques"]],
+                         [("Déchirure de force", "1d8+3"), ("Réparation", "2d8+3")])     # + bonus de maîtrise
+        eng.ch.classes[0]["sous_classe"] = "Artilleur"
+        eng.normalize()
+        self.assertEqual(eng.ch.menagerie, [])                           # sous-classe quittée : retiré
+
+    def test_serviteur_homoncule(self):
+        self.assertEqual(DB.entities["serviteur_homoncule"]["entity_type"], "class_companion")
+        eng = artificer(4, "")
+        inst = eng.menagerie_add("serviteur_homoncule")
+        row = eng.creature_rows()[0]
+        self.assertEqual(row["cout"], "Action bonus")
+        self.assertEqual(row["membres"][0]["pv_max"], eng.entity_sheet(inst)["pv_max"])
+
+    def test_canon_occulte(self):
+        eng = artificer(5, "Artilleur")
+        self.assertEqual(eng.cannon_max(), 1)
+        inst, msg = eng.cannon_create("Lance-flammes")
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["nom"], row["ca"], row["membres"][0]["pv_max"]),
+                         ("Canon occulte — Lance-flammes", 18, 25))
+        self.assertEqual([(a["nom"], a["degats"], a["save"]["ability"]) for a in row["attaques"]],
+                         [("Lance-flammes", "2d8", "DEX")])
+        self.assertEqual(row["cout"], "Action bonus")
+        _i, msg = eng.cannon_create("Baliste de force")                  # un seul canon : l'ancien disparaît
+        self.assertIn("disparaît", msg)
+        self.assertEqual([m.get("canon_type") for m in eng.ch.menagerie], ["Baliste de force"])
+        eng.ch.classes[0]["niveau"] = 15
+        eng.normalize()
+        eng.cannon_create("Protecteur")
+        rows = eng.creature_rows()
+        self.assertEqual([r["attaques"][0]["degats"] for r in rows], ["3d8", "1d8+1"])   # Canon explosif ; Int 10 -> minimum +1
+        self.assertIn("disparaît", eng.creature_damage(rows[0]["uid"], 999))
+        self.assertEqual(artificer(5, "Forgeur d'armes").cannon_create("Protecteur"), (None, ""))
+
+
 class UiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -138,6 +187,25 @@ class UiTests(unittest.TestCase):
                 mock.patch.object(CB, "ask_int", return_value=99):
             panel._on_damage(rows[1])
         self.assertEqual(len(win.engine.creature_rows()[1]["membres"]), 2)
+
+    def test_tuile_canon(self):
+        win = self._win(artificer(5, "Artilleur"))
+        tab = win.combat_tab
+        import ui.combat_tab as CT
+        with mock.patch.object(CT, "ask_choice", return_value="Baliste de force"):
+            self.assertTrue(tab._feature_summon("cap:canon_occulte", "Canon occulte"))
+        rows = win.engine.creature_rows()
+        self.assertEqual(rows[0]["nom"], "Canon occulte — Baliste de force")
+        self.assertFalse(tab._feature_summon("cap:autre", "x"))
+        import ui.creature_bar as CB
+        win.engine.ch.tour_bonus = False
+        lance = win.engine.cannon_create("Lance-flammes")[0]
+        row = win.engine.creature_rows()[0]
+        with mock.patch.object(CB, "roll_damage_dialog") as dmg:
+            tab.creature_panel._on_attack(row, row["attaques"][0])        # ordre sans tuile : action bonus
+        self.assertTrue(win.engine.ch.tour_bonus)
+        self.assertEqual(dmg.call_args[0][1].save["carac"], "Dextérité")
+        self.assertEqual(lance["canon_type"], "Lance-flammes")
 
 
 if __name__ == "__main__":

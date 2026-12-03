@@ -1648,8 +1648,10 @@ class CombatTab(BaseTab):
             self._common_test(res)
             self.changed()
             return
-        if res.get("ok") and tile_id.startswith("classe:"):   # v54 : Compagnon sauvage
-            self._feature_summon(tile_id[len("classe:"):], "Compagnon sauvage")
+        if res.get("ok") and tile_id.startswith("classe:"):   # v54 : Compagnon sauvage, canon occulte
+            if self._feature_summon(tile_id[len("classe:"):], "Compagnon sauvage"):
+                self.changed()
+                return
         if res.get("attaque") is not None:
             self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"))
         elif res.get("degats") is not None:
@@ -2655,7 +2657,9 @@ class CombatTab(BaseTab):
         if not res["ok"]:
             self.changed()
             return
-        self._feature_summon(aid, a["nom"])
+        if self._feature_summon(aid, a["nom"]):          # canon créé : il tire ensuite par son bloc
+            self.changed()
+            return
         if res["attaque"] is not None:
             weapon = eng.action_weapon_slot(a) if a and a.get("attaque_arme") else None
             self._attack_flow(res["attaque"], res.get("degats"), weapon)   # Déluge de coups… : dégâts si l'attaque touche
@@ -2669,12 +2673,20 @@ class CombatTab(BaseTab):
             self._save_info_after(res, None)
         self.changed()
 
-    def _feature_summon(self, aid: str, label: str) -> None:
-        """v54 : Compagnon sauvage — le familier féerique rejoint l'onglet Familiers / Invocations."""
+    def _feature_summon(self, aid: str, label: str) -> bool:
+        """v54 : Compagnon sauvage — le familier féerique rejoint l'onglet Familiers / Invocations ; canon occulte —
+        le canon rejoint le bloc Créatures (True : la tuile ne lance pas de dés, le canon tire par son bloc)."""
         from core.companions import FEATURE_SUMMONS
+        if aid == "cap:canon_occulte" and self.engine.cannon_max():   # v54 : le canon rejoint le bloc Créatures
+            kind = ask_choice(self.win, "Canon occulte", "Quel canon créez-vous ?", list(self.engine.CANNON_TYPES))
+            if kind:
+                _inst, msg = self.engine.cannon_create(kind)
+                self.win.statusBar().showMessage(msg + " Activez-le par son bloc (action bonus).", 8000)
+            return True
         if aid in FEATURE_SUMMONS:
             from .summon_flow import summon_flow
             summon_flow(self.win, self.engine, FEATURE_SUMMONS[aid], 1, source=label)
+        return False
 
     def _save_info_after(self, res: dict, rolled) -> None:
         """v54 : capacité à JS sans fenêtre des dés (pas de dés, dégâts fixes) : DD et effets dans une fenêtre."""

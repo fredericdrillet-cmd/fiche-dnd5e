@@ -89,8 +89,9 @@ class CreaturePanel(QGroupBox):
                 text = "⚔ {} {} · {}".format(a["nom"], R.fmt_bonus(int(a["bonus"] or 0)), a["degats"] or "—")
             else:
                 sv = a.get("save") or {}
-                text = "✦ {} · DD {}{}".format(a["nom"], sv.get("dc", "?"), " · " + a["degats"] if a["degats"] else "")
-            if a["tuile"]:
+                text = ("✦ {} · DD {}".format(a["nom"], sv.get("dc", "?")) if sv else "✦ " + a["nom"]) + \
+                    (" · " + a["degats"] if a["degats"] else "")
+            if a["tuile"] or r.get("cout"):
                 text += " (votre ordre)"
             btn = QPushButton(text)
             btn.setToolTip(rich_tip(a["nom"], a.get("description", "") or text))
@@ -164,6 +165,9 @@ class CreaturePanel(QGroupBox):
         inst = eng.menagerie_get(row["uid"])
         if inst is None:
             return
+        if row.get("cout"):                              # ordre sans tuile (Lance-flammes, Réparation…) : coût dépensé
+            eng.spend_economy(row["cout"])
+            self.tab.changed()
         sh = eng.entity_sheet(inst)
         a = sh["actions"][act["index"]]
         save = eng.creature_action_save(a)

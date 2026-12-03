@@ -83,10 +83,12 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_ciel"])
 
     def test_artificer_hints(self):
-        self.assertEqual(make("Artificier", 3, "Artilleur").companion_hints()[0]["recommandes"], ["canon_occulte"])
-        self.assertEqual(make("Artificier", 3, "Forgeur d'armes").companion_hints()[0]["recommandes"],
-                         ["defenseur_acier"])
-        self.assertEqual(make("Artificier", 2, "Artilleur").companion_hints(), [])
+        """v54 : défenseur d'acier ajouté d'office, canon occulte créé par sa tuile : plus de conseil."""
+        self.assertEqual(make("Artificier", 3, "Artilleur").companion_hints(), [])
+        smith = make("Artificier", 3, "Forgeur d'armes")
+        self.assertEqual(smith.companion_hints(), [])
+        self.assertEqual([m["id"] for m in smith.ch.menagerie], ["defenseur_acier"])
+        self.assertEqual(make("Artificier", 2, "Forgeur d'armes").ch.menagerie, [])
 
     def test_chain_pact_hint(self):
         eng = make("Occultiste", 3, "Le Fiélon")

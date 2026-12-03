@@ -380,7 +380,7 @@ TILES = [
       uses="MOD:Intelligence", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
-      "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 15: "3d8"},
+      "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 9: "3d8"},
       type_degats="feu ou force", js="INT", js_carac="Dextérité"),
     T("defenseur_acier", "Commander le défenseur d'acier", "🤖", "Artificier", "forgeur", 3, "Action bonus",
       "Le défenseur d'acier effectue une action (Attaquer, Foncer, Se désengager, Esquiver, Aider)."),

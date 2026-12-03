@@ -373,7 +373,9 @@ class CompanionsMixin:
         """Entités ajoutées d'office : {id: condition remplie}."""
         druid = self.ch.find_class("Druide")
         wildfire = bool(druid and druid["niveau"] >= 2 and "fournaise" in sub_norm_of(druid))
-        out = {"esprit_feu_sauvage": wildfire}
+        art = self.ch.find_class("Artificier")
+        smith = bool(art and art["niveau"] >= 3 and "forgeur d'armes" in sub_norm_of(art))
+        out = {"esprit_feu_sauvage": wildfire, "defenseur_acier": smith}   # v54 : défenseur d'acier d'office
         primal = self.primal_companion_2024()                 # v52 : compagnon primitif 2024 choisi
         for eid in self.PRIMAL_2024.values():
             out[eid] = eid == primal
@@ -397,11 +399,7 @@ class CompanionsMixin:
             rules.append(("Rôdeur (Maître des bêtes)", ["esprit_terre", "esprit_mer", "esprit_ciel"]))
         if lvl >= 3 and "drake" in sub:
             rules.append(("Rôdeur (Gardien des drakes)", ["compagnon_drake"]))
-        lvl, sub = sub_of("Artificier")
-        if lvl >= 3 and "forgeur d'armes" in sub:
-            rules.append(("Artificier (Forgeur d'armes)", ["defenseur_acier"]))
-        if lvl >= 3 and "artilleur" in sub:
-            rules.append(("Artificier (Artilleur)", ["canon_occulte"]))
+        # v54 : défenseur d'acier ajouté d'office ; canon occulte créé par sa tuile (En partie)
         lvl, sub = sub_of("Occultiste")
         if lvl >= 6 and "lame maudite" in sub:
             rules.append(("Occultiste (La Lame maudite, niveau 6)", ["spectre_maudit"]))
@@ -577,6 +575,23 @@ class CompanionsMixin:
                     level_feats.append({"name": "Niveau {}".format(lvl), "description": txt})
             if rlvl >= 11:
                 multi = 2
+        if scaled and isinstance(sc.get("repair_formula"), str):   # v54 : Réparation (défenseur d'acier) + BM
+            rdice, rflat, _n = eval_dice(sc["repair_formula"], cur)
+            for row in actions:
+                if norm(row.get("name", "")).startswith("reparation") and rdice:
+                    row["damage_dice"] = join_damage(rdice, rflat)
+        if inst.get("canon_type"):                         # v54 : canon occulte — seul le type choisi
+            explosive = self.class_level("Artificier") >= 9  # Canon explosif : +1d8
+            kept = []
+            for row in actions:
+                if row.get("name") != inst["canon_type"]:
+                    continue
+                if row["name"] == "Protecteur":
+                    row["damage_dice"] = join_damage("1d8", max(1, self.mod("Intelligence")))
+                elif explosive and row.get("damage_dice"):
+                    row["damage_dice"] = "3d8"
+                kept.append(row)
+            actions = kept
         thralls = self.undead_thralls_level() if inst.get("sort") in THRALL_SPELLS else 0
         if thralls:                                       # v54 : Serviteurs morts-vivants (Nécromancien 2014)
             hp_max += thralls
@@ -632,15 +647,17 @@ class CompanionsMixin:
                 turn = "Sa propre initiative"
             attacks = []
             for i, a in enumerate(sh["actions"]):
-                if a.get("attack_type") in (None, "none") and not a.get("save"):
-                    continue
+                if a.get("attack_type") in (None, "none") and not a.get("save") and not a.get("damage_dice"):
+                    continue                              # Protecteur, Réparation : dés à lancer aussi
                 attacks.append({"index": i, "nom": a["name"], "bonus": a.get("attack_bonus")
                                 if a.get("attack_type") not in (None, "none") else None,
                                 "degats": str(a.get("damage_dice") or ""), "type": (a.get("damage_type") or "").lower(),
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
-            row = {"cle": key, "uid": inst["uid"], "nom": ent.get("name", sh["nom"]) if inst.get("sort") else sh["nom"],
+            row = {"cout": ("Action" if phb else "Action bonus") if commanded else "",
+                   "cle": key, "uid": inst["uid"], "nom": ent.get("name", sh["nom"]) if inst.get("sort") and not inst.get("canon_type")
+                   else sh["nom"],
                    "origine": inst.get("sort_nom") or TYPE_LABELS.get(ent.get("entity_type"), ""), "tour": turn,
                    "ca": sh["ca"], "membres": [member], "attaques": attacks, "ordre": commanded,
                    "multi": sh.get("attaques_multiples")}
@@ -649,6 +666,33 @@ class CompanionsMixin:
         for r in rows:
             r["nombre"] = len(r["membres"])
         return rows
+
+    CANNON_TYPES = ("Lance-flammes", "Baliste de force", "Protecteur")
+
+    def cannon_max(self) -> int:
+        """Canons occultes simultanés : 1, 2 au niveau 15 (Position fortifiée) ; 0 sans Artilleur niveau 3."""
+        e = self.ch.find_class("Artificier")
+        if not e or e["niveau"] < 3 or "artilleur" not in sub_norm_of(e):
+            return 0
+        return 2 if e["niveau"] >= 15 else 1
+
+    def cannon_create(self, kind: str) -> tuple[Optional[dict], str]:
+        """Tuile Canon occulte : le canon (type choisi) rejoint les créatures ; au-delà du maximum, le plus ancien
+        disparaît. Renvoie (instance, message)."""
+        if kind not in self.CANNON_TYPES or not self.cannon_max():
+            return None, ""
+        mine = [m for m in self.ch.menagerie if m.get("id") == "canon_occulte"]
+        gone = ""
+        while len(mine) >= self.cannon_max():
+            old = mine.pop(0)
+            self.menagerie_remove(old["uid"])
+            gone = " ({} disparaît)".format(old.get("nom", "ancien canon"))
+        inst = self.menagerie_add("canon_occulte", "Canon occulte — {}".format(kind))
+        if inst is None:
+            return None, ""
+        inst.update(sort="canon occulte:" + norm(kind), sort_nom="Canon occulte (1 heure)", canon_type=kind)
+        inst["pv"] = self.entity_sheet(inst)["pv_max"]
+        return inst, "Canon occulte — {} créé{}.".format(kind, gone)
 
     def creature_set_hp(self, uid: str, value: int) -> str:
         """PV d'une créature ; une créature appelée par un sort disparaît à 0 PV. Renvoie un message (ou "")."""
