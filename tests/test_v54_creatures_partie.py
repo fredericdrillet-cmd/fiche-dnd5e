@@ -45,8 +45,8 @@ class MoteurTests(unittest.TestCase):
         self.assertEqual(pack["tour"], "Sa propre initiative")
         self.assertEqual((pack["ca"], pack["attaques"][0]["bonus"], pack["attaques"][0]["tuile"]), (13, 4, ""))
         pack_inst = eng.menagerie_get(pack["uid"])
-        pack_inst["statut"] = "Inactif"
-        self.assertEqual(len(eng.creature_rows()[1]["membres"]), 7)      # créature inactive : masquée
+        pack_inst["statut"] = "Congédié"
+        self.assertEqual(len(eng.creature_rows()[1]["membres"]), 7)      # créature congédiée : masquée
 
     def test_esprit_tasha_apres_vous(self):
         ch = Engine.new_character(DB)
@@ -67,7 +67,10 @@ class MoteurTests(unittest.TestCase):
         self.assertIsNone(eng.menagerie_get(inst["uid"]))
         comp = eng.creature_rows()[0]["membres"][0]
         self.assertEqual(eng.creature_set_hp(comp["uid"], 0), "Loup : 0 PV.")   # le compagnon reste
-        self.assertIsNotNone(eng.menagerie_get(comp["uid"]))
+        self.assertEqual(eng.menagerie_get(comp["uid"])["statut"], "À 0 PV")
+        self.assertEqual(eng.creature_rows()[0]["membres"][0]["statut"], "À 0 PV")   # toujours visible
+        eng.creature_set_hp(comp["uid"], 5)
+        self.assertEqual(eng.menagerie_get(comp["uid"])["statut"], "Actif")
 
     def test_groupe_attaque_et_sauvegarde(self):
         eng = ranger()

@@ -604,7 +604,7 @@ class CompanionsMixin:
         Liste vide sans créature active : l'onglet En partie ne change pas."""
         rows, by_key = [], {}
         for inst in self.ch.menagerie:
-            if inst.get("statut", "Actif") != "Actif":
+            if inst.get("statut", "Actif") == "Congédié":   # rangée : tout sauf les créatures congédiées
                 continue
             ent = self.entity(inst.get("id", "")) or {}
             if not ent:
@@ -613,7 +613,8 @@ class CompanionsMixin:
             sh = self.entity_sheet(inst)
             member = {"uid": inst["uid"], "nom": sh["nom"], "pv": int(inst.get("pv") if inst.get("pv") is not None
                                                                      else sh["pv_max"]),
-                      "pv_max": sh["pv_max"], "pv_temp": int(inst.get("pv_temp") or 0)}
+                      "pv_max": sh["pv_max"], "pv_temp": int(inst.get("pv_temp") or 0),
+                      "statut": inst.get("statut", "Actif")}
             if key in by_key:
                 by_key[key]["membres"].append(member)
                 continue
@@ -659,6 +660,10 @@ class CompanionsMixin:
         if inst["pv"] == 0 and inst.get("sort"):
             self.menagerie_remove(uid)
             return "{} tombe à 0 PV et disparaît.".format(inst.get("nom", "La créature"))
+        if inst["pv"] == 0 and inst.get("statut", "Actif") == "Actif":     # comme l'onglet Familiers
+            inst["statut"] = "À 0 PV"
+        elif inst["pv"] > 0 and inst.get("statut") == "À 0 PV":           # soigné : de nouveau actif
+            inst["statut"] = "Actif"
         return "{} : 0 PV.".format(inst.get("nom", "")) if inst["pv"] == 0 else ""
 
     def creature_damage(self, uid: str, amount: int) -> str:

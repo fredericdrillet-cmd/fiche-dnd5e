@@ -4,7 +4,8 @@ active de la ménagerie (compagnon, familier, monture, créatures d'un sort regr
 
 Chaque rangée : PV de chaque créature (modifiables, dégâts avec PV temporaires d'abord ; une créature de sort
 disparaît à 0 PV), CA, qui agit quand, ses attaques (jet animé ; ou toutes les créatures du groupe d'un coup), une
-tuile Sauvegarde et une tuile Tests et compétences. Sans créature active, le bloc est masqué : rien ne change.
+tuile Sauvegarde et une tuile Tests et compétences. Les créatures « Congédié » (onglet Familiers / Invocations) n'y figurent pas ; sans créature, le bloc est masqué :
+rien ne change.
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ class CreaturePanel(QGroupBox):
     # ------------------------------------------------------------------ affichage
     def refresh(self) -> None:
         rows = self.engine.creature_rows()
-        key = tuple((r["cle"], r["nom"], r["ca"], r["tour"], tuple((m["uid"], m["pv"], m["pv_max"], m["pv_temp"])
+        key = tuple((r["cle"], r["nom"], r["ca"], r["tour"], tuple((m["uid"], m["pv"], m["pv_max"], m["pv_temp"], m["statut"])
                                                                    for m in r["membres"]),
                      tuple((a["nom"], a["bonus"], a["degats"]) for a in r["attaques"])) for r in rows)
         self.shown = bool(rows)
@@ -70,9 +71,10 @@ class CreaturePanel(QGroupBox):
             spin.setRange(0, max(1, m["pv_max"]))
             spin.setValue(m["pv"])
             spin.setPrefix("#{} ".format(i) if r["nombre"] > 1 else "PV ")
-            spin.setSuffix(" / {}{}".format(m["pv_max"], " (+{} temp.)".format(m["pv_temp"]) if m["pv_temp"] else ""))
-            spin.setToolTip(rich_tip(m["nom"], "Points de vie actuels. Une créature appelée par un sort disparaît "
-                                               "à 0 PV."))
+            spin.setSuffix(" / {}{}{}".format(m["pv_max"], " (+{} temp.)".format(m["pv_temp"]) if m["pv_temp"] else "",
+                                              " — " + m["statut"] if m["statut"] != "Actif" else ""))
+            spin.setToolTip(rich_tip(m["nom"], "Points de vie actuels{}. Une créature appelée par un sort disparaît "
+                                               "à 0 PV.".format(" — " + m["statut"] if m["statut"] != "Actif" else "")))
             spin.valueChanged.connect(lambda val, uid=m["uid"]: self._on_hp(uid, val))
             hp.addWidget(spin)
         dmg = QPushButton("💥 Dégâts…")
