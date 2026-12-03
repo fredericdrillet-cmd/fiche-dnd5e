@@ -103,6 +103,49 @@ def join_damage(dice: str, flat: int) -> str:
     return dice + ("{:+d}".format(flat) if flat else "")
 
 
+# ------------------------------------------------------------------------------------------------ sorts de convocation
+# v54 : nom du sort dans la base -> nom de la source dans Familiers_Invocations.json (traductions différentes)
+SUMMON_ALIASES = {"convocation de rejeton d'ombre": "convocation d'engeance de l'ombre",
+                  "convocation d'artificiel": "convocation de creature artificielle",
+                  "invocation d'etres sylvestres": "invocation d'etres des bois"}
+# 2024 : ces sorts n'appellent plus de créatures (esprit ou zone d'effet décrits par le sort)
+NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs", "invocation d'etres des bois",
+                    "invocation de fee", "invocation d'elementaire"}
+# tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
+FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
+                   "cap:compagnon_sauvage_druide_sort": "Appel de familier"}
+STEEDS = ("cheval_guerre", "poney", "chameau", "matin")     # Appel de destrier (2014)
+# créatures par facteur de puissance (Invocation d'animaux, d'élémentaires mineurs, d'êtres des bois — 2014)
+_BY_CR = {"0": 8, "1/8": 8, "1/4": 8, "1/2": 4, "1": 2, "2": 1}
+_SCALE = {"invocation d'animaux": (3, {5: 2, 7: 3, 9: 4}), "invocation d'elementaires mineurs": (4, {6: 2, 8: 3}),
+          "invocation d'etres des bois": (4, {6: 2, 8: 3})}
+
+
+def spell_base(name: str) -> str:
+    """« Invocation d'animaux (2024) » -> « invocation d'animaux » (normalisé, alias appliqué)."""
+    base = norm(re.sub(r"\s*\(.*\)\s*$", "", name or ""))
+    return SUMMON_ALIASES.get(base, base)
+
+
+def summon_count(base: str, ent: dict, level: int) -> int:
+    """Nombre de créatures appelées par un emplacement de ce niveau (« jusqu'à »)."""
+    eid = ent.get("id", "")
+    if base == "animation des morts":
+        return 1 + 2 * max(0, level - 3)
+    if base == "creation de mort-vivant":
+        if eid == "goule":
+            return max(3, level - 3)
+        if eid in ("bleme", "necrophage"):
+            return 2 if level < 9 else 3
+        if eid == "momie":
+            return 2
+    if base in _SCALE:
+        lvl0, mult = _SCALE[base]
+        k = max([1] + [m for lv, m in mult.items() if level >= lv])
+        return _BY_CR.get(str(ent.get("cr")), 1) * k
+    return 1
+
+
 # ------------------------------------------------------------------------------------------------ moteur
 class CompanionsMixin:
     """Mélangé à Engine : ménagerie du personnage (ch.menagerie) et fiches calculées des entités."""
@@ -128,6 +171,69 @@ class CompanionsMixin:
         self.ch.menagerie.append(inst)
         inst["pv"] = self.entity_sheet(inst)["pv_max"]
         return inst
+
+    # ---------------------------------------------------------------- v54 : créatures appelées par un sort
+    def summon_options(self, spell_name: str, level: int = 0) -> list[dict]:
+        """Créatures que le sort fait apparaître : [{id, nom, nombre, note}] (vide si le sort n'en appelle pas)."""
+        ents = getattr(self.db, "entities", {}) or {}
+        spell = self.db.find_spell(spell_name) or {}
+        is_2024 = str(spell.get("edition", "")) == "2024" or (spell_name or "").rstrip().endswith("(2024)")
+        base = spell_base(spell.get("nom") or spell_name)
+        level = int(level or spell.get("niveau") or 0)
+        if is_2024 and base in NO_CREATURE_2024:
+            return []
+        if base == "appel de destrier":
+            if is_2024:
+                return []
+            return [{"id": i, "nom": ents[i]["name"], "nombre": 1, "note": "forme du destrier (céleste, fée ou "
+                     "fiélon)"} for i in STEEDS if i in ents]
+        chain = norm(getattr(self.ch, "pacte", "") or "") == norm("Pacte de la chaîne")
+        out = []
+        for e in ents.values():
+            for src in (e.get("summon_info") or {}).get("sources", []):
+                if src.get("kind") != "spell" or spell_base(src["name"]) != base:
+                    continue
+                if level and int(src.get("level_min") or 0) > level:
+                    continue
+                tag = norm(src["name"])
+                if "pacte de la chaine" in tag and not chain:
+                    continue
+                note = "accord du MJ" if "variante" in tag else "Pacte de la chaîne" if "pacte" in tag else ""
+                out.append({"id": e["id"], "nom": e["name"], "nombre": summon_count(base, e, level), "note": note,
+                            "fp": e.get("cr")})
+                break
+        return sorted(out, key=lambda o: (o["note"] != "", norm(o["nom"])))
+
+    def summon_cast(self, spell_name: str, level: int, entity_id: str, count: int = 1) -> list[dict]:
+        """Ajoute les créatures appelées à la ménagerie (onglet Familiers / Invocations). Un nouvel Appel de
+        familier remplace l'ancien familier ; un sort de concentration relancé remplace ses créatures."""
+        spell = self.db.find_spell(spell_name) or {}
+        base = spell_base(spell.get("nom") or spell_name)
+        conc = bool(spell.get("concentration")) or "concentration" in norm(str(spell.get("duree", "")))
+        if conc or base.startswith("appel de familier") or base == "appel de destrier":
+            self.ch.menagerie = [m for m in self.ch.menagerie if m.get("sort") != base]
+        ent = self.entity(entity_id) or {}
+        out = []
+        count = max(1, int(count))
+        for i in range(count):
+            inst = self.menagerie_add(entity_id, "{} {}".format(ent.get("name", ""), i + 1) if count > 1 else "")
+            if inst is None:
+                break
+            inst.update(sort=base, sort_nom=spell.get("nom") or spell_name, concentration=conc)
+            if inst.get("niveau_sort") is not None and level:
+                inst["niveau_sort"] = max(int(inst["niveau_sort"]), int(level))
+                inst["pv"] = self.entity_sheet(inst)["pv_max"]
+            out.append(inst)
+        return out
+
+    def dismiss_concentration_summons(self, spell_name: str) -> list[str]:
+        """Concentration rompue : les créatures du sort disparaissent. Renvoie leurs noms."""
+        base = spell_base(spell_name)
+        gone = [m["nom"] for m in self.ch.menagerie if m.get("concentration") and m.get("sort") == base]
+        if gone:
+            self.ch.menagerie = [m for m in self.ch.menagerie
+                                 if not (m.get("concentration") and m.get("sort") == base)]
+        return gone
 
     def menagerie_remove(self, uid: str) -> None:
         self.ch.menagerie = [m for m in self.ch.menagerie if m.get("uid") != uid]

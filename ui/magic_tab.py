@@ -810,6 +810,9 @@ class MagicTab(BaseTab):
         res = eng.cast_spell(name, use_slot, target, effect, slot_level)
         self.last_cast_level = res.get("niveau", 0) if res["ok"] else 0
         self.win.statusBar().showMessage(res["message"], 6000)
+        if res["ok"]:                                    # v54 : créature appelée -> onglet Familiers / Invocations
+            from .summon_flow import summon_flow
+            summon_flow(self.win, eng, spell.get("nom", name), res.get("niveau") or int(spell.get("niveau") or 0))
         if res["ok"] and getattr(eng, "surge_due", False):   # v53 : excès de magie sauvage après Marée du chaos
             eng.surge_due = False
             from .niche_flows import surge_flow

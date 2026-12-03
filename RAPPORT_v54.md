@@ -153,11 +153,35 @@ l'effet d'une réussite.
   (inspiration d'un allié), tables des Récits d'outre-tombe, Parmi les morts (passif), modes de la Main de Bigby
   (sort).
 
-## 10. Tests
+## 10. Sorts de convocation : la créature rejoint l'onglet Familiers / Invocations
+
+Avant : lancer Appel de familier, Animation des morts ou une Convocation dépensait l'emplacement, sans rien ajouter
+à la ménagerie (il fallait le faire à la main). Maintenant, après le lancement, une fenêtre propose les créatures du
+sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre, et les ajoute à l'onglet.
+
+- `Engine.summon_options(sort, niveau)` / `summon_cast()` (`core/companions.py`). Nombre « jusqu'à » selon
+  l'emplacement : Animation des morts (1 + 2 par niveau au-delà du 3e), Création de mort-vivant (goules, blêmes,
+  nécrophages, momies selon le niveau), Invocation d'animaux / d'élémentaires mineurs / d'êtres des bois (selon le
+  FP, ×2, ×3, ×4 aux niveaux supérieurs). Les Convocations (Tasha) prennent le niveau de l'emplacement pour leur
+  fiche (PV, CA, attaques).
+- Formes du Pacte de la chaîne seulement avec ce pacte ; variantes « accord du MJ » signalées. Appel de destrier
+  (2014) : cheval de guerre, poney, chameau, mâtin. Noms de sorts différents des sources rapprochés (Convocation
+  de rejeton d'ombre, d'artificiel, Invocation d'êtres sylvestres).
+- Un nouvel Appel de familier remplace l'ancien familier ; une Convocation relancée remplace sa créature ; quand la
+  concentration est rompue, les créatures de ce sort disparaissent de l'onglet. Animation des morts s'accumule.
+- 2024 : Invocation d'animaux, d'élémentaires mineurs, d'êtres sylvestres, de fée et d'élémentaire n'appellent
+  plus de créatures (esprit ou zone d'effet) ; rien n'est proposé. Appel de destrier 2024 (destrier d'outre-monde)
+  n'a pas encore de profil dans la base.
+- Compagnon sauvage (Druide) : la tuile propose aussi le familier.
+- Non couvert : Appel infernal (sort absent de la base), Serviteurs morts-vivants du nécromancien (bonus de PV et
+  de dégâts non appliqués aux fiches).
+
+## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
 `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
-fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024).
+fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
+(créatures des sorts de convocation, nombres, concentration, 2024).

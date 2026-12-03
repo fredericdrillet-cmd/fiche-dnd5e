@@ -697,6 +697,8 @@ class ExtrasMixin:
         self.ch.concentration_effet = ""
         if old and norm(old) == "metamorphose" and self.ch.forme_type == "metamorphose" and self.ch.forme_active:
             self.end_form()                               # concentration rompue : la Métamorphose prend fin
+        if old and hasattr(self, "dismiss_concentration_summons"):
+            self.dismiss_concentration_summons(old)       # v54 : les créatures convoquées disparaissent
         return old
 
     def pact_slots_first(self) -> bool:
