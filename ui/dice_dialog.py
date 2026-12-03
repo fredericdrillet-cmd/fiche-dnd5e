@@ -631,7 +631,7 @@ class DiceRollDialog(QDialog):
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
-        self.adjustSize()
+        self._fit_height()
         parent = self.parentWidget()
         if parent is not None:
             self.move(parent.frameGeometry().center() - self.rect().center())
@@ -850,6 +850,13 @@ class DamageRollDialog(QDialog):
                                                            if spec.damage_type else ""), "head",
                                         align=Qt.AlignmentFlag.AlignCenter))
         lay.addWidget(self._wrapped[1])
+        self.save_info = getattr(spec, "save", None) or {}
+        banner = D.save_banner(self.save_info)
+        if banner:                                        # v54 : DD du sort, à annoncer au MJ
+            self.dd_label = make_label("🛡  {}".format(banner), "stat", wrap=True, align=Qt.AlignmentFlag.AlignCenter)
+            self.dd_label.setStyleSheet("color: {};".format(self._accent))
+            self.dd_label.setToolTip("Annoncez ce DD au MJ : chaque cible fait son jet de sauvegarde.")
+            lay.addWidget(self.dd_label)
         # un dé animé par dé de la formule — taille adaptée au nombre de dés, 6 par ligne au plus
         n = len(self.result.dice)
         size = 120 if n <= 3 else 92 if n <= 6 else 70
@@ -878,6 +885,13 @@ class DamageRollDialog(QDialog):
         self.total = make_label("Total : …", "stat", align=Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(self.total)
         self._wrapped.append(self.total)
+        self.save_label = None                            # v54 : dégâts sur un échec / une réussite du JS
+        if banner:
+            self.save_label = make_label("Échec : … · Réussite : …", "head", wrap=True,
+                                         align=Qt.AlignmentFlag.AlignCenter)
+            lay.addWidget(self.save_label)
+        if spec.kind == "reserve":                        # v54 : Sommeil, Couleurs dansantes (2014)
+            lay.addWidget(make_label(POOL_HELP, "", wrap=True, align=Qt.AlignmentFlag.AlignCenter))
         for lab in self._wrapped:                         # v52 : textes longs à la ligne plutôt que tronqués
             lab.setWordWrap(True)
         self._card = card
@@ -954,6 +968,7 @@ class DamageRollDialog(QDialog):
                             "Total : {} {}".format(r.total, word if self.spec.kind != "degats" else
                                                    "dégâts" + (" " + self.spec.damage_type if self.spec.damage_type
                                                                else ""))).rstrip())
+        self._show_save()
         self.phase = "done"
         if self.timer.isActive():
             self.timer.stop()
@@ -963,6 +978,13 @@ class DamageRollDialog(QDialog):
         if self.torrent_btn is not None:
             self.torrent_btn.setEnabled(any(v == sides and sign > 0 for sides, v, sign in r.dice))
         self._fit_text()
+
+    def _show_save(self) -> None:
+        """v54 : « Échec : 28 dégâts · Réussite : 14 dégâts (moitié, arrondie à l'inférieur) »."""
+        if self.save_label is None:
+            return
+        self.save_label.setText("<br/>".join("<b>{}</b> : {}".format(k, html.escape(v, quote=False))
+                                             for k, v in D.save_outcomes(self.save_info, self.result.total)))
 
     def _torrent(self) -> None:
         """Torrent arcanique : un dé au maximum est relancé, le nouveau résultat s'ajoute aux dégâts."""
@@ -976,6 +998,7 @@ class DamageRollDialog(QDialog):
         if eng is not None and hasattr(eng, "mark_per_turn"):
             eng.mark_per_turn("torrent_arcanique")
         self.total.setText(self.total.text() + "  (+{} Torrent arcanique : d{} relancé)".format(extra, sides))
+        self._show_save()
         self.torrent_btn.setEnabled(False)
 
     def _bardic(self) -> None:
@@ -986,6 +1009,7 @@ class DamageRollDialog(QDialog):
             return
         self.result.total += use["bonus"]
         self.total.setText(self.total.text() + "  (+{} inspiration bardique)".format(use["bonus"]))
+        self._show_save()
         self.bardic_btn.setEnabled(False)
         self._fit_text()
 
@@ -996,10 +1020,23 @@ class DamageRollDialog(QDialog):
             need = max(fm.horizontalAdvance(self.total.text()), 0) + 80
             screen = self.screen().availableGeometry().width() if self.screen() is not None else 1400
             self._card.setMinimumWidth(int(min(max(420, need), screen * 0.8)))
-            self.adjustSize()
+            self._fit_height()
             parent = self.parentWidget()
             if parent is not None:
                 self.move(parent.frameGeometry().center() - self.rect().center())
+        except (AttributeError, TypeError):
+            pass
+
+    def _fit_height(self) -> None:
+        """v54 : textes repliés (DD, réserve de PV) — hauteur calculée à la largeur réelle pour que rien ne se
+        chevauche."""
+        self.adjustSize()
+        try:
+            lay = self.layout()
+            lay.activate()
+            need = lay.totalHeightForWidth(self.width()) if lay.hasHeightForWidth() else -1
+            if need > self.height():
+                self.resize(self.width(), need)
         except (AttributeError, TypeError):
             pass
 
@@ -1014,6 +1051,11 @@ class DamageRollDialog(QDialog):
         if parent is not None:
             self.move(parent.frameGeometry().center() - self.rect().center())
         self.start()
+
+
+POOL_HELP = ("<b>Comment répartir la réserve :</b> on part de la créature qui a le <b>moins</b> de PV actuels, "
+             "puis la suivante, jusqu'à la plus élevée. Chaque créature affectée retire ses PV du total ; on "
+             "s'arrête dès que la suivante a plus de PV qu'il n'en reste.")
 
 
 def roll_damage_dialog(win, spec) -> "D.DamageResult | None":

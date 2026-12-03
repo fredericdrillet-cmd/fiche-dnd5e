@@ -165,6 +165,34 @@ class DamageSpec:
     options: list[tuple[str, str]] = field(default_factory=list)       # v39 : bonus conditionnels (source, dés)
     parts: list[tuple[str, str]] = field(default_factory=list)         # v52 : [(morceau de formule, type)] dans l'ordre
     calcul: str = ""                          # v46 : détail lisible « 1d8 - 1 (Mod. FOR) + 3 (…) = 1d8 + 2 »
+    save: dict = field(default_factory=dict)  # v54 : sort à JS de la cible {dd, carac, succes: moitie|aucun|toujours|texte}
+
+
+def save_banner(save: dict) -> str:
+    """v54 : « DD 15 — jet de sauvegarde de Dextérité » (à annoncer au MJ), vide si pas de JS."""
+    if not save or not save.get("carac"):
+        return ""
+    return ("DD {} — jet de sauvegarde de {}".format(save["dd"], save["carac"]) if save.get("dd") else
+            "Jet de sauvegarde de {}".format(save["carac"]))
+
+
+def save_outcomes(save: dict, total: int) -> list[tuple[str, str]]:
+    """v54 : dégâts selon le JS de la cible : [("Échec", "28 dégâts"), ("Réussite", "14 dégâts (moitié…)")].
+    Réussite « moitié » : arrondie à l'inférieur (28 -> 14, 27 -> 13)."""
+    if not save or not save.get("carac"):
+        return []
+    word = "dégâts"
+    full = "{} {}".format(total, word)
+    rule = save.get("succes", "moitie")
+    if rule == "moitie":
+        ok = "{} {} (moitié, arrondie à l'inférieur)".format(total // 2, word)
+    elif rule == "aucun":
+        ok = "aucun dégât"
+    elif rule == "toujours":
+        ok = "{} (dégâts complets ; le jet n'évite que l'effet)".format(full)
+    else:
+        ok = str(rule)
+    return [("Échec", full), ("Réussite", ok)]
 
 
 def flat_breakdown(labels: list, total: int) -> str:

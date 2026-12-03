@@ -995,6 +995,11 @@ class MagicTab(BaseTab):
                 self._detail_damage = D.DamageSpec("Dégâts — " + sp["nom"], formula, dtype,
                                                    "Emplacement de niveau {}.".format(vals["niveau"]) if vals else
                                                    "Sort mineur : dégâts à l'échelle de votre niveau.")
+                if sp.get("test", "") in SAVE_TESTS:      # v54 : DD et demi-dégâts dans la fenêtre des dés
+                    res = self.engine.spell_resolution(sp["nom"], slot_level,
+                                                       self.current_class() if table is self.chosen else "") or {}
+                    if res.get("degats") is not None:
+                        self._detail_damage.save = dict(res["degats"].save)
                 dmg = ("<p><b>Dégâts{} :</b> <a href='roll:degats' style='color:{}'>🎲 {} {}</a> "
                        "<small>(cliquez pour lancer les dés)</small></p>").format(
                     " (niveau {})".format(vals["niveau"]) if vals else "", col, html.escape(formula),

@@ -105,8 +105,19 @@ Corrections au chargement (`core/race_fixes.py`, `data/` non réécrit) :
   7 à 16 sous-classes), 92 espèces, 119 historiques, 138 dons, 519 sorts ; 2024 = 12 classes à 4 sous-classes,
   10 espèces, 16 historiques, 75 dons, 391 sorts.
 
-## 8. Tests
+## 8. Fenêtre des dés : sorts à jet de sauvegarde et réserve de PV
+
+- `DamageSpec.save` (`core/dice.py`) : `{dd, carac, succes}` posé par `spell_resolution` sur les dégâts d'un sort à
+  JS. `save_banner()` donne « DD 14 — jet de sauvegarde de Dextérité » (en tête de la fenêtre, couleur d'accent) ;
+  `save_outcomes()` donne les dégâts sur un échec et sur une réussite (moitié arrondie à l'inférieur : 27 → 13).
+  Mis à jour après Torrent arcanique ou inspiration bardique. Aussi pour le lien « 🎲 dégâts » de l'onglet Magie.
+- Sommeil 2014 : 5d8 + 2d8 par niveau d'emplacement au-delà du 1er ; Couleurs dansantes : 6d10 + 2d10 (vérifié).
+  La fenêtre explique l'ordre croissant des PV actuels et les créatures non affectées (morts-vivants et immunisés
+  contre le charme ; inconscients et aveugles). Hauteur recalculée pour que les textes repliés ne chevauchent rien.
+
+## 9. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
-(espèces) et `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage).
+(espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
+`tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV).

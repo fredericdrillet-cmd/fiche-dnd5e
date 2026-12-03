@@ -356,6 +356,8 @@ class CombatFlowMixin:
                 out["reussite"] = rule[:1].upper() + rule[1:] + "."
             out["ligne_js"] = "Jet de sauvegarde de {} : DD {}".format(out["carac"], dc) if dc else \
                 "Jet de sauvegarde de {}".format(out["carac"])
+            if dmg is not None:                                    # v54 : DD et demi-dégâts dans la fenêtre des dés
+                dmg.save = {"dd": dc, "carac": out["carac"], "succes": rule}
         elif heal_spec is not None:
             out["mode"] = "soins"
         elif dmg is not None:
@@ -379,9 +381,11 @@ class CombatFlowMixin:
         up = max(0, int(slot_level or lvl) - lvl)
         formula = "{}d{}".format(int(n) + per * up, faces)
         title = "{} — PV de créatures affectés{}".format(spell["nom"], " (niveau {})".format(slot_level) if up else "")
-        return D.DamageSpec(title, formula, "", "Les créatures sont affectées par ordre croissant de PV actuels, "
-                            "tant que le total le permet (une créature n'est affectée que si ses PV n'excèdent pas "
-                            "ce qui reste).", "reserve")
+        return D.DamageSpec(title, formula, "", self.HP_POOL_IGNORED.get(norm(spell["nom"]), ""), "reserve")
+
+    # v54 : créatures ignorées par la réserve (Manuel des joueurs 2014) — l'ordre croissant est expliqué par la fenêtre
+    HP_POOL_IGNORED = {"sommeil": "Non affectés : morts-vivants et créatures immunisées contre le charme.",
+                       "couleurs dansantes": "Non affectées : créatures inconscientes et créatures qui ne voient pas."}
 
 
 class OnHitMixin:

@@ -106,7 +106,8 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
             if ask_yes_no(win, "Jet de sauvegarde — " + dd, text + "\n\nLes cibles font leur jet. Lancer les dégâts ?",
                           yes="Lancer les dégâts", no="Fermer", default_no=False):
                 spec = res["degats"]
-                spec.note = "Échec : dégâts complets. Réussite : {}".format(res["reussite"].lower())
+                if not getattr(spec, "save", None):      # v54 : sinon DD et demi-dégâts affichés par la fenêtre
+                    spec.note = "Échec : dégâts complets. Réussite : {}".format(res["reussite"].lower())
                 r = roll_damage_dialog(win, spec)
                 if r is not None:                         # v40 : demi-dégâts affichés pour les cibles qui réussissent
                     full = r.total
