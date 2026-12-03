@@ -239,7 +239,7 @@ class CompanionsMixin:
             inst.update(sort=base, sort_nom=spell.get("nom") or spell_name, concentration=conc)
             if inst.get("niveau_sort") is not None and level:
                 inst["niveau_sort"] = max(int(inst["niveau_sort"]), int(level))
-                inst["pv"] = self.entity_sheet(inst)["pv_max"]
+            inst["pv"] = self.entity_sheet(inst)["pv_max"]    # fiche du sort (pas celle d'un compagnon de même id)
             out.append(inst)
         return out
 
@@ -596,6 +596,130 @@ class CompanionsMixin:
                 "traits": list(ent.get("traits") or []) + level_feats, "dd": dc,
                 "perception_passive": pp, "attaques_multiples": multi, "contexte": cur,
                 "niveau_sort_min": int(sc["spell_level_min"]) if sc.get("spell_level_min") else None}
+
+    # ---------------------------------------------------------------- v54 : bloc « Créatures » de l'onglet En partie
+    def creature_rows(self) -> list[dict]:
+        """Créatures actives de la ménagerie, regroupées (8 loups d'un même sort = une rangée) :
+        [{cle, nom, nombre, origine, tour, ca, membres: [{uid, nom, pv, pv_max, pv_temp}], attaques: [...], uid}].
+        Liste vide sans créature active : l'onglet En partie ne change pas."""
+        rows, by_key = [], {}
+        for inst in self.ch.menagerie:
+            if inst.get("statut", "Actif") != "Actif":
+                continue
+            ent = self.entity(inst.get("id", "")) or {}
+            if not ent:
+                continue
+            key = "{}|{}".format(inst["id"], inst["sort"]) if inst.get("sort") else inst["uid"]
+            sh = self.entity_sheet(inst)
+            member = {"uid": inst["uid"], "nom": sh["nom"], "pv": int(inst.get("pv") if inst.get("pv") is not None
+                                                                     else sh["pv_max"]),
+                      "pv_max": sh["pv_max"], "pv_temp": int(inst.get("pv_temp") or 0)}
+            if key in by_key:
+                by_key[key]["membres"].append(member)
+                continue
+            phb = self.is_ranger_companion(inst)
+            commanded = phb or ent.get("entity_type") == "class_companion"
+            if commanded:
+                turn = "Sur votre ordre ({})".format("votre action" if phb else "action bonus")
+            elif inst.get("sort") and (ent.get("scaling") or {}).get("spell_level_min"):
+                turn = "Agit juste après vous"
+            elif ent.get("entity_type") == "familiar":
+                turn = "Sa propre initiative ; n'attaque pas (action Aider, sort de contact)"
+            elif ent.get("entity_type") == "mount":
+                turn = "Monture : agit à votre initiative si vous la contrôlez"
+            else:
+                turn = "Sa propre initiative"
+            attacks = []
+            for i, a in enumerate(sh["actions"]):
+                if a.get("attack_type") in (None, "none") and not a.get("save"):
+                    continue
+                attacks.append({"index": i, "nom": a["name"], "bonus": a.get("attack_bonus")
+                                if a.get("attack_type") not in (None, "none") else None,
+                                "degats": str(a.get("damage_dice") or ""), "type": (a.get("damage_type") or "").lower(),
+                                "save": a.get("save"), "description": a.get("description", ""),
+                                "tuile": "compagnon:{}:{}".format(inst["uid"], i)
+                                if commanded and a.get("attack_type") not in (None, "none") else ""})
+            row = {"cle": key, "uid": inst["uid"], "nom": ent.get("name", sh["nom"]) if inst.get("sort") else sh["nom"],
+                   "origine": inst.get("sort_nom") or TYPE_LABELS.get(ent.get("entity_type"), ""), "tour": turn,
+                   "ca": sh["ca"], "membres": [member], "attaques": attacks, "ordre": commanded,
+                   "multi": sh.get("attaques_multiples")}
+            by_key[key] = row
+            rows.append(row)
+        for r in rows:
+            r["nombre"] = len(r["membres"])
+        return rows
+
+    def creature_set_hp(self, uid: str, value: int) -> str:
+        """PV d'une créature ; une créature appelée par un sort disparaît à 0 PV. Renvoie un message (ou "")."""
+        inst = self.menagerie_get(uid)
+        if inst is None:
+            return ""
+        top = self.entity_sheet(inst)["pv_max"]
+        inst["pv"] = max(0, min(top, int(value)))
+        if inst["pv"] == 0 and inst.get("sort"):
+            self.menagerie_remove(uid)
+            return "{} tombe à 0 PV et disparaît.".format(inst.get("nom", "La créature"))
+        return "{} : 0 PV.".format(inst.get("nom", "")) if inst["pv"] == 0 else ""
+
+    def creature_damage(self, uid: str, amount: int) -> str:
+        """Dégâts subis : PV temporaires d'abord."""
+        inst = self.menagerie_get(uid)
+        if inst is None or amount <= 0:
+            return ""
+        tmp = int(inst.get("pv_temp") or 0)
+        absorbed = min(tmp, amount)
+        inst["pv_temp"] = tmp - absorbed
+        cur = int(inst.get("pv") if inst.get("pv") is not None else self.entity_sheet(inst)["pv_max"])
+        return self.creature_set_hp(uid, cur - (amount - absorbed))
+
+    def creature_group_saves(self, uids: list, ability: str, rng=None) -> list[tuple[str, int, int]]:
+        """Sauvegarde d'un groupe en un clic : [(nom, d20, total)] pour chaque créature."""
+        out = []
+        for uid in uids:
+            inst = self.menagerie_get(uid)
+            if inst is None:
+                continue
+            spec = self.entity_check_spec(inst, ability, save=True)
+            r = D.roll_d20(spec, rng)
+            out.append((inst.get("nom", ""), r.natural, r.total))
+        return out
+
+    SAVE_CODES = {"FOR": "Force", "DEX": "Dextérité", "CON": "Constitution", "INT": "Intelligence", "SAG": "Sagesse",
+                  "WIS": "Sagesse", "CHA": "Charisme", "STR": "Force"}
+
+    def creature_action_save(self, action: dict) -> dict:
+        """JS imposé par une action de créature, au format des fenêtres de dés (dd, carac, effets)."""
+        sv = action.get("save") or {}
+        if not sv.get("ability"):
+            return {}
+        carac = self.SAVE_CODES.get(str(sv["ability"]).upper()[:3], str(sv["ability"]))
+        return {"dd": sv.get("dc"), "carac": carac, "succes": "", "echec": "", "reussite": sv.get("on_success") or "",
+                "source": action.get("name", "")}
+
+    def creature_group_attack(self, uids: list, index: int, target_ac: int, rng=None) -> dict:
+        """Toutes les créatures d'un groupe attaquent la même cible : un résultat groupé (toucher, dégâts)."""
+        lines, hits, total = [], 0, 0
+        for uid in uids:
+            inst = self.menagerie_get(uid)
+            if inst is None:
+                continue
+            sh = self.entity_sheet(inst)
+            if index >= len(sh["actions"]):
+                continue
+            act = sh["actions"][index]
+            r = D.roll_d20(self.entity_attack_spec(inst, act), rng)
+            crit = r.critical == "succes"
+            hit = crit or (r.critical != "echec" and r.total >= int(target_ac))
+            line = "{} : d20 {} → {} — {}".format(sh["nom"], r.natural, r.total,
+                                                 "critique !" if crit else "touché" if hit else "raté")
+            if hit and act.get("damage_dice"):
+                formula = D.critical_formula(str(act["damage_dice"])) if crit else str(act["damage_dice"])
+                dmg = D.roll_damage(D.DamageSpec(act["name"], formula, (act.get("damage_type") or "").lower()), rng)
+                line += ", {} dégâts".format(dmg.total)
+                total += dmg.total
+            hits += int(hit)
+            lines.append(line)
+        return {"lignes": lines, "touches": hits, "degats": total}
 
     # ---------------------------------------------------------------- jets
     def entity_check_spec(self, inst: dict, ability: str, save: bool = False) -> "D.RollSpec":

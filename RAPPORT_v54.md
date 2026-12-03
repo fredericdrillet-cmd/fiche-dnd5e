@@ -200,6 +200,19 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   montée de niveau. En partie, l'ordre d'attaque prend votre action (action bonus pour le compagnon primal). Une
   ancienne fiche qui avait déjà ajouté une seule bête possible la garde comme compagnon.
 
+- Bloc « Créatures » de l'onglet En partie (`ui/creature_bar.py`, moteur `creature_rows()` dans
+  `core/companions.py`), sous les tuiles du personnage et masqué sans créature active :
+  - une rangée par créature active ; les créatures d'un même sort sont regroupées (« Loup ×8 ») ;
+  - PV de chaque créature modifiables, bouton Dégâts (PV temporaires d'abord) ; une créature de sort disparaît
+    à 0 PV, un compagnon reste ;
+  - CA, origine et moment d'action : sur votre ordre (compagnon : votre action en 2014, action bonus pour le
+    compagnon primal ou 2024 — ses tuiles quittent la grille du personnage et dépensent toujours le coût),
+    juste après vous (esprits des Convocations), sa propre initiative (autres) ;
+  - attaques : jet animé puis dégâts (critique doublé, JS imposé affiché), ou tout le groupe d'un coup contre
+    une CA (résultat groupé) ;
+  - « Sauvegarde » : un jet direct, ou un jet par créature du groupe en un clic ; « Tests et compétences » :
+    fenêtre des 6 caractéristiques (test, sauvegarde) et des compétences de la créature.
+
 ## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,

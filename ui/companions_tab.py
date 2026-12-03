@@ -359,7 +359,10 @@ class CompanionsTab(BaseTab):
             hl.addWidget(make_label("Convoqué avec"), 2, 0)
             hl.addWidget(self.w["spell"], 2, 1)
         ctx = sh["contexte"]
-        if ctx:
+        if ctx and "ability_mod" not in ctx:             # v54 : compagnon du rôdeur 2014 (bête ordinaire renforcée)
+            hl.addWidget(make_label("Compagnon du rôdeur : BM +{} — niveau de rôdeur {}".format(
+                ctx["BM"], ctx["class_level"]), "muted", wrap=True), 3, 0, 1, 4)
+        elif ctx:
             scale = ("Mise à l'échelle : BM +{} — niveau de classe {} — mod. {:+d} — attaque de sort {:+d} — DD {}"
                      .format(ctx["BM"], ctx["class_level"], ctx["ability_mod"], ctx["spell_attack_modifier"],
                              ctx["spell_save_dc"]))

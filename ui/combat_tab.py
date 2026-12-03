@@ -1005,6 +1005,9 @@ class CombatTab(BaseTab):
         self.turn_cols = {}                               # compatibilité
         self.turn_empty = make_label("Rien à faire dans cette catégorie.", "muted")
         lay.addWidget(self.turn_empty)
+        from .creature_bar import CreaturePanel       # v54 : créatures actives sous les tuiles (masqué sans créature)
+        self.creature_panel = CreaturePanel(self)
+        lay.addWidget(self.creature_panel)
         self.turn_tiles: dict[str, QPushButton] = {}
         self._turn_key = None
         lay.addWidget(hline())
@@ -1079,7 +1082,9 @@ class CombatTab(BaseTab):
 
     def _refresh_turn(self) -> None:
         eng, t = self.engine, theme.current()
-        tiles = eng.turn_actions()
+        # v54 : les attaques des compagnons passent dans le bloc « Créatures » (même tuile, même coût)
+        tiles = [x for x in eng.turn_actions() if not str(x["id"]).startswith("compagnon:")]
+        self.creature_panel.refresh()
         shown = [x for x in tiles if self.turn_filter == "Tout" or x["type"] == self.turn_filter]
         counts = {k: sum(1 for x in tiles if x["type"] == k) for k in self.TURN_FILTERS[1:]}
         for name, b in self.turn_filter_btns.items():
