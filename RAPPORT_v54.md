@@ -114,6 +114,13 @@ Corrections au chargement (`core/race_fixes.py`, `data/` non réécrit) :
 - Sommeil 2014 : 5d8 + 2d8 par niveau d'emplacement au-delà du 1er ; Couleurs dansantes : 6d10 + 2d10 (vérifié).
   La fenêtre explique l'ordre croissant des PV actuels et les créatures non affectées (morts-vivants et immunisés
   contre le charme ; inconscients et aveugles). Hauteur recalculée pour que les textes repliés ne chevauchent rien.
+- Couverture vérifiée sur toute la base : 216 sorts à JS avec des dés passent par cette fenêtre (test
+  `CoverageTests`) ; les 155 sorts à JS sans dégâts (Immobilisation de personne…) affichent le DD dans la fenêtre
+  « Jet de sauvegarde » du lancement. Règle de réussite corrigée au chargement (`core/spell_fixes.py`,
+  `SAVE_RULES`) : Force fantasmagorique et Malédiction (aucun dégât), Toile d'araignée et Vide vorace (dégâts
+  indépendants du jet), Châtiment du ban 2024 (dégâts complets) — « moitié » par défaut était faux.
+- Couteau de glace (2014 et 2024) : l'explosion (2d6 froid, JS de Dextérité, touché ou non, +1d6 par niveau) est
+  lancée après l'attaque ; en 2024, le surclassement n'augmente plus les dégâts perforants.
 
 ## 9. Tests
 

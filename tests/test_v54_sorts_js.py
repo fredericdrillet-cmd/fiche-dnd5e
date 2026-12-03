@@ -56,6 +56,38 @@ class SaveOutcomeTests(unittest.TestCase):
         self.assertEqual(res["degats"].save, {})
 
 
+class CoverageTests(unittest.TestCase):
+    def test_tous_les_sorts_a_js_avec_des(self):
+        """Chaque sort à JS qui a des dés de dégâts ouvre la fenêtre des dés avec le DD et la règle de réussite."""
+        from core.data_loader import SAVE_TESTS
+        eng = wizard(20)
+        missing = []
+        for sp in DB.spells.values():
+            if sp.get("test") not in SAVE_TESTS or not D.has_dice(str(sp.get("degats", ""))):
+                continue
+            res = eng.spell_resolution(sp["nom"], sp["niveau"])
+            spec = res and (res.get("degats") or res.get("reserve"))
+            if spec is None or (res["mode"] == "sauvegarde" and not spec.save.get("carac")):
+                missing.append(sp["nom"])
+        self.assertEqual(missing, [])
+
+    def test_regles_de_reussite_corrigees(self):
+        for name, rule in (("Force fantasmagorique", "aucun"), ("Malédiction", "aucun"),
+                           ("Châtiment du ban (2024)", "toujours")):
+            self.assertEqual(DB.spells[name]["js_succes"], rule, name)
+        self.assertIn("ne dépendent pas du jet", DB.spells["Vide vorace"]["js_succes"])
+
+    def test_couteau_de_glace(self):
+        eng = wizard()
+        for name in ("Couteau de glace", "Couteau de glace (2024)"):
+            res = eng.spell_resolution(name, 3)
+            self.assertEqual(res["mode"], "attaque")
+            self.assertEqual(res["degats"].formula, "1d10", name)          # le surclassement ne touche que l'explosion
+            self.assertEqual(res["explosion"].formula, "4d6", name)
+            self.assertEqual(res["explosion"].save["carac"], "Dextérité")
+            self.assertEqual(res["explosion"].save["succes"], "aucun")
+
+
 class PoolTests(unittest.TestCase):
     def test_des_par_niveau(self):
         eng = wizard(9)

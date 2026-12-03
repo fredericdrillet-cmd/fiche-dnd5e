@@ -336,6 +336,15 @@ class CombatFlowMixin:
             out["mode"] = "attaque"
             out["attaque"] = self.spell_attack_spec(spell["nom"], class_name, slot_level)
             out["attaque"].spell_name = spell["nom"]     # v54 : distance de la cible (attaque de sort à distance)
+            blast = self.SAVE_AFTER_ATTACK.get(norm(spell["nom"]).replace(" (2024)", ""))
+            if blast is not None:                         # v54 : Couteau de glace — explosion, touché ou non
+                dice, faces, btype, ab, rule = blast
+                up = max(0, int(level or lvl) - lvl)
+                spec = D.DamageSpec("Explosion — " + title, "{}d{}".format(dice + up, faces), btype,
+                                    "L'éclat explose, que l'attaque ait touché ou non : la cible et chaque créature "
+                                    "à 1,50 m ou moins d'elle font un jet de sauvegarde.")
+                spec.save = {"dd": dc, "carac": ab, "succes": rule}
+                out["explosion"] = spec
         elif test in ("For", "Dex", "Con", "Int", "Sag", "Cha"):
             out["mode"] = "sauvegarde"
             out["carac"] = R.ABBR_TO_FULL.get(norm(test)[:3], test)
@@ -366,6 +375,9 @@ class CombatFlowMixin:
         if pool is not None:                              # v52 : Sommeil, Couleurs dansantes (2014)
             out.update(mode="reserve", reserve=pool)
         return out
+
+    # v54 : sorts à attaque suivie d'un JS : (dés, faces, type, caractéristique du JS, réussite) — +1 dé par niveau sup.
+    SAVE_AFTER_ATTACK = {"couteau de glace": (2, 6, "froid", "Dextérité", "aucun")}
 
     # v52 : sorts 2014 qui affectent une réserve de PV (créatures par PV actuels croissants) : (dés, dés par niveau sup.)
     HP_POOL_SPELLS = {"sommeil": ("5d8", 2), "couleurs dansantes": ("6d10", 2)}

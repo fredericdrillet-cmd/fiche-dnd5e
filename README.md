@@ -361,7 +361,7 @@ l'injectent dans le tableau « Sorts accordés » avec leur source. Données : `
 - **Arme de pacte** : l'arme invoquée disparaît à la mort de l'occultiste (3 échecs aux JS contre la mort, épuisement 6).
 - **Comparaison avec AideDD** (13 classes, règles 2014, `reference/aidedd/`) : tout est présent sauf deux écarts, corrigés : sort « Écrire dans le ciel » ajouté (Xanathar), discipline « Défense de la montagne éternelle » au niveau 17. Détail : `RAPPORT_v54.md`.
 - **Premier lancement** : la fenêtre « Créer un personnage de niveau 1 » s'ouvre seule, avant la fenêtre principale (qui n'apparaît qu'après la création ou l'annulation). Elle compare les deux éditions côte à côte : nombre d'espèces, de classes, d'historiques, de dons et de sorts, classes avec leur nombre de sous-classes, points clés. Un bouton « Créer un personnage 2014 / 2024 » par édition.
-- **Sorts à jet de sauvegarde** (Boule de feu…) : la fenêtre des dés affiche le DD du sort et la caractéristique du jet (à annoncer au MJ), puis les dégâts sur un échec et sur une réussite (moitié arrondie à l'inférieur, aucun dégât ou dégâts complets selon le sort).
+- **Sorts à jet de sauvegarde** (Boule de feu…) : la fenêtre des dés affiche le DD du sort et la caractéristique du jet (à annoncer au MJ), puis les dégâts sur un échec et sur une réussite (moitié arrondie à l'inférieur, aucun dégât ou dégâts complets selon le sort). Couteau de glace : l'explosion à JS de Dextérité est lancée après l'attaque.
 - **Sommeil, Couleurs dansantes (2014)** : la fenêtre de la réserve de PV explique l'ordre (de la créature qui a le moins de PV actuels à la plus élevée) et les créatures non affectées.
 
 ## Nouveautés v52 — éditions 2014 / 2024, règles de la table, ergonomie de table

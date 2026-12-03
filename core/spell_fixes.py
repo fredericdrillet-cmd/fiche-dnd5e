@@ -59,3 +59,30 @@ def fix_all(spells) -> int:
         fix_spell(sp)
         n += (sp.get("test"), sp.get("degats")) != before
     return n
+
+
+# v54 : « js_succes » absent sur un sort de niveau 1+ à JS : la valeur par défaut « moitié » serait fausse pour ces
+# sorts (le jet évite l'effet, pas les dégâts, ou les dégâts ne dépendent pas du jet). Appliqué en fin de fusion
+# des éditions (core/edition_import.py), les sorts 2024 compris.
+SAVE_RULES = {
+    "Force fantasmagorique": "aucun",          # JS d'Intelligence réussi : l'illusion n'a aucun effet
+    "Malédiction": "aucun",                    # JS de Sagesse réussi : pas de malédiction (ni 1d8 nécrotiques)
+    "Toile d'araignée": "pas entravée ; les 2d4 de feu (toile qui brûle) ne dépendent pas du jet",
+    "Vide vorace": "pas attirée ; les 5d10 de force (entrer ou commencer son tour dans la sphère) "
+                   "ne dépendent pas du jet",
+    "Châtiment du ban (2024)": "toujours",     # dégâts de l'attaque ; le JS de Charisme n'évite que le bannissement
+}
+
+
+def apply_save_rules(db) -> list[str]:
+    """Pose `js_succes` sur les sorts de SAVE_RULES qui n'en ont pas ; renvoie les sorts modifiés."""
+    done = []
+    for name, rule in SAVE_RULES.items():
+        spell = db.spells.get(name)
+        if spell is not None and not spell.get("js_succes"):
+            spell["js_succes"] = rule
+            done.append(name)
+    ice = db.spells.get("Couteau de glace (2024)")       # surclassement : +1d6 à l'explosion, pas aux dégâts perforants
+    if ice is not None and ice.pop("sup", None):
+        done.append("Couteau de glace (2024)")
+    return done

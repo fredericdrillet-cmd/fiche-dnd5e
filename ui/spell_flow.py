@@ -95,6 +95,8 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
                 attack_flow(spec, res["rayon_degats"])
         else:
             attack_flow(res["attaque"], res["degats"])
+        if res.get("explosion") is not None:            # v54 : Couteau de glace — explosion à JS, touché ou non
+            roll_damage_dialog(win, res["explosion"])
     elif mode == "sauvegarde":
         dd = "DD {} de sauvegarde de {}".format(res["dd"], res["carac"]) if res["dd"] else \
             "Jet de sauvegarde de {}".format(res["carac"])
