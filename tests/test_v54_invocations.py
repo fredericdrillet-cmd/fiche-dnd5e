@@ -37,12 +37,12 @@ def ids(opts):
 
 class OptionsTests(unittest.TestCase):
     def test_chaque_sort_source_existe(self):
-        """Chaque sort cité par une créature (hors Appel infernal, absent de la base) se retrouve par son nom."""
+        """Chaque sort cité par une créature se retrouve par son nom (Appel infernal compris, ajouté en v54)."""
         eng = make()
         missing = set()
         for e in DB.entities.values():
             for s in (e.get("summon_info") or {}).get("sources", []):
-                if s.get("kind") != "spell" or C.spell_base(s["name"]) == "appel infernal":
+                if s.get("kind") != "spell":
                     continue
                 names = [n for n in DB.spells if C.spell_base(n) == C.spell_base(s["name"])]
                 if not names:
@@ -74,13 +74,40 @@ class OptionsTests(unittest.TestCase):
     def test_2024(self):
         eng = make(ed="2024")
         self.assertEqual(eng.summon_options("Invocation d'animaux (2024)", 3), [])
-        self.assertEqual(eng.summon_options("Appel de destrier (2024)", 2), [])
+        self.assertEqual(set(ids(eng.summon_options("Appel de destrier (2024)", 2))),
+                         {"destrier_outremonde_celeste", "destrier_outremonde_fee", "destrier_outremonde_fielon"})
         self.assertIn("squelette", ids(eng.summon_options("Animation des morts (2024)", 3)))
         self.assertIn("esprit_bestial_air", ids(eng.summon_options("Convocation de bête (2024)", 2)))
 
     def test_destrier_2014(self):
         opts = ids(make("Paladin", 5).summon_options("Appel de destrier", 2))
         self.assertEqual(set(opts), {"cheval_guerre", "poney", "chameau", "matin", "srd_elan"})
+
+
+class FichesManuellesTests(unittest.TestCase):
+    def test_destrier_outremonde_echelonne(self):
+        eng = make("Paladin", 9, ed="2024")
+        inst = eng.summon_cast("Appel de destrier (2024)", 4, "destrier_outremonde_fielon")[0]
+        sh = eng.entity_sheet(inst)
+        self.assertEqual((sh["ca"], sh["pv_max"]), (14, 45))
+        self.assertEqual(sh["actions"][0]["damage_dice"], "1d8+4")
+
+    def test_appel_infernal_et_demon_majeur(self):
+        eng = make("Magicien", 9)
+        self.assertIn("Occultiste", DB.find_spell("Appel infernal")["classes"])
+        self.assertIn("diablotin", ids(eng.summon_options("Appel infernal", 5)))
+        self.assertEqual(set(ids(eng.summon_options("Convocation de démon majeur", 4))), {"barlgura", "demon_ombres"})
+
+    def test_serviteurs_morts_vivants(self):
+        eng = make("Magicien", 8)
+        eng.ch.classes[0]["sous_classe"] = "École de la Nécromancie"
+        self.assertEqual(ids(eng.summon_options("Animation des morts", 3))["zombi"], 2)
+        inst = eng.summon_cast("Animation des morts", 3, "zombi", 1)[0]
+        sh = eng.entity_sheet(inst)
+        self.assertEqual(sh["pv_max"], DB.entities["zombi"]["hp_base"] + 8)
+        self.assertEqual(sh["actions"][0]["damage_dice"], "1d6+4")
+        plain = make("Magicien", 8)
+        self.assertEqual(ids(plain.summon_options("Animation des morts", 3))["zombi"], 1)
 
 
 class SrdImportTests(unittest.TestCase):

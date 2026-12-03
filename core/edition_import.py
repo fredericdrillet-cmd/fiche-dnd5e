@@ -159,6 +159,17 @@ MISSING_SPELLS_2014 = [
      "description": "Jusqu'à dix mots se forment dans une partie du ciel que vous pouvez voir. Les mots semblent "
                     "faits de nuages et restent en place pendant la durée du sort. Ils disparaissent si vous mettez "
                     "fin au sort. Un vent fort peut disperser les nuages et mettre fin au sort prématurément."},
+    {"nom": "Appel infernal", "nom_en": "Infernal Calling", "niveau": 5, "ecole": "invocation",
+     "incantation": "1 minute", "portee": "27 m", "composantes": "V, S, M (un rubis d'une valeur d'au moins 999 po)",
+     "concentration": True, "rituel": False, "duree": "Concentration, jusqu'à 1 heure",
+     "source": "Xanathar's Guide to Everything", "classes": ["Magicien", "Occultiste"],
+     "description": "Vous appelez un diable de facteur de puissance 6 ou moins (ni diable majeur, ni archidiable), qui "
+                    "apparaît dans un espace inoccupé à portée et disparaît à 0 PV ou à la fin du sort. Il est "
+                    "inamical envers vous et vos compagnons : il joue à sa propre initiative et n'obéit à vos ordres "
+                    "que s'il le veut, sauf si vous possédez son talisman. Vous pouvez négocier ses services (test de "
+                    "Charisme). Sans ordre, il agit selon sa nature. Le diable ne peut pas quitter la portée de "
+                    "l'incantation de lui-même avant la fin du sort.\nÀ un niveau supérieur : le FP maximal augmente "
+                    "de 1 par niveau d'emplacement au-delà du 5e."},
 ]
 
 

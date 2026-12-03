@@ -111,6 +111,8 @@ SUMMON_ALIASES = {"convocation de rejeton d'ombre": "convocation d'engeance de l
 # 2024 : ces sorts n'appellent plus de créatures (esprit ou zone d'effet décrits par le sort)
 NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs", "invocation d'etres des bois",
                     "invocation de fee", "invocation d'elementaire", "invocation de celeste"}
+# sorts dont la version 2024 appelle une autre créature (sources marquées "edition": 2024)
+EDITION_2024_ONLY = {"appel de destrier"}
 # tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
 FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
                    "cap:compagnon_sauvage_druide_sort": "Appel de familier"}
@@ -126,11 +128,14 @@ def spell_base(name: str) -> str:
     return SUMMON_ALIASES.get(base, base)
 
 
-def summon_count(base: str, ent: dict, level: int) -> int:
+THRALL_SPELLS = {"animation des morts", "creation de mort-vivant"}
+
+
+def summon_count(base: str, ent: dict, level: int, thralls: bool = False) -> int:
     """Nombre de créatures appelées par un emplacement de ce niveau (« jusqu'à »)."""
     eid = ent.get("id", "")
     if base == "animation des morts":
-        return 1 + 2 * max(0, level - 3)
+        return 1 + 2 * max(0, level - 3) + (1 if thralls else 0)   # Serviteurs morts-vivants : une cible de plus
     if base == "creation de mort-vivant":
         if eid == "goule":
             return max(3, level - 3)
@@ -172,6 +177,13 @@ class CompanionsMixin:
         return inst
 
     # ---------------------------------------------------------------- v54 : créatures appelées par un sort
+    def undead_thralls_level(self) -> int:
+        """Niveau de magicien si Serviteurs morts-vivants s'applique (École de la Nécromancie 2014, niveau 6+)."""
+        e = self.ch.find_class("Magicien")
+        if not e or e["niveau"] < 6 or self.sheet_edition == 2024 or "necromancie" not in norm(e.get("sous_classe", "")):
+            return 0
+        return e["niveau"]
+
     def summon_options(self, spell_name: str, level: int = 0) -> list[dict]:
         """Créatures que le sort fait apparaître : [{id, nom, nombre, note}] (vide si le sort n'en appelle pas)."""
         ents = getattr(self.db, "entities", {}) or {}
@@ -181,21 +193,22 @@ class CompanionsMixin:
         level = int(level or spell.get("niveau") or 0)
         if is_2024 and base in NO_CREATURE_2024:
             return []
-        if base == "appel de destrier" and is_2024:      # destrier d'outre-monde : pas de profil dans la base
-            return []
         chain = norm(getattr(self.ch, "pacte", "") or "") == norm("Pacte de la chaîne")
         out = []
         for e in ents.values():
             for src in (e.get("summon_info") or {}).get("sources", []):
                 if src.get("kind") != "spell" or spell_base(src["name"]) != base:
                     continue
+                if (int(src.get("edition") or 2014) == 2024) != (is_2024 and base in EDITION_2024_ONLY):
+                    continue                              # Appel de destrier 2024 : destrier d'outre-monde seul
                 if level and int(src.get("level_min") or 0) > level:
                     continue
                 tag = norm(src["name"])
                 if "pacte de la chaine" in tag and not chain:
                     continue
                 note = "accord du MJ" if "variante" in tag else "Pacte de la chaîne" if "pacte" in tag else ""
-                out.append({"id": e["id"], "nom": e["name"], "nombre": summon_count(base, e, level), "note": note,
+                out.append({"id": e["id"], "nom": e["name"], "nombre": summon_count(base, e, level, base == "animation des morts" and
+                                                                    bool(self.undead_thralls_level())), "note": note,
                             "fp": e.get("cr")})
                 break
         return sorted(out, key=lambda o: (o["note"] != "", norm(o["nom"])))
@@ -443,6 +456,16 @@ class CompanionsMixin:
                         row["damage_dice"] = join_damage(dice, flat)
             if cur.get("class_level", 0) >= 11:
                 multi = 2                                     # Fureur bestiale : deux Frappes de la bête
+        thralls = self.undead_thralls_level() if inst.get("sort") in THRALL_SPELLS else 0
+        if thralls:                                       # v54 : Serviteurs morts-vivants (Nécromancien 2014)
+            hp_max += thralls
+            for row in actions:
+                if row.get("attack_type") not in (None, "none") and row.get("damage_dice"):
+                    dice, flat = split_damage(str(row["damage_dice"]))
+                    row["damage_dice"] = join_damage(dice, flat + self.prof)
+            level_feats.append({"name": "Serviteurs morts-vivants", "description": "PV max +{} (niveau de magicien) "
+                                "et +{} (bonus de maîtrise) aux dégâts de ses attaques d'arme.".format(
+                                    thralls, self.prof)})
         return {"entite": ent, "nom": inst.get("nom") or ent.get("name", "?"),
                 "ca": ac if ac is not None else ent.get("ac"), "ca_note": ent.get("ac_note", ""),
                 "pv_max": hp_max, "pv_temp_sort": temp or 0, "taille": SIZE_LABELS.get(size, size),

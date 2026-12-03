@@ -518,7 +518,7 @@ class Database:
                               ("styles_de_combat_et_armures", "styles"), ("manifestations_occultes", "manifestations"),
                               ("objets", "objets_magiques"), ("manoeuvres", "actions_classes"),
                               ("regles_sorts", "regles_sorts"), ("lexique", "lexique"), ("manuel", "manuel"),
-                              ("entites_supplementaires", "entites_sup")):
+                              ("entites_supplementaires", "entites_sup"), ("entites_manuelles", "entites_man")):
                 if key in content:
                     return kind
             if any(k.startswith("sorts_niveau") for k in content):
@@ -598,11 +598,17 @@ class Database:
         acts = raw.get("actions_classes", {})
         self.class_actions = [a for a in acts.get("actions", []) if a.get("id") and a.get("classe")]
         self.entities = {e["id"]: e for e in raw.get("entites", []) if isinstance(e, dict) and e.get("id")}
-        sup = raw.get("entites_sup") or {}               # v54 : créatures SRD des sorts de convocation (Invocations_SRD)
-        for e in sup.get("entites_supplementaires", []):
+        # v54 : créatures des sorts de convocation ajoutées au chargement — SRD (Invocations_SRD.json) et fiches
+        # écrites à la main (Invocations_Manuelles.json) ; aucun fichier existant n'est réécrit
+        sup, man = raw.get("entites_sup") or {}, raw.get("entites_man") or {}
+        for e in list(sup.get("entites_supplementaires", [])) + list(man.get("entites_manuelles", [])):
             if isinstance(e, dict) and e.get("id"):
                 self.entities.setdefault(e["id"], e)
-        for eid, sources in (sup.get("liens_sources") or {}).items():
+        links = {}
+        for block in (sup, man):
+            for eid, sources in (block.get("liens_sources") or {}).items():
+                links.setdefault(eid, []).extend(sources)
+        for eid, sources in links.items():
             ent = self.entities.get(eid)
             if ent is None:
                 continue

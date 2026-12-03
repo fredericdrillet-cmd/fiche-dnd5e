@@ -180,8 +180,16 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   rhinocéros…) et 10 liens vers des créatures existantes (montures, quasit, lutin, loup sanguinaire, tigre à dents
   de sabre). Sorts désormais couverts en plus : Invocation de céleste (licorne au niveau 9), Appel de destrier
   supérieur, Convocation de démons mineurs ; Appel de destrier gagne l'élan.
-- Non couvert : Appel infernal (sort absent de la base), Serviteurs morts-vivants du nécromancien (bonus de PV et
-  de dégâts non appliqués aux fiches), Convocation de démon majeur (aucun démon de FP ≤ 5 dans le SRD).
+- Fiches écrites à la main (`data/Invocations_Manuelles.json`, clé `entites_manuelles`, chargée comme le SRD) :
+  - Appel de destrier 2024 : destrier d'outre-monde céleste / fée / fiélon (CA 10 + niveau, PV 5 + 10 × niveau,
+    Coup d'outre-monde 1d8 + niveau, action bonus propre à chaque lien) ; la version 2014 garde ses montures
+    (sources marquées `"edition": 2024` filtrées selon l'édition de la fiche) ;
+  - Convocation de démon majeur : barlgura et démon des ombres ;
+  - Appel infernal : sort ajouté à la base au chargement (Magicien, Occultiste ; Xanathar), diables de FP ≤ 6
+    existants plus le diablotin.
+- Serviteurs morts-vivants (Nécromancien 2014, niveau 6) : Animation des morts anime une créature de plus ; les
+  morts-vivants d'Animation des morts / Création de mort-vivant gagnent le niveau de magicien en PV max et le bonus
+  de maîtrise aux dégâts de leurs attaques d'arme (rappel dans les traits de la fiche).
 
 ## 11. Tests
 
