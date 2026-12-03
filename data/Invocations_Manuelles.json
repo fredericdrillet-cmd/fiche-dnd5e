@@ -761,6 +761,87 @@
     "ac_formula": "14",
     "hp_formula": "2 * class_level"
    }
+  },
+  {
+   "id": "drone_automaturge_2",
+   "name": "Drone 2",
+   "name_en": "Drone",
+   "entity_type": "class_companion",
+   "source": "Communauté",
+   "category": "class_companion",
+   "type": "Créature artificielle",
+   "size": "TP",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 14,
+   "ac_note": "",
+   "hp_formula": "2 * class_level",
+   "hp_base": 6,
+   "speed": {
+    "walk": "6m",
+    "fly": "9m"
+   },
+   "stats": {
+    "str": 4,
+    "dex": 14,
+    "con": 10,
+    "int": 6,
+    "wis": 12,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision dans le noir 18 m",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "poison"
+   ],
+   "condition_immunities": [
+    "empoisonné"
+   ],
+   "languages": "Comprend les langues que vous parlez",
+   "traits": [
+    {
+     "name": "Caractéristiques",
+     "description": "La sous-classe (création de la communauté) ne donne que CA, PV, vitesses et sens : les valeurs de caractéristiques sont indicatives."
+    },
+    {
+     "name": "Commandement",
+     "description": "Il agit à votre initiative et ne prend que l'action Esquiver, sauf si vous lui ordonnez par une action bonus de se déplacer et d'utiliser Aider, Chercher, Se cacher ou Utiliser un objet. Il peut délivrer vos sorts d'artificier de contact (30 m)."
+    }
+   ],
+   "actions": [],
+   "reactions": [],
+   "summon_info": {
+    "origin": "class_feature",
+    "sources": [
+     {
+      "name": "Réseau maillé (Artificier, Automaturge)",
+      "kind": "feature",
+      "level_min": 9,
+      "book": "Communauté",
+      "notes": "Deuxième drone au niveau 9 ; une seule action bonus commande les deux."
+     }
+    ],
+    "concentration": false,
+    "duration": "Permanente (jusqu'à destruction)",
+    "control": "Action bonus pour ordonner Aider, Chercher, Se cacher ou Utiliser un objet."
+   },
+   "scaling": {
+    "class": "Artificier",
+    "scaling_attribute": "int",
+    "reference": {
+     "class_level": 3,
+     "BM": 2,
+     "ability_mod": 3,
+     "spell_attack_modifier": 5,
+     "spell_save_dc": 13
+    },
+    "ac_formula": "14",
+    "hp_formula": "2 * class_level"
+   }
   }
  ],
  "liens_sources": {

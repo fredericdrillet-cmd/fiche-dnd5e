@@ -31,11 +31,11 @@ def window():
 
 class CatalogueTests(unittest.TestCase):
     def test_entities_loaded(self):
-        self.assertEqual(len(DB.entities), 150)    # 95 + 7 montures (v36) + 41 créatures SRD + 7 fiches manuelles (v54)
+        self.assertEqual(len(DB.entities), 151)    # 95 + 7 montures (v36) + 41 créatures SRD + 8 fiches manuelles (v54)
         eng = make("Guerrier", 1)
         self.assertEqual(len(eng.entities_of_type("summons")), 105)
         self.assertEqual(len(eng.entities_of_type("familiar")), 23)
-        self.assertEqual(len(eng.entities_of_type("class_companion")), 11)   # v54 : objet dansant, drone
+        self.assertEqual(len(eng.entities_of_type("class_companion")), 12)   # v54 : objet dansant, 2 drones
 
     def test_formula_evaluator(self):
         ctx = {"BM": 3, "class_level": 7, "spell_level": 5}

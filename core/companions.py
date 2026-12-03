@@ -152,6 +152,7 @@ RANGER_2014_FEATURES = (
          "multiples s'il en a une)."),
     (15, "Partage des sorts : un sort qui vous cible peut aussi cibler votre compagnon s'il se trouve à 9 m ou moins."),
 )
+PERMANENT_SUMMONS = {"appel de destrier", "appel de destrier superieur", "capacite:invoquer_drake"}
 THRALL_SPELLS = {"animation des morts", "creation de mort-vivant"}
 
 
@@ -290,7 +291,7 @@ class CompanionsMixin:
         wanted = {eid for eid, ok in self.auto_entities().items() if ok}
         self.ch.menagerie = [m for m in self.ch.menagerie if not m.get("auto") or m["id"] in wanted]
         have = {m["id"] for m in self.ch.menagerie if not m.get("sort")}   # une créature convoquée ne compte pas
-        for eid in wanted - have:
+        for eid in sorted(wanted - have):
             self.menagerie_add(eid, auto=True)
         for m in self.ch.menagerie:                      # v54 : PV max qui suivent le niveau (montée de niveau)
             if m.get("sort"):
@@ -396,7 +397,8 @@ class CompanionsMixin:
         smith = bool(art and art["niveau"] >= 3 and "forgeur d'armes" in sub_norm_of(art))
         drone = bool(art and art["niveau"] >= 3 and "automaturge" in sub_norm_of(art))
         # v54 : défenseur d'acier et drone d'office ; l'esprit du feu sauvage vient de sa tuile (1 heure)
-        out = {"esprit_feu_sauvage": False, "defenseur_acier": smith, "drone_automaturge": drone}
+        out = {"esprit_feu_sauvage": False, "defenseur_acier": smith, "drone_automaturge": drone,
+               "drone_automaturge_2": drone and art["niveau"] >= 9}            # Réseau maillé : 2e drone
         primal = self.primal_companion_2024()                 # v52 : compagnon primitif 2024 choisi
         for eid in self.PRIMAL_2024.values():
             out[eid] = eid == primal
@@ -659,6 +661,7 @@ class CompanionsMixin:
         [{cle, nom, nombre, origine, tour, ca, membres: [{uid, nom, pv, pv_max, pv_temp}], attaques: [...], uid}].
         Liste vide sans créature active : l'onglet En partie ne change pas."""
         rows, by_key = [], {}
+        chain = norm(getattr(self.ch, "pacte", "") or "") == norm("Pacte de la chaîne")
         for inst in self.ch.menagerie:
             if inst.get("statut", "Actif") == "Congédié":   # rangée : tout sauf les créatures congédiées
                 continue
@@ -684,6 +687,8 @@ class CompanionsMixin:
                 turn = "Sur votre ordre ({})".format("votre action" if phb else "action bonus")
             elif inst.get("sort") and (ent.get("scaling") or {}).get("spell_level_min"):
                 turn = "Agit juste après vous"
+            elif ent.get("entity_type") == "familiar" and chain:
+                turn = "Pacte de la chaîne : attaque à la place d'une de vos attaques (sa réaction)"
             elif ent.get("entity_type") == "familiar":
                 turn = "Sa propre initiative ; n'attaque pas (action Aider, sort de contact)"
             elif ent.get("entity_type") == "mount":
@@ -700,7 +705,14 @@ class CompanionsMixin:
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
-            row = {"cout": cost,
+            if ent.get("entity_type") == "familiar" and not chain:
+                attacks = []                              # un familier n'attaque pas (hors Pacte de la chaîne)
+            ride = inst.get("monte", "")
+            if ride == "Contrôlée":
+                turn, attacks = "En selle, contrôlée : agit à votre initiative (Foncer, Se désengager, Esquiver)", []
+            elif ride:
+                turn = "En selle, indépendante : sa propre initiative, garde ses actions"
+            row = {"monture": ride, "chevauchable": self.is_rideable(inst), "cout": cost,
                    "cle": key, "uid": inst["uid"], "nom": fspec["nom"] if fspec.get("max") == 0 else ent.get("name", sh["nom"])
                    if inst.get("sort") and not inst.get("canon_type") and not inst.get("capacite") else sh["nom"],
                    "origine": inst.get("sort_nom") or TYPE_LABELS.get(ent.get("entity_type"), ""), "tour": turn,
@@ -758,11 +770,85 @@ class CompanionsMixin:
             pass
         return tid.replace("_", " ").capitalize()
 
-    def menagerie_long_rest(self) -> list[str]:
-        """Repos long : les créatures « jusqu'au prochain repos long » (spectre maudit) disparaissent."""
-        gone = [m["nom"] for m in self.ch.menagerie if m.get("fin") == "repos long"]
-        self.ch.menagerie = [m for m in self.ch.menagerie if m.get("fin") != "repos long"]
-        return gone
+    def is_temporary_creature(self, inst: dict) -> bool:
+        """Créature qui dure moins de 24 heures : créatures des sorts de convocation et des capacités, sauf
+        familier, destriers, drake (jusqu'à 0 PV) et morts-vivants animés (contrôle de 24 heures)."""
+        key = inst.get("sort") or ""
+        if inst.get("fin") == "repos long":
+            return True
+        if not key or key in PERMANENT_SUMMONS or key.startswith("appel de familier"):
+            return False
+        return key not in THRALL_SPELLS
+
+    def temporary_creatures(self) -> list[dict]:
+        return [m for m in self.ch.menagerie if self.is_temporary_creature(m)]
+
+    def menagerie_long_rest(self) -> dict:
+        """Repos long : les créatures temporaires disparaissent ; rappel pour les morts-vivants animés."""
+        gone = [m["nom"] for m in self.temporary_creatures()]
+        self.ch.menagerie = [m for m in self.ch.menagerie if not self.is_temporary_creature(m)]
+        undead = [m["nom"] for m in self.ch.menagerie if m.get("sort") in THRALL_SPELLS]
+        self.last_rest_creatures = {"desinvoquees": gone, "morts_vivants": undead}
+        return self.last_rest_creatures
+
+    def dismiss_creatures(self, uids: list) -> list[str]:
+        names = [m["nom"] for m in self.ch.menagerie if m.get("uid") in uids]
+        self.ch.menagerie = [m for m in self.ch.menagerie if m.get("uid") not in uids]
+        return names
+
+    # ---------------------------------------------------------------- v54 : combat monté
+    def is_rideable(self, inst: dict) -> bool:
+        """Montures, créatures d'Appel de destrier (supérieur), drake du rôdeur à partir du niveau 7."""
+        ent = self.entity(inst.get("id", "")) or {}
+        if ent.get("entity_type") == "mount" or (inst.get("sort") or "").startswith("appel de destrier"):
+            return True
+        return inst.get("id") == "compagnon_drake" and self.class_level("Rôdeur") >= 7
+
+    def mounted(self) -> Optional[dict]:
+        return next((m for m in self.ch.menagerie if m.get("monte")), None)
+
+    def mount_cost(self) -> float:
+        """Monter ou descendre : moitié de votre vitesse (1,5 m pour le Cavalier, Né en selle)."""
+        if self.cavalier_level() >= 3:
+            return 1.5
+        return self.speed() / 2
+
+    def cavalier_level(self) -> int:
+        e = self.ch.find_class("Guerrier")
+        return e["niveau"] if e and "cavalier" in norm(e.get("sous_classe", "")) else 0
+
+    def mount_toggle(self, uid: str, mode: str = "Contrôlée") -> str:
+        """En selle (une seule monture à la fois) ou descendre ; le déplacement du tour est dépensé."""
+        inst = self.menagerie_get(uid)
+        if inst is None or not self.is_rideable(inst):
+            return ""
+        was = inst.get("monte")
+        for m in self.ch.menagerie:
+            m.pop("monte", None)
+        self.ch.tour_deplacement = float(self.ch.tour_deplacement) + self.mount_cost()
+        if was:
+            return "Vous descendez de {}.".format(inst["nom"])
+        inst["monte"] = mode if mode in ("Contrôlée", "Indépendante") else "Contrôlée"
+        return "En selle sur {} ({}).".format(inst["nom"], inst["monte"].lower())
+
+    def mount_speed(self) -> Optional[float]:
+        inst = self.mounted()
+        if inst is None:
+            return None
+        txt = str((self.entity(inst["id"]) or {}).get("speed", {}).get("walk", ""))
+        m = re.search(r"[\d.,]+", txt)
+        return float(m.group(0).replace(",", ".")) if m else None
+
+    def mount_reminders(self) -> list[str]:
+        out = []
+        if self.cavalier_level() >= 3:
+            out.append("Né en selle : avantage aux JS pour ne pas tomber ; monter ou descendre ne coûte que 1,5 m.")
+        feats = {norm(f) for f in self.chosen_feats()}
+        if feats & {norm("Combattant monté"), norm("Combattant monté (2024)")}:
+            out.append("Combattant monté : avantage aux attaques de corps à corps contre une créature non montée "
+                       "plus petite que votre monture ; vous pouvez détourner sur vous une attaque visant la "
+                       "monture ; JS de Dextérité de la monture : aucun dégât si réussi, moitié si raté.")
+        return out
 
     def command_cost(self, inst: dict, ent: dict) -> str:
         """Coût d'un ordre donné à la créature : "Action", "Action bonus" ou "" (pas d'ordre payant)."""

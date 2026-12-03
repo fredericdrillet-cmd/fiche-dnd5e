@@ -203,6 +203,69 @@ class CapacitesTests(unittest.TestCase):
         self.assertEqual(eng.entity_sheet(inst)["pv_max"], full // 2)
 
 
+class DureesEtMontureTests(unittest.TestCase):
+    def test_repos_long(self):
+        eng = sheet("Magicien", 9, "École de la Nécromancie")
+        eng.summon_cast("Appel de familier", 1, "chat")
+        eng.summon_cast("Animation des morts", 3, "zombi", 1)
+        eng.summon_cast("Invocation d'animaux", 3, "loup", 2)
+        self.assertEqual(len(eng.temporary_creatures()), 2)
+        eng.long_rest()
+        self.assertEqual(eng.last_rest_creatures["desinvoquees"], ["Loup 1", "Loup 2"])
+        self.assertEqual(eng.last_rest_creatures["morts_vivants"], ["Zombi"])   # rappel : contrôle de 24 h
+        self.assertEqual(sorted(m["id"] for m in eng.ch.menagerie), ["chat", "zombi"])
+
+    def test_capacites_temporaires(self):
+        eng = sheet("Rôdeur", 7, "Gardien de drake")
+        eng.feature_creature_create("cap:invoquer_drake", "Feu")
+        self.assertEqual(eng.temporary_creatures(), [])                   # drake : jusqu'à 0 PV
+        eng = sheet("Barde", 6, "Collège de la Création")
+        inst = eng.feature_creature_create("cap:representation_animee")[0]
+        self.assertEqual(eng.dismiss_creatures([inst["uid"]]), ["Objet dansant"])
+
+    def test_pacte_de_la_chaine(self):
+        eng = sheet("Occultiste", 3, "")
+        eng.summon_cast("Appel de familier", 1, "chat")
+        self.assertEqual(eng.creature_rows()[0]["attaques"], [])          # un familier n'attaque pas
+        eng.ch.pacte = "Pacte de la chaîne"
+        row = eng.creature_rows()[0]
+        self.assertIn("à la place d'une de vos attaques", row["tour"])
+
+    def test_deuxieme_drone(self):
+        self.assertEqual(len(sheet("Artificier", 8, "Automaturge").creature_rows()), 1)
+        self.assertEqual([r["nom"] for r in sheet("Artificier", 9, "Automaturge").creature_rows()],
+                         ["Drone", "Drone 2"])
+
+    def test_en_selle(self):
+        eng = sheet("Paladin", 5, "")
+        horse = eng.summon_cast("Appel de destrier", 2, "cheval_guerre")[0]
+        self.assertEqual(eng.turn_state()["vitesse"], 9.0)
+        self.assertIn("En selle", eng.mount_toggle(horse["uid"]))
+        st = eng.turn_state()
+        self.assertEqual((st["vitesse"], st["deplacement"]), (18.0, 4.5))       # vitesse du cheval, coût 4,5 m
+        row = eng.creature_rows()[0]
+        self.assertEqual((row["monture"], row["attaques"]), ("Contrôlée", []))
+        self.assertTrue([t for t in eng.turn_actions() if t["id"] == "monture:descendre"])
+        other = eng.menagerie_add("poney")
+        eng.mount_toggle(other["uid"], "Indépendante")                     # une seule monture à la fois
+        self.assertEqual([m.get("monte") for m in eng.ch.menagerie], [None, "Indépendante"])
+        self.assertTrue(eng.creature_rows()[1]["attaques"])                # indépendante : garde ses attaques
+        eng.use_turn_action("monture:descendre")
+        self.assertIsNone(eng.mounted())
+        wolf = eng.summon_cast("Invocation d'animaux", 3, "loup", 1)[0]
+        self.assertFalse(eng.is_rideable(wolf))
+
+    def test_drake_chevauchable_et_cavalier(self):
+        eng = sheet("Rôdeur", 3, "Gardien de drake")
+        drake = eng.feature_creature_create("cap:invoquer_drake", "Feu")[0]
+        self.assertFalse(eng.is_rideable(drake))
+        eng.ch.classes[0]["niveau"] = 7
+        self.assertTrue(eng.is_rideable(drake))
+        cav = sheet("Guerrier", 3, "Cavalier")
+        self.assertEqual(cav.mount_cost(), 1.5)
+        self.assertIn("Né en selle", cav.mount_reminders()[0])
+
+
 class UiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -235,9 +298,15 @@ class UiTests(unittest.TestCase):
         rows = win.engine.creature_rows()
         import ui.creature_bar as CB
         with mock.patch.object(CB, "ask_choice", return_value="Force (+1)"), \
+                mock.patch.object(CB, "ask_int", return_value=0), \
                 mock.patch.object(CB, "ask_yes_no", return_value=True) as yes:
             panel._on_save(rows[1])                                     # groupe : un jet par loup
         self.assertEqual(yes.call_args[0][2].count("d20"), 3)
+        with mock.patch.object(CB, "ask_choice", return_value="Force (+1)"), \
+                mock.patch.object(CB, "ask_int", return_value=12), \
+                mock.patch.object(CB, "ask_yes_no", return_value=True) as yes:
+            panel._on_save(rows[1])                                     # DD : réussite / échec marqués
+        self.assertIn("contre DD 12", yes.call_args[0][2])
         with mock.patch.object(CB, "ask_choice", side_effect=lambda *a: a[3][1]), \
                 mock.patch.object(CB, "ask_int", return_value=13), \
                 mock.patch.object(CB, "ask_yes_no", return_value=True) as yes:
@@ -274,6 +343,27 @@ class UiTests(unittest.TestCase):
         inst = win.engine.ch.menagerie[0]
         self.assertTrue(inst["moitie_pv"])
         self.assertEqual(inst["pv"], win.engine.entity_sheet(inst)["pv_max"])
+
+    def test_en_selle_et_retrait(self):
+        win = self._win(sheet("Paladin", 5, ""))
+        eng = win.engine
+        eng.summon_cast("Appel de destrier", 2, "cheval_guerre")
+        import ui.creature_bar as CB
+        panel = win.combat_tab.creature_panel
+        with mock.patch.object(CB, "ask_choice", side_effect=lambda *a: a[3][0]):
+            panel._on_ride(eng.creature_rows()[0])
+        self.assertEqual(eng.mounted()["monte"], "Contrôlée")
+        win.combat_tab.refresh()
+        panel._on_ride(eng.creature_rows()[0])
+        self.assertIsNone(eng.mounted())
+        eng.summon_cast("Invocation d'animaux", 3, "loup", 2)
+        eng.long_rest()
+        with mock.patch.object(CB, "ask_yes_no", return_value=True) as yes:
+            CB.show_long_rest_creatures(win)
+        self.assertIn("Loup 1", yes.call_args[0][2])
+        eng.summon_cast("Invocation d'animaux", 3, "loup", 2)
+        self.assertEqual(CB.offer_dismiss(win, "x"), [])                  # fenêtre fermée : rien retiré
+        win.combat_tab._on_end_combat()
 
     def test_tuile_canon(self):
         win = self._win(artificer(5, "Artilleur"))

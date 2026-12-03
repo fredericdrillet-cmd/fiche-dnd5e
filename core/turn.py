@@ -118,7 +118,8 @@ class TurnMixin:
 
     # ------------------------------------------------------------------ économie du tour
     def turn_state(self) -> dict:
-        speed = self.speed() * (2 if "foncer" in self.ch.effets_actifs else 1)    # Foncer : vitesse doublée
+        ride = self.mount_speed() if hasattr(self, "mount_speed") else None   # v54 : en selle -> sa vitesse
+        speed = (ride if ride else self.speed()) * (2 if "foncer" in self.ch.effets_actifs else 1)   # Foncer : x2
         return {"Action": bool(self.ch.tour_action), "Action bonus": bool(self.ch.tour_bonus),
                 "Réaction": bool(self.ch.reaction_utilisee), "Gratuit": False,
                 "deplacement": float(self.ch.tour_deplacement), "vitesse": speed}
@@ -518,6 +519,13 @@ class TurnMixin:
                                                                  "bestiale)." if sheet.get("attaques_multiples") == 2
                                                                  else ""),
                      ref={"compagnon": inst["uid"], "attaque": i})
+        mount = self.mounted()                            # v54 : combat monté — descendre de selle
+        if mount is not None:
+            cost = self.mount_cost()
+            tile("monture:descendre", "Descendre de selle", "🐎", "Gratuit", "Combat monté",
+                 "Vous descendez de {} ({}) : coûte {:g} m de déplacement.{}".format(
+                     mount["nom"], mount["monte"].lower(), cost,
+                     "".join(" " + r for r in self.mount_reminders())), ref={"monture": mount["uid"]})
         # v40 — règle optionnelle : boire soi-même une potion de son inventaire par une action bonus
         drinks = self.drinkable_potions() if self.rule_active("potion_action_bonus") else []
         if self.rule_active("potion_action_bonus"):
@@ -651,6 +659,8 @@ class TurnMixin:
                        degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
                                            (" (rage +{})".format(rage) if rage else ""), dmg, a["type"]),
                        message="{} : attaque.".format(t["nom"]))
+        elif tile_id.startswith("monture:"):              # v54 : descendre de selle
+            res.update(ok=True, message=self.mount_toggle(ref["monture"]))
         elif tile_id.startswith("compagnon:"):            # v52 : attaque du compagnon sur votre ordre
             inst = self.menagerie_get(ref["compagnon"])
             sheet = self.entity_sheet(inst) if inst else None

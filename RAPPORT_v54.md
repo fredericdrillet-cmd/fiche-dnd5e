@@ -239,6 +239,20 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   - Sorts lancés gratuitement par une capacité 2024 (Renforts féeriques, Compagnon draconique, Asservissement) :
     le sort lancé depuis l'onglet Magie appelle sa créature comme tout sort de convocation.
 
+- Durées, monture, groupe (décisions du joueur) :
+  - repos long : les créatures temporaires (convocations, canon, objet dansant, esprit du feu sauvage, zombis
+    fongiques, chien, spectre) sont désinvoquées et une fenêtre les liste ; familier, destriers, drake et
+    compagnons permanents restent ; rappel du contrôle de 24 heures des morts-vivants animés (qui restent) ;
+  - Fin du combat et repos court : une fenêtre propose de retirer les créatures temporaires (une case chacune) ;
+  - familier : pas d'attaque, sauf Pacte de la chaîne (à la place d'une de vos attaques, sa réaction) ;
+  - sauvegarde de groupe : DD facultatif, chaque créature marquée réussite / échec ;
+  - Automaturge : deuxième drone d'office au niveau 9 (Réseau maillé) ;
+  - combat monté : bouton En selle sur les montures, les créatures d'Appel de destrier (supérieur) et le drake
+    (niveau 7+), une seule monture à la fois ; contrôlée (par défaut : Foncer, Se désengager, Esquiver, ses
+    attaques masquées) ou indépendante (garde ses attaques) ; monter ou descendre coûte la moitié de votre
+    vitesse (1,5 m pour le Cavalier) ; en selle, la vitesse du tour est celle de la monture, tuile Descendre de
+    selle, rappels du Cavalier (Né en selle) et du don Combattant monté.
+
 ## 11. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,

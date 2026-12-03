@@ -43,7 +43,7 @@ class CreaturePanel(QGroupBox):
     # ------------------------------------------------------------------ affichage
     def refresh(self) -> None:
         rows = self.engine.creature_rows()
-        key = tuple((r["cle"], r["nom"], r["ca"], r["tour"], tuple((m["uid"], m["pv"], m["pv_max"], m["pv_temp"], m["statut"])
+        key = tuple((r["cle"], r["nom"], r["ca"], r["tour"], r.get("monture"), tuple((m["uid"], m["pv"], m["pv_max"], m["pv_temp"], m["statut"])
                                                                    for m in r["membres"]),
                      tuple((a["nom"], a["bonus"], a["degats"]) for a in r["attaques"])) for r in rows)
         self.shown = bool(rows)
@@ -84,6 +84,20 @@ class CreaturePanel(QGroupBox):
         hp.addStretch(1)
         v.addLayout(hp)
         acts = QHBoxLayout()
+        if r.get("chevauchable"):                        # v54 : combat monté — une seule monture à la fois
+            ride = QPushButton("🐎 Descendre" if r.get("monture") else "🐎 En selle")
+            ride.setToolTip(rich_tip("Combat monté", "Monter ou descendre coûte la moitié de votre vitesse "
+                                                     "(1,5 m pour le Cavalier). Une seule monture à la fois."))
+            ride.clicked.connect(lambda _=False, row=r: self._on_ride(row))
+            acts.addWidget(ride)
+        if r.get("monture") == "Contrôlée":
+            for name, why in (("Foncer", "vitesse doublée pour ce tour"), ("Se désengager", "pas d'attaque "
+                              "d'opportunité contre elle"), ("Esquiver", "les attaques contre elle ont un désavantage")):
+                b = QPushButton(name)
+                b.setToolTip(rich_tip(name, "Action de la monture contrôlée : " + why + "."))
+                b.clicked.connect(lambda _=False, n=name, w=why, row=r: self.win.statusBar().showMessage(
+                    "{} : {} ({}).".format(row["nom"], n, w), 8000))
+                acts.addWidget(b)
         for a in r["attaques"]:
             if a["bonus"] is not None:
                 text = "⚔ {} {} · {}".format(a["nom"], R.fmt_bonus(int(a["bonus"] or 0)), a["degats"] or "—")
@@ -107,7 +121,20 @@ class CreaturePanel(QGroupBox):
         acts.addWidget(tests)
         acts.addStretch(1)
         v.addLayout(acts)
+        if r.get("monture"):
+            for txt in self.engine.mount_reminders():
+                v.addWidget(make_label("🐎 " + txt, "muted", wrap=True))
         return box
+
+    def _on_ride(self, row: dict) -> None:
+        if row.get("monture"):
+            self._done(self.engine.mount_toggle(row["uid"]))
+            return
+        mode = ask_choice(self.win, "En selle — {}".format(row["nom"]), "Comment la montez-vous ?",
+                          ["Contrôlée (agit à votre initiative : Foncer, Se désengager, Esquiver)",
+                           "Indépendante (sa propre initiative, garde ses attaques)"])
+        if mode:
+            self._done(self.engine.mount_toggle(row["uid"], mode.split(" (")[0]))
 
     def _done(self, msg: str = "") -> None:
         if msg:
@@ -212,10 +239,17 @@ class CreaturePanel(QGroupBox):
         if row["nombre"] == 1:
             roll_dice(self.win, eng.entity_check_spec(inst, ability, True))
             return
+        dc = ask_int(self.win, "DD de la sauvegarde", "DD à battre (0 = sans DD : totaux seuls) ?", 0, 0, 40)
+        if dc is None:
+            return
         res = eng.creature_group_saves([m["uid"] for m in row["membres"]], ability)
+        lines = ["{} : d20 {} → {}{}".format(n, d, t, (" ✓ réussite" if t >= dc else " ✗ échec") if dc else "")
+                 for n, d, t in res]
+        if dc:
+            lines += ["", "{} réussite(s), {} échec(s) contre DD {}.".format(
+                sum(t >= dc for _n, _d, t in res), sum(t < dc for _n, _d, t in res), dc)]
         ask_yes_no(self.win, "{} ×{} — sauvegarde de {}".format(row["nom"], row["nombre"], ability),
-                   "\n".join("{} : d20 {} → {}".format(n, d, t) for n, d, t in res), yes="OK", no="Fermer",
-                   default_no=False)
+                   "\n".join(lines), yes="OK", no="Fermer", default_no=False)
 
     def _on_tests(self, row: dict) -> None:
         eng = self.engine
@@ -252,3 +286,46 @@ class CreaturePanel(QGroupBox):
         box.rejected.connect(dlg.reject)
         lay.addWidget(box)
         dlg.exec()
+
+
+def offer_dismiss(win, title: str) -> list[str]:
+    """v54 : fin du combat / repos court — une case par créature temporaire à faire disparaître."""
+    eng = win.engine
+    temps = eng.temporary_creatures()
+    if not temps:
+        return []
+    from PyQt6.QtWidgets import QCheckBox
+    dlg = QDialog(win)
+    dlg.setWindowTitle(title)
+    lay = QVBoxLayout(dlg)
+    lay.addWidget(make_label("Ces créatures ont-elles disparu ? Cochez celles à retirer.", "head", wrap=True))
+    boxes = []
+    for m in temps:
+        box = QCheckBox("{} — {}".format(m.get("nom", ""), m.get("sort_nom") or ""))
+        lay.addWidget(box)
+        boxes.append((box, m["uid"]))
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+    buttons.accepted.connect(dlg.accept)
+    buttons.rejected.connect(dlg.reject)
+    lay.addWidget(buttons)
+    if dlg.exec() != 1:
+        return []
+    gone = eng.dismiss_creatures([uid for box, uid in boxes if box.isChecked()])
+    if gone:
+        win.statusBar().showMessage("Créatures retirées : " + ", ".join(gone) + ".", 8000)
+    return gone
+
+
+def show_long_rest_creatures(win) -> None:
+    """v54 : fin du repos long — créatures désinvoquées et rappel des morts-vivants animés."""
+    info = getattr(win.engine, "last_rest_creatures", None) or {}
+    lines = []
+    if info.get("desinvoquees"):
+        lines.append("Créatures désinvoquées : " + ", ".join(info["desinvoquees"]) + ".")
+    if info.get("morts_vivants"):
+        lines.append("Morts-vivants animés ({}) : le contrôle dure 24 heures — relancez Animation des morts ou "
+                     "Création de mort-vivant pour le garder.".format(", ".join(info["morts_vivants"])))
+    if lines:
+        ask_yes_no(win, "🐾 Créatures après le repos long", "\n\n".join(lines), yes="OK", no="Fermer",
+                   default_no=False)
+    win.engine.last_rest_creatures = {}

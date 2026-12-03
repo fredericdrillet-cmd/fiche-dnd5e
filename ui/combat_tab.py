@@ -2036,6 +2036,8 @@ class CombatTab(BaseTab):
 
     def _on_end_combat(self):
         self.show_turn_banner("🏁 Fin du combat", ["• " + m for m in self.engine.end_combat()])
+        from .creature_bar import offer_dismiss          # v54 : créatures temporaires à retirer
+        offer_dismiss(self.win, "🏁 Fin du combat — créatures")
         self.changed()
 
     def _on_end_turn(self):

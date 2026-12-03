@@ -387,6 +387,11 @@ def run_rest(win, kind: str) -> bool:
             for k, box in getattr(dialog, "recovery_checks", {}).items():
                 if box.isChecked():
                     NF.slot_recovery_flow(win, k, spend_tile=True)
+        from .creature_bar import offer_dismiss, show_long_rest_creatures   # v54 : créatures temporaires
+        if kind == "long":
+            show_long_rest_creatures(win)
+        else:
+            offer_dismiss(win, "Repos court — créatures")
         msgs = getattr(dialog, "spell_messages", None)
         if kind == "long" and isinstance(msgs, list) and msgs:
             win.statusBar().showMessage(" ".join(msgs), 10000)
