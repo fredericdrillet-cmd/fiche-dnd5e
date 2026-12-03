@@ -79,7 +79,44 @@ class OptionsTests(unittest.TestCase):
         self.assertIn("esprit_bestial_air", ids(eng.summon_options("Convocation de bête (2024)", 2)))
 
     def test_destrier_2014(self):
-        self.assertIn("cheval_guerre", ids(make("Paladin", 5).summon_options("Appel de destrier", 2)))
+        opts = ids(make("Paladin", 5).summon_options("Appel de destrier", 2))
+        self.assertEqual(set(opts), {"cheval_guerre", "poney", "chameau", "matin", "srd_elan"})
+
+
+class SrdImportTests(unittest.TestCase):
+    """Créatures du bestiaire SRD (GrimoireMJ) ajoutées au chargement par data/Invocations_SRD.json."""
+
+    def test_fichier_et_fusion(self):
+        import json
+        data = json.loads((ROOT / "data" / "Invocations_SRD.json").read_text(encoding="utf-8"))
+        self.assertIn("CC BY 4.0", data["source"])
+        for e in data["entites_supplementaires"]:
+            self.assertIn(e["id"], DB.entities)
+            self.assertTrue(e["summon_info"]["sources"], e["id"])
+        for eid, sources in data["liens_sources"].items():
+            names = {s["name"] for s in DB.entities[eid]["summon_info"]["sources"]}
+            self.assertTrue({s["name"] for s in sources} <= names, eid)
+        names = [e["name"] for e in DB.entities.values()]
+        self.assertEqual(len(names), len(set(names)), "créature en double")
+
+    def test_sorts_completes(self):
+        eng = make()
+        self.assertIn("srd_lion", ids(eng.summon_options("Invocation d'animaux", 3)))
+        self.assertIn("srd_griffon", ids(eng.summon_options("Appel de destrier supérieur", 4)))
+        self.assertNotIn("srd_licorne", ids(eng.summon_options("Invocation de céleste", 7)))
+        self.assertIn("srd_licorne", ids(eng.summon_options("Invocation de céleste", 9)))
+        demons = ids(eng.summon_options("Convocation de démons mineurs", 3))
+        self.assertEqual((demons["srd_dretch"], demons["quasit"]), (8, 2))
+        self.assertIn("srd_xorn", ids(eng.summon_options("Invocation d'élémentaire", 5)))
+        self.assertEqual(make(ed="2024").summon_options("Invocation de céleste (2024)", 7), [])
+
+    def test_fiche_calculee(self):
+        eng = make()
+        inst = eng.summon_cast("Appel de destrier supérieur", 4, "srd_griffon")[0]
+        sheet = eng.entity_sheet(inst)
+        self.assertEqual(sheet["ca"], 12)
+        self.assertEqual(sheet["pv_max"], 59)
+        self.assertEqual([a.get("attack_bonus") for a in sheet["actions"] if a.get("attack_bonus")], [6, 6])
 
 
 class CastTests(unittest.TestCase):

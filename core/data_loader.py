@@ -517,7 +517,8 @@ class Database:
                               ("equipement_aventurier_dnd_5e", "equipement"), ("listes_de_classes", "sorts_listes"),
                               ("styles_de_combat_et_armures", "styles"), ("manifestations_occultes", "manifestations"),
                               ("objets", "objets_magiques"), ("manoeuvres", "actions_classes"),
-                              ("regles_sorts", "regles_sorts"), ("lexique", "lexique"), ("manuel", "manuel")):
+                              ("regles_sorts", "regles_sorts"), ("lexique", "lexique"), ("manuel", "manuel"),
+                              ("entites_supplementaires", "entites_sup")):
                 if key in content:
                     return kind
             if any(k.startswith("sorts_niveau") for k in content):
@@ -597,6 +598,18 @@ class Database:
         acts = raw.get("actions_classes", {})
         self.class_actions = [a for a in acts.get("actions", []) if a.get("id") and a.get("classe")]
         self.entities = {e["id"]: e for e in raw.get("entites", []) if isinstance(e, dict) and e.get("id")}
+        sup = raw.get("entites_sup") or {}               # v54 : créatures SRD des sorts de convocation (Invocations_SRD)
+        for e in sup.get("entites_supplementaires", []):
+            if isinstance(e, dict) and e.get("id"):
+                self.entities.setdefault(e["id"], e)
+        for eid, sources in (sup.get("liens_sources") or {}).items():
+            ent = self.entities.get(eid)
+            if ent is None:
+                continue
+            info = ent.setdefault("summon_info", {}) or {}
+            ent["summon_info"] = info
+            have = {s.get("name") for s in info.setdefault("sources", [])}
+            info["sources"] += [s for s in sources if s.get("name") not in have]
         self.maneuvers = {m["nom"]: m.get("description", "") for m in acts.get("manoeuvres", [])}
         self.cunning_actions = list(acts.get("ruse", []))
         self.class_passives = {k: list(v) for k, v in acts.get("passifs", {}).items()}

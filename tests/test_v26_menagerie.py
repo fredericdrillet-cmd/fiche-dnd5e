@@ -31,9 +31,9 @@ def window():
 
 class CatalogueTests(unittest.TestCase):
     def test_entities_loaded(self):
-        self.assertEqual(len(DB.entities), 102)                    # 95 + 7 montures (v36)
+        self.assertEqual(len(DB.entities), 143)    # 95 + 7 montures (v36) + 41 créatures SRD des convocations (v54)
         eng = make("Guerrier", 1)
-        self.assertEqual(len(eng.entities_of_type("summons")), 63)
+        self.assertEqual(len(eng.entities_of_type("summons")), 103)
         self.assertEqual(len(eng.entities_of_type("familiar")), 23)
         self.assertEqual(len(eng.entities_of_type("class_companion")), 9)
 

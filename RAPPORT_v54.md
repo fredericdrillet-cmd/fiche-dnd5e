@@ -165,7 +165,7 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   FP, ×2, ×3, ×4 aux niveaux supérieurs). Les Convocations (Tasha) prennent le niveau de l'emplacement pour leur
   fiche (PV, CA, attaques).
 - Formes du Pacte de la chaîne seulement avec ce pacte ; variantes « accord du MJ » signalées. Appel de destrier
-  (2014) : cheval de guerre, poney, chameau, mâtin. Noms de sorts différents des sources rapprochés (Convocation
+  (2014) : cheval de guerre, poney, chameau, mâtin, élan. Noms de sorts différents des sources rapprochés (Convocation
   de rejeton d'ombre, d'artificiel, Invocation d'êtres sylvestres).
 - Un nouvel Appel de familier remplace l'ancien familier ; une Convocation relancée remplace sa créature ; quand la
   concentration est rompue, les créatures de ce sort disparaissent de l'onglet. Animation des morts s'accumule.
@@ -173,8 +173,15 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
   plus de créatures (esprit ou zone d'effet) ; rien n'est proposé. Appel de destrier 2024 (destrier d'outre-monde)
   n'a pas encore de profil dans la base.
 - Compagnon sauvage (Druide) : la tuile propose aussi le familier.
+- Créatures manquantes importées du bestiaire SRD 5.1 (CC BY 4.0) du projet GrimoireMJ
+  (`tools/import_invocations_srd.py CHEMIN/data/srd/monstres.json`, `--check`) dans un fichier ajouté,
+  `data/Invocations_SRD.json`, fusionné au chargement (aucun fichier existant réécrit) : 41 créatures (bêtes de FP
+  1/4 à 2 pour Invocation d'animaux, fées, azer, magmatique, xorn, couatl, pégase, licorne, dretch, élan, griffon,
+  rhinocéros…) et 10 liens vers des créatures existantes (montures, quasit, lutin, loup sanguinaire, tigre à dents
+  de sabre). Sorts désormais couverts en plus : Invocation de céleste (licorne au niveau 9), Appel de destrier
+  supérieur, Convocation de démons mineurs ; Appel de destrier gagne l'élan.
 - Non couvert : Appel infernal (sort absent de la base), Serviteurs morts-vivants du nécromancien (bonus de PV et
-  de dégâts non appliqués aux fiches).
+  de dégâts non appliqués aux fiches), Convocation de démon majeur (aucun démon de FP ≤ 5 dans le SRD).
 
 ## 11. Tests
 

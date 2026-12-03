@@ -110,15 +110,14 @@ SUMMON_ALIASES = {"convocation de rejeton d'ombre": "convocation d'engeance de l
                   "invocation d'etres sylvestres": "invocation d'etres des bois"}
 # 2024 : ces sorts n'appellent plus de créatures (esprit ou zone d'effet décrits par le sort)
 NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs", "invocation d'etres des bois",
-                    "invocation de fee", "invocation d'elementaire"}
+                    "invocation de fee", "invocation d'elementaire", "invocation de celeste"}
 # tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
 FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
                    "cap:compagnon_sauvage_druide_sort": "Appel de familier"}
-STEEDS = ("cheval_guerre", "poney", "chameau", "matin")     # Appel de destrier (2014)
 # créatures par facteur de puissance (Invocation d'animaux, d'élémentaires mineurs, d'êtres des bois — 2014)
 _BY_CR = {"0": 8, "1/8": 8, "1/4": 8, "1/2": 4, "1": 2, "2": 1}
 _SCALE = {"invocation d'animaux": (3, {5: 2, 7: 3, 9: 4}), "invocation d'elementaires mineurs": (4, {6: 2, 8: 3}),
-          "invocation d'etres des bois": (4, {6: 2, 8: 3})}
+          "invocation d'etres des bois": (4, {6: 2, 8: 3}), "convocation de demons mineurs": (3, {6: 2, 8: 3})}
 
 
 def spell_base(name: str) -> str:
@@ -182,11 +181,8 @@ class CompanionsMixin:
         level = int(level or spell.get("niveau") or 0)
         if is_2024 and base in NO_CREATURE_2024:
             return []
-        if base == "appel de destrier":
-            if is_2024:
-                return []
-            return [{"id": i, "nom": ents[i]["name"], "nombre": 1, "note": "forme du destrier (céleste, fée ou "
-                     "fiélon)"} for i in STEEDS if i in ents]
+        if base == "appel de destrier" and is_2024:      # destrier d'outre-monde : pas de profil dans la base
+            return []
         chain = norm(getattr(self.ch, "pacte", "") or "") == norm("Pacte de la chaîne")
         out = []
         for e in ents.values():
