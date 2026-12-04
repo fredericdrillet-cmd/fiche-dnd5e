@@ -332,11 +332,15 @@ class FeatEffectsMixin:
 
     def _choice_options(self, feat: str, c: dict) -> dict[str, str]:
         kind = c.get("kind")
+        # v54 : une nouvelle maîtrise ne peut pas être une compétence déjà maîtrisée (historique, classe…) — sauf
+        # ce que ce choix a déjà retenu ; les choix d'expertise (« mode ») gardent toutes les compétences
+        owned = set() if c.get("mode") else self._base_skill_profs()   # les choix du don ne sont pas des cases
         if kind == "competence":
             names = c.get("options") or [s["nom"] for s in self.db.skills]
-            return {n: "" for n in names}
+            return {n: "" for n in names if n not in owned}
         if kind == "comp_outil":
-            return {**{s["nom"]: "Compétence" for s in self.db.skills}, **{t["nom"]: "Outil" for t in self.db.tools}}
+            return {**{s["nom"]: "Compétence" for s in self.db.skills if s["nom"] not in owned},
+                    **{t["nom"]: "Outil" for t in self.db.tools}}
         if kind == "outil":
             return {t["nom"]: t.get("categorie", "") for t in self.db.tools}
         if kind == "outil_artisan":

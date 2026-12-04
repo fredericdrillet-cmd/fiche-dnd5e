@@ -9,6 +9,8 @@ avant / après se calcule sur la copie ; rien ne touche la vraie fiche tant que 
 """
 from __future__ import annotations
 
+import re
+
 from collections import Counter
 
 import copy
@@ -289,10 +291,13 @@ class LevelUpMixin:
                 new.append(m)
         inline = [dict(m, kind=INLINE[(m["onglet"], m["encart"])]) for m in new       # choix DE CE NIVEAU
                   if (m["onglet"], m["encart"]) in INLINE]
-        # v40 : nouveaux sorts (sorts mineurs, sorts connus, grimoire) choisis DANS l'assistant ; la préparation
-        # quotidienne reste à faire dans l'onglet Magie
-        spells = [dict(m, kind="sorts") for m in new if (m["onglet"], m["encart"]) == ("magie", "Sorts")
-                  and "a preparer" not in R.norm(m["message"])]
+        # v40 : nouveaux sorts choisis DANS l'assistant. v54 : TOUS les sorts manquants de la classe montée
+        # (mineurs, connus, grimoire ET sorts à préparer — les lanceurs 2024 et les Clercs, Druides, Paladins
+        # préparent) bloquent la confirmation, même si le même manque existait avant le niveau
+        spells = [dict(m, kind="sorts") for m in sim.missing_choices() if (m["onglet"], m["encart"]) ==
+                  ("magie", "Sorts") and m["message"].startswith(class_name + " :")
+                  and re.search(r"a (choisir|preparer)$|a inscrire", R.norm(m["message"]))]
+        new = [m for m in new if m["message"] not in {x["message"] for x in spells}]
         inline += spells
         # v43 : manifestations occultes de l'Occultiste choisies DANS l'assistant
         manifs = [dict(m, kind="manifestations") for m in new if (m["onglet"], m["encart"]) ==
@@ -307,6 +312,15 @@ class LevelUpMixin:
                  [{k: v for k, v in x.items() if k != "kind"} for x in spells]]
         return {"classe": class_name, "niveau": lvl, "aptitudes": gained, "dans_assistant": inline,
                 "ensuite": later, "recap": self.level_up_recap(sim)}
+
+    def level_spells_missing(self, sim, class_name: str) -> dict:
+        """v54 : sorts encore à faire pour une classe dans l'assistant, séparés par onglet :
+        {"mineurs": [messages], "sorts": [messages de niveau 1+ : connus, grimoire, à préparer]}."""
+        rows = [m["message"] for m in sim.missing_choices() if (m["onglet"], m["encart"]) == ("magie", "Sorts")
+                and m["message"].startswith(class_name + " :")
+                and re.search(r"a (choisir|preparer)$|a inscrire", R.norm(m["message"]))]
+        return {"mineurs": [x for x in rows if "mineur" in R.norm(x)],
+                "sorts": [x for x in rows if "mineur" not in R.norm(x)]}
 
     @staticmethod
     def _concerns_class(m: dict, class_name: str) -> bool:

@@ -191,6 +191,13 @@ class SkillsTab(BaseTab):
             st["expertise"] = not st.get("expertise")
         else:
             name = names[row]
+            if not st.get("maitrise") and name in self.engine.other_skill_grants():   # v54 : déjà maîtrisée
+                try:
+                    self.win.statusBar().showMessage("{} est déjà maîtrisée (don, espèce ou aptitude) : cochez une "
+                                                     "autre compétence.".format(name), 8000)
+                except (AttributeError, TypeError):
+                    pass
+                return
             if st.get("maitrise") and name in self.ch.competences_historique:   # v52 : confirmation
                 from .dialogs import ask_yes_no
                 parent = getattr(self.win, "dialog", self.win)     # assistant : fenêtre de l'assistant

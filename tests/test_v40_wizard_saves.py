@@ -65,11 +65,12 @@ class WizardSpellTests(unittest.TestCase):
         self.assertEqual(eng.level_spell_plan(sim, "Magicien")["grimoire"][1] -
                          eng.level_spell_plan(sim, "Magicien")["grimoire"][0], 2)
 
-    def test_preparation_stays_in_magic_tab(self):
+    def test_preparation_in_wizard(self):
+        """v54 : les sorts à préparer gagnés au niveau se choisissent aussi DANS l'assistant (bloquant)."""
         eng = make("Clerc", 1, "Domaine de la Vie")
         full_spells(eng, "Clerc")
         rep = eng.level_up_report(eng.simulate_level_up("Clerc"), "Clerc")
-        self.assertFalse(any("préparer" in m["message"] for m in rep["dans_assistant"]))
+        self.assertTrue(any("préparer" in m["message"] for m in rep["dans_assistant"]))
 
     def test_plus_one_two_needs_different_abilities(self):
         eng = make("Guerrier", 3, "Champion")

@@ -417,12 +417,27 @@ Corrections :
 
 `tests/test_v54_vitesses.py`.
 
-## 18. Tests
+## 18. Retours : sorts à la montée de niveau, compétences à la création
+
+- Montée de niveau : l'étape « Nouveaux sorts » se cochait dès les tours de magie choisis, car les sorts à
+  préparer (tous les lanceurs 2024, Clerc, Druide, Paladin 2014) ne comptaient pas, et un manque déjà présent avant
+  le niveau était ignoré. Désormais, tous les sorts de la classe montée — tours de magie, sorts connus, grimoire,
+  sorts à préparer — doivent être faits avant de confirmer. Un bandeau rappelle ce qui reste (« Sorts de niveau
+  1+ : 2 sorts à préparer »), et les onglets portent ⚠ ou ✔.
+- Création niveau 1 (balayage de toutes les classes × espèces × historiques à compétences) : une compétence
+  déjà accordée par un don (Doué), un choix d'espèce ou d'historique ou une aptitude pouvait être recochée comme
+  choix de classe et comptait — un choix perdu sans avertissement. Elle ne compte plus, et l'onglet Compétences
+  refuse ce clic avec un message. Le don Doué (et les dons à compétence) ne propose plus une compétence déjà
+  maîtrisée (Escamotage du Charlatan).
+
+`tests/test_v54_sorts_niveau.py`.
+
+## 19. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

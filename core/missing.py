@@ -100,7 +100,8 @@ class MissingChoicesMixin:
         if not self.ch.classes:
             return 0
         st = self.class_skill_status()
-        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", []))
+        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", [])) | \
+            self.other_skill_grants()                    # v54 : accordée ailleurs = pas un choix
         have = [n for n, s in self.ch.competences.items() if s.get("maitrise") and n not in fixed]
         expected = st["nombre"] + self.race_skill_picks() + sum(n for _, n, _o in self.multiclass_skill_picks())
         return max(0, expected - len(have))

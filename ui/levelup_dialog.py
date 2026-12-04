@@ -921,6 +921,8 @@ class LevelUpDialog(QDialog):
                                     wrap=True))
             tabs = QTabWidget()
             w = {"tabs": tabs, "filtre_niveau": None}
+            w["reste"] = make_label("", "warn", wrap=True)   # v54 : ce qui reste à choisir, onglet par onglet
+            bl.addWidget(w["reste"])
             # --- onglet 1 : tours de magie
             t0 = QWidget()
             l0 = QVBoxLayout(t0)
@@ -1233,9 +1235,22 @@ class LevelUpDialog(QDialog):
         label = "Sorts connus" if plan["connus"] else "Grimoire" if plan["grimoire"] else "Sorts préparés"
         w["cnt1"].setText("{} : {} / {}{}".format(label, quota[0], quota[1], "  (+{} à ce niveau)".format(
             plan["gain_sorts"]) if plan["gain_sorts"] else "") if quota else "Aucun sort de niveau 1+")
-        w["tabs"].setTabText(0, "Tours de magie ({} / {})".format(have0, max0))
-        w["tabs"].setTabText(1, "Sorts de niveau 1+ ({} / {})".format(quota[0], quota[1]) if quota else
-                             "Sorts de niveau 1+")
+        todo = eng.level_spells_missing(self.sim, cls)   # v54 : sorts de niveau 1+ aussi obligatoires
+        w["tabs"].setTabText(0, "{}Tours de magie ({} / {})".format("⚠ " if todo["mineurs"] else "✔ ", have0, max0))
+        w["tabs"].setTabText(1, ("⚠ " if todo["sorts"] else "✔ ") + ("Sorts de niveau 1+ ({} / {})".format(
+            quota[0], quota[1]) if quota else "Sorts de niveau 1+"))
+        lines = ["Tours de magie : " + x.split(" : ", 1)[1] for x in todo["mineurs"]] + \
+                ["Sorts de niveau 1+ : " + x.split(" : ", 1)[1] for x in todo["sorts"]]
+        w["reste"].setText("⚠ Il reste à faire avant de confirmer le niveau — " + " ; ".join(lines) + "."
+                           if lines else "✔ Tous les sorts de {} sont choisis et préparés.".format(cls))
+        w["reste"].setProperty("role", "warn" if lines else "head")
+        st = w["reste"].style()
+        if st is not None:                               # nouvelle couleur après le changement de rôle
+            try:
+                st.unpolish(w["reste"])
+                st.polish(w["reste"])
+            except (AttributeError, TypeError):
+                pass
         if prep["toujours"]:
             w["prep_label"].setText("Préparés : tous vos sorts connus ({} / {}) — classe à sorts connus".format(
                 prep["prepares"], prep["maximum"]))

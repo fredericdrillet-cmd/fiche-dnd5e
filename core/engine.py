@@ -968,9 +968,16 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def class_skill_status(self) -> dict:
         """Compétences de classe : liste de choix, nombre autorisé, nombre coché (hors historique)."""
         info = self.db.start_info(self.first_class()) if self.ch.classes else {"competences": [], "nb_competences": 0}
-        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", []))  # v53 : espèce
+        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", [])) | \
+            self.other_skill_grants()                    # v53 : espèce ; v54 : dons, choix d'espèce, aptitudes
         picked = [n for n, st in self.ch.competences.items() if st.get("maitrise") and n not in fixed]
         return {"options": info["competences"], "nombre": info["nb_competences"], "choisies": picked}
+
+    def other_skill_grants(self) -> set[str]:
+        """v54 : compétences maîtrisées par une autre source que les cases cochées (dons, choix d'espèce ou
+        d'historique, aptitudes de classe, manifestations) : les recocher ne compte pas comme un choix."""
+        return self.feat_skill_grants()[0] | self.race_skill_grants() | self.class_skill_grants() | \
+            self.subclass_skill_grants() | self.build_skill_grants() | self.invocation_skills()
 
     def off_list_skills(self) -> list[str]:
         """v52 : compétences maîtrisées hors de la liste de la classe (l'historique ne compte pas ; les choix libres
