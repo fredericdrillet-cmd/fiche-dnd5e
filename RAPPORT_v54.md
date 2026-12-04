@@ -572,7 +572,11 @@ Corrections :
 - **Tieffelin féral, variante Ailé** : le vol de 9 m apparaît dès le choix (le calcul des effets passifs ne tenait pas compte des choix d'espèce).
 - **Export PDF** : encart « Compagnons » en page 2 pour les créatures permanentes (familier, compagnon de rôdeur, destrier, morts-vivants animés) — CA, PV, vitesses, attaques avec bonus et dégâts, traits ; les créatures temporaires restent sur l'écran. Les armes et armures magiques portent leur nom complet (*Épée longue +1*).
 
-## 27. Tests
+## 27. Performances (bloc F de la vérification)
+
+Mesures sur un personnage lourd (niveau 20 en trois classes, 80 sorts, 25 objets magiques, 80 objets) : chargement de la base 0,4 s ; un clic en partie (recalcul complet et onglet « En partie ») 0,09 s ; chaque autre onglet moins de 0,04 s ; première ouverture d'un onglet 0,25 à 0,3 s. Les choix de construction (`build_option_sets`, appelés environ 2000 fois par rafraîchissement) sont désormais mémorisés pendant un lot de rafraîchissement : l'onglet « En partie » passe de 0,059 à 0,035 s. La pile d'annulation des montées de niveau pèse 39 Ko pour 15 montées.
+
+## 28. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`

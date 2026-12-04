@@ -20,6 +20,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .rules import norm
+from .engine_extras import _batch_memo
 
 HUNTER_2014 = [
     ("chasseur_proie", 3, "Proie du chasseur", {
@@ -120,6 +121,7 @@ class BuildChoicesMixin:
                 "chosen": [c for c in self._chosen(key, total) if c in options]}
 
     # ------------------------------------------------------------------ ensembles de choix
+    @_batch_memo                                         # v54 : appelé ~2000 fois par rafraîchissement
     def build_option_sets(self) -> list[dict]:
         out = []
         ed = getattr(self, "sheet_edition", 2014)
