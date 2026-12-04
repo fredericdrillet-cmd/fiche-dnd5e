@@ -272,8 +272,6 @@ TILES = [
       "Tentacule spectral à 18 m pendant 1 minute : attaque de sort au corps à corps, froid, vitesse −3 m.",
       uses="BM", degats={1: "1d8", 10: "2d8"}, type_degats="froid"),
     # ================================================================== PALADIN
-    T("toucher_purifiant", "Toucher purifiant", "✋", "Paladin", "", 14, "Action",
-      "Mettez fin à un sort affectant vous-même ou une créature consentante touchée.", uses="MOD:Charisme"),
     T("vengeur_implacable", "Vengeur implacable", "⚔️", "Paladin", "vengeance", 7, "Spécial",
       "Après une attaque d'opportunité qui touche : déplacez-vous de la moitié de votre vitesse sans attaque "
       "d'opportunité."),
@@ -573,6 +571,8 @@ class ClassTilesMixin:
             if getattr(self, "sheet_edition", 2014) != t["ed"] or t["sc"] not in norm(e.get("sous_classe", "")):
                 return 0
         elif t["sc"] and t["sc"] not in sub_norm_of(e):
+            return 0
+        if not t["sc"] and self.feature_replaced(norm(t.get("capacite") or t["nom"])):   # option de Tasha choisie
             return 0
         return e["niveau"]
 

@@ -253,12 +253,34 @@ sort (liens `summon_info` de `data/Familiers_Invocations.json`), puis le nombre,
     vitesse (1,5 m pour le Cavalier) ; en selle, la vitesse du tour est celle de la monture, tuile Descendre de
     selle, rappels du Cavalier (Né en selle) et du don Combattant monté.
 
-## 11. Tests
+## 11. Montée 1 → 20 de toutes les classes et sous-classes (lot 1 de la vérification)
+
+Balayage de chaque classe et de chaque sous-classe, 2014 et 2024, à tous les niveaux de 1 à 20 (environ 4 800
+fiches) : aucun plantage (PV, emplacements, compteurs, choix, tuiles, créatures), bonus de maîtrise et
+emplacements conformes aux tables du Manuel des Joueurs (incantateurs complets, demi-incantateurs 2014 et 2024,
+Artificier, Chevalier occulte et Arnaqueur arcanique). Sorts connus 2014 et sorts préparés 2024, compteurs
+(rages, ki / concentration, points de sorcellerie, Formes sauvages, Second souffle, Conduit divin), niveaux
+d'amélioration de caractéristiques (Guerrier 6 et 14, Roublard 10) et choix de l'assistant à chaque niveau
+relus : conformes. Corrections :
+
+- tuiles 2014 qui apparaissaient sur une fiche 2024 : Sérénité, Corps vide, Projection astrale (corps vide),
+  Âme diamantée (le Moine 2024 a Survivant discipliné), Conscience primitive, Disparition, Camouflage
+  (Rôdeur), Restauration de sorcellerie (Ensorceleur 2024 : Restauration d'ensorceleur au niveau 5), Contact
+  purifiant (Paladin 2024 : Contact restaurateur) ;
+- Paladin 2014 : la tuile « Toucher purifiant » faisait doublon avec « Contact purifiant » — retirée ;
+- Rôdeur 2024 : deux compteurs pour Marque du chasseur sans emplacement — il n'en reste qu'un (celui de la
+  tuile) ;
+- option de Tasha qui remplace une aptitude (Voile de la nature, Conscience primordiale…) : la tuile de
+  l'aptitude remplacée disparaît ;
+- assistant de montée de niveau : deux choix en attente de même libellé (Champion 2014 au niveau 10 sans avoir
+  choisi son premier style) n'en montraient qu'un.
+
+## 12. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

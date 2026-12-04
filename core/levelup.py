@@ -9,6 +9,8 @@ avant / après se calcule sur la copie ; rien ne touche la vraie fiche tant que 
 """
 from __future__ import annotations
 
+from collections import Counter
+
 import copy
 from typing import Optional
 from . import rules as R
@@ -278,8 +280,13 @@ class LevelUpMixin:
         entry = sim.ch.find_class(class_name)
         lvl = entry["niveau"]
         gained = [f for f in sim.features(entry) if f["niveau"] == lvl and f["debloque"]]
-        before = {m["message"] for m in self.missing_choices()}
-        new = [m for m in sim.missing_choices() if m["message"] not in before]
+        before = Counter(m["message"] for m in self.missing_choices())   # comptés : deux choix de même libellé
+        new = []
+        for m in sim.missing_choices():
+            if before[m["message"]]:
+                before[m["message"]] -= 1
+            else:
+                new.append(m)
         inline = [dict(m, kind=INLINE[(m["onglet"], m["encart"])]) for m in new       # choix DE CE NIVEAU
                   if (m["onglet"], m["encart"]) in INLINE]
         # v40 : nouveaux sorts (sorts mineurs, sorts connus, grimoire) choisis DANS l'assistant ; la préparation

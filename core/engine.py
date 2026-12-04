@@ -2461,11 +2461,6 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             result.append({"key": "chatiment_gratuit", "label": "Châtiment divin gratuit", "total": 1,
                            "kind": "conduit", "recover": "repos long", "where": "combat", "de": "",
                            "info": "Lancer Châtiment divin sans emplacement — repos long"})
-        marks = cell("Rôdeur", "ennemi_favori")
-        if marks:                                         # 2024 : Marque du chasseur sans emplacement
-            result.append({"key": "ennemi_favori", "label": "Ennemi juré (Marque du chasseur)", "total": int(marks),
-                           "kind": "conduit", "recover": "repos long", "where": "combat",
-                           "info": "Lancer Marque du chasseur sans dépenser d'emplacement — repos long", "de": ""})
         return result
 
     def resource_used(self, key: str) -> int:

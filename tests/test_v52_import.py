@@ -177,7 +177,8 @@ class Sheet2024Tests(unittest.TestCase):
         monk = {t["key"]: t for t in self.new2024("Moine", 5).resource_trackers()}
         self.assertEqual(monk["ki"]["label"], "Points de concentration")
         rgr = {t["key"]: t for t in self.new2024("Rôdeur", 5).resource_trackers()}
-        self.assertEqual(rgr["ennemi_favori"]["total"], 3)
+        self.assertEqual(rgr["cap:marque_gratuite"]["total"], 3)          # un seul compteur (tuile)
+        self.assertNotIn("ennemi_favori", rgr)
         self.assertNotIn("cap:ennemi_jure", rgr)
 
 
