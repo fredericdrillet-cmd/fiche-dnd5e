@@ -61,6 +61,16 @@ FEAT_DUPLICATES_2014 = {"Résistant": "Résilient", "Maîtrise des armures lég�
                         "Maîtrise des armures intermédiaires": "Protection intermédiaire",
                         "Maîtrise des armures lourdes": "Protection lourde",
                         "Agilité des courts-sur-pattes": "Trapu mais agile"}
+# v54 : dons 2014 de la base sans équivalent officiel (source citée erronée) — proposés seulement en mode libre
+FEATS_2014_UNOFFICIAL = (
+    "Acolyte de Strixhaven", "Agent de Strixhaven", "Adepte de la pieuvre", "Affinité draconique", "Agent secret",
+    "Ambassadeur des profondeurs", "Artisan des métaux", "Artiste prodige", "Ascendance ténébreuse", "Audacieux",
+    "Bénédiction de la nature", "Bénédiction du dragon", "Chirurgien de combat", "Connaissance ancestrale",
+    "Connaisseur des glyphes", "Connaisseur des plans", "Disciple des dragons", "Ensorceleur des arcanes",
+    "Explorateur robuste", "Fureur des dragons", "Initié de la magie dragonne", "Initié aux arts martiaux",
+    "Inquisiteur rigoureux", "Marque de recherche", "Maître de la forge", "Maître des bêtes",
+    "Maître des ombres et de la nuit", "Médium spirituel", "Perceptif", "Résistance draconique",
+    "Spécialiste des pièges", "Vigueur surhumaine", "Voyageur dimensionnel", "Érudit du feu", "Acéré")
 # catégories de « dons » 2014 qui n'en sont pas au sens de l'amélioration de caractéristique (Theros, faveurs…)
 FEAT_CATEGORIES_EXCLUDED = ("piete", "piété", "benediction", "charme", "surnaturel", "faveur epique", "don sombre")
 
@@ -390,6 +400,9 @@ def _merge_feats(db, cat, stats):
     for dup, official in FEAT_DUPLICATES_2014.items():   # v54 : doublons masqués des choix
         if dup in db.feats and official in db.feats:
             db.feats[dup]["doublon_de"] = official
+    for name in FEATS_2014_UNOFFICIAL:
+        if name in db.feats:
+            db.feats[name]["non_officiel"] = True
     for f in cat.list("dons", "2024"):
         asi, choices = _asi(f.get("benefices"))
         _add_feat(db, f, 2024, asi, choices, normalize_feat, stats)

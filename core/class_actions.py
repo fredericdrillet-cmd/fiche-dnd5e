@@ -438,7 +438,8 @@ class ClassActionsMixin:
                 ok, why, cost_txt, backup = True, "", alt["cout_txt"] + " (utilisations épuisées)", True
         if ok and a.get("requiert_effet") and a["requiert_effet"] not in self.active_effect_keys():
             ok, why = False, "Uniquement {}.".format("en rage" if a["requiert_effet"] == "rage" else
-                                                     "sous l'effet requis")
+                                                     "pendant la Métamorphose" if a["requiert_effet"] ==
+                                                     "longues_dents" else "sous l'effet requis")
         if ok and a.get("par_tour") and self.per_turn_used(a["id"]):
             ok, why = False, "Déjà utilisée ce tour (une fois par tour)."
         if ok and a.get("attaque_arme") and not a.get("naturelle") and self.action_weapon_slot(a) is None:
@@ -460,7 +461,7 @@ class ClassActionsMixin:
         if ok and a.get("rend") and self.resource_used(a["rend"]) <= 0:
             ok, why = False, ("Réserve de dés psioniques déjà pleine." if "psi" in a["rend"] else
                               "Rien à récupérer : réserve déjà pleine.")
-        active = bool(a.get("bascule") and a.get("effet") in self.ch.effets_actifs)
+        active = bool(a.get("bascule") and any(k in self.ch.effets_actifs for k in self._action_effect_keys(a)))
         if active:                                       # capacité en cours : y mettre fin est gratuit
             ok, why, cost_txt = True, "", "—"
         if ok and not active and a.get("effet") == "rage" and self.ch.forme_type == "metamorphose":
@@ -606,6 +607,10 @@ class ClassActionsMixin:
         return D.spec_from_detail(title, "attaque", detail + fx["detail"], fx["avantage"], fx["desavantage"],
                                   fx["echec"])
 
+    @staticmethod
+    def _action_effect_keys(a: dict) -> list[str]:
+        return [k for k in [a.get("effet", "")] + [o["effet"] for o in a.get("options_effet", []) or []] if k]
+
     def use_class_action(self, action_id: str, slot_level: int = 0, choice: str = "") -> dict:
         """
         Déclenche une action : dépense la ressource (ou l'emplacement), applique l'état associé et renvoie
@@ -626,7 +631,9 @@ class ClassActionsMixin:
             return {"ok": False, "message": "{} : {}".format(a["nom"], state["raison"]), "attaque": None,
                     "degats": None, "soin": False}
         if state.get("actif"):                           # capacité active : on y met fin, sans coût
-            self.remove_effect(a["effet"])
+            for k in self._action_effect_keys(a):        # v54 : forme choisie à l'activation (Révélation céleste)
+                if k in self.ch.effets_actifs:
+                    self.remove_effect(k)
             if a["effet"] == "rage" and "frenesie" in self.ch.effets_actifs and self.sheet_edition == 2014:
                 self.remove_effect("frenesie")           # v52 : Frénésie 2014 — un niveau d'épuisement
                 return {"ok": True, "message": "{} : fin de l'effet. {}".format(a["nom"], self.gain_exhaustion(
@@ -762,6 +769,8 @@ class ClassActionsMixin:
         effect = a.get("effet", "")
         if a["id"] == "ruse" and choice:                 # Action astucieuse : Foncer / Se désengager / Se cacher
             effect = {"foncer": "foncer", "se desengager": "desengagement", "se cacher": "cache"}.get(norm(choice), effect)
+        if a.get("choix") == "forme" and choice:        # v54 : forme de transformation choisie à l'activation
+            effect = next((o["effet"] for o in a.get("options_effet", []) if o["nom"] == choice), effect)
         if a.get("choix") == "conduit" and choice:      # Conduit divin : effets connus (Arme sacrée, Vœu…)
             effect = CHANNEL_EFFECTS.get(norm(choice), next((v for k, v in CHANNEL_EFFECTS.items()
                                                              if k in norm(choice)), effect))

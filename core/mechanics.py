@@ -167,6 +167,11 @@ MECH: dict[str, dict] = {
              "resistances": ["contondants", "perforants", "tranchants"]},
     "chant_lame": {"competences": {"Acrobaties": [ADV]}, "vitesse_bonus": 3.0},
     "passage_sans_trace": {"competences": {"Discrétion": [10]}},
+    "forme_de_geant": {"tests": {"Force": [ADV]}, "vitesse_bonus": 3.0},              # v54 : transformations
+    "forme_hybride": {"competences": {"Tromperie": [ADV], "Persuasion": [ADV]}},
+    "peau_de_bete": {"ca": 1},
+    "pas_rapides": {"vitesse_bonus": 3.0},
+    "chasse_sauvage": {"tests": {"Sagesse": [ADV]}},
     "force_taureau": {"tests": {"Force": [ADV]}},
     "grace_chat": {"tests": {"Dextérité": [ADV]}},
     "endurance_ours": {"tests": {"Constitution": [ADV]}},

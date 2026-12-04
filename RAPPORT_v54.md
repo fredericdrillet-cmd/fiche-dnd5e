@@ -286,7 +286,21 @@ inchangés. Seule la CA bouge, à la hausse, pour les espèces à armure naturel
 
 Corrigé : le Féral (Changeforme) gardait en permanence le +1 à la CA de la forme Peau de bête ; il n'est plus
 compté hors métamorphose (règle générale : un trait d'espèce dont le texte décrit une activation ne donne pas de
-bonus de CA permanent).
+bonus de CA permanent). La forme de métamorphose se choisit maintenant dans l'onglet Race (Peau de bête, Longues
+dents, Pas rapides, Chasse sauvage) ; la tuile Métamorphose active son effet pour la durée (Peau de bête : +1 à la
+CA et 2 × maîtrise + 1d6 PV temporaires lancés ; Pas rapides : +3 m) et un second clic y met fin. La morsure de
+Longues dents n'est utilisable que pendant la métamorphose.
+
+Même traitement pour les autres transformations d'espèce : la tuile active un effet (états actifs, durée en
+rounds, bonus appliqués) et un second clic y met fin, sans coût.
+- Aasimar (2024) : Révélation céleste — la forme se choisit à chaque transformation (liste sur la ligne de
+  l'action ou fenêtre de choix) : Ailes célestes (vol égal à la vitesse), Rayonnement intérieur, Linceul
+  nécrotique ; rappel des dégâts supplémentaires une fois par tour.
+- Aasimar (Multivers) : la révélation se choisit une fois pour toutes dans l'onglet Race.
+- Aasimar 2014 : Âme radieuse (vol 9 m), Consomption radiante, Voile nécrotique.
+- Goliath (2024) : Forme de géant (avantage aux tests de Force, +3 m) ; Kitsune : Forme hybride (avantage en
+  Tromperie et Persuasion) ; Drakéide chromatique : Protection chromatique ; Nain (2024) : Connaissance de la
+  pierre (perception des vibrations 18 m), ces deux derniers en rappel.
 
 Échantillon gardé dans `tests/anciennes_sauvegardes/` (92 fiches, valeurs calculées à l'époque) et rejoué par
 `tests/test_v54_anciennes_sauvegardes.py`.
@@ -319,8 +333,12 @@ bonus de CA permanent).
   - Magie rituelle (2024) : autant de sorts de rituel de niveau 1 que le bonus de maîtrise, toujours préparés, et
     Rituel rapide (1 / repos long).
 - Linguiste comptait déjà ses trois langues au choix ; Cuir de dragon sa CA de 13 + Dex.
-- Restent décrits sans calcul : les effets situationnels (Sentinelle, Athlète, Combattant monté…) et une trentaine
-  de dons 2014 de la base sans équivalent officiel (question posée).
+- **Dons non officiels** : 35 dons 2014 de la base n'existent dans aucun livre (source citée erronée : Agent
+  secret, Audacieux, Maître des bêtes, Perceptif, Vigueur surhumaine…). Ils ne sont proposés qu'en mode libre,
+  avec la mention « don non officiel » dans l'info-bulle ; une fiche qui en a déjà un le garde.
+- Initié de la Haute Sorcellerie : ses deux sorts de niveau 1 se lancent une fois sans emplacement par repos long
+  (comme le livre anglais ; le texte français de la base ne le dit pas).
+- Restent décrits sans calcul : les effets situationnels (Sentinelle, Athlète, Combattant monté…).
 
 `tests/test_v54_dons.py`.
 

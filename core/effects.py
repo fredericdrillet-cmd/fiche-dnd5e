@@ -600,6 +600,60 @@ _e("esquive", "Esquive (action)", "🤺", "Aptitude", "Action (PHB)", "Jusqu'au 
    "Les jets d'attaque contre vous ont le désavantage si vous voyez l'attaquant, et vous avez l'avantage aux "
    "JS de Dextérité. Perdu si vous êtes neutralisé ou si votre vitesse tombe à 0.",
    notes=["Attaques contre vous : désavantage", "Avantage aux JS de Dextérité"])
+_FERAL = "Espèce Féral (Métamorphose)"
+_e("metamorphose_ferale", "Métamorphose", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale (choisissez la forme dans l'onglet Race pour en appliquer l'effet).")
+_e("peau_de_bete", "Métamorphose : Peau de bête", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : +1 à la CA (et 1d6 PV temporaires de plus, à ajouter).", ca=1,
+   notes=["+1d6 PV temporaires supplémentaires à l'activation"])
+_e("longues_dents", "Métamorphose : Longues dents", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : par une action bonus à chaque tour, morsure 1d6 + Force dégâts perforants.",
+   notes=["Action bonus : morsure 1d6 + For perforants"])
+_e("pas_rapides", "Métamorphose : Pas rapides", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : +3 m de vitesse ; réaction pour s'écarter de 3 m sans attaque d'opportunité.",
+   vitesse_bonus=3.0, notes=["Réaction : 3 m sans attaque d'opportunité"])
+_e("chasse_sauvage", "Métamorphose : Chasse sauvage", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : avantage aux tests de Sagesse ; aucune créature à 9 m n'a l'avantage contre vous.",
+   notes=["Avantage aux tests de Sagesse", "Pas d'avantage aux attaques contre vous à 9 m"])
+# v54 : transformations d'espèce (tuile de race → effet actif pendant la durée)
+_AAS = "Espèce Aasimar (Révélation céleste)"
+_e("revelation_ailes", "Révélation : ailes célestes", "🪽", "Aptitude", _AAS, "1 minute",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse ; une fois par tour, dégâts radiants supplémentaires "
+   "égaux à votre bonus de maîtrise.", vol="marche",
+   notes=["Une fois par tour : + bonus de maîtrise dégâts radiants"])
+_e("revelation_rayonnement", "Révélation : rayonnement", "🌟", "Aptitude", _AAS, "1 minute",
+   "Lumière vive 3 m (faible 3 m de plus) ; à la fin de chacun de vos tours, chaque créature à 3 m subit des "
+   "dégâts radiants égaux à votre bonus de maîtrise ; une fois par tour, + bonus de maîtrise dégâts radiants.",
+   notes=["Fin de votre tour : dégâts radiants (bonus de maîtrise) à 3 m",
+          "Une fois par tour : + bonus de maîtrise dégâts radiants"])
+_e("revelation_linceul", "Révélation : linceul nécrotique", "🦇", "Aptitude", _AAS, "1 minute",
+   "À l'activation, les créatures non alliées à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de "
+   "votre prochain tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre bonus de maîtrise.",
+   notes=["Une fois par tour : + bonus de maîtrise dégâts nécrotiques"])
+_e("ame_radieuse_2014", "Âme radieuse", "🪽", "Aptitude", "Aasimar protecteur", "1 minute",
+   "Vitesse de vol de 9 m ; une fois par tour, dégâts radiants supplémentaires égaux à votre niveau.", vol=9.0,
+   notes=["Une fois par tour : + niveau dégâts radiants"])
+_e("consomption_radiante_2014", "Consomption radiante", "🌟", "Aptitude", "Aasimar fléau", "1 minute",
+   "Lumière vive 3 m ; à la fin de chacun de vos tours, vous et chaque créature à 3 m subissez des dégâts radiants "
+   "égaux à la moitié de votre niveau ; une fois par tour, + niveau dégâts radiants.",
+   notes=["Fin de votre tour : dégâts radiants (moitié du niveau) à 3 m, vous compris",
+          "Une fois par tour : + niveau dégâts radiants"])
+_e("voile_necrotique_2014", "Voile nécrotique", "🦇", "Aptitude", "Aasimar déchu", "1 minute",
+   "À l'activation, les créatures à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de votre prochain "
+   "tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre niveau.",
+   notes=["Une fois par tour : + niveau dégâts nécrotiques"])
+_e("forme_de_geant", "Forme de géant", "⛰️", "Aptitude", "Espèce Goliath (2024)", "10 minutes",
+   "Taille G : avantage aux tests de Force et +3 m de vitesse.", vitesse_bonus=3.0,
+   notes=["Taille G", "Avantage aux tests de Force"])
+_e("forme_hybride", "Forme hybride", "🦊", "Aptitude", "Espèce Kitsune", "1 minute",
+   "Oreilles, queues et traits de renard : avantage aux tests de Charisme (Tromperie) et (Persuasion).",
+   notes=["Avantage en Tromperie et Persuasion"])
+_e("protection_chromatique", "Protection chromatique", "🐉", "Aptitude", "Espèce Drakéide chromatique", "1 minute",
+   "Immunité au type de dégâts de votre ascendance chromatique.",
+   notes=["Immunité au type de dégâts de l'ascendance"])
+_e("connaissance_pierre", "Connaissance de la pierre", "🪨", "Aptitude", "Espèce Nain (2024)", "10 minutes",
+   "Perception des vibrations sur 18 m, tant que vous êtes sur une surface de pierre ou la touchez.",
+   notes=["Perception des vibrations 18 m (sur la pierre)"])
 _e("desengagement", "Désengagement", "↩️", "Aptitude", "Action (PHB)", "Jusqu'à la fin du tour",
    "Votre déplacement ne provoque pas d'attaque d'opportunité pour le reste du tour.",
    notes=["Pas d'attaque d'opportunité"])

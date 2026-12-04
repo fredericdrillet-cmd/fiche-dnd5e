@@ -43,6 +43,14 @@ class DonneesDesDonsTests(unittest.TestCase):
         self.assertIn("Résilient", opts)
         self.assertIn("Résistant", sheet("Résistant").feat_options())          # déjà pris : reste proposé
 
+    def test_dons_non_officiels_en_mode_libre(self):
+        self.assertTrue(DB.feats["Agent secret"]["non_officiel"])
+        self.assertNotIn("Agent secret", sheet("Alerte").feat_options())
+        self.assertIn("Agent secret", sheet("Agent secret").feat_options())              # déjà pris : gardé
+        eng = sheet("Alerte")
+        eng.ch.edition_mode = "libre"
+        self.assertIn("Agent secret", eng.feat_options())
+
     def test_augmentation_lue_dans_le_texte(self):
         for name, abs_ in (("Fureur orc", ["Force", "Constitution"]), ("Précision elfique",
                                                                          ["Dextérité", "Intelligence", "Sagesse",

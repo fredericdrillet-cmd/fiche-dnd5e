@@ -180,7 +180,8 @@ class ProgressionTab(BaseTab):
     # ------------------------------------------------------------------ catalogue
     def feat_names(self) -> list[str]:
         """Dons triés par ordre alphabétique strict (accents ignorés), calculé une seule fois."""
-        key = (len(self.db.feats), self.engine.edition_mode)          # v52 : dons de l'édition du personnage
+        key = (len(self.db.feats), self.engine.edition_mode,          # v52 : dons de l'édition du personnage
+               tuple(sorted(self.engine.chosen_feats())))             # v54 : doublon / non officiel déjà pris
         if getattr(self, "_sorted_key", None) != key:
             self._sorted = sorted(self.engine.feat_options(), key=lambda n: (norm(n), n))
             self._sorted_key = key
@@ -195,7 +196,8 @@ class ProgressionTab(BaseTab):
         key = self._ctx_key()
         if key != self._tips_key:
             ctx = self.engine.formula_context("")
-            self._tips = {n: rich_tip(n, annotate("Prérequis : {} — Augmentation : {} — {}".format(
+            self._tips = {n: rich_tip(n, annotate("{}Prérequis : {} — Augmentation : {} — {}".format(
+                "Don non officiel (sans équivalent dans les livres) — " if f.get("non_officiel") else "",
                 f["prerequis"], f["asi_texte"] or "aucune", f["description"]), ctx)) for n, f in self.db.feats.items()}
             self._tips_key = key
         return self._tips

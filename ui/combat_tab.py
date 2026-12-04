@@ -2559,6 +2559,8 @@ class CombatTab(BaseTab):
             dmg.clicked.connect(lambda aid=a["id"]: self._roll_action_damage(aid))
             option = QComboBox()
             options = conduits.get(a["classe"], []) if a.get("choix") == "conduit" else []
+            if a.get("choix") == "forme":                 # v54 : forme de transformation (Révélation céleste)
+                options = list(a.get("options_effet") or [])
             choices = (list(self.db.maneuvers) if a.get("choix") == "manoeuvres" else
                        list(self.db.cunning_actions) if a.get("choix") == "ruse" else
                        [o["nom"] for o in options])
@@ -2566,7 +2568,7 @@ class CombatTab(BaseTab):
             option.setVisible(bool(choices))
             for i, n in enumerate(choices):
                 desc = self.db.maneuvers.get(n) if a.get("choix") == "manoeuvres" else \
-                    options[i]["description"] if a.get("choix") == "conduit" else ""
+                    options[i]["description"] if a.get("choix") in ("conduit", "forme") else ""
                 if desc:
                     option.setItemData(i, rich_tip(n, desc), Qt.ItemDataRole.ToolTipRole)
             option.currentIndexChanged.connect(lambda _=0, aid=a["id"]: self._update_hint(aid))
@@ -2629,7 +2631,13 @@ class CombatTab(BaseTab):
             win.statusBar().showMessage(res["message"], 8000)
             self.changed()
             return
-        choice = row["option"].currentText() if row and a.get("choix") in ("manoeuvres", "ruse", "conduit") else ""
+        choice = row["option"].currentText() if row and a.get("choix") in ("manoeuvres", "ruse", "conduit", "forme") \
+            else ""
+        if a.get("choix") == "forme" and not choice and not eng.class_action_state(a)["actif"]:
+            choice = ask_choice(win, a["nom"], "Forme de la transformation :",       # v54 : Révélation céleste
+                                [o["nom"] for o in a.get("options_effet") or []])
+            if not choice:
+                return
         slot = 0
         if (a.get("cout") or {}).get("emplacement"):
             levels = eng.smite_levels()

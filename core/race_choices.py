@@ -62,6 +62,19 @@ SIMIC_5 = {"Appendices de saisie": "Attaque à mains nues 1d6 + For contondants,
            "Carapace": "+1 CA sans armure lourde.",
            "Crachat d'acide": "Action, 9 m : JS de Dextérité ou 2d10 acide (3d10 au niveau 11, 4d10 au niveau 17) ; "
                               "mod. de Constitution fois par repos long."}
+# v54 : Féral (Changeforme) — forme de métamorphose choisie : (effet actif pendant la métamorphose, texte)
+FERAL = "feral"
+FERAL_FORMS = {
+    "Peau de bête": ("peau_de_bete", "Pendant la métamorphose : +1d6 PV temporaires supplémentaires et +1 à la CA."),
+    "Longues dents": ("longues_dents", "Pendant la métamorphose, par une action bonus à chaque tour : attaque à mains "
+                                       "nues avec vos crocs, 1d6 + votre modificateur de Force dégâts perforants."),
+    "Pas rapides": ("pas_rapides", "Pendant la métamorphose : +3 m de vitesse ; par une réaction, quand une créature "
+                                   "termine son tour à 1,50 m ou moins de vous, déplacement de 3 m sans provoquer "
+                                   "d'attaque d'opportunité."),
+    "Chasse sauvage": ("chasse_sauvage", "Pendant la métamorphose : avantage aux tests de Sagesse, et aucune créature à "
+                                         "9 m ou moins n'a l'avantage à ses jets d'attaque contre vous (sauf si vous "
+                                         "êtes neutralisé)."),
+}
 SEASONS = {"Automne": "Pas féerique : jusqu'à deux créatures à 3 m sont charmées 1 minute (JS de Sagesse).",
            "Hiver": "Pas féerique : une créature à 1,50 m du départ est effrayée jusqu'à la fin de votre prochain "
                     "tour (JS de Sagesse).",
@@ -117,6 +130,13 @@ class RaceChoicesMixin:
                                   1 + (lvl >= 5), opts))
         if norm(race) == "eladrin":
             out.append(self._rset("saison", "Saison de l'eladrin (après un repos long)", 1, dict(SEASONS)))
+        if norm(race) == "aasimar (multivers)":         # v54 : révélation céleste, choix définitif
+            opts = {c["nom"]: c.get("description", "") for c in data.get("capacites", [])
+                    if c.get("nom") in ("Âme radieuse", "Consumation radieuse", "Linceul nécrotique")}
+            out.append(self._rset("revelation", "Révélation céleste (choix définitif)", 1, opts))
+        if norm(race) == FERAL:
+            out.append(self._rset("forme_ferale", "Forme de métamorphose", 1,
+                                  {k: v[1] for k, v in FERAL_FORMS.items()}))
         if norm(race) == "githyanki":
             out.append(self._rset("savoir_astral", "Savoir astral : compétence (après un repos long)", 1,
                                   {s: "" for s in self.db.skill_names}))
@@ -146,6 +166,10 @@ class RaceChoicesMixin:
             out = [c for c in out if norm(c.get("nom", "")) not in drop]
             for pick in self.race_choice(key):
                 out.append({"nom": "{} : {}".format(label, pick), "description": opts[pick]})
+        if norm(race) == FERAL and self.race_choice("forme_ferale"):   # v54 : la forme choisie remplace la liste
+            pick = self.race_choice("forme_ferale")[0]
+            out = [c for c in out if norm(c.get("nom", "")) != "formes de metamorphose"]
+            out.append({"nom": "Forme de métamorphose : " + pick, "description": FERAL_FORMS[pick][1]})
         if norm(race) == "kobold" and self.race_choice("kobold") == ["Sorcellerie draconique"]:
             for name in self.race_choice("kobold_sort"):
                 out.append({"nom": "Sorcellerie draconique", "description": "Tour de magie *{}*.".format(name)})
@@ -161,6 +185,11 @@ class RaceChoicesMixin:
                 "maîtrise + votre modificateur de Constitution) ou subit {} dégâts d'acide. Utilisable un nombre "
                 "de fois égal à votre modificateur de Constitution (minimum 1) par repos long.").format(dice)})
         return out
+
+    def feral_effect(self) -> str:
+        """Effet activé par la Métamorphose du Féral : celui de la forme choisie (Peau de bête : +1 CA…)."""
+        pick = self.race_choice("forme_ferale") if norm(self.ch.race) == FERAL else []
+        return FERAL_FORMS[pick[0]][0] if pick else "metamorphose_ferale"
 
     def race_spell_ability_choice(self) -> str:
         race = self.ch.race

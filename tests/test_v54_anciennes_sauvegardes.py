@@ -86,6 +86,47 @@ class FeralTests(unittest.TestCase):
             eng.normalize()
             self.assertEqual(eng.armor_class()[0], 10 + eng.mod("Dextérité") + bonus, race)
 
+    def test_metamorphose_applique_la_forme(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Féral"
+        eng = Engine(DB, ch)
+        eng.normalize()
+        self.assertIn("espece:forme_ferale", [s["key"] for s in eng.race_option_sets()])
+        ch.options_classe["espece:forme_ferale"] = ["Peau de bête"]
+        eng.normalize()
+        names = [c["nom"] for c in eng._race_trait_list()]
+        self.assertIn("Forme de métamorphose : Peau de bête", names)
+        self.assertNotIn("Formes de métamorphose", names)
+        ca = eng.armor_class()[0]
+        act = next(a for a in eng.race_actions() if a["nom"] == "Métamorphose")
+        self.assertTrue(eng.use_class_action(act["id"])["ok"])
+        self.assertEqual(eng.armor_class()[0], ca + 1)               # +1 seulement en métamorphose
+        eng.use_class_action(act["id"])                               # fin de la métamorphose
+        self.assertEqual(eng.armor_class()[0], ca)
+        ch.options_classe["espece:forme_ferale"] = ["Pas rapides"]
+        eng.normalize()
+        speed = eng.speed()
+        eng.use_class_action(act["id"])
+        self.assertEqual(eng.speed(), speed + 3)
+
+    def test_peau_de_bete_et_longues_dents(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Féral"
+        eng = Engine(DB, ch)
+        eng.normalize()
+        ch.options_classe["espece:forme_ferale"] = ["Peau de bête"]
+        eng.normalize()
+        act = next(a for a in eng.race_actions() if a["nom"] == "Métamorphose")
+        eng.use_class_action(act["id"])
+        self.assertTrue(2 * eng.prof + 1 <= ch.pv_temporaires <= 2 * eng.prof + 6)   # 2 × maîtrise + 1d6
+        eng.use_class_action(act["id"])
+        ch.options_classe["espece:forme_ferale"] = ["Longues dents"]
+        eng.normalize()
+        bite = next(a for a in eng.race_actions() if a["nom"].endswith("Longues dents"))
+        self.assertFalse(eng.use_class_action(bite["id"])["ok"])        # hors métamorphose : verrouillée
+        eng.use_class_action(act["id"])
+        self.assertTrue(eng.use_class_action(bite["id"])["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

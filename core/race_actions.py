@@ -28,6 +28,15 @@ _ABILITY = {"force": "Force", "dexterite": "Dextérité", "constitution": "Const
 _DAMAGE_TYPES = ("acide", "contondants", "feu", "force", "foudre", "froid", "necrotiques", "percants", "perforants",
                  "poison", "psychiques", "radiants", "tonnerre", "tranchants")
 _DMG_TYPE_FR = {"necrotiques": "nécrotiques", "percants": "perçants"}
+# v54 : traits d'espèce qui transforment le personnage — la tuile active cet effet pendant la durée (second clic : fin)
+TRAIT_EFFECTS = {"forme de geant": "forme_de_geant", "forme hybride": "forme_hybride",
+                 "protection chromatique": "protection_chromatique", "connaissance de la pierre": "connaissance_pierre",
+                 "ame radieuse": "ame_radieuse_2014", "consomption radiante": "consomption_radiante_2014",
+                 "voile necrotique": "voile_necrotique_2014"}
+# Révélation céleste (Aasimar 2024 et Multivers) : trait d'option → effet
+REVELATIONS = {"Ailes célestes": "revelation_ailes", "Âme radieuse": "revelation_ailes",
+               "Rayonnement intérieur": "revelation_rayonnement", "Consumation radieuse": "revelation_rayonnement",
+               "Linceul nécrotique": "revelation_linceul"}
 _ICONS = {"Action": "✋", "Action bonus": "⚡", "Réaction": "🛡", "Spécial": "✦"}
 
 
@@ -162,15 +171,38 @@ class RaceActionsMixin:
             jet = "degats" if formula and ("d" in formula or heal) else "aucun"     # bonus fixe : affiché seulement
             temp = self._race_temp_hp(desc)              # v53 : Poussée d'adrénaline, Métamorphose… PV temp. appliqués
             temp_hit = self._race_temp_hp(desc, on_hit=True)   # v53 : « si elle touche » (Mâchoires affamées)
-            out.append({"id": key, "nom": name, "icone": "🐉" if is_breath else _ICONS[kind],
+            extra = {}
+            if norm(self.ch.race) == "feral" and norm(name) == "metamorphose":   # v54 : forme active (effet)
+                extra = {"effet": self.feral_effect(), "bascule": True}
+                if extra["effet"] == "peau_de_bete":     # Peau de bête : 1d6 PV temporaires de plus, lancés
+                    extra.update(pv_temp_des="1d6+{}".format(temp), pv_temp=0)
+            elif norm(name) in TRAIT_EFFECTS:
+                extra = {"effet": TRAIT_EFFECTS[norm(name)], "bascule": True}
+            elif norm(name) == "revelation celeste":
+                extra = self._revelation_extra()
+            if norm(name) == "forme de metamorphose : longues dents":
+                extra = {"requiert_effet": "longues_dents"}   # v54 : morsure seulement pendant la métamorphose
+            out.append(dict({"id": key, "nom": name, "icone": "🐉" if is_breath else _ICONS[kind],
                         "classe": "", "race": c["_src"] or self.ch.race, "niveau": lvl, "type": kind,
                         "cout": {"ressource": key, "n": 1} if uses else {}, "jet": jet, "degats": formula,
                         "type_degats": dtype, "soin": heal, "description": desc, "origine": "race",
                         "ressource_race": key if uses else "", "utilisations": uses or 0, "pv_temp": temp,
                         "pv_temp_si_touche": temp_hit,
-                        "recuperation": (breath.get("recuperation") or "repos court") if is_breath else recovery_of(desc)})
+                        "recuperation": (breath.get("recuperation") or "repos court") if is_breath else recovery_of(desc)},
+                            **extra))
         level = self.total_level
         return [a for a in out if level >= a["niveau"]]
+
+    def _revelation_extra(self) -> dict:
+        """Révélation céleste : forme choisie une fois (Multivers) ou à chaque transformation (2024)."""
+        names = [c.get("nom", "") for c in (self.db.races.get(self.ch.race) or {}).get("capacites", [])]
+        opts = [{"nom": n, "effet": REVELATIONS[n], "description": next(
+            (c.get("description", "") for c in (self.db.races.get(self.ch.race) or {}).get("capacites", [])
+             if c.get("nom") == n), "")} for n in names if n in REVELATIONS]
+        fixed = self.race_choice("revelation") if hasattr(self, "race_choice") else []
+        if fixed:                                        # Multivers : choix définitif (onglet Race)
+            return {"effet": REVELATIONS[fixed[0]], "bascule": True}
+        return {"effet": opts[0]["effet"] if opts else "", "bascule": True, "choix": "forme", "options_effet": opts}
 
     def race_action_trackers(self) -> list[dict]:
         """Compteurs à sphères des actions de race limitées (le souffle draconique garde sa clé « souffle »)."""

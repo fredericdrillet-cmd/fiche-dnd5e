@@ -1952,8 +1952,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def feat_options(self, gm: bool = False) -> list[str]:
         """Dons proposés ; les dons réservés au MJ (faveurs, charmes, bénédictions…) seulement avec `gm`."""
         chosen = set(self.chosen_feats())                # v54 : doublon d'un don officiel proposé seulement s'il est déjà pris
+        libre = self.edition_mode == E.MODE_LIBRE         # v54 : dons non officiels seulement en mode libre
         return [n for n, f in self.db.feats.items() if self.allowed(f) and (gm or not f.get("mj_seulement"))
-                and (not f.get("doublon_de") or n in chosen)]
+                and (not f.get("doublon_de") or n in chosen) and (libre or not f.get("non_officiel") or n in chosen)]
 
     def edition_tips(self, items: dict) -> dict[str, str]:
         """Badge discret (info-bulle) « Édition 2014 / 2024 » des éléments en mode libre."""
