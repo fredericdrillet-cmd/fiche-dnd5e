@@ -100,6 +100,7 @@ class Character:
     effets_potions: list[str] = field(default_factory=list)     # effets venus d'un consommable (expirent au repos)
     combat_etat: dict = field(default_factory=dict)              # v52 : instantané du début du combat
     munitions_tirees: dict = field(default_factory=dict)         # v52 : munitions tirées pendant le combat
+    armes_lancees: list = field(default_factory=list)            # v54 : armes lancées restées au sol (à ramasser)
     suffocation_niveaux: int = 0            # v52 : niveaux d'épuisement dus à la suffocation (2024)
     effets_rounds: dict = field(default_factory=dict)            # v52 : rounds restants par effet (1 minute = 10)
     effets_rounds_max: dict = field(default_factory=dict)        # v52 : durée complète (« Prolonger »)

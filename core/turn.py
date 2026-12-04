@@ -259,6 +259,13 @@ class TurnMixin:
                 hand = " (main principale)" if key == "armes_cac" and i == 0 else ""
                 grip = " ({})".format(st["prise"]) if st.get("prise") else ""     # v46 : prise automatique
                 unprof = not st["maitrise"] and st["nom"] != "Mains nues"     # v43 : sans bonus de maîtrise
+                away = self.is_thrown_away(slot)          # v54 : arme lancée, restée au sol
+                ok_w, why_w = (False, "🎯 {} lancée — à ramasser.".format(st.get("affichage", st["nom"]))) if away \
+                    else (attack_open, why_attack)
+                always = self.always_thrown(slot)         # fléchette, filet : chaque attaque est un lancer
+                stock = self.thrown_stock(slot) if self.throwable(slot) else 0
+                back = self.returns_to_hand(slot) if stock else ""
+                stock_txt = " (revient en main)" if back else " (×{})".format(stock) if stock else ""
                 out.append({"id": "arme:{}:{}".format(key, i),
                             "nom": ("⚠ " if unprof else "") + "Attaque — " + st.get("affichage", st["nom"]) + grip
                                    + hand,
@@ -269,8 +276,13 @@ class TurnMixin:
                                                          st["type_degats"], st.get("calcul", ""),
                                                                 "\n⚠ Arme non maîtrisée : Le bonus de maîtrise ne "
                                                                 "s'applique pas au jet de toucher." if unprof else ""),
-                            "disponible": attack_open, "raison": why_attack, "cout": "",
-                            "ref": {"slot": key, "index": i}})
+                            "disponible": ok_w, "raison": why_w, "cout": "",
+                            "ref": dict({"slot": key, "index": i}, **({"lancer": True} if always else {}))})
+                if always:
+                    out[-1]["nom"] += stock_txt
+                elif stock and key == "armes_cac":       # v54 : seconde tuile « 🎯 Lancer »
+                    self._throw_tile(out, slot, st, "arme:{}:{}:lancer".format(key, i), {"slot": key, "index": i},
+                                     stock_txt, unprof, ok_w, why_w, "Action", count_txt, hand)
         if beast_form:                                     # v45 : attaques de la bête (forme sauvage / Métamorphose)
             beast = self.wild_form()
             poly = self.ch.forme_type == "metamorphose"
@@ -375,6 +387,17 @@ class TurnMixin:
                                     "Combat à deux armes") else "sans modificateur de caractéristique (sauf s'il est "
                                                                 "négatif)"),
                             "disponible": ok, "raison": why, "cout": "", "ref": {"main_secondaire": True}})
+                stock = self.thrown_stock(off) if self.throwable(off) else 0
+                if stock:                                 # v54 : lancer l'arme de la main secondaire
+                    stock_txt = " (revient en main)" if self.returns_to_hand(off) else " (×{})".format(stock)
+                    self._throw_tile(out, off, st, "arme:main_secondaire:lancer", {"main_secondaire": True},
+                                     stock_txt, False, ok, why, "Action bonus", "", " (main secondaire)")
+        for i, g in enumerate(self.thrown_groups()):      # v54 : ramasser une arme lancée
+            tile("ramasser:{}".format(i), "Ramasser — {}{}".format(g["affichage"], " (×{} au sol)".format(g["n"])
+                                                                   if g["n"] > 1 else ""), "✋", "Gratuit",
+                 "arme lancée", "Ramasse un exemplaire de l'arme lancée (interaction avec un objet) : il revient dans "
+                 "votre main restée vide, sinon dans le sac. Les armes lancées sont toutes ramassées à la fin du combat.",
+                 ref={"ramasser": i})
         # sorts
         blocked = self.spells_blocked()
         free = self.smite_levels()
@@ -557,7 +580,7 @@ class TurnMixin:
         rules = self.full_rule_texts()                    # v53 : règle complète sous le résumé de la tuile
         for t in out:                                     # v41 : groupe d'affichage de l'onglet Combat
             t["groupe"] = self.tile_group(t, actions)
-            if not t["id"].startswith(("sort:", "commune:", "arme:")):
+            if not t["id"].startswith(("sort:", "commune:", "arme:", "ramasser:")):
                 full = rules.get(norm(t["nom"].lstrip("★ ").split(" — ")[0].split(" (")[0]))
                 if full and len(full) > len(t.get("description") or "") + 20 and \
                         norm(full[:60]) not in norm(t.get("description") or ""):
@@ -590,7 +613,7 @@ class TurnMixin:
         tid = t["id"]
         if t["type"] == "Réaction":
             return "reactions"
-        if tid.startswith(("arme:", "bete:")):
+        if tid.startswith(("arme:", "bete:", "ramasser:")):
             return "attaques"
         if tid.startswith(("objet:", "rapide:")):
             return "objets"
@@ -632,7 +655,7 @@ class TurnMixin:
             res["message"] = "{} : {}".format(t["nom"], t["raison"])
             return res
         kind, ref = t["type"], t["ref"]
-        if tile_id == "arme:main_secondaire":            # combat à deux armes : action bonus, d20 distinct
+        if tile_id.startswith("arme:main_secondaire"):   # combat à deux armes : action bonus, d20 distinct
             slot = self.off_hand_slot()
             self.spend_economy("Action bonus")
             spec = self.weapon_attack_spec(slot)
@@ -640,6 +663,8 @@ class TurnMixin:
                 spec.title = "Main secondaire — " + spec.title
             res.update(ok=True, attaque=spec, degats=self.weapon_damage_spec(slot, offhand=True),
                        message="{} : attaque (action bonus).".format(t["nom"]))
+            if ref.get("lancer"):                        # v54 : arme de la main secondaire lancée
+                self._mark_thrown_res(res, slot)
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
@@ -650,6 +675,13 @@ class TurnMixin:
             res["degats"] = self.weapon_damage_spec(slot)
             res.update(ok=True, attaque=self.weapon_attack_spec(slot), message="{} : attaque {} / {}.".format(
                 t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
+            if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
+                self._mark_thrown_res(res, slot)
+        elif tile_id.startswith("ramasser:"):             # v54 : ramasser une arme lancée
+            groups = self.thrown_groups()
+            g = groups[ref["ramasser"]] if ref["ramasser"] < len(groups) else None
+            msg = self.pick_up_thrown(g["nom"], g["objet"]) if g else ""
+            res.update(ok=bool(msg), message=msg or "Rien à ramasser.")
         elif tile_id.startswith("bete:"):                 # v45 : attaque de la bête
             attacks = self.beast_attacks()
             a = attacks[ref["bete"]] if ref["bete"] < len(attacks) else None

@@ -1669,7 +1669,7 @@ class CombatTab(BaseTab):
                 self.changed()
                 return
         if res.get("attaque") is not None:
-            self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"))
+            self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"), thrown=bool(res.get("lancer")))
         elif res.get("degats") is not None:
             r = roll_damage_dialog(win, res["degats"])
             if r is not None and res.get("soin"):
@@ -1798,7 +1798,7 @@ class CombatTab(BaseTab):
             w["d20"].clicked.connect(lambda _=False, k=key, n=i: self._attack_flow(
                 self.engine.weapon_attack_spec(getattr(self.ch, k)[n]),
                 self.engine.weapon_damage_spec(getattr(self.ch, k)[n], offhand=(k == "armes_cac" and n == 1)),
-                getattr(self.ch, k)[n]))
+                getattr(self.ch, k)[n], thrown=self.engine.always_thrown(getattr(self.ch, k)[n])))
             w["dmg"].clicked.connect(lambda k=key, n=i: self._roll_weapon_damage(k, n))
             # dégâts + commutateur « 1 main / 2 mains » des armes polyvalentes
             w["dmg_box"] = QWidget()
@@ -2827,23 +2827,11 @@ class CombatTab(BaseTab):
         self._attack_flow(self.engine.weapon_action_spec(slot, row), self.engine.weapon_damage_spec(slot), slot)
         self.changed()
 
-    def _attack_flow(self, attack_spec, damage_spec=None, slot=None) -> bool:
+    def _attack_flow(self, attack_spec, damage_spec=None, slot=None, thrown: bool = False) -> bool:
         """Jet de toucher (d20 animé) puis « L'attaque touche-t-elle ? » : OUI -> dés de dégâts animés (dés doublés
-        sur un 20 naturel), NON -> on ferme. Un 1 naturel rate toujours. Renvoie True si des dégâts ont été lancés."""
+        sur un 20 naturel), NON -> on ferme. Un 1 naturel rate toujours. Renvoie True si des dégâts ont été lancés.
+        `thrown` (v54) : tuile « 🎯 Lancer » — distance demandée, puis l'arme quitte la main après le jet."""
         win = self.win
-        thrown = False
-        if slot is not None and self.engine.is_thrown_weapon(slot):   # v54 : arme lancée -> attaque à distance
-            w = self.db.weapons.get(slot.get("nom", "")) or {}
-            n, lg = self.engine.weapon_ranges(w)
-            how = ask_choice(win, "Attaque avec {}".format(slot.get("affichage") or slot.get("nom", "")),
-                             "Frappez-vous au corps à corps ou lancez-vous l'arme ?",
-                             ["⚔ Au corps à corps", "🎯 Arme lancée (portée {:g} / {:g} m)".format(n, lg)])
-            if not how:
-                return False
-            thrown = how.startswith("🎯")
-            if thrown:
-                attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + "Arme lancée."
-                self.engine.apply_thrown(damage_spec, slot)   # v54 : style Arme de lancer, rage 2014
         spell = self.db.find_spell(getattr(attack_spec, "spell_name", "") or "") \
             if getattr(attack_spec, "spell_name", "") else None
         reach = self.engine.ranged_spell_reach(spell) if spell else 0.0
@@ -2862,8 +2850,7 @@ class CombatTab(BaseTab):
                 attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + \
                     "{:g} m : {}".format(chk["metres"], chk["message"])
         if slot is not None and (thrown or self.engine.is_ranged_attack(slot)):   # v53 : distance avant le d20
-            w = self.db.weapons.get(slot.get("nom", "")) or {}
-            normal, long_ = self.engine.weapon_ranges(w)
+            normal, long_ = self.engine.slot_ranges(slot)
             cases = ask_int(win, "Distance de la cible", "À combien de cases (1 case = 1,50 m) est la cible ?\n"
                             "Portée normale {:g} m ({} cases), longue {:g} m ({} cases).".format(
                                 normal, int(normal // 1.5), long_, int(long_ // 1.5)), 2, 1, 999)
@@ -2883,6 +2870,8 @@ class CombatTab(BaseTab):
             self.engine.reveal_after_attack()            # v52 : attaquer met fin à l'état Caché
             if slot is not None:
                 shot = self.engine.fire_ammo(slot)        # v52 : une munition par attaque
+                if thrown:                                # v54 : l'arme lancée quitte la main
+                    shot = self.engine.throw_weapon(slot)
                 if shot:
                     self.win.statusBar().showMessage(shot, 6000)
         if r is None or damage_spec is None:
@@ -3390,6 +3379,8 @@ class CombatTab(BaseTab):
                     info += " — Botte : {}".format(st["botte"])
                 if st["styles"]:
                     info += " — " + " ; ".join(st["styles"])
+                if eng.is_thrown_away(slot):              # v54 : arme lancée restée au sol
+                    info = "🎯 lancée — à ramasser (tuile « ✋ Ramasser » ou fin du combat) — " + info
                 w["info"].setText(info)
                 w["info"].setToolTip(rich_tip("{} — botte d'arme : {}".format(st["nom"], st["botte"] or "—"),
                                               st["botte_desc"] or info))

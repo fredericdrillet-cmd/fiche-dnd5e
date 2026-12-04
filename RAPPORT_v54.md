@@ -477,12 +477,30 @@ Corrections :
   niveau / tous les deux niveaux » lus correctement (Lame de feu 2024 : +1d6 par niveau, Main de Bigby : premier
   dé du texte) ; modificateur de caractéristique ajouté quand le texte 2024 le dit.
 
-## 21. Tests
+## 21. Armes lancées
+
+- **Deux tuiles** pour une arme de corps à corps dotée de la propriété « lancer » (dague, hachette, javeline,
+  lance, marteau léger, trident) : « ⚔ Attaque » au corps à corps et « 🎯 Lancer — Dague (×N) » (attaque à
+  distance : question de distance, style Arme de lancer, rage selon l'édition). Plus de question « corps à corps ou
+  lancer ? ». Fléchette et filet : la tuile d'arme à distance est elle-même un lancer. L'arme de la main secondaire
+  a aussi sa tuile de lancer (action bonus).
+- **L'arme quitte la main** après le jet : un exemplaire est retiré du sac (la quantité compte celui qui est en
+  main). S'il en reste un qui n'est pas déjà tenu, il est dégainé et le compteur ×N baisse ; sinon la case est
+  marquée « 🎯 lancée — à ramasser » : ses tuiles sont grisées, la main est libre (attaque à mains nues, arme
+  polyvalente reprise à deux mains).
+- **Ramasser** : tuile « ✋ Ramasser — Dague » (gratuite) ; l'exemplaire revient dans la main restée vide, sinon
+  dans le sac. À la fin du combat (et à un repos), toutes les armes lancées sont ramassées ; le bilan l'indique
+  (« Dague ×2 ramassées »).
+- **Armes qui reviennent** (jamais marquées lancées) : arme de pacte, infusion Arme de retour, arme magique dont la
+  description dit qu'elle revient dans la main (Marteau de lancer nain, dont la portée de lancer est lue dans sa
+  description).
+
+## 22. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

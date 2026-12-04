@@ -121,6 +121,7 @@ from .conditions import ConditionsMixin  # noqa: E402
 from .luck import LuckMixin  # noqa: E402
 from .combat_end import CombatEndMixin  # noqa: E402
 from .rituals import RitualsMixin  # noqa: E402
+from .thrown import ThrownMixin  # noqa: E402
 from .environment import EnvironmentMixin  # noqa: E402
 from .components import ComponentsMixin  # noqa: E402
 from .search import SearchMixin  # noqa: E402
@@ -177,7 +178,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
              SpellItemBonusMixin,
-             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin,
+             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,

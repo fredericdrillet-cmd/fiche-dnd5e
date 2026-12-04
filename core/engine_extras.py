@@ -1012,6 +1012,7 @@ class ExtrasMixin:
     def do_short_rest(self) -> None:
         if self.in_combat():                             # v54 : on ne se repose pas en combat
             self.end_combat()
+        self.recover_thrown()                            # v54 : armes lancées ramassées
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -1028,6 +1029,7 @@ class ExtrasMixin:
                      elixir_rolls: Optional[list] = None) -> None:
         if self.in_combat():                             # v54 : on ne se repose pas en combat
             self.end_combat()
+        self.recover_thrown()                            # v54 : armes lancées ramassées
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:

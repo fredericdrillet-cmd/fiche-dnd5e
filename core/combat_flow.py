@@ -59,15 +59,15 @@ class CombatFlowMixin:
     # ------------------------------------------------------------------ armes équipées (mannequin)
     def main_hand_slot(self) -> Optional[dict]:
         slot = self.ch.armes_cac[0] if self.ch.armes_cac else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
     def off_hand_slot(self) -> Optional[dict]:
         slot = self.ch.armes_cac[1] if len(self.ch.armes_cac) > 1 else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
     def ranged_slot(self) -> Optional[dict]:
         slot = self.ch.armes_distance[0] if self.ch.armes_distance else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
     def unarmed_slot(self) -> dict:
         """Mains nues ; +1 au toucher et aux dégâts avec le Tatouage de la griffe occulte (v53)."""
@@ -83,7 +83,7 @@ class CombatFlowMixin:
         off = ch.armes_cac[1] if len(ch.armes_cac) > 1 else {}
         if slot is not None and off is slot:
             return False
-        return not (off.get("nom") and off["nom"] in self.db.weapons)
+        return not (off.get("nom") and off["nom"] in self.db.weapons and not off.get("lancee"))
 
     def dual_wielding(self) -> bool:
         return self.main_hand_slot() is not None and self.off_hand_slot() is not None

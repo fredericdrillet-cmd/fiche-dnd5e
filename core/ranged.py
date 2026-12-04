@@ -62,9 +62,7 @@ class RangedMixin:
     def is_thrown_weapon(self, slot: dict) -> bool:
         """v54 : arme de corps à corps qu'on peut lancer (dague, hachette, javeline…) avec une portée lisible."""
         w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
-        props = [norm(p) for p in w.get("proprietes", [])]
-        return w.get("type") != "distance" and any(p.startswith("lancer") for p in props) and \
-            self.weapon_ranges(w)[0] > 0
+        return w.get("type") != "distance" and self.slot_ranges(slot)[0] > 0
 
     @staticmethod
     def spell_range_m(spell: dict) -> float:
@@ -107,7 +105,7 @@ class RangedMixin:
     def range_check(self, slot: dict, cases: int) -> dict:
         """{ok, desavantage: [raisons], message} pour une attaque à distance contre une cible à `cases` cases."""
         w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
-        normal, long_ = self.weapon_ranges(w)
+        normal, long_ = self.slot_ranges(slot)            # v54 : portée de lancer d'un objet magique
         dist = max(1, int(cases)) * CASE
         out = {"ok": True, "desavantage": [], "metres": dist}
         sharp = self._has_feat("tireur d'elite")

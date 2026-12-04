@@ -148,6 +148,7 @@ class CombatEndMixin:
         if ended:
             lines.append("Fin de : " + ", ".join(FX.EFFECTS[k]["nom"] for k in ended if k in FX.EFFECTS))
         lines += self.recover_ammo()
+        lines += self.recover_thrown()                  # v54 : armes lancées ramassées
         if start:
             if start.get("rounds"):
                 lines.append("Durée : {} round(s)".format(start["rounds"]))
