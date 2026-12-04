@@ -366,12 +366,29 @@ Corrections faites au chargement (`data/*.json` n'est pas réécrit) :
 
 `tests/test_v54_historiques.py`.
 
-## 15. Tests
+## 15. Multiclassage (lot 5 de la vérification)
+
+Balayage de combinaisons 2014 et 2024 comparées au Manuel des Joueurs :
+- Emplacements combinés justes : demi-incantateurs arrondis à l'inférieur en 2014 et au supérieur en 2024,
+  artificier arrondi au supérieur, classe sans sorts à son niveau ignorée (Paladin 3 / Rôdeur 1 garde la table du
+  paladin), Magie des pactes à part.
+- Sorts connus, préparés, tours de magie et niveau de sort maximal calculés par classe ; les tours de magie
+  progressent au niveau du personnage.
+- PV (premier niveau au maximum pour la première classe seulement), sauvegardes de la première classe, maîtrises
+  de multiclassage selon l'édition de chaque classe, prérequis, compétence ou instrument au choix : justes.
+- Attaque supplémentaire, Défense sans armure (celle de la première classe) et Conduit divin (le meilleur nombre
+  d'utilisations, sans cumul) ne se cumulent pas.
+- Correction : la liste des maîtrises d'armures et d'armes ne répète plus une maîtrise donnée par deux classes et
+  n'affiche plus « Aucune » (magicien, moine) quand une autre classe en apporte.
+
+`tests/test_v54_multiclasse.py`.
+
+## 16. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

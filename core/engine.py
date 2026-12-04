@@ -852,14 +852,21 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         sub = self.subrace()
         if sub and "montagnes" in norm(sub["nom"]):
             out += ["Armures légères", "Armures intermédiaires"]
-        return out + self.extra_armor_profs()             # v43 : sous-classes (Domaine de la Guerre…)
+        return self._clean_profs(out + self.extra_armor_profs())   # v43 : sous-classes (Domaine de la Guerre…)
+
+    @staticmethod
+    def _clean_profs(items: list[str]) -> list[str]:
+        """v54 : maîtrises sans doublon (multiclassage) et sans « Aucune » dès qu'une autre classe en apporte."""
+        out = list(dict.fromkeys(x for x in items if x))
+        rest = [x for x in out if norm(x) not in ("aucune", "aucun", "-")]
+        return rest if rest else out
 
     def weapon_proficiencies(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
-        return out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() + \
-            self.kensei_weapons()                         # v53 : armes de kensei maîtrisées
+        return self._clean_profs(out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() +
+                                 self.kensei_weapons())   # v53 : armes de kensei maîtrisées
 
     # ==================================================================================
     # Compétences et sauvegardes
