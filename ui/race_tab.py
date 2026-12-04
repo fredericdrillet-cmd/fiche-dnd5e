@@ -256,7 +256,7 @@ class RaceTab(BaseTab):
         self._on_trait(self.traits.currentRow())
 
         bgs = eng.background_options()
-        fill_combo(self.bg, bgs, ch.historique, tips=eng.edition_tips({n: db.backgrounds[n] for n in bgs}))
+        fill_combo(self.bg, bgs, ch.historique, tips=eng.edition_tips({n: db.backgrounds[n] for n in bgs}))   # v54 : non officiel
         bg = db.backgrounds.get(ch.historique)
         if bg:
             skills = ", ".join(ch.competences_historique) or "—"

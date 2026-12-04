@@ -342,12 +342,36 @@ rounds, bonus appliqués) et un second clic y met fin, sans coût.
 
 `tests/test_v54_dons.py`.
 
-## 14. Tests
+## 14. Historiques (lot 4 de la vérification)
+
+Comparés au jeu de référence (`data/editions/historiques_fr.json`) et à la table du Manuel des Joueurs 2024.
+Corrections faites au chargement (`data/*.json` n'est pas réécrit) :
+- « Duperie » reconnue comme Tromperie : le Charlatan (2014 et 2024), le Joueur et le Grinner n'avaient qu'une
+  compétence sur deux.
+- Variantes officielles complètes : Gladiateur, Marchand de guilde, Chevalier et Espion reprennent compétences,
+  outils, langues, équipement, or et aptitude de leur historique parent (Gladiateur n'avait aucune compétence ;
+  les quatre avaient 0 po).
+- Guide (2024) : outils séparés de l'équipement, 3 po (et non 0).
+- Compétences au choix : Hanté (deux parmi Arcanes, Investigation, Religion, Survie ; la base imposait Arcanes et
+  Survie), Enquêteur (deux parmi trois), Agent de faction (Perspicacité + une compétence d'Intelligence, de
+  Sagesse ou de Charisme). Le choix apparaît avec les autres choix et compte dans les choix manquants ; une
+  ancienne fiche Hanté garde ses deux compétences, devenues son choix.
+- Historiques 2014 officiels de la base : texte et aptitude officiels (Refuge des fidèles…) ; Sauvageon : une
+  langue au choix (manquait) ; « Commun » en trop retiré (Artiste, Charlatan, Pirate).
+- Don d'origine 2024 « Initié à la magie (clerc / druide / magicien) » : la liste est celle de l'historique
+  (Acolyte, Guide, Sage) au lieu d'un choix libre.
+- Les 16 historiques 2024 correspondent à la table du Manuel (compétences, caractéristiques, don, or).
+- 66 historiques 2014 de la base n'existent dans aucun livre (Bâtard, Idiot du village, Sang bleu…) : gardés
+  partout (choix confirmé), avec la mention « Non officiel » dans l'info-bulle.
+
+`tests/test_v54_historiques.py`.
+
+## 15. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

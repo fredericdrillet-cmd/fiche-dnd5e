@@ -232,6 +232,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         sheet = {E.MODE_2024: 2024, E.MODE_2014: 2014}.get(ch.edition_mode)   # une édition par fiche (hors libre)
         for entry in ch.classes:
             entry["edition"] = sheet or E.item_edition(entry)
+        self._migrate_background_choice()                # v54 : Hanté — compétences fixes devenues au choix
         if "Halphen" in ch.langues_liste:                 # coquille corrigée (v34) : langue des halfelins
             ch.langues_liste = ["Halfelin" if x == "Halphen" else x for x in ch.langues_liste]
         if ch.race in RACE_RENAMED and ch.race not in self.db.races:      # espèce retirée (doublon) -> remplaçante
@@ -987,6 +988,22 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if extra > 0:
             out.append("Trop de compétences cochées : {} de trop.".format(extra))
         return out
+
+    def _migrate_background_choice(self) -> None:
+        """Ancienne fiche dont l'historique donnait des compétences fixes devenues au choix (Hanté : Arcanes et
+        Survie) : ces compétences deviennent le choix, rien n'est perdu."""
+        ch = self.ch
+        bg = self.db.backgrounds.get(ch.historique) or {}
+        c, key = bg.get("competences_choix"), "historique:competences"
+        if not c or (ch.options_classe or {}).get(key):
+            return
+        fixed = {bg.get("competence_1"), bg.get("competence_2")}
+        old = [s for s in ch.competences_historique if s in c["options"] and s not in fixed][:c["n"]]
+        if old:
+            ch.options_classe = dict(ch.options_classe or {}, **{key: old})
+            ch.competences_historique = [s for s in ch.competences_historique if s not in old]
+            for s in old:                                # accordées par le choix, plus par une case cochée
+                ch.competences[s] = {"maitrise": False, "expertise": bool(ch.competences.get(s, {}).get("expertise"))}
 
     def apply_background(self) -> None:
         """Applique les compétences de l'historique (et retire celles de l'ancien historique)."""
@@ -1883,6 +1900,14 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 return name
         return ""
 
+    def origin_feat_list(self, feat: str) -> str:
+        """v54 : liste de sorts imposée par l'historique (« Initié à la magie (clerc) » → Clerc), "" sinon."""
+        if not feat or feat != self.origin_feat():
+            return ""
+        text = norm((self.db.backgrounds.get(self.ch.historique) or {}).get("don_origine", ""))
+        m = re.search(r"\((clerc|druide|magicien)\)", text)
+        return m.group(1).capitalize() if m else ""
+
     # ---- v52 : bottes d'arme (maîtrise des armes 2024) ----------------------------------------
     MASTERY_FEATURES = ("bottes d'arme", "maitrise des armes")
 
@@ -1958,10 +1983,13 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def edition_tips(self, items: dict) -> dict[str, str]:
         """Badge discret (info-bulle) « Édition 2014 / 2024 » des éléments en mode libre."""
-        if self.edition_mode != E.MODE_LIBRE:
-            return {}
-        return {n: "Édition {} — {}".format(E.item_edition(it), it.get("source", "")).rstrip(" —")
-                for n, it in items.items()}
+        tips = {} if self.edition_mode != E.MODE_LIBRE else {
+            n: "Édition {} — {}".format(E.item_edition(it), it.get("source", "")).rstrip(" —")
+            for n, it in items.items()}
+        for n, it in items.items():                      # v54 : historiques sans équivalent dans les livres
+            if isinstance(it, dict) and it.get("non_officiel"):
+                tips[n] = (tips[n] + " — " if n in tips else "") + "Non officiel (sans équivalent dans les livres)"
+        return tips
 
     def pact(self) -> tuple[int, int]:
         """(nombre d'emplacements, niveau) de Magie des pactes (0, 0 si aucun occultiste)."""

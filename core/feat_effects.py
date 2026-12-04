@@ -398,11 +398,13 @@ class FeatEffectsMixin:
         mode = spec.get("init_magie")
         if mode:
             lists = INIT_LISTS_2024 if mode == 2024 else list(INIT_LISTS_2014)
-            choices.append({"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": lists})
+            fixed = self.origin_feat_list(name) if hasattr(self, "origin_feat_list") else ""
+            if not fixed:                                # v54 : sinon liste imposée par l'historique (Acolyte…)
+                choices.append({"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": lists})
             if mode == 2024:
                 choices.append({"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste",
                                 "options": MENTAL})
-            picked = self.feat_choice(name, "liste")
+            picked = [fixed] if fixed else self.feat_choice(name, "liste")
             if picked:
                 choices.append({"id": "mineurs", "label": "tours de magie ({})".format(picked[0]), "n": 2,
                                 "kind": "sort", "niveau": 0, "liste": picked[0]})

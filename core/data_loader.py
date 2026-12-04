@@ -21,7 +21,7 @@ from .rules import (ABBR_TO_FULL, ABILITIES, CLASS_SKILL_COUNT, norm, parse_spel
 
 # Noms alternatifs de classes / compétences rencontrés dans les fichiers fournis
 CLASS_ALIASES = {"sorcier": "Occultiste"}  # Classes_Depart.json utilise « Sorcier » pour l'Occultiste
-SKILL_ALIASES = {"intuition": "Perspicacité", "dresseur de betes": "Dressage", "dressage": "Dressage"}
+SKILL_ALIASES = {"duperie": "Tromperie", "intuition": "Perspicacité", "dresseur de betes": "Dressage", "dressage": "Dressage"}
 
 # Compétences de classe absentes de Classes_Depart.json (ajoutées à la liste de choix sans modifier vos fichiers).
 SKILL_FIXES = {

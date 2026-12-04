@@ -435,6 +435,42 @@ def _add_feat(db, f, ed, asi, choices, normalize_feat, stats):
     stats["dons"] += 1
 
 
+# v54 : nom officiel français du parent d'une variante quand le catalogue le cite autrement
+BACKGROUND_PARENTS = {"saltimbanque": "Artiste"}
+# v54 : historiques 2014 de la base dont la langue diffère du livre (Sauvageon : une au choix ; « Commun » en trop)
+BACKGROUND_LANGUAGES_2014 = {"Sauvageon": "Une au choix", "Artiste": "-", "Charlatan": "-", "Pirate": "-"}
+
+
+def _bg_skill_choice(text, db) -> dict:
+    """« Choisissez-en deux parmi A, B ou C » → {n, options} ; {} sinon."""
+    t = _flat(text)
+    if "competence d'intelligence, de sagesse ou de charisme" in norm(t):      # Agent de faction
+        return {"n": 1, "en_plus": True, "options": [s["nom"] for s in db.skills
+                                                     if s.get("carac") in ("Intelligence", "Sagesse", "Charisme")]}
+    m = re.search(r"choisissez-en (deux|une|trois) parmi (.+)", norm(t))
+    if not m:
+        return {}
+    opts = [db.canonical_skill(p.strip(" .")) for p in re.split(r",| ou | et ", t[m.start(2):])]
+    opts = [o for o in opts if o in db.skill_names]
+    return {"n": {"une": 1, "deux": 2, "trois": 3}[m.group(1)], "options": opts} if opts else {}
+
+
+def _bg_parent(cat, db, ref, ed):
+    """Historique officiel parent d'une variante (Gladiateur → Artiste, Espion → Criminel…)."""
+    ref = str(ref or "")
+    name = BACKGROUND_PARENTS.get(norm(ref), ref)
+    for h in cat.list("historiques", str(ed)):
+        if norm(h["nom"]) == norm(name) and h.get("competences"):
+            return h
+    return None
+
+
+def _split_tools(text: str) -> tuple[str, str]:
+    """« Outils de cartographe Équipement : … » (Guide 2024) → (outils, équipement)."""
+    m = re.search(r"\s*[ÉE]quipement\s*:\s*", text)
+    return (text[:m.start()].strip(), text[m.end():].strip()) if m else (text, "")
+
+
 def _merge_backgrounds(db, cat, stats):
     present = {norm(n) for n in db.backgrounds}
     for ed in (2014, 2024):
@@ -442,25 +478,49 @@ def _merge_backgrounds(db, cat, stats):
             if h.get("competences") is None or (ed == 2014 and norm(h["nom"]) in present):
                 continue
             skills = _skills(h.get("competences", ""), db)
-            parent_ref = h.get("variante_de")
-            if not skills and parent_ref:                  # variante (Gladiateur, Espion…) : compétences du parent
-                parent = cat.get(parent_ref) or cat.find("historiques", str(parent_ref), ed)
-                skills = _skills((parent or {}).get("competences", ""), db)
-                app_parent = db.backgrounds.get((parent or {}).get("nom", ""))
-                if len(skills) < 2 and app_parent:          # repli : compétences du même historique dans l'app
-                    skills = [x for x in (app_parent.get("competence_1"), app_parent.get("competence_2")) if x]
-            equip = _flat(h.get("equipement"))
+            choice = _bg_skill_choice(h.get("competences", ""), db)
+            if choice and not choice.get("en_plus"):      # Hanté, Enquêteur : compétences au choix
+                skills = []
+            parent = _bg_parent(cat, db, h.get("variante_de"), ed) if h.get("variante_de") else None
+            if parent and not skills and not choice:       # variante (Gladiateur, Espion…) : tout vient du parent
+                skills = _skills(parent.get("competences", ""), db)
+            tools = _flat(h.get("outils")) or (_flat(parent.get("outils")) if parent else "")
+            tools, extra_equip = _split_tools(tools)
+            equip = _flat(h.get("equipement")) or extra_equip or (_flat(parent.get("equipement")) if parent else "")
+            langs = _flat(h.get("langues")) or (_flat(parent.get("langues")) if parent else "")
             gold = BACKGROUND_GOLD.findall(equip)
             name = _unique(h["nom"], db.backgrounds, ed)
             db.backgrounds[name] = {
                 "historique": name, "competence_1": skills[0] if skills else "",
-                "competence_2": skills[1] if len(skills) > 1 else "", "langues": _flat(h.get("langues")) or "-",
-                "outil_maitrise": _flat(h.get("outils")) or "-", "inventaire_historique": equip,
+                "competence_2": skills[1] if len(skills) > 1 else "", "langues": langs or "-",
+                "outil_maitrise": tools or "-", "inventaire_historique": equip,
                 "or": int(gold[0]) if gold else 0, "description": h.get("description", ""),
-                "capacite": _text(h.get("capacite")), "source": _source(h), "edition": ed, "id": h.get("id", ""),
+                "capacite": _text(h.get("capacite") or (parent or {}).get("capacite")), "source": _source(h),
+                "edition": ed, "id": h.get("id", ""),
                 # 2024 : les augmentations de caractéristiques et le don d'origine viennent de l'historique
                 "caracteristiques_2024": list(h.get("caracteristiques") or []), "don_origine": h.get("don") or ""}
+            if choice:
+                db.backgrounds[name]["competences_choix"] = choice
             stats["historiques"] += 1
+    official = {}
+    for h in cat.list("historiques", "2014"):            # le premier enregistrement complet (sinon la variante)
+        if h.get("competences") is not None and (h.get("competences") or norm(h["nom"]) not in official):
+            official[norm(h["nom"])] = h
+    for name, b in db.backgrounds.items():               # v54 : historiques 2014 de la base
+        if b.get("edition") != 2014 or b.get("id"):
+            continue
+        h = official.get(norm(name))
+        if not h:
+            b["non_officiel"] = True                       # sans équivalent dans les livres (gardé, signalé)
+            continue
+        b.setdefault("description", h.get("description", ""))
+        b.setdefault("capacite", _text(h.get("capacite")))
+        b.setdefault("source", _source(h))
+        choice = _bg_skill_choice(h.get("competences", ""), db)
+        if choice:                                         # Hanté : deux compétences au choix, pas fixées
+            b.update(competence_1="", competence_2="", competences_choix=choice)
+        if name in BACKGROUND_LANGUAGES_2014:
+            b["langues"] = BACKGROUND_LANGUAGES_2014[name]
 
 
 def _merge_subclasses(db, cat, stats):

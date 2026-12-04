@@ -201,9 +201,23 @@ class RaceChoicesMixin:
             return pick[0] if pick else ""
         return ""
 
+    def background_option_sets(self) -> list[dict]:
+        """v54 : compétences au choix de l'historique (Hanté, Enquêteur, Agent de faction)."""
+        bg = self.db.backgrounds.get(self.ch.historique) or {}
+        c = bg.get("competences_choix")
+        if not c:
+            return []
+        fixed = {bg.get("competence_1"), bg.get("competence_2")}
+        opts = {o: "" for o in c["options"] if o not in fixed}
+        key = "historique:competences"
+        chosen = [x for x in (self.ch.options_classe or {}).get(key, []) if x in opts][:c["n"]]
+        return [{"key": key, "label": "Historique ({}) : compétence{} au choix".format(
+            self.ch.historique, "s" * (c["n"] > 1)), "total": c["n"], "options": opts, "chosen": chosen}]
+
     def race_skill_grants(self) -> set[str]:
         out = set(self.race_choice("kobold_comp")) if self.race_choice("kobold") == ["Ingéniosité"] else set()
-        return out | set(self.race_choice("savoir_astral"))
+        bg = {x for s in self.background_option_sets() for x in s["chosen"]}   # v54 : historique au choix
+        return out | set(self.race_choice("savoir_astral")) | bg
 
     def race_choice_modifiers(self) -> list[tuple[str, dict]]:
         out = []
