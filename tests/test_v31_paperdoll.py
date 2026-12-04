@@ -41,7 +41,7 @@ def window(eng):
 
 class EngineTests(unittest.TestCase):
     def test_twelve_slots_and_kinds(self):
-        self.assertEqual(len(SLOTS), 13)                 # v53 : + case Instrument
+        self.assertEqual(len(SLOTS), 14)                 # v53 : + case Instrument ; v54 : + case Vêtements
         self.assertEqual(item_slot_kind(DB.magic_items.get("Bottes elfiques"), "Bottes elfiques"), "bottes")
         self.assertEqual(item_slot_kind(DB.magic_items.get("Cape elfique"), "Cape elfique"), "cape")
         self.assertEqual(item_slot_kind({"type": "Baguette"}, "Baguette de projectiles magiques"), "")

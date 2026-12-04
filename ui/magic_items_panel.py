@@ -163,6 +163,12 @@ def _checked(lst) -> list[str]:
             if lst.item(i).checkState() == Qt.CheckState.Checked]
 
 
+CUSTOM_CASES = [("", "Case : automatique (d'après le nom)"), ("tete", "Case : tête"), ("amulette", "Case : amulette"),
+                ("cape", "Case : cape, manteau"), ("vetements", "Case : vêtements"), ("gants", "Case : gants"),
+                ("ceinture", "Case : ceinture"), ("bottes", "Case : bottes"), ("anneau", "Case : anneau"),
+                ("tatouage", "Case : tatouage"), ("aucune", "Case : aucune (objet porté sans case)")]
+
+
 def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = None,
                     spell_names: list[str] | None = None, armor_names: list[str] | None = None) -> dict | None:
     """Formulaire « Objet sur mesure » en une fenêtre : nom, type, rareté (peu commun par défaut), case
@@ -172,7 +178,10 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
     dialog = ConfirmDialog(parent, "Objet sur mesure", "Seul le nom est obligatoire ; les autres champs ont des "
                            "valeurs par défaut.", yes="Créer et ajouter", no="Annuler", default_no=False)
     w = {"nom": QLineEdit(name), "type": QComboBox(), "rarete": QComboBox(), "lien": QCheckBox("Harmonisation requise"),
-         "description": QLineEdit(), "poids": QDoubleSpinBox(), "ca": QSpinBox()}
+         "description": QLineEdit(), "poids": QDoubleSpinBox(), "ca": QSpinBox(), "case": QComboBox()}
+    w["case"].addItems([lab for _k, lab in CUSTOM_CASES])        # v54 : case du personnage (vêtement magique…)
+    w["case"].setToolTip("Emplacement occupé une fois équipé ; « automatique » le déduit du nom (robe -> vêtements, "
+                         "cape -> cape…). Un vêtement magique ne compte pas comme une armure.")
     w["nom"].setPlaceholderText("Nom de l'objet")
     w["type"].addItems(CUSTOM_TYPES)
     w["rarete"].addItems(CUSTOM_RARITIES)
@@ -193,7 +202,7 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
     if lay is not None:
         pos = max(0, lay.count() - 1)
         row = QHBoxLayout()
-        for k in ("type", "rarete"):
+        for k in ("type", "rarete", "case"):
             row.addWidget(w[k])
         row2 = QHBoxLayout()
         for k in ("poids", "ca"):
@@ -234,7 +243,7 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
             backdrop.dispose()
     data = {"nom": w["nom"].text().strip(), "type_": w["type"].currentText(), "rarete": w["rarete"].currentText(),
             "lien": w["lien"].isChecked(), "description": w["description"].text(), "poids": w["poids"].value(),
-            "ca": w["ca"].value()}
+            "ca": w["ca"].value(), "case": CUSTOM_CASES[max(0, w["case"].currentIndex())][0]}
     imm = _checked(pf["imm"])
     use = SPELL_USES[pf["use"].currentIndex()][0]
     spell = pf["spell"].currentText().strip()

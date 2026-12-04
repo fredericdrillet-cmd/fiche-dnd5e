@@ -33,6 +33,10 @@ class SkillsTab(BaseTab):
         ll = QVBoxLayout(left)
         self.status = make_label("", "muted", wrap=True)
         ll.addWidget(self.status)
+        from .class_options import OptionSetsPanel           # v54 : maîtrise de remplacement (doublons)
+        self.dup_panel = OptionSetsPanel(lambda: self.engine, lambda: self.changed(), keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"].startswith("doublon:")})
+        ll.addWidget(self.dup_panel)
         self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(["Maîtrise", "Expertise", "Compétence", "Carac.", "Bonus", "Source",
                                               "Av. / Désav.", "Jet"])
@@ -256,6 +260,7 @@ class SkillsTab(BaseTab):
 
     def refresh(self):
         self._refresh_tools()                             # v53 : outils et véhicules
+        self.dup_panel.refresh()
         n = self.engine.missing_in("caracteristiques", "Compétences")
         exp = self.engine.expertise_missing()             # v53 : maîtrises et expertises comptées à part
         parts = []

@@ -21,7 +21,7 @@ NO_OPTION = "— à choisir —"
 
 def class_option_sets(engine) -> list[dict]:
     """Ensembles de choix de classe (les choix des dons restent dans l'onglet Progression)."""
-    return [s for s in engine.option_sets() if not s["key"].startswith("don:")]
+    return [s for s in engine.option_sets() if not s["key"].startswith(("don:", "doublon:"))]   # v54 : doublons
 
 
 def options_missing(engine) -> int:

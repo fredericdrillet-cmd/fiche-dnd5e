@@ -163,6 +163,22 @@ def read_json(path: Path) -> tuple[Any, Optional[str]]:
             raise first
 
 
+# v54 : vêtements officiels (Manuel des joueurs) ajoutés au chargement s'ils manquent : (nom, prix, poids, texte)
+CLOTHING = [("Vêtements courants", "5 pa", "1,5 kg", "Vêtements ordinaires de tous les jours."),
+            ("Habits de cérémonie", "1 po", "2 kg", "Vêtements de cérémonie religieuse (habits sacerdotaux)."),
+            ("Robe", "1 po", "2 kg", "Signification professionnelle ou cérémonielle.")]
+CLOTHING_NAMES = {norm(n) for n in ("Vêtements courants", "Habits de cérémonie", "Robe", "Costume", "Beaux habits",
+                                    "Vêtements de voyageur", "Vêtements de luxe")}
+# v54 : libellés d'équipement d'historique -> objets du catalogue
+ITEM_ALIASES = {"vetements raffines": "beaux habits", "vetements fins": "beaux habits",
+                "tenue de voyage": "vetements de voyageur", "tenue de voyageur": "vetements de voyageur",
+                "habits de bonne qualite": "beaux habits", "habit de ceremonie": "habits de ceremonie",
+                "tenue de ceremonie": "habits de ceremonie", "habits de ceremonie": "habits de ceremonie"}
+# v54 : vêtements ordinaires sous un autre nom -> « Vêtements courants (précision) »
+COMMON_CLOTHES = ("vetements ordinaires", "vetements communs", "vetements courants", "habits courants",
+                  "habits communs", "habits ordinaires", "vetements")
+
+
 def split_top_level(text: str) -> list[str]:
     """Découpe sur les virgules situées hors des parenthèses."""
     return [p.strip() for p in re.split(r",\s*(?![^()]*\))", text or "") if p.strip()]
@@ -659,7 +675,20 @@ class Database:
                 subs.append(entry)
             if subs:
                 self.subraces[race["nom"]] = subs
+        self._add_clothing()
         self._build_catalog()
+
+    def _add_clothing(self) -> None:
+        """v54 : vêtements officiels absents des données (Manuel des joueurs), ajoutés au chargement — les fichiers
+        JSON ne sont pas réécrits. Catégorie « Vêtements » pour tous les vêtements connus."""
+        have = {norm(n) for n in self.equipment}
+        for name, price, weight, desc in CLOTHING:
+            if norm(name) not in have:
+                self.equipment[name] = {"nom": name, "categorie": "Vêtements", "poids": weight, "prix": price,
+                                        "description": desc}
+        for n, e in self.equipment.items():
+            if norm(n) in CLOTHING_NAMES and e.get("categorie") in ("Équipement", "", None):
+                e["categorie"] = "Vêtements"
 
     def _build_catalog(self) -> None:
         """Catalogue unifié : équipement, armes, armures, boucliers, outils (pour l'inventaire)."""
@@ -859,14 +888,25 @@ class Database:
         Associe un texte libre (« 2 flasques d'huile », « sac de couchage ») à un objet du catalogue.
         Retourne (quantité, nom, trouvé_dans_le_catalogue).
         """
+        text = re.sub(r"^\s*et\s+", "", text or "", flags=re.I)   # v54 : « … et une bourse » coupé à la virgule
         t = norm(text).strip(" .;")
         qty = 1
         m = re.match(r"(\d+)\s+(.*)", t)
         if m:
             qty, t = int(m.group(1)), m.group(2)
         else:
-            t = re.sub(r"^(un|une|des|le|la|les|l')\s*", "", t)
+            t = re.sub(r"^(?:(?:une|un|des|les|le|la)\s+|l')", "", t)   # v54 : « une » entier, pas « un » + « e »
         t = re.sub(r"^(flasques?\s+d'|jours?\s+de\s+|feuilles?\s+de\s+)", "", t)
+        t = re.sub(r"^ensemble\s+d(?:e\s+|')", "", t)       # v54 : « un ensemble de vêtements de voyageur »
+        t = ITEM_ALIASES.get(t, t)
+        common = next((p for p in COMMON_CLOTHES if t == p or t.startswith(p + " ")), "")
+        if t.startswith("uniforme") or (common and t not in self._catalog_index):
+            rest = t[len(common):].strip(" ,") if common else t      # « sombres avec capuche », « uniforme… »
+            raw = re.sub(r"^\s*(?:\d+\s+)?(?:(?:une|un|des)\s+)?(?:ensemble\s+d(?:e\s+|'))?", "",
+                         text.strip(" .;"), flags=re.I)
+            detail = raw[len(raw) - len(rest):] if rest and len(raw) >= len(rest) else rest
+            if "vetements courants" in self._catalog_index:
+                return qty, "Vêtements courants" + (" ({})".format(detail) if detail else ""), True
         if t.startswith("etuis"):
             t = "etui a cartes ou a parchemins"
         index = self._catalog_index

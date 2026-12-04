@@ -238,10 +238,64 @@ class RaceChoicesMixin:
         return [{"key": key, "label": "Historique ({}) : compétence{} au choix".format(
             self.ch.historique, "s" * (c["n"] > 1)), "total": c["n"], "options": opts, "chosen": chosen}]
 
+    # ------------------------------------------------------------------ v54 : maîtrises en double
+    def duplicate_skills(self) -> list[str]:
+        """Compétences accordées d'office par deux sources (espèce, historique, aptitudes de classe) : la règle
+        permet d'en choisir une autre à la place (Manuel des joueurs 2014 ; appliqué aussi en 2024)."""
+        bg = self.db.backgrounds.get(self.ch.historique) or {}
+        sources = [{self.db.canonical_skill(bg[k]) for k in ("competence_1", "competence_2") if bg.get(k)},
+                   set(self._race_skill_names()), set(self.class_skill_grants()) | set(self.subclass_skill_grants())]
+        return sorted({x for i, a in enumerate(sources) for b in sources[i + 1:] for x in a & b if x})
+
+    def duplicate_tools(self) -> list[str]:
+        """Outils accordés d'office par la classe de départ ET l'historique (Roublard + Criminel : outils de
+        voleur ; Druide + Ermite : matériel d'herboriste)."""
+        from .tools import CLASS_TOOLS, _key
+        if not self.ch.classes:
+            return []
+        cls = {_key(t): t for t in CLASS_TOOLS.get(self.ch.classes[0]["nom"], [])}
+        raw = (self.db.backgrounds.get(self.ch.historique) or {}).get("outil_maitrise", "") or ""
+        out = []
+        for part in re.split(r",| et ", raw):
+            k = _key(part.strip())
+            if not k or "choix" in k or "type" in k:
+                continue
+            hit = next((v for ck, v in cls.items() if ck == k or ck in k or k in ck), None)
+            if hit and hit not in out:
+                out.append(hit)
+        return out
+
+    def duplicate_option_sets(self) -> list[dict]:
+        """Choix « Maîtrise de remplacement » pour chaque compétence ou outil en double."""
+        out = []
+        dup = self.duplicate_skills()
+        if dup:
+            have = {n for n, st in self.ch.competences.items() if st.get("maitrise")}
+            key = "doublon:competences"
+            chosen = [x for x in (self.ch.options_classe or {}).get(key, []) if x in self.db.skill_names][:len(dup)]
+            opts = {n: "" for n in self.db.skill_names if n not in have or n in chosen}
+            out.append({"key": key, "label": "Compétence de remplacement ({} en double)".format(", ".join(dup)),
+                        "total": len(dup), "options": opts, "chosen": [c for c in chosen if c in opts]})
+        dup = self.duplicate_tools()
+        if dup:
+            from .tools import GAMES, INSTRUMENTS, _key
+            key = "doublon:outils"
+            have = {_key(t) for t in self.class_tools()} | {_key(t) for t in self._raw_tool_sources()}
+            pool = [t["nom"] for t in self.db.tools] + list(INSTRUMENTS) + list(GAMES)
+            chosen = [x for x in (self.ch.options_classe or {}).get(key, []) if x in pool][:len(dup)]
+            opts = {n: "" for n in dict.fromkeys(pool) if _key(n) not in have or n in chosen}
+            out.append({"key": key, "label": "Outil de remplacement ({} en double)".format(", ".join(dup)),
+                        "total": len(dup), "options": opts, "chosen": [c for c in chosen if c in opts]})
+        return out
+
+    def duplicate_choice(self, key: str) -> list[str]:
+        return list((self.ch.options_classe or {}).get("doublon:" + key, []))
+
     def race_skill_grants(self) -> set[str]:
         out = set(self.race_choice("kobold_comp")) if self.race_choice("kobold") == ["Ingéniosité"] else set()
         bg = {x for s in self.background_option_sets() for x in s["chosen"]}   # v54 : historique au choix
-        return out | set(self.race_choice("savoir_astral")) | bg
+        dup = {x for x in self.duplicate_choice("competences") if x in set(self.db.skill_names)}   # v54 : doublon
+        return out | set(self.race_choice("savoir_astral")) | bg | dup
 
     def race_choice_modifiers(self) -> list[tuple[str, dict]]:
         out = []

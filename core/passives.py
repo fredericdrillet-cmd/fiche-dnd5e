@@ -70,9 +70,12 @@ def parse_passives(text: str, kind: str = "race") -> dict:
             if m:
                 spec["vision_noir_cumul"] = _num(m.group(1))
         # ---- CA naturelle
-        m = re.search(r"ca (?:de base )?(?:est )?(?:egale a |de )(\d+)(?: \+ votre modificateur de (\w+))?", n)
+        m = re.search(r"(?:ca|classe d'armure) (?:de base )?(?:est )?(?:egale a |de |(?<=est ))(\d+)"
+                      r"(?: \+ votre modificateur de (\w+))?", n)       # v54 : « classe d'armure de base est 15 »
+        unarmored = re.match(r"si vous (?:n'etes|ne portez) pas (?:equipe d')?(?:d')?armure, votre classe d'armure", n)
         if m and re.search(r"sans armure|ne portez pas d'armure|ne portez aucune armure|carapace|"
-                           r"votre modificateur de dexterite n'a aucun effet", n) and not temporary:
+                           r"(?:n'etes|ne portez) pas equipe d'armure|"
+                           r"votre modificateur de dexterite n'a aucun effet", n) and (unarmored or not temporary):
             ab = ABILITY.get(m.group(2) or "", "")
             if "n'a aucun effet" in n or "n'influe pas" in n:
                 ab = ""

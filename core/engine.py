@@ -2586,7 +2586,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                               resistances: Optional[list] = None, immunites: Optional[list] = None,
                               immunites_etats: Optional[list] = None, js_bonus: int = 0, sort: str = "",
                               charges: int = 0, avantages: Optional[list] = None,
-                              desavantages: Optional[list] = None) -> str:
+                              desavantages: Optional[list] = None, case: str = "") -> str:
         """Objet sur mesure : fiche enregistrée avec le personnage puis ajoutée à l'équipement. Renvoie son nom
         (suffixé « (sur mesure) » s'il porte le nom d'un objet officiel), ou « » si le nom est vide."""
         nom = (nom or "").strip()
@@ -2605,6 +2605,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             "immunites_etats": list(immunites_etats or []), "js_bonus": max(0, int(js_bonus or 0)),
             "sort_perso": sort or "", "charges": max(0, int(charges or 0)),
             "avantages": list(avantages or []), "desavantages": list(desavantages or [])}   # v53
+        if case:                                           # v54 : case du paperdoll choisie (« aucune » possible)
+            self.ch.objets_perso[nom]["case"] = case
         powers = []
         if resistances:
             powers.append("résistance : " + ", ".join(resistances))
@@ -2875,10 +2877,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         bg = self.db.backgrounds.get(self.ch.historique)
         if not bg:
             return 0
-        items = self.db.parse_item_list(bg.get("inventaire_historique", ""))
-        for qty, name, _ in items:
+        items = self.background_items()                   # v54 : bourse et pièces lues comme à la création
+        for qty, name in items:
             self.add_item(name, qty)
-        self.ch.pieces["po"] = self.ch.pieces.get("po", 0) + int(bg.get("or", 0))
+        self.ch.pieces["po"] = self.ch.pieces.get("po", 0) + self.background_gold()
         return len(items)
 
     def carried_weight(self) -> float:

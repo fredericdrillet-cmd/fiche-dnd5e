@@ -98,6 +98,8 @@ class CreationWizard(QDialog):
         self.equip_mode = "paquetage"
         self.opt_class, self.opt_bg = "A", "A"                         # v54 : options d'équipement 2024
         self.picks: dict[str, str] = {}
+        self.kit_options: dict[int, int] = {}                          # v54 : paquetage 2014 ligne par ligne
+        self.kit_picks: dict[str, str] = {}
         self.class_gold = self.engine.starting_gold()["moyenne"]
         self.cart: dict[str, int] = {}
         self.spell_widgets: dict = {}
@@ -312,7 +314,7 @@ class CreationWizard(QDialog):
         lay.addWidget(self.options_head)
         self.options_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
             s["key"] for s in self.engine.option_sets() if not s["key"].startswith("don:")
-            and s["key"] != "ascendance_raciale" and not s["key"].startswith("espece:")})   # étape Race
+            and s["key"] != "ascendance_raciale" and not s["key"].startswith(("espece:", "doublon:"))})   # étape Race
         lay.addWidget(self.options_panel)
         self.style_desc = make_label("", "muted", wrap=True)   # v52 : texte du style de combat choisi
         lay.addWidget(self.style_desc)
@@ -336,7 +338,7 @@ class CreationWizard(QDialog):
         # 6. équipement
         w, lay = self._page()
         modes = QHBoxLayout()
-        self.kit_btn = QPushButton("🎒 Paquetage de classe standard")
+        self.kit_btn = QPushButton("🎒 Équipement de classe (choix du Manuel)")
         self.shop_btn = QPushButton("🪙 Boutique (acheter avec l'or de départ)")
         for b, mode in ((self.kit_btn, "paquetage"), (self.shop_btn, "boutique")):
             b.setCheckable(True)
@@ -369,6 +371,10 @@ class CreationWizard(QDialog):
         lay.addWidget(self.bg_items_label)
         self.kit_label = make_label("", "", wrap=True)
         lay.addWidget(self.kit_label)
+        self.kit_box = QWidget()                          # v54 : choix (a) / (b) de chaque ligne du Manuel
+        self.kit_lay = QGridLayout(self.kit_box)
+        self.kit_lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.kit_box)
         self.shop_box = QWidget()
         sl = QVBoxLayout(self.shop_box)
         sl.setContentsMargins(0, 0, 0, 0)
@@ -385,7 +391,7 @@ class CreationWizard(QDialog):
         sl.addLayout(gold)
         flt = QHBoxLayout()
         self.shop_cat = QComboBox()
-        self.shop_cat.addItems([ALL_CATS, "Arme", "Armure", "Bouclier", "Équipement", "Paquetage", "Outil"])
+        self.shop_cat.addItems([ALL_CATS, "Arme", "Armure", "Bouclier", "Vêtements", "Équipement", "Paquetage", "Outil"])
         self.shop_search = QLineEdit()
         self.shop_search.setPlaceholderText("Rechercher un objet…")
         self.shop_cat.currentIndexChanged.connect(lambda _=0: self._fill_shop())
@@ -689,6 +695,7 @@ class CreationWizard(QDialog):
             self.class_gold = self.engine.starting_gold(name)["moyenne"]
             self.cart = {}
             self.opt_class, self.picks = "A", {}
+            self.kit_options, self.kit_picks = {}, {}
             self.engine.__dict__["_sous_classe_visee"] = ""
         self.host.changed()
 
@@ -969,6 +976,46 @@ class CreationWizard(QDialog):
             letter = (combo.currentText() or "(A)")[1:2]
         self.set_option(kind, letter)
 
+    def set_kit_option(self, line: int, option: int) -> None:
+        """v54 : option (a) / (b) / (c) d'une ligne du paquetage 2014."""
+        self.kit_options[line] = option
+        self.refresh()
+
+    def set_kit_pick(self, key: str, name: str) -> None:
+        self.kit_picks[key] = name
+        self.refresh()
+
+    def _refresh_kit_lines(self) -> None:
+        eng = self.engine
+        clear_layout(self.kit_lay)
+        r = 0
+        for i, line in enumerate(eng.kit_lines()):
+            j = self.kit_options.get(i, 0)
+            if len(line["options"]) > 1:
+                combo = QComboBox()
+                combo.addItems(line["options"])
+                combo.setCurrentIndex(j if 0 <= j < len(line["options"]) else 0)
+                combo.activated.connect(lambda idx, n=i: self.set_kit_option(n, idx))
+                self.kit_lay.addWidget(make_label("Choix {}".format(i + 1), "head"), r, 0)
+                self.kit_lay.addWidget(combo, r, 1)
+                r += 1
+            gens = line["generiques"][j] if 0 <= j < len(line["generiques"]) else []
+            for key, kind, label in gens:
+                opts = eng.kit_generic_options(kind)
+                if not opts:
+                    continue
+                combo = QComboBox()
+                combo.addItems(opts)
+                from core.creation import KIT_GENERIC_DEFAULT
+                cur = self.kit_picks.get(key) or eng.resolve_item(KIT_GENERIC_DEFAULT[kind])
+                if cur in opts:
+                    combo.setCurrentIndex(opts.index(cur))
+                combo.activated.connect(lambda _=0, k=key, c=combo: self.set_kit_pick(k, c.currentText()))
+                self.kit_lay.addWidget(make_label("  " + label[:1].upper() + label[1:], "muted"), r, 0)
+                self.kit_lay.addWidget(combo, r, 1)
+                r += 1
+        self.kit_lay.setColumnStretch(1, 1)
+
     def set_pick(self, key: str, name: str) -> None:
         self.picks[key] = name
         self.refresh_summary()
@@ -1062,6 +1109,7 @@ class CreationWizard(QDialog):
         self.eq24_box.setVisible(is24)
         if is24:
             self.kit_label.setVisible(False)
+            self.kit_box.setVisible(False)
             self.shop_box.setVisible(True)
             self._refresh_equipment_2024()
             self._refresh_cart()
@@ -1074,7 +1122,10 @@ class CreationWizard(QDialog):
             html.escape(self.ch.historique), html.escape(", ".join("{} ×{}".format(n, q) if q > 1 else n
                                                                      for q, n in bg_items)) or "—",
             eng.background_gold()))
-        kit = eng.class_kit()
+        kit = eng.class_kit(options=self.kit_options, picks=self.kit_picks)
+        self.kit_box.setVisible(self.equip_mode == "paquetage")
+        if self.equip_mode == "paquetage":
+            self._refresh_kit_lines()
         self.kit_label.setVisible(self.equip_mode == "paquetage")
         self.kit_label.setText("<b>Paquetage de {} :</b> {}<br/><i>Armure, bouclier et armes sont équipés "
                                "automatiquement.</i>".format(html.escape(self.ch.classes[0]["nom"]), html.escape(
@@ -1169,7 +1220,8 @@ class CreationWizard(QDialog):
             self._valid_options()
             res = self.engine.apply_starting_equipment_2024(self.opt_class, self.opt_bg, self.cart, self.picks)
         else:
-            res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart)
+            res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart,
+                                                       self.kit_options, self.kit_picks)
         self.ch.pv_actuels = self.engine.hp_max()
         return res
 

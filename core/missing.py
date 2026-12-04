@@ -31,6 +31,21 @@ def _count_word(text: str) -> int:
     return 1
 
 
+def background_language_picks(text: str) -> int:
+    """Langues au choix d'un historique : « Deux de votre choix », « Commun, +2 » (v54), « Deux langues, dont une
+    exotique », « celle de la tribu de captivité »."""
+    t = norm(text)
+    if "choix" in t:
+        return _count_word(t)
+    m = re.search(r"\+\s*(\d+)", t)
+    if m:
+        return int(m.group(1))
+    m = re.match(r"(une|deux|trois|quatre) langues?\b", t)
+    if m:
+        return NUMBERS.get(m.group(1), 1)
+    return 1 if "celle de" in t else 0
+
+
 def race_skill_rule(description: str, skill_names) -> tuple[int, list[str]]:
     """v52 — compétences d'un trait d'espèce : (nombre à choisir, compétences acquises d'office).
     « deux compétences au choix / parmi… », « maîtrise au choix de A, B ou C », « A, B ou C » : un choix ;
@@ -127,12 +142,14 @@ class MissingChoicesMixin:
         out = []
         langs = list(self.db.race_languages(self.ch.race)) + list((self.subrace() or {}).get("langues", []))
         n = sum(_count_word(x) for x in langs if "choix" in norm(x))
+        if n and getattr(self, "sheet_edition", 2014) == 2024:
+            n = 2                                        # v54 : 2024 — Commun + deux langues de la table standard
         if n:
             out.append(("Espèce ({})".format(self.ch.race), n))
         bg = self.db.backgrounds.get(self.ch.historique) or {}
-        text = bg.get("langues", "") or ""
-        if "choix" in norm(text):
-            out.append(("Historique ({})".format(self.ch.historique), _count_word(text)))
+        n = background_language_picks(bg.get("langues", "") or "")
+        if n:
+            out.append(("Historique ({})".format(self.ch.historique), n))
         rx = re.compile(r"(\d+|une|un|deux|trois|quatre) langues? (?:de votre choix|au choix)")
         for feat in self.chosen_feats():
             m = rx.search(norm(str(self.db.feats.get(feat, {}).get("description", ""))))
@@ -234,6 +251,8 @@ class MissingChoicesMixin:
                 add("race", "Ascendance draconique", n, "Couleur du dragon ancestral à choisir")
             elif st["key"].startswith("espece:"):        # v53 : lignées, héritages et options d'espèce
                 add("race", "Choix de l'espèce", n, "{} : {} à choisir".format(st["label"], n))
+            elif st["key"].startswith("doublon:"):       # v54 : maîtrise de remplacement (onglet Compétences)
+                add("caracteristiques", "Compétences", n, "{} : {} à choisir".format(st["label"], n))
             elif st["key"].startswith("don:"):
                 add("progression", "Choix des dons", n, "{} : {} à choisir".format(st["label"], n))
             else:

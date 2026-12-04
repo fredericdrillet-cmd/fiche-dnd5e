@@ -467,8 +467,9 @@ class FeatEffectsMixin:
         """Outils accordés par les dons et la sous-classe (Assassin 2024)."""
         from .rules import MULTICLASS_TOOLS
         multi = [t for e in self.ch.classes[1:] for t in MULTICLASS_TOOLS.get(e["nom"], [])]   # v53 : multiclasse
+        dup = self.duplicate_choice("outils") if hasattr(self, "duplicate_choice") else []   # v54 : doublon
         return list(dict.fromkeys(self.feat_tools() + self.subclass24_tools() + self.build_tool_grants()
-                                   + self.class_passive_tools() + multi))
+                                   + self.class_passive_tools() + multi + dup))
 
     def power_attack_feat(self, weapon: dict) -> str:
         """Don qui permet −5 / +10 avec cette arme (2014) : Tireur d'élite (à distance), Briseur d'armes lourdes

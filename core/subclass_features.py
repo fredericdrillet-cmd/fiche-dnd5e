@@ -162,6 +162,7 @@ class SubclassFeaturesMixin:
         out += self.build_option_sets()                  # v53 : choix de construction (core/build_choices.py)
         out += self.race_option_sets()                   # v53 : choix d'espèce (core/race_choices.py)
         out += self.background_option_sets()             # v54 : compétences au choix de l'historique
+        out += self.duplicate_option_sets()              # v54 : maîtrise de remplacement (doublon)
         disc = self.discipline_option_set() if hasattr(self, "discipline_option_set") else None
         if disc:                                         # v53 : disciplines élémentaires (Quatre Éléments)
             out.append(disc)

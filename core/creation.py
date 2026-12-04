@@ -57,6 +57,54 @@ CLASS_KITS = {
                    (1, "Armure de cuir clouté"), (1, "Outils de voleur"), (1, "Paquetage d’exploration souterraine")],
 }
 
+# v54 — équipement de départ 2014, ligne par ligne (Manuel des joueurs) : [ligne = [option = [(qté, objet)]]].
+# « @guerre », « @guerre_cac », « @courante », « @courante_cac », « @instrument » : objet à choisir dans une liste.
+_EXPLO, _SOUT = "Paquetage d’explorateur", "Paquetage d’exploration souterraine"
+_XBOW = [(1, "Arbalète légère"), (20, "Carreaux d'arbalète")]
+KIT_CHOICES_2014 = {
+    "Barbare": [[[(1, "Hache à deux mains")], [(1, "@guerre_cac")]], [[(2, "Hachette")], [(1, "@courante")]],
+                [[(1, _EXPLO), (4, "Javeline")]]],
+    "Barde": [[[(1, "Rapière")], [(1, "Épée longue")], [(1, "@courante")]],
+              [[(1, "Paquetage de diplomate")], [(1, "Paquetage d’artiste")]], [[(1, "Luth")], [(1, "@instrument")]],
+              [[(1, "Armure de cuir"), (1, "Dague")]]],
+    "Clerc": [[[(1, "Masse d’armes")], [(1, "Marteau de guerre")]],
+              [[(1, "Armure d’écailles")], [(1, "Armure de cuir")], [(1, "Cotte de mailles")]],
+              [_XBOW, [(1, "@courante")]], [[(1, "Paquetage d’ecclésiastique")], [(1, _EXPLO)]],
+              [[(1, "Bouclier"), (1, "Symbole sacré")]]],
+    "Druide": [[[(1, "Bouclier")], [(1, "@courante")]], [[(1, "Cimeterre")], [(1, "@courante_cac")]],
+               [[(1, "Armure de cuir"), (1, _EXPLO), (1, "Focaliseur druidique")]]],
+    "Guerrier": [[[(1, "Cotte de mailles")], [(1, "Armure de cuir"), (1, "Arc long"), (20, "Flèches")]],
+                 [[(1, "@guerre"), (1, "Bouclier")], [(1, "@guerre"), (1, "@guerre")]],
+                 [_XBOW, [(2, "Hachette")]], [[(1, _SOUT)], [(1, _EXPLO)]]],
+    "Moine": [[[(1, "Épée courte")], [(1, "@courante")]], [[(1, _SOUT)], [(1, _EXPLO)]], [[(10, "Fléchette")]]],
+    "Paladin": [[[(1, "@guerre"), (1, "Bouclier")], [(1, "@guerre"), (1, "@guerre")]],
+                [[(5, "Javeline")], [(1, "@courante_cac")]], [[(1, "Paquetage d’ecclésiastique")], [(1, _EXPLO)]],
+                [[(1, "Cotte de mailles"), (1, "Symbole sacré")]]],
+    "Rôdeur": [[[(1, "Armure d’écailles")], [(1, "Armure de cuir")]],
+               [[(2, "Épée courte")], [(1, "@courante_cac"), (1, "@courante_cac")]], [[(1, _SOUT)], [(1, _EXPLO)]],
+               [[(1, "Arc long"), (1, "Carquois"), (20, "Flèches")]]],
+    "Roublard": [[[(1, "Rapière")], [(1, "Épée courte")]],
+                 [[(1, "Arc court"), (1, "Carquois"), (20, "Flèches")], [(1, "Épée courte")]],
+                 [[(1, "Paquetage de cambrioleur")], [(1, _SOUT)], [(1, _EXPLO)]],
+                 [[(1, "Armure de cuir"), (2, "Dague"), (1, "Outils de voleur")]]],
+    "Ensorceleur": [[_XBOW, [(1, "@courante")]], [[(1, "Sacoche à composantes")], [(1, "Focaliseur arcanique")]],
+                    [[(1, _SOUT)], [(1, _EXPLO)]], [[(2, "Dague")]]],
+    "Occultiste": [[_XBOW, [(1, "@courante")]], [[(1, "Sacoche à composantes")], [(1, "Focaliseur arcanique")]],
+                   [[(1, "Paquetage d’érudit")], [(1, _SOUT)]],
+                   [[(1, "Armure de cuir"), (1, "@courante"), (2, "Dague")]]],
+    "Magicien": [[[(1, "Bâton de combat")], [(1, "Dague")]],
+                 [[(1, "Sacoche à composantes")], [(1, "Focaliseur arcanique")]],
+                 [[(1, "Paquetage d’érudit")], [(1, _EXPLO)]], [[(1, "Grimoire")]]],
+    "Artificier": [[[(1, "@courante"), (1, "@courante")] + _XBOW],
+                   [[(1, "Armure de cuir clouté")], [(1, "Armure d’écailles")]],
+                   [[(1, "Outils de voleur"), (1, _SOUT)]]],
+}
+KIT_GENERIC_LABELS = {"guerre": "arme de guerre", "guerre_cac": "arme de guerre de corps à corps",
+                      "courante": "arme courante", "courante_cac": "arme courante de corps à corps",
+                      "instrument": "instrument de musique"}
+KIT_GENERIC_DEFAULT = {"guerre": "Épée longue", "guerre_cac": "Épée longue", "courante": "Masse d’armes",
+                       "courante_cac": "Masse d’armes", "instrument": "Luth"}
+
 COIN_RATES = {"po": 1.0, "pa": 0.1, "pc": 0.01, "pp": 10.0, "pe": 0.5}
 RACIAL_CHOICE = re.compile(r"(?:sort mineur|tour de magie)s? (?:de votre choix|au choix) (?:de|dans) la liste "
                            r"(?:des sorts )?du (\w+)")
@@ -173,7 +221,16 @@ class CreationMixin:
         return sum(rng.randint(1, 4) for _ in range(g["des"])) * g["mult"]
 
     def background_gold(self) -> int:
-        return int((self.db.backgrounds.get(self.ch.historique) or {}).get("or", 0) or 0)
+        """Or de l'historique ; à défaut, la bourse décrite dans l'équipement (« bourse contenant 20 po », v54)."""
+        bg = self.db.backgrounds.get(self.ch.historique) or {}
+        try:
+            gold = int(bg.get("or", 0) or 0)
+        except (TypeError, ValueError):
+            gold = 0
+        if not gold and str(bg.get("edition", "")) != "2024":
+            m = re.search(r"bourse[^,.;]*?contenant[^,.;]*?(\d+)\s*po\b", norm(bg.get("inventaire_historique", "")))
+            gold = int(m.group(1)) if m else 0
+        return gold
 
     # ------------------------------------------------------------------ paquetage standard
     def resolve_item(self, name: str) -> str:
@@ -183,13 +240,71 @@ class CreationMixin:
         key = norm(name.replace("’", "'"))
         return next((n for n in self.db.catalog if norm(n.replace("’", "'")) == key), name)
 
-    def class_kit(self, class_name: str = "") -> list[tuple[int, str]]:
+    def class_kit(self, class_name: str = "", options: Optional[dict] = None,
+                  picks: Optional[dict] = None) -> list[tuple[int, str]]:
+        """Paquetage de classe 2014 : option choisie de chaque ligne (`options` {ligne: option}, (a) par défaut) et
+        objets génériques choisis (`picks` {« ligne:option:rang »: nom}, défaut : KIT_GENERIC_DEFAULT)."""
         cls = class_name or (self.ch.classes[0]["nom"] if self.ch.classes else "")
-        return [(q, self.resolve_item(n)) for q, n in CLASS_KITS.get(cls, [])]
+        lines = KIT_CHOICES_2014.get(cls)
+        if not lines:
+            return [(q, self.resolve_item(n)) for q, n in CLASS_KITS.get(cls, [])]
+        out: list[tuple[int, str]] = []
+        for i, line in enumerate(lines):
+            j = int((options or {}).get(i, 0) or 0)
+            j = j if 0 <= j < len(line) else 0
+            for k, (q, name) in enumerate(line[j]):
+                if name.startswith("@"):
+                    kind = name[1:]
+                    name = (picks or {}).get("{}:{}:{}".format(i, j, k)) or KIT_GENERIC_DEFAULT[kind]
+                name = self.resolve_item(name)
+                prev = next((n for n, (qq, nn) in enumerate(out) if nn == name), None)
+                if prev is None:
+                    out.append((q, name))
+                else:
+                    out[prev] = (out[prev][0] + q, name)
+        return out
+
+    def kit_lines(self, class_name: str = "") -> list[dict]:
+        """Lignes du paquetage 2014 : [{options: [libellé], generiques: [[(clé, type, libellé)] par option]}]."""
+        cls = class_name or (self.ch.classes[0]["nom"] if self.ch.classes else "")
+        out = []
+        for i, line in enumerate(KIT_CHOICES_2014.get(cls, [])):
+            labels, gens = [], []
+            for j, opt in enumerate(line):
+                labels.append("({}) {}".format("abc"[j], ", ".join(
+                    "{}{}".format("{} ".format(q) if q > 1 else "", "une " + KIT_GENERIC_LABELS[n[1:]] + " au choix"
+                                  if n.startswith("@") else n) for q, n in opt)) if len(line) > 1 else
+                              ", ".join("{}{}".format("{} ".format(q) if q > 1 else "",
+                                                       KIT_GENERIC_LABELS[n[1:]] + " au choix" if n.startswith("@")
+                                                       else n) for q, n in opt))
+                gens.append([("{}:{}:{}".format(i, j, k), n[1:], KIT_GENERIC_LABELS[n[1:]])
+                             for k, (_q, n) in enumerate(opt) if n.startswith("@")])
+            out.append({"options": labels, "generiques": gens})
+        return out
+
+    def kit_generic_options(self, kind: str) -> list[str]:
+        """Objets proposés pour « une arme de guerre », « une arme courante de corps à corps », « un instrument »."""
+        if kind == "instrument":
+            from .tools import INSTRUMENTS
+            return list(INSTRUMENTS)
+        cat = "guerre" if kind.startswith("guerre") else "courante"
+        return sorted((n for n, w in self.db.weapons.items() if w.get("categorie") == cat
+                       and (not kind.endswith("_cac") or w.get("type") == "cac")
+                       and str(w.get("edition", 2014)) != "2024" and n in self.db.catalog), key=norm)
 
     def background_items(self) -> list[tuple[int, str]]:
+        """Équipement de l'historique 2014 : « une bourse contenant 15 po » devient une Bourse (les pièces vont dans
+        la bourse du personnage, voir background_gold) ; les fragments « 10 po » sont écartés (v54)."""
         bg = self.db.backgrounds.get(self.ch.historique)
-        return [(q, n) for q, n, _ in self.db.parse_item_list(bg.get("inventaire_historique", ""))] if bg else []
+        out = []
+        for q, n, _ in self.db.parse_item_list(bg.get("inventaire_historique", "")) if bg else []:
+            key = norm(n)
+            if re.fullmatch(r"(et )?(\d+ )?po", key) or re.search(r"^\d+\s*po\b", key):
+                continue
+            if re.search(r"\bbourse\b.*\bcontenant\b.*\d+\s*po\b", key):
+                n, q = "Bourse", 1
+            out.append((q, n))
+        return out
 
     def auto_equip(self) -> list[str]:
         """Équipe armure, bouclier et armes de l'inventaire dans les cases vides (première de chaque type)."""
@@ -366,7 +481,8 @@ class CreationMixin:
         return added
 
     # ------------------------------------------------------------------ validation de l'équipement
-    def apply_starting_equipment(self, mode: str, class_gold: int = 0, cart: Optional[dict] = None) -> dict:
+    def apply_starting_equipment(self, mode: str, class_gold: int = 0, cart: Optional[dict] = None,
+                                 kit_options: Optional[dict] = None, kit_picks: Optional[dict] = None) -> dict:
         """mode « paquetage » : paquetage de classe + équipement et or de l'historique.
         mode « boutique » : équipement de l'historique + achats ; bourse = budget − achats.
         Renvoie {ajouts, equipes, bourse, depense}."""
@@ -389,7 +505,7 @@ class CreationMixin:
                 added.append(n)
             ch.pieces = split_coins(budget - spent)
         else:
-            for q, n in self.class_kit():
+            for q, n in self.class_kit(options=kit_options, picks=kit_picks):
                 self.add_item(n, q)
                 added.append(n)
             ch.pieces = {"po": self.background_gold(), "pa": 0, "pc": 0}

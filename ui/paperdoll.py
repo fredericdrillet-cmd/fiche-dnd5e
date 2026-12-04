@@ -1,8 +1,8 @@
 """
 Mannequin d'équipement (v31, inspiré de l'inventaire de Baldur's Gate 3) : le personnage entouré de 12 cases.
 
-    - à gauche : tête, amulette, cape, armure, gants ; à droite : ceinture, bottes, anneau ×2 ; en bas : main
-      principale, main secondaire, distance ;
+    - à gauche : tête, amulette, cape, armure, gants ; à droite : vêtements, ceinture, bottes, anneau ×2 ; en bas :
+      main principale, main secondaire, distance, instrument (v54) ;
     - au centre : le portrait du personnage (onglet « Histoire, Portrait ») ;
     - clic sur une case : les objets de l'INVENTAIRE qui correspondent à son rôle — armures du sac, armes de corps à
       corps, boucliers et armes légères, armes à distance, anneaux, capes, bottes… (ou « Vider la case ») ; un objet
@@ -22,9 +22,8 @@ from .common import make_label, rich_tip
 from .dialogs import ask_choice
 
 LAYOUT = {"tete": (0, 0), "amulette": (1, 0), "cape": (2, 0), "armure": (3, 0), "gants": (4, 0),
-          "ceinture": (0, 2), "bottes": (1, 2), "anneau_1": (2, 2), "anneau_2": (3, 2),
-          "instrument": (4, 2),                           # v53 : case libre sous les anneaux
-          "main_principale": (5, 0), "main_secondaire": (5, 1), "distance": (5, 2)}
+          "vetements": (0, 2), "ceinture": (1, 2), "bottes": (2, 2), "anneau_1": (3, 2), "anneau_2": (4, 2)}
+BOTTOM = ("main_principale", "main_secondaire", "distance", "instrument")   # v54 : rangée du bas, 4 cases
 EMPTY = "— vide —"
 CLEAR = "✖ Vider la case"
 
@@ -109,6 +108,14 @@ class PaperdollPanel(QGroupBox):
             b = SlotCard(lambda k=key: self._on_slot(k), slot=key, on_drop=self.drop_on_slot)
             grid.addWidget(b, r, c)
             self.slot_btns[key] = b
+        from PyQt6.QtWidgets import QHBoxLayout as _HBox
+        bottom = _HBox()                                  # v54 : mains, distance et instrument côte à côte
+        bottom.setSpacing(4)
+        for key in BOTTOM:
+            b = SlotCard(lambda k=key: self._on_slot(k), 100, 54, slot=key, on_drop=self.drop_on_slot)
+            bottom.addWidget(b)
+            self.slot_btns[key] = b
+        grid.addLayout(bottom, 5, 0, 1, 3)
         # au centre : le portrait DU PERSONNAGE (onglet « Histoire, Portrait »), qu'on équipe
         self.portrait = SlotCard(self._on_portrait, 150, 190, on_drop=self.drop_on_slot)   # dépôt : case naturelle
         self.portrait.setProperty("role", "portrait")
