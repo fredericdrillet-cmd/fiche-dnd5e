@@ -495,12 +495,27 @@ Corrections :
   description dit qu'elle revient dans la main (Marteau de lancer nain, dont la portée de lancer est lue dans sa
   description).
 
-## 22. Tests
+## 22. Armes improvisées
+
+- **Deux tuiles** toujours présentes (sauf sous forme animale) : « Attaque — Arme improvisée » (dessin de chaise)
+  et « Lancer — Objet improvisé » (chaise lancée, portée 6 / 18 m, question de distance). L'objet vient du décor
+  (chaise, chope, pied de table…) : rien n'est pris dans le sac, rien à ramasser, les mains équipées ne changent pas.
+  Chaque tuile compte comme une attaque de l'action Attaquer (Attaque supplémentaire).
+- **Dégâts** : 1d4 + modificateur de Force ; le type (contondant, perforant ou tranchant) est demandé au lancer des
+  dégâts. Le style Arme de lancer ne s'applique pas (l'objet n'a pas la propriété « lancer ») ; la rage suit
+  l'édition comme pour une arme lancée.
+- **Maîtrise** : seulement avec Bagarreur de tavernes (2014 ou 2024), sinon tuile « ⚠ non maîtrisée ».
+- **Bagarreur de tavernes 2014** : frappe à mains nues d4 (oubli corrigé) ; après un coup réussi à mains nues ou
+  avec une arme improvisée, proposition de lutte en action bonus (test de Force (Athlétisme)) si l'action bonus est
+  libre. En 2024, le don ne donne que la maîtrise pour les armes improvisées (relance des 1 et poussée : mains nues).
+- Non géré : l'objet qui ressemble à une arme compte comme cette arme — équiper l'arme correspondante.
+
+## 23. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_armes_improvisees.py` (tuiles, type de dégâts, Bagarreur de tavernes, chaise), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

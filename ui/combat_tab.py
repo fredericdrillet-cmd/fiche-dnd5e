@@ -1669,7 +1669,13 @@ class CombatTab(BaseTab):
                 self.changed()
                 return
         if res.get("attaque") is not None:
-            self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"), thrown=bool(res.get("lancer")))
+            hit = self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"), thrown=bool(res.get("lancer")))
+            if hit and res.get("lutte_bagarreur") and eng.tavern_grapple_available() and ask_yes_no(
+                    win, "Bagarreur de tavernes", "L'attaque a touché : tenter d'engager une lutte avec la cible "
+                    "(action bonus) ?", yes="Oui : lutte (action bonus)", no="Non", default_no=False):
+                grab = eng.tavern_grapple()              # v54 : Bagarreur de tavernes 2014
+                if grab["ok"]:
+                    self._common_test(grab)
         elif res.get("degats") is not None:
             r = roll_damage_dialog(win, res["degats"])
             if r is not None and res.get("soin"):
@@ -2903,6 +2909,13 @@ class CombatTab(BaseTab):
                             damage_spec.kind)
         spec.parts = list(getattr(damage_spec, "parts", []) or [])   # v52 : dégâts par type
         spec.save = dict(getattr(damage_spec, "save", None) or {})   # v54 : JS de la capacité (tir arcanique…)
+        choices = list(getattr(damage_spec, "type_choices", None) or [])
+        if choices:                                      # v54 : arme improvisée — type selon l'objet
+            picked = ask_choice(win, "Type de dégâts", "Quel type de dégâts inflige l'objet ?",
+                                [c.capitalize() for c in choices])
+            dtype = (picked or choices[0]).lower()
+            spec.damage_type = dtype
+            spec.parts = [(f, dtype if t == damage_spec.damage_type else t) for f, t in spec.parts]
         if mastery:
             spec.note = (spec.note + " ; " if spec.note else "") + mastery
         added = self.engine.apply_on_hit(options, chosen)

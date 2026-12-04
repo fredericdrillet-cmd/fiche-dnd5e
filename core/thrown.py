@@ -33,6 +33,9 @@ class ThrownMixin:
     def slot_ranges(self, slot: Optional[dict]) -> tuple[float, float]:
         """Portées de lancer / de tir de la case : celles de l'arme, sinon celles que donne l'objet magique
         (« propriété lancer avec une portée normale de 6 mètres et une portée longue de 18 mètres »)."""
+        if self.is_improvised(slot):                     # v54 : objet improvisé lancé
+            from .improvised import IMPROVISED_RANGES
+            return IMPROVISED_RANGES
         w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
         rng = self.weapon_ranges(w)
         if w.get("type") == "distance" or any(norm(p).startswith("lancer") for p in w.get("proprietes", [])):
@@ -92,8 +95,8 @@ class ThrownMixin:
     # ------------------------------------------------------------------ lancer / ramasser
     def throw_weapon(self, slot: Optional[dict]) -> str:
         """L'arme vient d'être lancée : elle quitte la main (sauf arme qui revient). Renvoie le message."""
-        if not slot or not slot.get("nom") or not self.throwable(slot):
-            return ""
+        if not slot or not slot.get("nom") or not self.throwable(slot) or self.is_improvised(slot):
+            return ""                                     # objet improvisé : pris dans le décor, rien à ramasser
         label = slot.get("affichage") or slot["nom"]
         back = self.returns_to_hand(slot)
         if back:

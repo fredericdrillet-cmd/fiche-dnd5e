@@ -62,6 +62,7 @@ REG: dict[tuple, dict] = {
     ("doue", None): {"choix": [{"id": "maitrises", "label": "compétences ou outils", "n": 3, "kind": "comp_outil"}]},
     ("initie a la magie", 2014): {"init_magie": 2014},
     ("initie a la magie", 2024): {"init_magie": 2024},
+    ("bagarreur de tavernes", 2014): {"mains_nues": 4},         # v54 : frappe à mains nues d4
     ("bagarreur de tavernes", 2024): {"mains_nues": 4},
     ("faconneur", 2024): {"choix": [{"id": "outils", "label": "outils d'artisan", "n": 3, "kind": "outil_artisan"}]},
     ("musicien", 2024): {"choix": [{"id": "instruments", "label": "instruments de musique", "n": 3,

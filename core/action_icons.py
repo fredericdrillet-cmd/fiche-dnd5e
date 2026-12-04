@@ -360,6 +360,7 @@ WEAPON_ART = {
     "fouet": A.whip, "filet": A.web, "faucille": lambda: A.path(
         "M22 58 L26 40 C46 40 54 22 44 8 C58 18 56 44 30 46 L28 58 Z", True),
     "baton": A.staff, "mains nues": A.fist, "bouclier": A.shield,
+    "arme improvisee": A.chair, "objet improvise": A.chair_thrown,   # v54 : arme improvisée (chaise)
     "pistolet": lambda: A.rot(A.rect(12, 20, 40, 9, 2) + A.path("M14 28 L26 28 L22 52 L10 52 Z", True)
                               + A.path("M28 29 C28 38 36 38 36 29", w=2.5), -15),
     "mousquet": lambda: A.rot(A.rect(4, 26, 46, 6, 2) + A.path("M40 26 L60 30 L60 40 L36 34 Z", True)

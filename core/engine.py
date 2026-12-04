@@ -122,6 +122,7 @@ from .luck import LuckMixin  # noqa: E402
 from .combat_end import CombatEndMixin  # noqa: E402
 from .rituals import RitualsMixin  # noqa: E402
 from .thrown import ThrownMixin  # noqa: E402
+from .improvised import ImprovisedMixin  # noqa: E402
 from .environment import EnvironmentMixin  # noqa: E402
 from .components import ComponentsMixin  # noqa: E402
 from .search import SearchMixin  # noqa: E402
@@ -178,7 +179,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
              RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
              SpellItemBonusMixin,
-             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin,
+             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin, ImprovisedMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
              AutomationMixin, PassivesMixin, ArmorerMixin,
@@ -1576,8 +1577,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if dance:
             notes.append("Dégâts bardiques : d{}".format(dance))
             best = max(best, dance)
-        for f in self.feat_flag("mains_nues"):            # v52 : Bagarreur de tavernes (2024)
-            notes.append("{} : d4 (relancez les 1)".format(f))
+        for f in self.feat_flag("mains_nues"):            # v52 : Bagarreur de tavernes (2024 ; v54 : 2014)
+            notes.append("{} : d4{}".format(f, " (relancez les 1)" if "2024" in f else ""))
             best = max(best, 4)
         return best, notes
 
@@ -1601,7 +1602,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Statistiques d'une arme équipée. `offhand` (v39) : attaque en main secondaire (combat à deux armes) —
         le modificateur de caractéristique n'est PAS ajouté aux dégâts, sauf s'il est négatif ou avec le style
         « Combat à deux armes » ; le style Duel ne s'applique pas."""
-        w = self.db.weapons.get(slot.get("nom", "")) or self.model_weapon(slot.get("nom", ""))   # v53 : armurier
+        w = self.db.weapons.get(slot.get("nom", "")) or self.model_weapon(slot.get("nom", "")) \
+            or self.improvised_weapon(slot.get("nom", ""))   # v53 : armurier ; v54 : arme improvisée
         if not w:
             return None
         props = [norm(p) for p in w.get("proprietes", [])]
@@ -1637,7 +1639,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                "+1d6 foudre si elle touche")
         bow_prof, bow_dmg, bow_src = self.bow_item_bonus(w["nom"])   # v53 : Bracelets d'archer
         auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed or bow_prof \
-            or bool(w.get("modele")) or pact is not None   # arme de pacte : maîtrisée
+            or bool(w.get("modele")) or pact is not None \
+            or (w.get("categorie") == "improvisee" and self.improvised_proficient())   # v54 : Bagarreur de tavernes
         prof = auto if slot.get("maitrise") is None else bool(slot["maitrise"])
         magic = int(slot.get("bonus", 0))
         if pact is not None and not magic and self.sheet_edition != 2024 and \

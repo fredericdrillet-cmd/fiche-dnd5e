@@ -166,6 +166,7 @@ class DamageSpec:
     parts: list[tuple[str, str]] = field(default_factory=list)         # v52 : [(morceau de formule, type)] dans l'ordre
     calcul: str = ""                          # v46 : détail lisible « 1d8 - 1 (Mod. FOR) + 3 (…) = 1d8 + 2 »
     save: dict = field(default_factory=dict)  # v54 : sort à JS de la cible {dd, carac, succes: moitie|aucun|toujours|texte}
+    type_choices: list = field(default_factory=list)   # v54 : types au choix (arme improvisée), demandés aux dégâts
 
 
 def save_banner(save: dict) -> str:

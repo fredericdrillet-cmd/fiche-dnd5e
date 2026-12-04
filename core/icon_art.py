@@ -1340,3 +1340,18 @@ SPELL_ART = {
     "Tempête de neige": lambda: fog() + place(snowflake(), 20, 54, 0.22) + place(snowflake(), 44, 54, 0.22),
     "Mur d'eau": lambda: water_wave() + rect(6, 8, 52, 4, 2) + rect(6, 18, 52, 3, 1.5),
 }
+
+
+# ====================================================================================== v54 : arme improvisée
+def chair() -> str:
+    """Chaise de taverne vue de face (arme improvisée) : dossier plein, assise, pieds écartés."""
+    return (rect(15, 4, 5, 28, 2) + rect(44, 4, 5, 28, 2) + rect(18, 8, 28, 12, 2)
+            + poly([(7, 30), (57, 30), (53, 39), (11, 39)])
+            + poly([(13, 39), (19, 39), (15, 60), (10, 60)]) + poly([(45, 39), (51, 39), (54, 60), (49, 60)])
+            + poly([(20, 39), (25, 39), (24, 55), (21, 55)]) + poly([(39, 39), (44, 39), (43, 55), (40, 55)]))
+
+
+def chair_thrown() -> str:
+    """Chaise lancée : chaise inclinée et trajectoire courbe."""
+    return (rot(place(chair(), 38, 34, 0.72), 28)
+            + path("M6 56 C6 34 14 20 26 14", w=3) + poly([(30, 11), (20, 11), (25, 19)]))

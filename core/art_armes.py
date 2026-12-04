@@ -415,7 +415,9 @@ WEAPONS = {"Épée longue": w_epee_longue, "Épée à deux mains": w_epee_deux_m
            "Arbalète lourde": w_arbalete_lourde, "Arbalète de poing": w_arbalete_poing, "Fronde": w_fronde,
            "Fléchette": w_flechette, "Sarbacane": w_sarbacane, "Fouet": w_fouet, "Filet": w_filet,
            "Faucille": w_faucille, "Bâton": w_baton, "Mains nues": w_mains_nues, "Bouclier": w_bouclier,
-           "Pistolet": w_pistolet, "Mousquet": w_mousquet}
+           "Pistolet": w_pistolet, "Mousquet": w_mousquet,
+           "Arme improvisée": lambda: __import__("core.icon_art", fromlist=["x"]).chair(),          # v54 : chaise
+           "Objet improvisé": lambda: __import__("core.icon_art", fromlist=["x"]).chair_thrown()}   # v54 : lancée
 
 
 # ============================================================ motifs d'action

@@ -305,6 +305,34 @@ class TurnMixin:
                             "description": "Aucune arme en main principale. Jet de toucher {} ; dégâts {} {}.".format(
                                 R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"]),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"mains_nues": True}})
+        if not beast_form:                                 # v54 : arme improvisée (chaise, chope, pied…)
+            from .improvised import IMPROVISED_TYPES
+            for thrown in (False, True):
+                st = self.weapon_stats(self.improvised_slot(thrown))
+                if not st:
+                    continue
+                unprof = not st["maitrise"]
+                dmg = st["degats"]
+                if thrown:
+                    spec = self.weapon_damage_spec(self.improvised_slot(True))
+                    if spec is not None:
+                        self.apply_thrown(spec, self.improvised_slot(True))
+                        dmg = spec.formula
+                out.append({"id": "arme:improvisee" + (":lancer" if thrown else ""),
+                            "nom": ("⚠ " if unprof else "") + ("Lancer — Objet improvisé" if thrown
+                                                                else "Attaque — Arme improvisée"),
+                            "icone": "🎯" if thrown else "🪑", "type": "Action",
+                            "origine": ("arme improvisée lancée (6 / 18 m){}" if thrown
+                                        else "arme improvisée (corps à corps){}").format(count_txt),
+                            "description": "Chaise, chope, bouteille, pied de table… pris dans le décor (ni dans le "
+                                           "sac, ni à ramasser). Jet de toucher {} ; si l'attaque touche : {} ({}, "
+                                           "choisi aux dégâts).{}{}".format(
+                                               R.fmt_bonus(st["attaque"]), dmg, " / ".join(IMPROVISED_TYPES),
+                                               " Attaque à distance : portée 6 m, longue 18 m." if thrown else "",
+                                               "\n⚠ Arme non maîtrisée : le bonus de maîtrise ne s'applique pas "
+                                               "(maîtrise : Bagarreur de tavernes)." if unprof else ""),
+                            "disponible": attack_open, "raison": why_attack, "cout": "",
+                            "ref": dict({"improvisee": True}, **({"lancer": True} if thrown else {}))})
         if not beast_form and self.arcane_armor_active() and self.model_weapon_name():   # v53 : arme du modèle
             st = self.weapon_stats(self.model_slot())
             if st:
@@ -667,6 +695,7 @@ class TurnMixin:
                 self._mark_thrown_res(res, slot)
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
+                self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
@@ -677,6 +706,11 @@ class TurnMixin:
                 t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
             if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
                 self._mark_thrown_res(res, slot)
+            if ref.get("improvisee") and res["degats"] is not None:   # v54 : type selon l'objet
+                from .improvised import IMPROVISED_TYPES
+                res["degats"].type_choices = list(IMPROVISED_TYPES)
+            if (ref.get("improvisee") or ref.get("mains_nues")) and self.tavern_grapple_available():
+                res["lutte_bagarreur"] = True            # v54 : Bagarreur de tavernes 2014 — lutte si ça touche
         elif tile_id.startswith("ramasser:"):             # v54 : ramasser une arme lancée
             groups = self.thrown_groups()
             g = groups[ref["ramasser"]] if ref["ramasser"] < len(groups) else None

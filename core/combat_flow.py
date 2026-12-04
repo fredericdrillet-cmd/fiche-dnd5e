@@ -182,7 +182,7 @@ class CombatFlowMixin:
         la rage ne s'applique qu'aux attaques au corps à corps (2024 : toute attaque utilisant la Force)."""
         st = self.weapon_stats(slot) or {}
         out = []
-        if self.style_active("Arme de lancer"):
+        if self.style_active("Arme de lancer") and not self.is_improvised(slot):   # arme dotée de « lancer » seulement
             out.append(("Style de combat : Arme de lancer", 2))
         rage = next((v for label, v in st.get("bonus_degats", []) if label == "Rage"), 0)
         if rage and self.sheet_edition != 2024:
