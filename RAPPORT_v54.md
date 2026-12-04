@@ -383,12 +383,46 @@ Balayage de combinaisons 2014 et 2024 comparées au Manuel des Joueurs :
 
 `tests/test_v54_multiclasse.py`.
 
-## 16. Tests
+## 16. États du personnage (lot 6 de la vérification)
+
+Les 15 états et l'épuisement comparés aux règles 2014 et 2024 (avantage, désavantage, échec automatique aux JS,
+vitesse, initiative 2024, concentration rompue, résistances, épuisement −2 par niveau en 2024, un niveau retiré
+au repos long) : justes. Corrections :
+- Étourdi 2024 : désavantage à l'initiative (l'état inclut Neutralisé), comme Paralysé ou Inconscient.
+- Inconscient ajouté à la main : À terre est ajouté avec lui (c'était déjà le cas en tombant à 0 PV).
+- Pétrifié : immunité à l'état Empoisonné (et à la maladie) ; un état Empoisonné présent est retiré.
+- Neutralisé, Étourdi, Paralysé, Inconscient, Pétrifié : les tuiles d'action, d'action bonus et de réaction sont
+  grisées (« ni action, ni action bonus, ni réaction »), les réactions défensives (Bouclier, Parade…) ne sont plus
+  proposées quand on est touché et la Chute ralentie ne s'applique pas. Les tuiles gratuites restent.
+
+Restent indicatifs (rappel dans l'info-bulle, pas de calcul) : échec aux tests liés à la vue ou à l'ouïe, désavantage
+d'Effrayé seulement si la source est visible, avantage des attaques contre vous.
+
+`tests/test_v54_etats.py`.
+
+## 17. Vitesses spéciales des espèces (lot 7 de la vérification)
+
+Vitesses de vol, de nage et d'escalade (et de marche) de toutes les espèces 2014 et 2024 comparées au jeu de
+référence : justes pour l'Aarakocra, l'Owlin, la Fée, le Dhampir, le Tabaxi, le Hadozi, le Grung, le Triton, l'Elfe
+des mers, le Génasi de l'eau, l'Homme-lézard, le Locathah, le Giff et l'Hybride Simic (selon l'amélioration).
+Corrections :
+- Drakéide diamantin : vitesse de marche de 9 m (l'import lisait « 1 minute » du Vol gemme et donnait 1 m).
+- Vol interdit en armure : Aarakocra, Owlin et Fée ne volent plus en armure intermédiaire ou lourde.
+- Tieffelin de la Côte des Épées (« Tieffelin féral ») : choix de la variante (Héritage infernal par défaut,
+  Langue du diable, Feu infernal, Ailé). La fiche recevait jusqu'ici les sorts des quatre variantes et le vol ;
+  Ailé donne le vol (9 m, sauf en armure lourde) sans sort. Une ancienne fiche garde l'Héritage infernal.
+- Vols temporaires : la tuile Vol draconique (Drakéide 2024, niveau 5, 10 minutes) et Vol gemme (Drakéide
+  diamantin, niveau 5, 1 minute) active un effet qui donne la vitesse de vol ; le Vol draconique cesse si l'on
+  est neutralisé.
+
+`tests/test_v54_vitesses.py`.
+
+## 18. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

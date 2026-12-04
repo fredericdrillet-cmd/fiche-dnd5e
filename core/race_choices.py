@@ -75,6 +75,21 @@ FERAL_FORMS = {
                                          "9 m ou moins n'a l'avantage à ses jets d'attaque contre vous (sauf si vous "
                                          "êtes neutralisé)."),
 }
+# v54 : Tieffelin (Guide de l'aventurier de la Côte des Épées) — l'Héritage infernal (par défaut) peut être remplacé
+# par une variante ; avant, la fiche recevait les sorts des quatre variantes et le vol en même temps
+TIEFLING_SCAG = "tieffelin feral"
+TIEFLING_TRAIT = "heritage infernal (variante au choix)"
+TIEFLING_DEFAULT = "Héritage infernal"
+TIEFLING_VARIANTS = {
+    "Héritage infernal": "*Thaumaturgie* (sort mineur), *Représailles infernales* (niv. 3, 1/repos long, lancé "
+                         "comme un sort de niveau 2), *Ténèbres* (niv. 5, 1/repos long). Charisme.",
+    "Langue du diable": "*Moquerie cruelle* (sort mineur), *Charme-personne* (niv. 3, 1/repos long, lancé comme un "
+                        "sort de niveau 2), *Discours captivant* (niv. 5, 1/repos long). Charisme.",
+    "Feu infernal": "*Thaumaturgie* (sort mineur), *Mains brûlantes* (niv. 3, 1/repos long, lancé comme un sort de "
+                    "niveau 2), *Ténèbres* (niv. 5, 1/repos long). Charisme.",
+    "Ailé": "Des ailes de chauve-souris : vous avez une vitesse de vol de 9 mètres tant que vous ne portez pas "
+            "d'armure lourde (aucun sort).",
+}
 SEASONS = {"Automne": "Pas féerique : jusqu'à deux créatures à 3 m sont charmées 1 minute (JS de Sagesse).",
            "Hiver": "Pas féerique : une créature à 1,50 m du départ est effrayée jusqu'à la fin de votre prochain "
                     "tour (JS de Sagesse).",
@@ -137,6 +152,11 @@ class RaceChoicesMixin:
         if norm(race) == FERAL:
             out.append(self._rset("forme_ferale", "Forme de métamorphose", 1,
                                   {k: v[1] for k, v in FERAL_FORMS.items()}))
+        if norm(race) == TIEFLING_SCAG:                 # v54 : variante du Guide de la Côte des Épées
+            s = self._rset("variante_tieffelin", "Variante de tieffelin (remplace l'Héritage infernal)", 1,
+                           dict(TIEFLING_VARIANTS))
+            s["chosen"] = s["chosen"] or [TIEFLING_DEFAULT]      # sans choix : la règle de base
+            out.append(s)
         if norm(race) == "githyanki":
             out.append(self._rset("savoir_astral", "Savoir astral : compétence (après un repos long)", 1,
                                   {s: "" for s in self.db.skill_names}))
@@ -170,6 +190,10 @@ class RaceChoicesMixin:
             pick = self.race_choice("forme_ferale")[0]
             out = [c for c in out if norm(c.get("nom", "")) != "formes de metamorphose"]
             out.append({"nom": "Forme de métamorphose : " + pick, "description": FERAL_FORMS[pick][1]})
+        if norm(race) == TIEFLING_SCAG:                  # v54 : seule la variante choisie (sorts ou vol)
+            pick = (self.race_choice("variante_tieffelin") or [TIEFLING_DEFAULT])[0]
+            out = [c for c in out if norm(c.get("nom", "")) != TIEFLING_TRAIT]
+            out.append({"nom": "Héritage infernal (variante) : " + pick, "description": TIEFLING_VARIANTS[pick]})
         if norm(race) == "kobold" and self.race_choice("kobold") == ["Sorcellerie draconique"]:
             for name in self.race_choice("kobold_sort"):
                 out.append({"nom": "Sorcellerie draconique", "description": "Tour de magie *{}*.".format(name)})

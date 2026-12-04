@@ -36,8 +36,8 @@ CONDITIONS_2024 = {
         "description": "Vous êtes Neutralisé (ni action, ni action bonus, ni réaction ; concentration rompue). "
                        "Échec automatique aux JS de Force et de Dextérité ; les attaques contre vous ont "
                        "l'avantage. Vous pouvez encore vous déplacer.",
-        "mech": {"js": _FAIL_STR_DEX},
-        "notes": ["Neutralisé", "Attaques contre vous : avantage"]},
+        "mech": {"js": _FAIL_STR_DEX, "initiative": "désavantage"},   # v54 : neutralisé -> initiative
+        "notes": ["Neutralisé", "Attaques contre vous : avantage", "Désavantage à l'initiative"]},
     "neutralise": {
         "description": "Ni action, ni action bonus, ni réaction ; concentration rompue ; vous ne pouvez pas parler. "
                        "Si vous êtes neutralisé quand vous lancez l'initiative, vous avez le désavantage.",
@@ -130,6 +130,20 @@ class ConditionsMixin:
             old = self.break_concentration()
             return "Concentration rompue ({}) : {} prend fin.".format(FX.EFFECTS[key]["nom"], old)
         return ""
+
+    def incapacitated(self) -> str:
+        """v54 : nom de l'état qui vous neutralise (ni action, ni action bonus, ni réaction), "" sinon."""
+        keys = self.active_effect_keys()
+        return next((FX.EFFECTS[k]["nom"].split(" (")[0] for k in INCAPACITATING if k in keys), "")
+
+    def condition_implied(self, key: str) -> None:
+        """v54 : états entraînés par un autre (Inconscient -> À terre ; Pétrifié -> plus Empoisonné ni Malade)."""
+        if key == "inconscient" and "a_terre" not in self.ch.effets_actifs:
+            self.add_effect("a_terre")
+        if key == "petrifie":
+            self.purge_immune_conditions()
+        if key in INCAPACITATING and "vol_draconique" in self.ch.effets_actifs:   # v54 : ailes dissipées
+            self.remove_effect("vol_draconique")
 
     # ------------------------------------------------------------------ Caché
     def reveal_after_attack(self) -> str:

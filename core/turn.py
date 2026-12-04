@@ -132,6 +132,8 @@ class TurnMixin:
     def weapon_action_state(self, row: dict) -> tuple[bool, str]:
         """(disponible, raison) : économie d'action du tour et utilisation par repos court."""
         kind = row.get("action", "")
+        if kind in ("Action", "Action bonus") and self.incapacitated():   # v54 : neutralisé
+            return False, "{} : ni action, ni action bonus, ni réaction.".format(self.incapacitated())
         if kind in ("Action", "Action bonus") and self.turn_state().get(kind):
             return False, "{} déjà utilisée ce tour.".format(kind)
         if norm(row.get("recharge", "")).startswith("repos") and self.resource_used(self.weapon_action_key(row)) >= 1:
@@ -544,6 +546,11 @@ class TurnMixin:
             tile("inspiration:recevoir", "Recevoir l'inspiration (MJ)", "🌟", "Gratuit",
                  "Inspiration héroïque (2024)" if heroic else "Inspiration (2014)",
                  "Le MJ vous accorde l'inspiration. " + HR.inspiration_text(heroic))
+        incap = self.incapacitated()                      # v54 : neutralisé — ni action, ni action bonus, ni réaction
+        if incap:
+            for t in out:
+                if t["type"] in ("Action", "Action bonus", "Réaction") and t["disponible"]:
+                    t["disponible"], t["raison"] = False, "{} : ni action, ni action bonus, ni réaction.".format(incap)
         order = {k: i for i, k in enumerate(ECONOMY)}
         actions = {a["id"]: a for a in self.class_actions()}
         rules = self.full_rule_texts()                    # v53 : règle complète sous le résumé de la tuile
@@ -857,5 +864,7 @@ class TurnMixin:
             return {"ok": False, "message": "Aucune réaction réglée sur « Automatique »."}
         if self.ch.reaction_utilisee:
             return {"ok": False, "message": "Réaction déjà utilisée ce round."}
+        if self.incapacitated():                         # v54 : neutralisé
+            return {"ok": False, "message": "{} : pas de réaction.".format(self.incapacitated())}
         self.ch.reaction_utilisee = r["cle"]
         return {"ok": True, "message": "{} : réaction du round utilisée.".format(r["nom"])}

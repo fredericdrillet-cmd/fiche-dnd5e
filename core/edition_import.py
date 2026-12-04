@@ -734,8 +734,10 @@ def _merge_races_2014(db, cat, stats):
                           "id": r.get("id", ""), "description": r.get("description", ""),
                           "sous_race_de": (parent or {}).get("nom", "")}
         speed = next((t.get("description", "") for t in reversed(merged)        # la sous-race prime (10,50 m)
-                      if "vitesse de marche" in norm(t.get("description", ""))), "")
-        m = re.search(r"(\d+(?:[.,]\d+)?)\s*m", speed)
+                      if re.search(r"vitesse de marche (de base )?(est|passe a)", norm(t.get("description", "")))),
+                     "") or str((r.get("caracteristiques") or {}).get("vitesse") or "")
+        # v54 : « m » seul (pas « 1 minute » du Vol de gemme, qui donnait au Drakéide diamantin 1 m de marche)
+        m = re.search(r"(\d+(?:[.,]\d+)?)\s*m(?:etres|ètres)?\b", speed)
         if m:
             db.speeds[name] = float(m.group(1).replace(",", "."))
         present.add(norm(name))

@@ -100,6 +100,11 @@ def parse_passives(text: str, kind: str = "race") -> dict:
             if kind == "objet" and not re.search(r"\b(?:vous|votre)\b", n[:mt.start() + 1]):
                 continue                                  # Balai volant : « sa vitesse de vol » (le balai)
             spec.setdefault("vitesses", {})[SPEEDS[mt.group(1)]] = _num(mt.group(2)) if mt.group(2) else "marche"
+        # v54 : vol inutilisable en armure (Aarakocra, Owlin, Fée : intermédiaire ou lourde ; Tieffelin ailé : lourde)
+        m = re.search(r"(?:pas (?:l'utiliser|voler|utiliser cette vitesse de vol) si vous portez |vol[^.]*tant que vous ne "
+                      r"portez pas d')(?:une )?armure (intermediaire ou lourde|lourde)", n)
+        if m:
+            spec["vol_sans_armure"] = ["intermédiaire", "lourde"] if "intermediaire" in m.group(1) else ["lourde"]
         # ---- vitesse de marche (objets) : bonus / minimum
         if kind == "objet" and not temporary:
             m = re.search(r"vitesse de marche augmente de (\d+(?:[.,]\d+)?) ?m", n)
@@ -287,8 +292,11 @@ class PassivesMixin:
             val = (_FX.get(key, {}).get("mods") or {}).get("vol")
             if val:
                 add("vol", _FX.get(key, {}).get("nom", key), val)
+        armor = (self.db.armors.get(self.ch.armure.get("nom", ""), {}) or {}).get("categorie", "")
         for label, spec in self.passive_entries():
             for kind, val in (spec.get("vitesses") or {}).items():
+                if kind == "vol" and armor in spec.get("vol_sans_armure", ()):
+                    continue                              # v54 : ailes inutilisables dans cette armure
                 add(kind, label, val)
         return out
 

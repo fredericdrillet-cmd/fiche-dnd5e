@@ -642,6 +642,12 @@ _e("voile_necrotique_2014", "Voile nécrotique", "🦇", "Aptitude", "Aasimar d�
    "À l'activation, les créatures à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de votre prochain "
    "tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre niveau.",
    notes=["Une fois par tour : + niveau dégâts nécrotiques"])
+_e("vol_draconique", "Vol draconique", "🐉", "Aptitude", "Espèce Drakéide (2024)", "10 minutes",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse ; elles disparaissent si vous êtes neutralisé.",
+   vol="marche", notes=["Prend fin si vous êtes neutralisé"])                       # v54 : vitesses spéciales
+_e("vol_gemme", "Vol gemme", "💎", "Aptitude", "Espèce Drakéide diamantin", "1 minute",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse de marche, vol stationnaire possible.",
+   vol="marche", notes=["Vol stationnaire"])
 _e("forme_de_geant", "Forme de géant", "⛰️", "Aptitude", "Espèce Goliath (2024)", "10 minutes",
    "Taille G : avantage aux tests de Force et +3 m de vitesse.", vitesse_bonus=3.0,
    notes=["Taille G", "Avantage aux tests de Force"])

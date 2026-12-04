@@ -32,7 +32,8 @@ _DMG_TYPE_FR = {"necrotiques": "nécrotiques", "percants": "perçants"}
 TRAIT_EFFECTS = {"forme de geant": "forme_de_geant", "forme hybride": "forme_hybride",
                  "protection chromatique": "protection_chromatique", "connaissance de la pierre": "connaissance_pierre",
                  "ame radieuse": "ame_radieuse_2014", "consomption radiante": "consomption_radiante_2014",
-                 "voile necrotique": "voile_necrotique_2014"}
+                 "voile necrotique": "voile_necrotique_2014",
+                 "vol draconique": "vol_draconique", "vol gemme": "vol_gemme"}          # v54 : vols temporaires
 # Révélation céleste (Aasimar 2024 et Multivers) : trait d'option → effet
 REVELATIONS = {"Ailes célestes": "revelation_ailes", "Âme radieuse": "revelation_ailes",
                "Rayonnement intérieur": "revelation_rayonnement", "Consumation radieuse": "revelation_rayonnement",

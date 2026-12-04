@@ -224,7 +224,9 @@ class ExtrasMixin:
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if not k.startswith("epuisement_")]
         self.ch.effets_actifs.append(key)
         self.start_effect_timer(key)                     # v52 : « 1 minute » = 10 rounds
-        self.last_effect_message = self.incapacitation_breaks(key)   # v52 : neutralisé -> concentration rompue
+        msg = self.incapacitation_breaks(key)            # v52 : neutralisé -> concentration rompue
+        self.condition_implied(key)                      # v54 : Inconscient -> À terre, Pétrifié -> immunités
+        self.last_effect_message = msg
         return True
 
     def remove_effect(self, key: str) -> None:

@@ -42,7 +42,7 @@ class DefenseMixin:
     def defense_options(self, stage: str, total: int = 0, melee: Optional[bool] = None) -> list[dict]:
         """Réactions possibles à ce stade (« attaque » avant les dégâts, « degats » après) ; [] si réaction prise."""
         luck = self.luck_defense_option() if stage == "attaque" else []   # v52 : Chanceux 2024 (sans réaction)
-        if self.ch.reaction_utilisee:
+        if self.ch.reaction_utilisee or self.incapacitated():   # v54 : neutralisé — pas de réaction
             return luck
         acts = {a["id"]: a for a in self.class_actions()}
         out = list(luck)
