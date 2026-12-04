@@ -872,6 +872,20 @@ SPELL_RULE_KEYS = ("mod", "soins", "soins_mod", "pv_temp", "sup", "sup_pas", "su
                    "type_degats", "rayons")
 
 
+def infer_upcast_2014(spell: dict) -> dict:
+    """v54 : règle de surclassement d'un sort 2014 sans règle auditée, lue dans son texte officiel (« les dégâts
+    augmentent de 1d8 pour chaque niveau d'emplacement… ») — seulement si le dé est celui des dégâts du sort (les
+    dégâts secondaires, comme l'explosion de Couteau de glace, restent dans le texte)."""
+    if spell.get("sup") or spell.get("sup_table") or not spell.get("degats") or not int(spell.get("niveau") or 0):
+        return {}
+    n = norm(spell.get("description_complete") or spell.get("description") or "")
+    up = re.search(r"degats[^.]{0,60}?augmente(?:nt)? de (\d+)d(\d+) pour (chaque|tous les deux) niveaux?", n)
+    base = re.findall(r"\d+d(\d+)", str(spell["degats"]))
+    if not up or not base or base[0] != up.group(2):
+        return {}
+    return {"sup": "{}d{}".format(up.group(1), up.group(2)), "sup_pas": 2 if up.group(3) == "tous les deux" else 1}
+
+
 def parse_spell_mechanics_2024(description: str) -> dict:
     n = norm(description)
     out = {}
@@ -884,10 +898,12 @@ def parse_spell_mechanics_2024(description: str) -> dict:
         out["soins"] = h.group(1)
         if h.group(2):
             out["soins_mod"] = True
-    up = re.search(r"(?:degats|soins|guerison)[^.]{0,40}augmentent de (\d+d\d+) pour chaque niveau d'emplacement", n)
+    up = re.search(r"(?:degats|soins|guerison)[^.]{0,40}?augmente(?:nt)? de (\d+d\d+)[^.]*?pour (chaque|tous les deux) "
+                   r"niveaux? d'emplacement", n)          # v54 : 1re augmentation (Main de Bigby : poing serré)
     if up:
         out["sup_soins" if ("soins" in up.group(0) or "guerison" in up.group(0)) and not out.get("degats") and h
             else "sup"] = up.group(1)
+        out["sup_pas"] = 2 if up.group(2) == "tous les deux" else 1   # v54 : pas lu dans le texte (Lame de feu 2024)
     if "attaque de sort au corps a corps" in n:
         out["test"] = "AC"
     elif "attaque de sort a distance" in n:

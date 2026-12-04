@@ -1338,7 +1338,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 options["Défense sans armure (moine)"] = [("10", 10), ("Dex", dex), ("Sag", self.mod("Sagesse"))]
             for e in self.ch.classes:
                 if e["nom"] == "Ensorceleur" and "draconique" in norm(self.active_subclass(e)):
-                    options["Résilience draconique"] = [("13", 13), ("Dex", dex)]
+                    if self.class_edition(e) >= 2024:     # v54 : 2024 « Résistance draconique » : 10 + Dex + Cha
+                        options["Résistance draconique"] = [("10", 10), ("Dex", dex), ("Cha", self.mod("Charisme"))]
+                    else:
+                        options["Résilience draconique"] = [("13", 13), ("Dex", dex)]
                 if (e["nom"] == "Guerrier" and e["niveau"] >= 10 and "pancratiaste" in norm(self.active_subclass(e))
                         and not a.get("bouclier")):
                     options["Garde de pugiliste"] = [("10", 10), ("Dex", dex), ("Con", self.mod("Constitution"))]
@@ -1381,7 +1384,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         terms = d.get("termes") or []
         if not terms:
             return "{} = {}".format(d["formule"], d["valeur"])
-        names = {"Dex": "Dextérité", "Con": "Constitution", "Sag": "Sagesse", "Int": "Intelligence"}
+        names = {"Dex": "Dextérité", "Con": "Constitution", "Sag": "Sagesse", "Int": "Intelligence", "Cha": "Charisme"}
         armor = self.ch.armure.get("nom", "")
         worn = armor and armor != "Aucune armure" and self.db.armors.get(armor, {}).get("categorie") != "aucune"
         parts = []
@@ -1608,7 +1611,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         monk_weapon = (bool(monk) or pancrace) and (unarmed or w["nom"] == "Épée courte" or
                                                     w["nom"] == self.dedicated_weapon() or
                                                     w["nom"] in self.kensei_weapons() or (
-            w["categorie"] == "courante" and w["type"] == "cac" and not {"lourde", "deux mains"} & set(props)))
+            w["categorie"] == "courante" and w["type"] == "cac" and not {"lourde", "deux mains"} & set(props)) or (
+            monk and self.class_edition(self.ch.find_class("Moine")) >= 2024 and w["type"] == "cac"
+            and "legere" in props))                        # v54 : 2024, armes de guerre légères de corps à corps
         if "finesse" in props or monk_weapon:
             ab = self._best_physical()
         elif w["type"] == "distance":
@@ -1650,6 +1655,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             notes.append("Arme de pacte : maîtrisée, magique" + (" — dégâts {}".format(pact["type_degats_pacte"])
                                                                 if pact.get("type_degats_pacte") else ""))
             dtype = pact.get("type_degats_pacte") or dtype
+        ma_die = self.martial_arts_die(monk) if monk and monk_weapon and not unarmed else 0
+        if ma_die:                                       # v54 : dé d'arts martiaux à la place d'un dé d'arme plus petit
+            m_die = re.fullmatch(r"1d(\d+)", str(die).strip())
+            if m_die and int(m_die.group(1)) < ma_die:
+                notes.append("Arts martiaux : d{} au lieu de {}".format(ma_die, die))
+                die = "1d{}".format(ma_die)
         if unarmed:
             sides, sources = self.unarmed_die()
             if sides:
@@ -1686,6 +1697,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         two_handed_grip = versatile_ok
         if two_handed_grip:
             die = w["polyvalent"]
+            m_die = re.fullmatch(r"1d(\d+)", str(die).strip())
+            if ma_die and m_die and int(m_die.group(1)) < ma_die:     # v54 : arts martiaux plus grands
+                die = "1d{}".format(ma_die)
             notes.append("Maniée à deux mains : {}".format(w["polyvalent"]))
         one_hand = (w["type"] == "cac" and not {"deux mains", "lourde"} & set(props) and not unarmed
                     and not two_handed_grip)
@@ -1704,7 +1718,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if "legere" in props and self.style_active("Combat à deux armes"):
             notes.append("Combat à deux armes : ajoutez le modificateur aux dégâts de la 2e arme")
         if "lancer" in props and self.style_active("Arme de lancer"):
-            notes.append("Arme de lancer : +2 dégâts")
+            notes.append("Arme de lancer : +2 dégâts quand l'arme est lancée (ajouté au jet)")
         fx_atk = self.attack_mods()                       # effets actifs : bonus, dés, avantage / désavantage
         attack += fx_atk["bonus"]
         for label, val in fx_atk["detail"]:
@@ -1742,9 +1756,13 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                              and not self.dual_wielding()) else 0
             base = [t for t in terms if not t[0].startswith("Style de combat : Duel")]
             one_terms = base + ([("Style de combat : Duel", duel_one)] if duel_one else [])
-            one_txt = R.add_flat(w["degats"], sum(v for _, v in one_terms))
-            two_txt = R.add_flat(w["polyvalent"], sum(v for _, v in base))
-            calc_1m, calc_2m = damage_calc(w["degats"], one_terms, one_txt), damage_calc(w["polyvalent"], base, two_txt)
+            def _ma(d):                                   # v54 : dé d'arts martiaux s'il est plus grand
+                m_d = re.fullmatch(r"1d(\d+)", str(d).strip())
+                return "1d{}".format(ma_die) if ma_die and m_d and int(m_d.group(1)) < ma_die else d
+            d1, d2 = _ma(w["degats"]), _ma(w["polyvalent"])
+            one_txt = R.add_flat(d1, sum(v for _, v in one_terms))
+            two_txt = R.add_flat(d2, sum(v for _, v in base))
+            calc_1m, calc_2m = damage_calc(d1, one_terms, one_txt), damage_calc(d2, base, two_txt)
         else:
             one_txt, two_txt = text, ""
             calc_1m, calc_2m = calc, ""

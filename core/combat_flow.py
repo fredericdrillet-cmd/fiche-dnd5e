@@ -177,6 +177,38 @@ class CombatFlowMixin:
         spec.parts = parts                                # v52 : total par type de dégâts après le jet
         return spec
 
+    def thrown_damage_terms(self, slot: dict) -> list[tuple[str, int]]:
+        """v54 : ajustements des dégâts d'une arme de corps à corps LANCÉE : style Arme de lancer (+2) ; en 2014,
+        la rage ne s'applique qu'aux attaques au corps à corps (2024 : toute attaque utilisant la Force)."""
+        st = self.weapon_stats(slot) or {}
+        out = []
+        if self.style_active("Arme de lancer"):
+            out.append(("Style de combat : Arme de lancer", 2))
+        rage = next((v for label, v in st.get("bonus_degats", []) if label == "Rage"), 0)
+        if rage and self.sheet_edition != 2024:
+            out.append(("Rage (attaque à distance : sans effet en 2014)", -rage))
+        return out
+
+    def apply_thrown(self, spec, slot: dict) -> None:
+        """v54 : applique `thrown_damage_terms` à la fiche de dégâts d'une arme lancée."""
+        terms = self.thrown_damage_terms(slot)
+        delta = sum(v for _, v in terms)
+        if spec is None or not terms:
+            return
+        if delta and spec.parts and spec.formula.startswith(spec.parts[0][0]):
+            first = spec.parts[0][0]
+            new = R.add_flat(first, delta)
+            spec.formula = new + spec.formula[len(first):]
+            spec.parts = [(new, spec.parts[0][1])] + list(spec.parts[1:])
+        elif delta:
+            spec.formula = R.add_flat(spec.formula, delta)
+        spec.flat_labels = list(spec.flat_labels) + list(terms)
+        spec.note = " ; ".join(x for x in [spec.note] + ["{} : {:+d}".format(l, v) for l, v in terms] if x)
+        if spec.calcul:
+            head, _, _tail = spec.calcul.partition(" = ")
+            spec.calcul = "{}{} = {}".format(head, "".join(" {} {} ({})".format("+" if v >= 0 else "−", abs(v), l)
+                                                            for l, v in terms), spec.formula)
+
     # ------------------------------------------------------------------ Maître de guerre : manœuvres
     def battle_master_level(self) -> int:
         e = self.ch.find_class("Guerrier")

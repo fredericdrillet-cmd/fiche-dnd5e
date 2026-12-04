@@ -2838,9 +2838,12 @@ class CombatTab(BaseTab):
             how = ask_choice(win, "Attaque avec {}".format(slot.get("affichage") or slot.get("nom", "")),
                              "Frappez-vous au corps à corps ou lancez-vous l'arme ?",
                              ["⚔ Au corps à corps", "🎯 Arme lancée (portée {:g} / {:g} m)".format(n, lg)])
+            if not how:
+                return False
             thrown = how.startswith("🎯")
             if thrown:
                 attack_spec.note = (attack_spec.note + " — " if attack_spec.note else "") + "Arme lancée."
+                self.engine.apply_thrown(damage_spec, slot)   # v54 : style Arme de lancer, rage 2014
         spell = self.db.find_spell(getattr(attack_spec, "spell_name", "") or "") \
             if getattr(attack_spec, "spell_name", "") else None
         reach = self.engine.ranged_spell_reach(spell) if spell else 0.0

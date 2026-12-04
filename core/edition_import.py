@@ -325,6 +325,16 @@ def _attach_full_spell_texts(db, cat, stats):
             sp["description_complete"] = text
             n += 1
     stats["textes_sorts"] = n
+    from .rules import infer_upcast_2014
+    inferred = 0
+    for name, sp in db.spells.items():                   # v54 : surclassement manquant (sorts de Xanathar…)
+        if "(2024)" in name:
+            continue
+        rule = infer_upcast_2014(sp)
+        if rule:
+            sp.update(rule)
+            inferred += 1
+    stats["surclassements_deduits"] = inferred
 
 
 def _merge_spell_lists(db, cat, stats):
@@ -373,6 +383,11 @@ def _enrich_2024(sp: dict, twin: Optional[dict]) -> None:
             sp["degats"] = twin["degats"]                    # « 1d4 + 1 » (Projectile magique)
     if sp.get("test") in ("A", "AC", "Arme"):
         sp["js_succes"] = "aucun"
+    if sp.get("degats") and not sp.get("mod"):           # v54 : « 3d6 plus votre modificateur » (Lame de feu 2024)
+        from .rules import norm as _n
+        if re.search(r"egaux a {} plus votre modificateur".format(re.escape(_n(str(sp["degats"])))),
+                     _n(sp.get("description", ""))):
+            sp["mod"] = True
 
 
 def _merge_feats(db, cat, stats):
