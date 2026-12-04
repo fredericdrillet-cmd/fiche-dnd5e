@@ -576,6 +576,8 @@ Corrections :
 
 Mesures sur un personnage lourd (niveau 20 en trois classes, 80 sorts, 25 objets magiques, 80 objets) : chargement de la base 0,4 s ; un clic en partie (recalcul complet et onglet « En partie ») 0,09 s ; chaque autre onglet moins de 0,04 s ; première ouverture d'un onglet 0,25 à 0,3 s. Les choix de construction (`build_option_sets`, appelés environ 2000 fois par rafraîchissement) sont désormais mémorisés pendant un lot de rafraîchissement : l'onglet « En partie » passe de 0,059 à 0,035 s. La pile d'annulation des montées de niveau pèse 39 Ko pour 15 montées.
 
+Le démarrage de l'exécutable (décompression du fichier unique à chaque lancement) reste le principal délai ressenti ; le format en un seul `.exe` est conservé par choix (plus pratique à copier que le format dossier).
+
 ## 28. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
