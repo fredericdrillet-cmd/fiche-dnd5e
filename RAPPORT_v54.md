@@ -432,12 +432,43 @@ Corrections :
 
 `tests/test_v54_sorts_niveau.py`.
 
-## 19. Tests
+## 19. Rituels, état « En combat » et bilan de combat (bloc A de la vérification)
+
+- **État « En combat » visible.** Une bascule en haut des tuiles d'En partie : « ☮ Hors combat » (cliquer lance
+  l'initiative, ce qui démarre le combat) ou « ⚔ En combat — round N » (cliquer = 🏁 Fin du combat). Lancer
+  l'initiative ou « ▶ Début de mon tour » démarre aussi le combat. Un badge « ⚔ En combat » reste dans la barre
+  d'état sur tous les onglets (clic : En partie). Les tuiles restent utilisables hors combat.
+- **Repos.** Un repos court ou long pendant un combat demande d'abord « Le combat est-il terminé ? » ; « Terminer le
+  combat et me reposer » affiche le bilan puis lance le repos. Le moteur termine aussi le combat au repos.
+- **Bilan de fin de combat.** Une fenêtre résume PV au début et à la fin, dégâts et soins reçus, jets d'attaque
+  (dont critiques), dégâts et soins lancés, sorts lancés et ressources dépensées, puis le déroulé chronologique :
+  initiative, rounds, jets (historique des lancers) et événements du journal depuis le début du combat. Bouton
+  « 📋 Copier » (texte brut). Journal et lancers portent désormais un horodatage précis et strictement croissant.
+- **Rituels** (`core/rituals.py`). Qui peut : en 2014, Magicien (grimoire, même non préparé), Clerc, Druide,
+  Artificier (préparé), Barde (connu) ; en 2024, tout lanceur dont le sort est préparé, et le Magicien depuis son
+  grimoire. Hors combat, lancer un sort rituel (onglet Magie ou tuile) demande « En rituel (+10 minutes, sans
+  emplacement) » ou « Avec un emplacement » ; sans emplacement libre, seul le rituel est proposé (la tuile reste
+  active). En combat, pas de question : le sort utilise un emplacement. Lancé en rituel : niveau de base, effets et
+  concentration normaux, « (rituel) » dans le journal. Grimoire éveillé (Ordre des scribes) : rituel au temps
+  d'incantation normal, aussi en combat si l'incantation tient en un round.
+- **Rituels seulement.** Les rituels non préparés du grimoire restent visibles avec le filtre « Sorts préparés
+  seulement », marqués « 📖 rituel seulement » ; eux et les rituels du Livre des secrets anciens sont impossibles en
+  combat.
+- **Sorts longs.** En combat, un sort dont l'incantation dépasse un round (1 minute, 10 minutes, 1 heure…) est
+  refusé avec un message, rituel ou non.
+- **Sorts non préparés.** Une classe qui prépare ses sorts ne peut plus lancer un sort non préparé (message) ; les
+  sorts toujours préparés (domaine, serment…) et les lanceurs à sorts connus ne sont pas concernés.
+- Correction : le journal écrivait « emplacement de niveau slot:1 » ; il écrit le niveau réel (ou « emplacement de
+  Pacte »).
+
+`tests/test_v54_rituels.py`.
+
+## 20. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

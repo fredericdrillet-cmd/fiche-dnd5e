@@ -757,10 +757,12 @@ class ExtrasMixin:
         return {"niveau": n, "exact": n == level, "pacte": False, "disponible": True}
 
     def cast_spell(self, spell_name: str, use_slot: bool = True, target: str = "", effect: str = "",
-                   slot_level: int = 0, rng=None) -> dict:
+                   slot_level: int = 0, rng=None, ritual: str = "") -> dict:
         """
         Lance un sort : dépense le plus petit emplacement disponible (sorts de niveau 1+) et, pour un sort de
         concentration, remplace la concentration en cours (l'interface a demandé confirmation avant).
+        `ritual` (v54) : "rituel" (+10 minutes, sans emplacement) ou "rituel_rapide" (Grimoire éveillé : temps
+        normal, 1 / repos long) — le sort reste à son niveau de base.
         Renvoie {ok, message, emplacement}.
         """
         spell = self.db.find_spell(spell_name)
@@ -772,6 +774,19 @@ class ExtrasMixin:
         block = self.spell_block_reason()
         if block:
             return {"ok": False, "emplacement": None, "message": block[1]}
+        if ritual and not spell.get("rituel"):
+            ritual = ""
+        if ritual == "rituel" and self.in_combat():
+            return {"ok": False, "emplacement": None,
+                    "message": "Impossible en combat : un rituel prend 10 minutes d'incantation."}
+        if ritual == "rituel_rapide":
+            from .rituals import QUICK_RITUAL
+            if self.quick_ritual_left() <= 0:
+                return {"ok": False, "emplacement": None,
+                        "message": "Grimoire éveillé : déjà utilisé — récupéré au repos long."}
+            self.ch.ressources_utilisees[QUICK_RITUAL] = int(self.ch.ressources_utilisees.get(QUICK_RITUAL, 0)) + 1
+        if ritual:
+            use_slot = False
         slot = None
         if spell["niveau"] and use_slot:
             slot = self.lowest_free_slot(max(spell["niveau"], int(slot_level or 0)))   # niveau choisi (surclassement)
@@ -783,6 +798,10 @@ class ExtrasMixin:
             else:
                 self.ch.emplacements_utilises[int(slot[5:]) - 1] += 1
         msg = "{} lancé".format(spell["nom"])
+        if ritual == "rituel":
+            msg += " en rituel (+10 minutes d'incantation, sans emplacement)"
+        elif ritual == "rituel_rapide":
+            msg += " en rituel au temps d'incantation normal (Grimoire éveillé, sans emplacement)"
         cast_level = spell["niveau"]
         if slot:
             cast_level = self.pact()[1] if slot == "pacte" else int(slot[5:])
@@ -822,8 +841,8 @@ class ExtrasMixin:
             msg += " — lancé sur un allié (aucun bonus sur votre fiche)"
         if self.reveal_after_attack():                   # v52 : lancer un sort met fin à l'état Caché
             msg += " — vous n'êtes plus caché"
-        self.log("Sort lancé : {}{}".format(spell["nom"], " (emplacement de niveau {})".format(slot) if slot
-                                            else ""))           # v52 : journal de session
+        self.log("Sort lancé : {}{}".format(spell["nom"], (" (emplacement de Pacte, niveau {})" if slot == "pacte" else " (emplacement de niveau {})").format(
+            cast_level) if slot else " (rituel)" if ritual else ""))   # v52 : journal de session
         ward_before = self.ward()["pv"] if self.abjurer_level() >= 2 else None
         self.after_spell_cast(spell, cast_level)         # v53 : excès de magie sauvage, Égide arcanique
         if ward_before is not None and self.ward()["active"] and self.ward()["pv"] != ward_before:
@@ -991,6 +1010,8 @@ class ExtrasMixin:
         return ""
 
     def do_short_rest(self) -> None:
+        if self.in_combat():                             # v54 : on ne se repose pas en combat
+            self.end_combat()
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -1005,6 +1026,8 @@ class ExtrasMixin:
 
     def do_long_rest(self, eat_ration: bool = False, recharge_rolls: Optional[dict] = None,
                      elixir_rolls: Optional[list] = None) -> None:
+        if self.in_combat():                             # v54 : on ne se repose pas en combat
+            self.end_combat()
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -1507,7 +1530,8 @@ class ExtrasMixin:
         journal de table partagé : {heure, titre, type, total, detail, mode, des}."""
         import datetime as _dt
         entry = {"heure": _dt.datetime.now().strftime("%d/%m %H:%M"), "titre": title, "type": kind,
-                 "total": int(total), "detail": detail, "mode": mode, "des": list(dice or [])}
+                 "total": int(total), "detail": detail, "mode": mode, "des": list(dice or []),
+                 "ts": self.stamp()}                             # v54 : horodatage précis (bilan de combat)
         self.ch.historique_jets = ([entry] + list(self.ch.historique_jets or []))[:self.MAX_ROLL_HISTORY]
 
     def damage_form(self, amount: int) -> str:

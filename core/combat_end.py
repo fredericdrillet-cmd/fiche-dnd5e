@@ -8,10 +8,15 @@ Début et fin d'un combat (v52) — logique pure mélangée à Engine.
 - « 🏁 Fin du combat » (`end_combat`) : la moitié des munitions tirées revient au stock, la rage et les effets « jusqu'à
   votre prochain tour » prennent fin, ainsi que les états de combat (Surpris, Caché, À terre) ; le tour est remis
   à zéro ; les sorts en cours gardent leur durée (l'horloge n'avance pas). Renvoie le bilan.
+- v54 : l'état « En combat » (`in_combat`) est visible (bascule de l'onglet En partie, badge) ; il gate les rituels
+  et les sorts longs. Un repos (court ou long) termine le combat. `combat_report` fusionne journal et historique des
+  lancers depuis le début du combat (horodatage précis `ts`) : bilan chiffré + déroulé chronologique.
 """
 from __future__ import annotations
 
+
 from . import effects as FX
+import re
 from .rules import norm
 
 COMBAT_STATES = ("surpris", "cache", "a_terre")
@@ -30,11 +35,76 @@ class CombatEndMixin:
         self.ch.combat_etat = {"pv": int(self.ch.pv_actuels), "pv_temp": int(self.ch.pv_temporaires),
                                "ressources": dict(self.ch.ressources_utilisees),
                                "emplacements": list(self.ch.emplacements_utilises),
-                               "pacte": int(self.ch.pacte_utilises), "rounds": 0}
+                               "pacte": int(self.ch.pacte_utilises), "rounds": 0, "debut": self.stamp()}
+
+    def start_combat(self) -> bool:
+        """Démarre le combat (v54) ; False s'il était déjà en cours."""
+        if self.ch.combat_etat:
+            return False
+        self.ensure_combat_started()
+        self.log("Début du combat")
+        return True
+
+    def combat_round(self) -> int:
+        return int((self.ch.combat_etat or {}).get("rounds", 0))
+
+    def combat_events(self) -> list[dict]:
+        """Événements depuis le début du combat, du plus ancien au plus récent : {ts, kind, texte, roll}."""
+        start = (self.ch.combat_etat or {}).get("debut")
+        if start is None:
+            return []
+        out = []
+        for e in self.ch.journal or []:
+            if float(e.get("ts", 0) or 0) >= float(start):
+                out.append({"ts": float(e["ts"]), "kind": "journal", "texte": e.get("texte", ""), "roll": None})
+        for r in self.ch.historique_jets or []:
+            if float(r.get("ts", 0) or 0) >= float(start):
+                text = "🎲 {} : {}{}{}".format(r.get("titre", ""), r.get("total", ""),
+                                              " — " + r["detail"] if r.get("detail") else "",
+                                              " ({})".format(r["mode"]) if r.get("mode") else "")
+                out.append({"ts": float(r["ts"]), "kind": "jet", "texte": text, "roll": r})
+        out.sort(key=lambda x: x["ts"])
+        return out
+
+    def combat_report(self) -> dict:
+        """Bilan du combat en cours (à appeler AVANT `end_combat`) : {rounds, resume: [...], deroule: [...]}."""
+        events = self.combat_events()
+        rolls = [e["roll"] for e in events if e["roll"]]
+        attacks = [r for r in rolls if r.get("type") in ("attaque", "sort")]
+        crits = sum(1 for r in attacks if "(critique)" in (r.get("detail") or ""))
+        dealt = sum(int(r.get("total", 0)) for r in rolls if r.get("type") == "degats")
+        healed = sum(int(r.get("total", 0)) for r in rolls if r.get("type") == "soins")
+        summary = []
+        start = dict(self.ch.combat_etat or {})
+        if start:
+            summary.append("PV : {} au début → {} à la fin (max {})".format(
+                start.get("pv", self.ch.pv_actuels), self.ch.pv_actuels, self.hp_max()))
+        taken = sum(int(m.group(1)) for e in events if e["kind"] == "journal"
+                    for m in [re.match(r"Dégâts : −(\d+) PV", e["texte"])] if m)
+        received = sum(int(m.group(1)) for e in events if e["kind"] == "journal"
+                       for m in [re.match(r"Soins : \+(\d+) PV", e["texte"])] if m)
+        if taken:
+            summary.append("Dégâts reçus : {} PV".format(taken))
+        if received:
+            summary.append("Soins reçus : {} PV".format(received))
+        if attacks:
+            summary.append("Jets d'attaque : {}{}".format(len(attacks), " (dont {} critique{})".format(
+                crits, "s" * (crits > 1)) if crits else ""))
+        if dealt:
+            summary.append("Dégâts lancés : {}".format(dealt))
+        if healed:
+            summary.append("Soins lancés : {}".format(healed))
+        spells = [e["texte"][len("Sort lancé : "):] for e in events if e["texte"].startswith("Sort lancé : ")]
+        if spells:
+            summary.append("Sorts lancés : " + ", ".join(spells))
+        return {"rounds": int(start.get("rounds", 0)), "resume": summary,
+                "deroule": [e["texte"] for e in events if e["texte"] != "Début du combat"]}
 
     def count_round(self) -> None:
-        self.ensure_combat_started()
+        if not self.ch.combat_etat:
+            self.start_combat()
         self.ch.combat_etat["rounds"] = int(self.ch.combat_etat.get("rounds", 0)) + 1
+        self.log("— Round {} —".format(self.ch.combat_etat["rounds"]))   # v54 : déroulé du combat
 
     # ------------------------------------------------------------------ munitions
     def fire_ammo(self, slot: dict) -> str:
@@ -111,4 +181,6 @@ class CombatEndMixin:
         self.ch.tour_deplacement = 0.0
         self.ch.tour_utilises = []
         self.ch.initiative_jet = 0
+        if start:
+            self.log("Fin du combat")
         return lines or ["Combat terminé."]

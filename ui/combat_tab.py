@@ -929,6 +929,17 @@ class CombatTab(BaseTab):
         box = QGroupBox("⚔ Ce tour-ci — cliquez une icône pour l'utiliser (survol : règles complètes)")
         lay = QVBoxLayout(box)
         lay.setSpacing(6)
+        # v54 : état « En combat » visible — bascule : éteinte = lancer l'initiative (démarre le combat),
+        # allumée = fin du combat (bilan). Les tuiles restent utilisables hors combat.
+        crow = QHBoxLayout()
+        self.combat_btn = QPushButton("")
+        self.combat_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.combat_btn.setMinimumHeight(34)
+        self.combat_btn.clicked.connect(self._on_combat_toggle)
+        crow.addWidget(self.combat_btn)
+        self.combat_hint = make_label("", "muted", wrap=True)
+        crow.addWidget(self.combat_hint, 1)
+        lay.addLayout(crow)
         # v52 : bandeau de rappels (début / fin de tour, initiative) — se ferme d'un clic, jamais bloquant
         self.turn_banner = QWidget()
         tb = QHBoxLayout(self.turn_banner)
@@ -1082,6 +1093,7 @@ class CombatTab(BaseTab):
 
     def _refresh_turn(self) -> None:
         eng, t = self.engine, theme.current()
+        self.update_combat_state()                       # v54
         # v54 : les attaques des compagnons passent dans le bloc « Créatures » (même tuile, même coût)
         tiles = [x for x in eng.turn_actions() if not str(x["id"]).startswith("compagnon:")]
         self.creature_panel.refresh()
@@ -1538,17 +1550,21 @@ class CombatTab(BaseTab):
         eng.variable_n = None
         win.statusBar().showMessage(res["message"], 6000)
         if res.get("sort"):
-            from .spell_flow import choose_slot_level, resolve_spell
+            from .spell_flow import ask_cast_mode, choose_slot_level, resolve_spell
             magic = getattr(win, "magic_tab", None)
             spell = self.db.find_spell(res["sort"]) or {}
             level = res.get("niveau_effectif", 0) or 0
             ok = magic is not None
-            if ok and spell.get("niveau") and res.get("emplacement", True):
+            ritual = ""
+            if ok:                                                     # 0. v54 : rituel ou emplacement ?
+                ritual = ask_cast_mode(win, eng, res["sort"], "", False, bool(res.get("emplacement", True)))
+                ok = ritual is not None
+            if ok and not ritual and spell.get("niveau") and res.get("emplacement", True):
                 level = choose_slot_level(win, eng, spell)            # 1. niveau d'emplacement (surclassement)
                 ok = level is not None
             if ok:                                                     # 2. lancement : emplacement dépensé
                 ok = magic.cast(res["sort"], res.get("emplacement", True), level or 0, limit_key=res.get("limite", ""),
-                                effect=res.get("effet", ""))
+                                effect=res.get("effet", ""), ritual=ritual)
             if not ok:                                   # lancement annulé : l'économie d'action est rendue
                 from core.turn import spell_economy
                 kind = spell_economy(spell)
@@ -2034,8 +2050,46 @@ class CombatTab(BaseTab):
             return True
         return False
 
+    def _on_combat_toggle(self):
+        """v54 : bascule « En combat » — éteinte : jet d'initiative (le combat démarre) ; allumée : fin du combat."""
+        if self.engine.in_combat():
+            self._on_end_combat()
+        else:
+            self._on_roll_initiative()
+            self.update_combat_state()
+
+    def update_combat_state(self) -> None:
+        """Texte et couleur de la bascule « En combat » (et badge de la fenêtre)."""
+        eng = self.engine
+        on = eng.in_combat()
+        rnd = eng.combat_round()
+        self.combat_btn.setText("⚔ En combat" + (" — round {}".format(rnd) if rnd else "") + "  (cliquer : fin du combat)"
+                                if on else "☮ Hors combat — cliquer pour lancer l'initiative")
+        self.combat_btn.setProperty("role", "danger" if on else "toggle")
+        self.combat_btn.setToolTip(rich_tip("État de combat", (
+            "Un combat est en cours : pas de rituel (10 minutes) ni de sort de 1 minute ou plus ; un repos demande "
+            "d'abord de terminer le combat. Cliquer = 🏁 Fin du combat (bilan et déroulé du combat)."
+            if on else "Hors combat : les tuiles restent utilisables (sorts rituels proposés en rituel). Cliquer lance "
+            "l'initiative, ce qui démarre le combat (comme « ▶ Début de mon tour »).")))
+        self.combat_hint.setText("Rituels impossibles, sorts sur emplacement." if on else
+                                 "Les sorts rituels peuvent être lancés en rituel (+10 minutes).")
+        st = self.combat_btn.style()
+        if st is not None:
+            st.unpolish(self.combat_btn)
+            st.polish(self.combat_btn)
+        badge = getattr(self.win, "update_combat_badge", None)
+        if callable(badge):
+            badge()
+
     def _on_end_combat(self):
-        self.show_turn_banner("🏁 Fin du combat", ["• " + m for m in self.engine.end_combat()])
+        eng = self.engine
+        if eng.in_combat():                              # v54 : bilan + déroulé du combat (journal et lancers)
+            report = eng.combat_report()
+            lines = eng.end_combat()
+            from .combat_report import show_combat_report
+            show_combat_report(self.win, report, lines)
+        else:
+            self.show_turn_banner("🏁 Fin du combat", ["• " + m for m in eng.end_combat()])
         from .creature_bar import offer_dismiss          # v54 : créatures temporaires à retirer
         offer_dismiss(self.win, "🏁 Fin du combat — créatures")
         self.changed()

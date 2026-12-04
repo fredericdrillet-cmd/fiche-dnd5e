@@ -132,6 +132,13 @@ class MainWindow(QMainWindow):
 
         # v28 : deux voyants cliquables — « ○ N choix à faire » (oublis, couleur d'ornement) et « ⚠ N incohérence(s) »
         # (excès, prérequis) ; un clic ouvre la liste et mène à l'onglet concerné
+        self.combat_badge = QPushButton("⚔ En combat")   # v54 : visible depuis tous les onglets
+        self.combat_badge.setFlat(True)
+        self.combat_badge.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.combat_badge.setToolTip("Un combat est en cours — cliquez pour ouvrir l'onglet En partie.")
+        self.combat_badge.clicked.connect(lambda: self.open_tab("combat"))
+        self.combat_badge.setVisible(False)
+        self.statusBar().addPermanentWidget(self.combat_badge)
         self.missing_btn = QPushButton("")
         self.missing_btn.setFlat(True)
         self.missing_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -968,8 +975,19 @@ class MainWindow(QMainWindow):
             self.refresh_warnings()
         self._update_title()
 
+    def update_combat_badge(self) -> None:
+        """v54 : badge « ⚔ En combat — round N » dans la barre d'état."""
+        eng = self.engine
+        on = eng.in_combat()
+        self.combat_badge.setVisible(on)
+        if on:
+            rnd = eng.combat_round()
+            self.combat_badge.setText("⚔ En combat" + (" — round {}".format(rnd) if rnd else ""))
+            self.combat_badge.setStyleSheet("color: {}; font-weight: bold; border: none;".format(theme.current().warn))
+
     def refresh_warnings(self):
         """Voyants de la barre d'état (oublis / incohérences) + pastilles numérotées sur les onglets (v28)."""
+        self.update_combat_badge()
         t = theme.current()
         warns = self.engine.warnings()
         missing = self.engine.missing_choices()

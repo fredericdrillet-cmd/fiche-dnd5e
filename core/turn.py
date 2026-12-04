@@ -406,8 +406,9 @@ class TurnMixin:
             ok, why = True, ""
             if blocked:
                 ok, why = False, (self.spell_block_reason() or ("", "Sorts impossibles."))[1]
-            elif needs_slot and not any(x >= lvl for x in free):
-                ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)
+            elif needs_slot and not any(x >= lvl for x in free) and not (
+                    spell.get("rituel") and not self.in_combat() and self.ritual_ability(spell["nom"])["possible"]):
+                ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)   # v54 : sauf rituel
             elif limit_key and not self.granted_limit_left(limit_key):
                 ok, why = False, "Déjà utilisé — récupéré au {}.".format(
                     race_sp["recover"] if racial and race_sp.get("cle") == limit_key else "repos long")

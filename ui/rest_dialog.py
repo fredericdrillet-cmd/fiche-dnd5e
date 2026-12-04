@@ -371,6 +371,19 @@ class RestDialog(QDialog):
 
 def run_rest(win, kind: str) -> bool:
     """Ouvre la fenêtre de repos ; applique le repos si validé, sinon annule les dés de vie dépensés."""
+    if win.engine.in_combat():                           # v54 : on ne se repose pas en combat
+        from .dialogs import ask_yes_no
+        rnd = win.engine.combat_round()
+        if not ask_yes_no(win, "Le combat est-il terminé ?",
+                          "Vous êtes encore en combat{}. On ne peut pas se reposer pendant un combat.".format(
+                              " (round {})".format(rnd) if rnd else ""),
+                          yes="Terminer le combat et me reposer", no="Annuler"):
+            return False
+        tab = getattr(win, "combat_tab", None)
+        if tab is not None and hasattr(tab, "_on_end_combat"):
+            tab._on_end_combat()                         # bilan et déroulé du combat
+        else:
+            win.engine.end_combat()
     backdrop = BlurBackdrop(win)
     dialog = RestDialog(win, kind)
     try:

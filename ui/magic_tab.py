@@ -708,12 +708,10 @@ class MagicTab(BaseTab):
             if key and not self.engine.granted_limit_left(key):
                 self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(row["nom"]), 6000)
                 return
-            if row.get("rituel_seul"):
-                self.win.statusBar().showMessage("{} : lancé comme rituel (+10 minutes, sans emplacement).".format(
-                    row["nom"]), 6000)
             cls = self.current_class() if table is self.chosen else ""
             if self.cast(row["nom"], use_slot and (row.get("niveau") or 0) > 0, slot_level, limit_key=key,
-                         self_only=row.get("cible") == "soi" and table is self.granted):
+                         self_only=row.get("cible") == "soi" and table is self.granted, cls=cls,
+                         ritual_only=bool(row.get("rituel_seul"))):
                 from .spell_flow import resolve_spell             # v39 : jets au niveau réellement dépensé
                 combat = getattr(self.win, "combat_tab", None)
                 resolve_spell(self.win, self.engine, row["nom"], self.last_cast_level or slot_level, cls,
@@ -722,21 +720,27 @@ class MagicTab(BaseTab):
                 run_pending_surge(self.win)
 
     def cast(self, name: str, use_slot: bool = True, slot_level: int = 0, limit_key: str = "",
-             self_only: bool = False, effect: str = "") -> bool:
+             self_only: bool = False, effect: str = "", cls: str = "", ritual_only: bool = False,
+             ritual=None) -> bool:
         """Lance un sort ; demande confirmation s'il rompt une concentration en cours.
         `limit_key` : compteur d'un sort accordé 1 fois par repos long (manifestation), dépensé si le sort part."""
         if limit_key and not self.engine.granted_limit_left(limit_key):
             self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(name), 6000)
             return False
         self.last_cast_level = 0
-        ok = self._cast(name, use_slot, slot_level, self_only, effect)
+        if ritual is None:                               # v54 : rituel / emplacement / sort non préparé / combat
+            from .spell_flow import ask_cast_mode
+            ritual = ask_cast_mode(self.win, self.engine, name, cls, ritual_only, use_slot)
+            if ritual is None:
+                return False
+        ok = self._cast(name, use_slot and not ritual, slot_level, self_only, effect, ritual=ritual)
         if ok and limit_key:
             self.engine.spend_granted_limit(limit_key)
             self.changed()
         return ok
 
     def _cast(self, name: str, use_slot: bool = True, slot_level: int = 0, self_only: bool = False,
-              preset: str = "") -> bool:
+              preset: str = "", ritual: str = "") -> bool:
         old = self.engine.concentration_conflict(name)
         if old and not ask_yes_no(
                 self.win, "Briser la concentration ?",
@@ -807,7 +811,7 @@ class MagicTab(BaseTab):
                         level, name, "Pacte (niveau {})".format(plan["niveau"]) if plan["pacte"]
                         else "niveau {}".format(plan["niveau"])), yes="Utiliser cet emplacement", no="Annuler"):
                 return False
-        res = eng.cast_spell(name, use_slot, target, effect, slot_level)
+        res = eng.cast_spell(name, use_slot, target, effect, slot_level, **({"ritual": ritual} if ritual else {}))
         self.last_cast_level = res.get("niveau", 0) if res["ok"] else 0
         self.win.statusBar().showMessage(res["message"], 6000)
         if res["ok"]:                                    # v54 : créature appelée -> onglet Familiers / Invocations
@@ -1061,8 +1065,10 @@ class MagicTab(BaseTab):
                          "niveau": sp["niveau"] if sp else 1})
         rows.sort(key=lambda r: (r["niveau"], r["nom"]))
         total_rows = len(rows)
+        wizard_book = name == "Magicien"                  # v54 : rituels du grimoire lançables sans préparation
         if self.prepared_only.isChecked():
-            rows = [r for r in rows if r["domaine"] or r["niveau"] == 0 or r["prepare"]]
+            rows = [r for r in rows if r["domaine"] or r["niveau"] == 0 or r["prepare"]
+                    or (wizard_book and (r["sort"] or {}).get("rituel"))]
         self.prepared_only.setText("Sorts préparés seulement ({} / {})".format(len(rows), total_rows)
                                    if self.prepared_only.isChecked() else "Sorts préparés seulement")
         # liste hiérarchisée : une ligne-titre par niveau (Sorts mineurs, Niveau 1, ...)
@@ -1089,7 +1095,10 @@ class MagicTab(BaseTab):
                         self.chosen.setItem(r, col, cell("", "center", selectable=False))
                     continue
                 st = spell_status(row, ch.concentration, blocked_form)
+                ritual_only = wizard_book and row["niveau"] > 0 and not row["prepare"] and not row["domaine"] \
+                    and (row["sort"] or {}).get("rituel")
                 label = row["nom"] + ("  (sous-classe)" if row["domaine"] else "") + (
+                    "  📖 rituel seulement" if ritual_only else "") + (
                     "  ✨ Nouveau" if eng.is_new("sort:" + row["nom"]) else "")              # v52 : badge
                 tip = rich_tip(row["nom"], eng.spell_description_at(row["nom"], 0, name)[0]) if row["sort"] else ""
                 color = t.muted if blocked_form else t.good if st["actif"] else t.accent_text if row["domaine"] else None

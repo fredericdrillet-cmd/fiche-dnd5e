@@ -51,6 +51,46 @@ def choose_slot_level(win, engine, spell: dict, class_name: str = "") -> Optiona
     return labels.get(picked) if picked else None
 
 
+def ask_cast_mode(win, engine, name: str, cls: str = "", ritual_only: bool = False,
+                  use_slot: bool = True) -> Optional[str]:
+    """v54 : mode de lancement — "" (normal / emplacement), "rituel" (+10 minutes), "rituel_rapide" (Grimoire
+    éveillé) ; None si le lancement est impossible (combat, sort non préparé…) ou annulé."""
+    spell = engine.db.find_spell(name) or {}
+    if not spell.get("niveau") and not ritual_only:
+        return ""
+    m = engine.cast_modes(name, cls, ritual_only)
+    if m["raison"]:
+        win.statusBar().showMessage(m["raison"], 8000)
+        ask_yes_no(win, "Lancement impossible", m["raison"], yes="Compris", no="Fermer", default_no=False)
+        return None
+    if not use_slot and not ritual_only:              # sort accordé lancé sans emplacement : pas de question
+        return ""
+    opts: list[tuple[str, str]] = []
+    if m["rituel"]:
+        opts.append(("📖 En rituel — +10 minutes d'incantation, sans emplacement", "rituel"))
+    if m["rituel_rapide"]:
+        opts.append(("📖 Grimoire éveillé — rituel au temps d'incantation normal, sans emplacement "
+                     "(1 fois par repos long)", "rituel_rapide"))
+    if m["emplacement"] and (not opts or engine.slot_plan(int(spell.get("niveau") or 1))["disponible"]):
+        opts.append(("✦ Avec un emplacement de sort", ""))
+    if not opts:
+        return ""
+    if len(opts) == 1:
+        label, mode = opts[0]
+        if mode == "rituel":
+            win.statusBar().showMessage("{} : lancé en rituel (+10 minutes, sans emplacement).".format(
+                spell.get("nom", name)), 6000)
+        elif m["note"]:
+            win.statusBar().showMessage(m["note"], 6000)
+        return mode
+    picked = ask_choice(win, "Lancer « {} »".format(spell.get("nom", name)),
+                        "Sort rituel : comment le lancer ?" + ("\n" + m["note"] if m["note"] else ""),
+                        [o[0] for o in opts])
+    if not picked:
+        return None
+    return dict(opts)[picked]
+
+
 def counter_flow(win, engine, name: str, level: int) -> str:
     """Niveau du sort visé, puis annulation d'office, test de caractéristique (DD 10 + niveau) ou DD du JS (2024)."""
     from .dialogs import ask_int
