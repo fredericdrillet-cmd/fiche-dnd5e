@@ -275,12 +275,28 @@ relus : conformes. Corrections :
 - assistant de montée de niveau : deux choix en attente de même libellé (Champion 2014 au niveau 10 sans avoir
   choisi son premier style) n'en montraient qu'un.
 
-## 12. Tests
+## 12. Anciennes sauvegardes (lot 2 de la vérification)
+
+912 fiches produites par les moteurs des versions 9, 51, 52 et 53 (code tiré de l'historique git ; les versions
+10 à 50 n'y figurent pas) : toutes les classes, trois sous-classes chacune, niveaux 1, 3, 11 et 20, une
+multiclasse par classe, options de classe, sorts, équipement ; 2014 et 2024 pour les v52 et v53. Rechargées avec
+le moteur actuel : aucun plantage, rien de perdu (espèce, classes, sous-classes, sorts, équipement, options), tous
+les noms retrouvés, aller-retour de sauvegarde identique ; PV, maîtrise, emplacements et modificateurs
+inchangés. Seule la CA bouge, à la hausse, pour les espèces à armure naturelle (ajoutée en v53) et le Forgelier.
+
+Corrigé : le Féral (Changeforme) gardait en permanence le +1 à la CA de la forme Peau de bête ; il n'est plus
+compté hors métamorphose (règle générale : un trait d'espèce dont le texte décrit une activation ne donne pas de
+bonus de CA permanent).
+
+Échantillon gardé dans `tests/anciennes_sauvegardes/` (92 fiches, valeurs calculées à l'époque) et rejoué par
+`tests/test_v54_anciennes_sauvegardes.py`.
+
+## 13. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

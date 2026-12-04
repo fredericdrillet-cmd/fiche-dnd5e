@@ -179,6 +179,8 @@ class PassivesMixin:
         out: list[tuple[str, dict]] = []
         for c in self._race_trait_list() if hasattr(self, "_race_trait_list") else []:
             spec = parse_passives(c.get("description", "") or "", "race")
+            if "ca" in spec and any(w in norm(c.get("description", "") or "") for w in TEMPORARY):
+                spec.pop("ca")                            # Féral : +1 CA de Peau de bête, seulement en métamorphose
             if spec:
                 out.append(("Trait racial : " + c.get("nom", ""), spec))
         for name in list(self.chosen_feats()) + list(getattr(ch, "dons_mj", []) or []):
