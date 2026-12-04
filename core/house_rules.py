@@ -64,6 +64,13 @@ RULES: tuple[HouseRule, ...] = (
         "déclencheur (ou à son niveau minimal), sans concentration ni métamagie ; DD des autres effets : 10 + niveau "
         "du sort. Désactivée : table du Manuel des joueurs, excès déclenchés par le MJ ou par Marée du chaos.",
         "Règle maison de la table", "Classes", True, True),
+    HouseRule(
+        "encombrement_variante", "Encombrement détaillé (variante)",
+        "Au-delà de Force × 2,5 kg portés, le personnage est encombré (vitesse -3 m) ; au-delà de Force × 5 kg, il "
+        "est lourdement encombré (vitesse -6 m, désavantage aux tests de caractéristique, jets d'attaque et jets de "
+        "sauvegarde de Force, Dextérité et Constitution). Désactivée : seule la capacité de charge compte (au-delà, "
+        "vitesse réduite à 1,50 m).",
+        "Manuel des joueurs 2014 (règle optionnelle)", "Exploration", False, False),
 )
 BY_KEY: dict[str, HouseRule] = {r.cle: r for r in RULES}
 

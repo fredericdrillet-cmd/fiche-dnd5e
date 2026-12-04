@@ -1390,6 +1390,7 @@ def apply_level_up(win, sim, cls: str) -> None:
     for e in sim.ch.classes:
         e.pop("_wizard_sub", None)
     sim.mark_new_since(win.engine.snapshot_known())     # v52 : badges « ✨ Nouveau »
+    sim.remember_level_up(win.engine.ch.to_dict(), cls)  # v54 : « Annuler la montée » remet cet état
     win.engine = sim
     win.changed()
     note = win.missing_note() if hasattr(win, "missing_note") else ""

@@ -112,7 +112,7 @@ SUMMON_ALIASES = {"convocation de rejeton d'ombre": "convocation d'engeance de l
 NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs", "invocation d'etres des bois",
                     "invocation de fee", "invocation d'elementaire", "invocation de celeste"}
 # sorts dont la version 2024 appelle une autre créature (sources marquées "edition": 2024)
-EDITION_2024_ONLY = {"appel de destrier"}
+EDITION_2024_ONLY = {"appel de destrier", "convocation de dragon"}   # v54 : Esprit draconique 2024
 # tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
 FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
                    "cap:compagnon_sauvage_druide_sort": "Appel de familier"}

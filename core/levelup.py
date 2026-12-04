@@ -53,8 +53,77 @@ INLINE = {("classes", "Sous-classe"): "sous_classe", ("progression", "Emplacemen
           ("progression", "Choix des dons"): "dons"}            # v52 : sous-choix d'un don pris à ce niveau
 
 
+# v54 — annulation d'une montée de niveau : l'état d'avant est remis tel quel, sauf l'état de jeu ci-dessous (ce qui
+# s'est passé depuis en partie : inventaire, argent, PV, ressources, effets, journal) et l'identité de la fiche
+LEVEL_UNDO_KEEP = (
+    "nom", "joueur", "alignement", "experience", "histoire", "portrait", "traits", "notes", "journal",
+    "historique_jets", "equipement", "inventaire", "pieces", "objets_magiques", "objets_perso", "armure", "armes_cac",
+    "armes_distance", "instrument", "vetements", "sac_sans_fond", "pv_actuels", "pv_temporaires", "mort_reussites",
+    "mort_echecs", "stabilise", "des_vie_utilises", "effets_actifs", "effets_retires", "effets_potions",
+    "effets_rounds", "effets_rounds_max", "combat_etat", "munitions_tirees", "armes_lancees", "suffocation_niveaux",
+    "concentration", "concentration_cible", "concentration_effet", "reaction_utilisee", "tour_action", "tour_bonus",
+    "tour_attaques", "tour_utilises", "tour_deplacement", "modes_reactions", "temps_minutes", "dernier_repos_long",
+    "initiative_jet", "inspiration", "inspiration_bardique", "emplacements_utilises", "pacte_utilises",
+    "ressources_utilisees", "infusions_allies", "elixirs", "forme_active", "forme_pv", "forme_type",
+    "emplacements_rapides", "ordre_tuiles", "regles_optionnelles", "edition_mode", "dons_mj", "sorts_mj",
+    "attaque_puissante", "montees_niveau", "menagerie", "_version")
+LEVEL_UNDO_MAX = 20
+
+
 class LevelUpMixin:
     """Mélangé à Engine."""
+
+    # ------------------------------------------------------------------ annulation de la montée de niveau (v54)
+    def remember_level_up(self, before: dict, class_name: str) -> None:
+        """Mémorise l'état d'avant la montée (dictionnaire `to_dict()` de la fiche d'origine)."""
+        snap = {k: copy.deepcopy(v) for k, v in before.items() if k not in LEVEL_UNDO_KEEP}
+        snap["menagerie"] = copy.deepcopy(before.get("menagerie", []))
+        stack = list(self.ch.montees_niveau or [])
+        stack.append({"classe": class_name, "niveau": int(sum(int(e.get("niveau", 0)) for e in
+                                                               before.get("classes", [])) + 1), "avant": snap,
+                      "pv_avant": before.get("pv_actuels", -1), "pv_apres": self.ch.pv_actuels})
+        self.ch.montees_niveau = stack[-LEVEL_UNDO_MAX:]
+
+    def last_level_up(self) -> Optional[dict]:
+        """{classe, niveau} de la dernière montée annulable (None s'il n'y en a pas, ou si la fiche a changé de
+        niveau autrement depuis, en mode libre)."""
+        stack = self.ch.montees_niveau or []
+        if not stack or stack[-1].get("niveau") != self.ch.niveau_total:
+            return None
+        return {"classe": stack[-1].get("classe", ""), "niveau": stack[-1].get("niveau", 0)}
+
+    def undo_level_up(self) -> str:
+        """Remet la fiche dans l'état d'avant la dernière montée de niveau : classes, niveaux, sous-classe,
+        améliorations et dons, sorts, compétences, choix et PV maximum. L'état de jeu actuel est conservé (PV
+        ramenés au nouveau maximum). Renvoie le message à afficher (« » si rien à annuler)."""
+        info = self.last_level_up()
+        if info is None:
+            return ""
+        stack = list(self.ch.montees_niveau)
+        last = stack.pop()
+        snap = last["avant"]
+        data = self.ch.to_dict()
+        now = {c.get("uid"): c for c in data.get("menagerie", [])}
+        menagerie = []
+        for c in snap.pop("menagerie", []):          # créatures d'avant : leur état actuel (PV…) est gardé
+            menagerie.append(now.get(c.get("uid"), c))
+        data.update(copy.deepcopy(snap))
+        data["menagerie"] = menagerie
+        data["montees_niveau"] = stack
+        untouched = self.ch.pv_actuels == last.get("pv_apres")   # rien joué depuis la montée
+        fresh = Character.from_dict(data)
+        for key, value in fresh.__dict__.items():   # même objet Character (l'interface garde sa référence)
+            setattr(self.ch, key, value)
+        self.normalize()
+        ch = self.ch
+        if untouched:                                   # les PV d'avant la montée
+            ch.pv_actuels = last.get("pv_avant", ch.pv_actuels)
+        if ch.pv_actuels > self.hp_max():
+            ch.pv_actuels = self.hp_max()
+        for k, v in list((ch.des_vie_utilises or {}).items()):   # dés de vie dépensés : au plus un par niveau
+            entry = ch.find_class(k)
+            ch.des_vie_utilises[k] = min(int(v or 0), entry["niveau"] if entry else 0)
+        return "Montée de niveau annulée ({}) : retour au niveau global {}.".format(info["classe"], ch.niveau_total)
 
     # ------------------------------------------------------------------ copie de travail
     def clone(self):

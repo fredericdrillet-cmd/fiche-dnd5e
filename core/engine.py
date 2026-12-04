@@ -1174,7 +1174,15 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 terms.append((label, _m_plus(float(m["vitesse_bonus"]))))
             if "vitesse_mult" in m and float(m["vitesse_mult"]) != 1:
                 terms.append((label, "×{:g}".format(float(m["vitesse_mult"]))))
-        return max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"]), terms
+        total = max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"])
+        enc = self.encumbrance()                             # v54 : surcharge (toujours appliquée)
+        if enc["etat"] == "surcharge":
+            cap = 0.0 if enc["poids"] > 2 * enc["capacite"] else 1.5
+            if total > cap:
+                total = cap
+                terms.append(("Surcharge ({} kg pour {} kg de capacité)".format(
+                    R.fmt_meters(round(enc["poids"], 1)), R.fmt_meters(enc["capacite"])), _m(cap)))
+        return total, terms
 
     def speed_text(self) -> str:
         """Vitesse en mètres ET en cases de 1,50 m : « 9 m (6 cases) »."""
@@ -2888,9 +2896,29 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for it in self.ch.equipement:
             item = self.db.catalog.get(it["nom"]) or self.db.catalog.get(re.sub(r"\s*\([^)]*\)$", "", it["nom"])) or {}
             total += item.get("poids", 0.0) * it["qte"]          # v54 : « Livre (prières) » pèse comme un livre
-        for e in self.ch.objets_magiques:                 # objets sur mesure : poids saisi par le joueur
-            total += float((self.ch.objets_perso or {}).get(e.get("nom", ""), {}).get("poids", 0.0) or 0.0)
+        for e in self.ch.objets_magiques:                 # v54 : objets magiques (sur mesure : poids saisi)
+            if not e.get("detruit"):
+                total += self.magic_item_weight(e) * max(1, int(e.get("qte", 1) or 1))
         return total + self.coins_weight()
+
+    # v54 : poids des objets magiques (Guide du maître ; 1 livre = 0,5 kg) — mot de tête du nom -> kg
+    MAGIC_WEIGHTS = (("sac sans fond", 7.5), ("havresac", 2.5), ("baton", 2.0), ("baguette", 0.5),
+                     ("sceptre", 1.0), ("potion", 0.25), ("philtre", 0.25), ("huile", 0.5), ("robe", 2.0),
+                     ("bottes", 0.5), ("chaussons", 0.5), ("cape", 0.5), ("manteau", 1.0), ("lanterne", 1.0),
+                     ("corne", 1.0), ("cor", 1.0), ("livre", 2.5), ("manuel", 2.5), ("tome", 2.5))
+
+    def magic_item_weight(self, entry: dict) -> float:
+        """Poids d'un objet magique : saisi (sur mesure), celui de l'objet de base (arme, armure, bouclier), sinon
+        le poids connu de son genre (Sac sans fond 7,5 kg, bâton 2 kg, baguette 0,5 kg…), 0 par défaut."""
+        name = entry.get("nom", "")
+        perso = (self.ch.objets_perso or {}).get(name)
+        if perso is not None:
+            return float(perso.get("poids", 0.0) or 0.0)
+        base = entry.get("base", "")
+        if base:
+            return float((self.db.catalog.get(base) or {}).get("poids", 0.0) or 0.0)
+        n = norm(name)
+        return next((kg for word, kg in self.MAGIC_WEIGHTS if n == word or n.startswith(word + " ")), 0.0)
 
     def coins_weight(self) -> float:
         """v53 : poids des pièces — 50 pièces pèsent 500 g (10 g la pièce)."""
@@ -2925,10 +2953,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         elif weight > cap:
             out.update(etat="surcharge", message="Surcharge : vitesse réduite à 1,50 m (pousser, tirer ou "
                                                  "soulever seulement).")
-        elif weight > heavy:
+        elif weight > heavy and self.rule_active("encombrement_variante"):
             out.update(etat="lourd", message="Lourdement encombré (règle optionnelle) : vitesse -6 m, désavantage "
                                              "aux tests et jets d'attaque / de sauvegarde de For, Dex et Con.")
-        elif weight > enc:
+        elif weight > enc and self.rule_active("encombrement_variante"):
             out.update(etat="encombre", message="Encombré (règle optionnelle) : vitesse -3 m.")
         else:
             out.update(etat="ok", message="Charge normale.")

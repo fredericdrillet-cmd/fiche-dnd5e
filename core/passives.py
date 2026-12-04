@@ -180,7 +180,9 @@ class PassivesMixin:
         key = (ch.race, ch.sous_race, tuple((e["nom"], e["niveau"], e.get("sous_classe", "")) for e in ch.classes),
                tuple(self.chosen_feats()), tuple(getattr(ch, "dons_mj", []) or []),
                tuple((e.get("nom"), e.get("equipe", True), e.get("harmonise"), e.get("detruit")) for e in
-                     ch.objets_magiques), self.sheet_edition)
+                     ch.objets_magiques), self.sheet_edition,
+               # v54 : les choix d'espèce changent les traits (variante du Tieffelin féral : vol ou sorts)
+               tuple((k, tuple(v)) for k, v in sorted((ch.options_classe or {}).items()) if k.startswith("espece:")))
         cache = getattr(self, "_passives_cache", None)
         if cache and cache[0] == key:
             return cache[1]

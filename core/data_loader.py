@@ -13,6 +13,7 @@ Il est tolérant : un JSON avec une virgule manquante entre deux objets est rép
 from __future__ import annotations
 
 import json
+import copy
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -638,6 +639,7 @@ class Database:
             ent["summon_info"] = info
             have = {s.get("name") for s in info.setdefault("sources", [])}
             info["sources"] += [s for s in sources if s.get("name") not in have]
+        self._add_dragon_spirit_2024()
         self.maneuvers = {m["nom"]: m.get("description", "") for m in acts.get("manoeuvres", [])}
         self.cunning_actions = list(acts.get("ruse", []))
         self.class_passives = {k: list(v) for k, v in acts.get("passifs", {}).items()}
@@ -677,6 +679,23 @@ class Database:
                 self.subraces[race["nom"]] = subs
         self._add_clothing()
         self._build_catalog()
+
+    def _add_dragon_spirit_2024(self) -> None:
+        """v54 — Convocation de dragon (2024) : profil Esprit draconique (une seule forme, résistant aux cinq
+        types), tiré de l'esprit draconique du Trésor draconique de Fizban (mêmes valeurs, attaque « Déchirure »)."""
+        src = self.entities.get("esprit_draconique_chromatique")
+        if not src or "esprit_draconique_2024" in self.entities:
+            return
+        ent = copy.deepcopy(src)
+        ent.update(id="esprit_draconique_2024", name="Esprit draconique (2024)", name_en="Draconic Spirit (2024)",
+                   source="PHB 2024")
+        for a in ent.get("actions", []):
+            a["name"] = "Déchirure" if a.get("name") == "Lacération" else a.get("name")
+            a["description"] = a.get("description", "").replace("Lacération", "Déchirure")
+        ent["summon_info"]["sources"] = [{"name": "Convocation de dragon", "kind": "spell", "level_min": 5,
+                                          "edition": 2024, "book": "PHB 2024",
+                                          "notes": "Summon Dragon (2024) : une seule forme."}]
+        self.entities[ent["id"]] = ent
 
     def _add_clothing(self) -> None:
         """v54 : vêtements officiels absents des données (Manuel des joueurs), ajoutés au chargement — les fichiers

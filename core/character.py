@@ -67,6 +67,7 @@ class Character:
     outils: list[str] = field(default_factory=list)
     instrument: str = ""                                 # v53 : instrument de musique équipé (case du mannequin)
     vetements: str = ""                                  # v54 : vêtements ordinaires portés (case du mannequin)
+    montees_niveau: list = field(default_factory=list)   # v54 : états d'avant chaque montée de niveau (annulation)
     outils_expertise: list[str] = field(default_factory=list)   # v53 : expertise d'outil (outils de voleur)
     langues: str = ""                                               # autres langues (texte libre)
     langues_liste: list[str] = field(default_factory=lambda: ["Commun"])  # langues de Langues.json

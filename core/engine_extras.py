@@ -354,7 +354,22 @@ class ExtrasMixin:
                     # v53 : nains — vitesse non réduite en armure lourde ; armure arcanique : plus de Force requise
                     out.append(("Armure trop lourde (Force {} requise)".format(armor["force_min"]),
                                 {"vitesse_bonus": -3.0}))
+            out += self.encumbrance_modifiers()          # v54 : encombrement détaillé (règle de table)
         return out
+
+    def encumbrance_modifiers(self) -> list[tuple[str, dict]]:
+        """v54 — Encombrement détaillé (règle de table « encombrement_variante ») : -3 m encombré ; -6 m et
+        désavantages (For, Dex, Con, attaques) lourdement encombré. La surcharge est appliquée par speed_terms()."""
+        if not self.rule_active("encombrement_variante"):
+            return []
+        state = self.encumbrance()["etat"]
+        if state == "encombre":
+            return [("Encombré", {"vitesse_bonus": -3.0})]
+        if state == "lourd":
+            abil = {a: [M.DIS] for a in ("Force", "Dextérité", "Constitution")}
+            return [("Lourdement encombré", {"vitesse_bonus": -6.0, "tests": dict(abil), "js": dict(abil),
+                                             "attaque": [M.DIS]})]
+        return []
 
     def ability_effects(self, ab: str) -> tuple[int, int, list[str]]:
         """(bonus de score, score minimum imposé, sources) dus aux effets actifs (potions de force de géant...)."""

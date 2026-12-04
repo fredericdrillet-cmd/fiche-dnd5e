@@ -235,6 +235,18 @@ class MainWindow(QMainWindow):
         from .common import no_truncate
         no_truncate(self.levelup_btn)
         h.addWidget(self.levelup_btn)
+        # v54 : annuler la dernière montée de niveau (erreur de choix) — retour exact à l'état d'avant
+        self.leveldown_btn = QPushButton("↶ Annuler la montée")
+        self.leveldown_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.leveldown_btn.setToolTip(rich_tip("Annuler la dernière montée de niveau", "Remet la fiche dans l'état "
+                                               "d'avant la dernière montée de niveau : classe et niveau, sous-classe, "
+                                               "amélioration ou don, sorts appris, choix, PV maximum. L'inventaire, "
+                                               "l'argent, les ressources dépensées et le journal sont conservés. "
+                                               "Plusieurs montées peuvent être annulées l'une après l'autre."))
+        self.leveldown_btn.clicked.connect(self.action_undo_level_up)
+        no_truncate(self.leveldown_btn)
+        self.leveldown_btn.setVisible(False)
+        h.addWidget(self.leveldown_btn)
         from .dice_dialog import d20_button
         for k, b in self.badges.items():
             h.addWidget(b)
@@ -963,6 +975,7 @@ class MainWindow(QMainWindow):
                 "\nAvantage : " + ", ".join(idet["avantage"]) if idet["avantage"] else "") +
                 "\nCliquez sur le d20 pour lancer 1d20 + modificateur."))
             self.levelup_btn.setEnabled(eng.total_level < R.MAX_LEVEL)
+            self.leveldown_btn.setVisible(eng.last_level_up() is not None)
             self._apply_mode_locks()
             self._refresh_form_banner()
             self._sync_tabs()
@@ -1052,6 +1065,22 @@ class MainWindow(QMainWindow):
     def action_level_up(self) -> bool:
         from .levelup_dialog import run_level_up
         return run_level_up(self)
+
+    def action_undo_level_up(self) -> bool:
+        """v54 : annule la dernière montée de niveau, après confirmation."""
+        info = self.engine.last_level_up()
+        if info is None:
+            return False
+        from .dialogs import ask_yes_no
+        if not ask_yes_no(self, "Annuler la montée de niveau",
+                          "Revenir à l'état d'avant la montée au niveau {} ({}) ? Les choix faits pendant cette "
+                          "montée (sous-classe, amélioration, sorts…) sont retirés ; l'inventaire, l'argent et le "
+                          "journal sont conservés.".format(info["niveau"], info["classe"])):
+            return False
+        msg = self.engine.undo_level_up()
+        self.changed()
+        self.statusBar().showMessage(msg, 8000)
+        return bool(msg)
 
     def missing_note(self) -> str:
         """« 3 choix restent à faire (Magie, Compétences) » — rappel non bloquant à l'enregistrement."""
