@@ -77,6 +77,7 @@ class Character:
     pv_temporaires: int = 0
     mort_reussites: int = 0
     mort_echecs: int = 0
+    stabilise: bool = False                 # v54 : stabilisé à 0 PV (plus de jets contre la mort)
     des_vie_utilises: dict[str, int] = field(default_factory=dict)
     armure: dict = field(default_factory=lambda: {"nom": "Aucune armure", "bonus": 0, "bouclier": False,
                                                   "bouclier_nom": "", "bonus_bouclier": 0})

@@ -210,8 +210,7 @@ class QuickSlotsMixin:
         if on_self:
             ch = self.ch
             if ch.pv_actuels == 0:
-                ch.mort_reussites = ch.mort_echecs = 0
-                msg = "Vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures). "
+                msg = self.stabilize().capitalize() + " "
             else:
                 msg = "Vous n'êtes pas à 0 PV : la trousse ne fait que panser vos plaies. "
         else:

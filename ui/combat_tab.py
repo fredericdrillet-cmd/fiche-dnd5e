@@ -626,7 +626,14 @@ class CombatTab(BaseTab):
             death.addWidget(b)
         self.death_btn.setText("🎲 Jet")
         death.addWidget(self.death_btn)
-        no_truncate(*self.death_labels, self.death_btn)
+        self.stable_btn = QPushButton("🩹 Stabilisé — reprendre 1 PV (1d4 h)")   # v54 : état Stabilisé
+        self.stable_btn.setProperty("role", "ghost")
+        self.stable_btn.setToolTip(rich_tip("Stabilisé", "0 PV, inconscient, plus de jets contre la mort. 1d4 heures "
+                                            "plus tard, vous reprenez 1 PV (l'horloge avance). Des dégâts relancent "
+                                            "les jets contre la mort ; des soins vous réveillent."))
+        self.stable_btn.clicked.connect(lambda _=False: self._on_stable_recover())
+        death.addWidget(self.stable_btn)
+        no_truncate(*self.death_labels, self.death_btn, self.stable_btn)
         hl.addLayout(death)
         self.style_badge = make_label("", "muted")
         hl.addWidget(self.style_badge)
@@ -752,8 +759,10 @@ class CombatTab(BaseTab):
         self.style_badge.setToolTip(rich_tip("Style de combat", "\n".join("{} : {}".format(n, d) for n, d in styles))
                                     if styles else "")
         down = ch.pv_actuels == 0 and not ch.forme_active          # jets contre la mort seulement à 0 PV
+        stable = down and bool(getattr(ch, "stabilise", False))      # v54 : stabilisé — plus de jets
         for w in self.death_labels + self.ok_boxes + self.ko_boxes + [self.death_btn]:
-            w.setVisible(down)
+            w.setVisible(down and not stable)
+        self.stable_btn.setVisible(stable)
 
     def _on_inspiration(self, on: bool) -> None:
         self.ch.inspiration = bool(on)
@@ -886,6 +895,8 @@ class CombatTab(BaseTab):
             return
         eng.dropped_to_zero = False
         if self._soul_of_artifice():                      # v53 : Âme de l'artifice — reste à 1 PV
+            return
+        if getattr(self.ch, "stabilise", False):
             return
         if ask_yes_no(self.win, "0 PV — inconscient", "Vous tombez à 0 PV : vous êtes inconscient et à terre.\n\n"
                       "Faites un jet de sauvegarde contre la mort au début de chacun de vos tours (10 ou plus : "
@@ -1915,6 +1926,14 @@ class CombatTab(BaseTab):
         if r is None:
             return
         self.win.statusBar().showMessage(self.engine.apply_death_save(r.natural, r.total), 10000)
+        self.changed()
+
+    def _on_stable_recover(self):
+        """v54 : stabilisé — 1d4 heures plus tard, 1 PV (dé animé, horloge avancée)."""
+        r = roll_damage_dialog(self.win, D.DamageSpec("Stabilisé — heures avant le réveil", "1d4", kind="de"))
+        if r is None:
+            return
+        self.win.statusBar().showMessage(self.engine.recover_from_stable(r.total), 10000)
         self.changed()
 
     def _on_death(self):

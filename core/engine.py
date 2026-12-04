@@ -2561,9 +2561,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for e in self.ch.classes:
             for f in self.features(e):
                 if f["debloque"]:
-                    m = re.search(r"harmonisation avec (\d+)", norm(f["description"]))
-                    if m:
-                        best = max(best, int(m.group(1)))
+                    m = re.search(r"harmoni(?:sation avec|ser avec jusqu'a) (\d+|quatre|cinq|six)",
+                                  norm(f["description"]))
+                    if m:                                # v54 : texte 2024 « jusqu'à quatre objets »
+                        n = m.group(1)
+                        best = max(best, int(n) if n.isdigit() else {"quatre": 4, "cinq": 5, "six": 6}[n])
         return best
 
     def attuned_count(self) -> int:
@@ -2733,6 +2735,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         entry = self.ch.objets_magiques[idx]
         if entry.get("equipe") or not self.needs_attunement(entry):
             return ""
+        if self.in_combat():                             # v54 : l'harmonisation demande un repos court (1 heure)
+            return ("Harmonisation impossible en combat : s'harmoniser avec « {} » demande un repos court "
+                    "(1 heure) concentré sur l'objet.".format(self.magic_display_name(entry)))
         used, limit = self.attuned_count(), self.attunement_limit()
         if slot and used >= limit:
             uids = {h.get(self._uid_key(s)) for s, h in self._gear_slots() if s.startswith(slot)} - {None}
@@ -3051,12 +3056,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         ch.pacte_utilises = 0
         ch.ressources_utilisees = {}                       # rages, ki, points de sorcellerie : tout est récupéré
         ch.mort_reussites = ch.mort_echecs = 0
+        ch.stabilise = False
         if self.ch.race == "Humain (2024)":               # v53 : Ingénieux — Inspiration héroïque
             ch.inspiration = True
         self.last_recharges = self.recharge_magic_items(getattr(self, "_recharge_rolls", None))   # v52 : formules
-        for die, total in self.hit_dice().items():          # 2014 : la moitié des dés de vie ; 2024 : tous
-            back = total if self.sheet_edition == 2024 else max(1, total // 2)
-            ch.des_vie_utilises[die] = max(0, ch.des_vie_utilises.get(die, 0) - back)
+        # 2024 : tous les dés de vie ; 2014 : la moitié du NOMBRE TOTAL de dés (minimum 1), les plus gros d'abord
+        budget = None if self.sheet_edition == 2024 else max(1, sum(self.hit_dice().values()) // 2)
+        for die, total in sorted(self.hit_dice().items(), key=lambda kv: -R.die_sides(kv[0])):
+            used = min(total, int(ch.des_vie_utilises.get(die, 0)))
+            back = used if budget is None else min(used, budget)
+            ch.des_vie_utilises[die] = used - back
+            if budget is not None:
+                budget -= back
 
     # ==================================================================================
     # Résumé texte (tests / débogage)

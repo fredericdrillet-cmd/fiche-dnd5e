@@ -510,12 +510,31 @@ Corrections :
   libre. En 2024, le don ne donne que la maîtrise pour les armes improvisées (relance des 1 et poussée : mains nues).
 - Non géré : l'objet qui ressemble à une arme compte comme cette arme — équiper l'arme correspondante.
 
-## 23. Tests
+## 23. Repos, dés de vie, mort et harmonisation (bloc B de la vérification)
+
+- **Dés de vie au repos long (2014)** : la moitié du NOMBRE TOTAL de dés (minimum 1), les plus gros d'abord — un
+  Guerrier 1 / Magicien 1 n'en récupère qu'un (avant : la moitié de chaque type, soit deux). 2024 : tous.
+- **Dur à cuire (2014)** : le dé de vie compte au moins 2 × modificateur de Constitution (minimum 2), puis
+  + Constitution. **Amulette de cicatrisation** : PV des dés de vie doublés.
+- **Dégâts massifs à 0 PV** : des dégâts au moins égaux aux PV maximum tuent sur le coup (avant : un échec).
+- **État « Stabilisé »** (3 réussites, trousse de soins) : plus de jets contre la mort ; bouton « 🩹 Stabilisé —
+  reprendre 1 PV (1d4 h) » qui avance l'horloge. Des dégâts relancent les jets contre la mort (un échec) ; des soins
+  réveillent.
+- **Repos long à 0 PV** : il faut au moins 1 PV pour en profiter — réveil 1d4 heures plus tard à 1 PV (horloge
+  avancée), puis le repos de 8 heures ; message d'explication.
+- **Épuisement (2014)** : le repos long ne retire un niveau que si le personnage a mangé et bu — avec la règle de
+  survie (Options), sans ration consommée, l'épuisement ne baisse pas. 2024 : toujours un niveau.
+- **Harmonisation** : impossible en combat (un repos court d'une heure) ; hors combat, immédiate avec un rappel.
+  Limite lue aussi dans le texte « jusqu'à quatre objets magiques ».
+- Vérifiés sans écart : paliers d'épuisement 2014 / 2024, 20 et 1 naturels, inspiration 2014 / héroïque 2024,
+  recharges « à l'aube » au repos long.
+
+## 24. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_armes_improvisees.py` (tuiles, type de dégâts, Bagarreur de tavernes, chaise), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_armes_improvisees.py` (tuiles, type de dégâts, Bagarreur de tavernes, chaise), `tests/test_v54_bloc_b.py` (dés de vie, mort, stabilisé, repos à 0 PV, épuisement, harmonisation), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

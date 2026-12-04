@@ -144,6 +144,9 @@ class RestDialog(QDialog):
             warn = eng.long_rest_warning()
             if warn:
                 lay.addWidget(make_label("⚠ " + warn, "warn", wrap=True))
+            if eng.ch.pv_actuels == 0:                    # v54 : il faut au moins 1 PV au début du repos long
+                lay.addWidget(make_label("⚠ À 0 PV, le repos long ne commence qu'au réveil : 1d4 heures plus tard, "
+                                         "vous reprenez 1 PV, puis le repos de 8 heures s'applique.", "warn", wrap=True))
             if win.settings.get("regle_survie"):
                 n = eng.rations_available()
                 self.ration = QCheckBox("Consommer 1 ration (rations dans l'inventaire : {})".format(n))
@@ -340,8 +343,9 @@ class RestDialog(QDialog):
                                                                    k + 1, self.elixir_count), "1d6", kind="de"))
                 if r is not None:
                     elixir_rolls.append(r.total)
+            fed = self.ration is None or self.ration.isChecked()   # v54 : règle de survie — a-t-il mangé ?
             eng.do_long_rest(eat_ration=bool(self.ration and self.ration.isChecked()), recharge_rolls=rolls,
-                             elixir_rolls=elixir_rolls)
+                             elixir_rolls=elixir_rolls, fed=fed)
             if eng.portent_count():                        # v53 : Présage — d20 tirés et gardés
                 portents = []
                 for k in range(eng.portent_count()):
@@ -410,6 +414,10 @@ def run_rest(win, kind: str) -> bool:
             win.statusBar().showMessage(" ".join(msgs), 10000)
         if kind == "long" and getattr(dialog, "portent_message", ""):   # v53 : Présage
             win.statusBar().showMessage(dialog.portent_message, 10000)
+        notes = getattr(win.engine, "last_rest_notes", None) if kind == "long" else None
+        if isinstance(notes, list) and notes:             # v54 : réveil à 0 PV, épuisement sans nourriture
+            from .dialogs import ask_yes_no
+            ask_yes_no(win, "Repos long", "\n\n".join(notes), yes="OK", no="Fermer", default_no=False)
         elix = getattr(win.engine, "last_elixirs", None)  # v53 : élixirs apparus / disparus
         if kind == "long" and isinstance(elix, dict) and (elix.get("crees") or elix.get("disparus")):
             from .dialogs import ask_yes_no

@@ -924,6 +924,7 @@ class ClassActionsMixin:
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "inconscient"]
         if self.ch.pv_actuels > 0:
             self.ch.mort_reussites = self.ch.mort_echecs = 0
+            self.ch.stabilise = False                    # v54
         return woke
 
     def rest_from_zero(self) -> str:

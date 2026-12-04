@@ -872,11 +872,17 @@ class ExtrasMixin:
         sides = R.die_sides(die)
         roll = roll if roll is not None else (rng or random).randint(1, sides)
         con = self.mod("Constitution")
-        gain = max(0, roll + con)
+        floor = max(2, 2 * con) if any(norm(f) == "dur a cuire" for f in self.chosen_feats()) else 0
+        gain = max(0, max(roll, floor) + con)            # v54 : Dur à cuire — résultat du dé au moins 2 × Con
+        wound = any(norm(a["item"].get("nom", "")).startswith("amulette de cicatrisation")
+                    for a in self.active_magic_items())
+        if wound:
+            gain *= 2                                    # v54 : Amulette de cicatrisation — PV doublés
         before = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
         self.ch.pv_actuels = min(self.hp_max(), before + gain)
         self.ch.des_vie_utilises[die] = pool["utilises"] + 1
-        return {"de": die, "jet": roll, "con": con, "gain": self.ch.pv_actuels - before}
+        return {"de": die, "jet": roll, "con": con, "gain": self.ch.pv_actuels - before,
+                "dur_a_cuire": floor > roll, "double": wound}
 
     def short_rest_recharges(self) -> list[str]:
         out = []
@@ -1026,10 +1032,16 @@ class ExtrasMixin:
         self.log("Repos court")
 
     def do_long_rest(self, eat_ration: bool = False, recharge_rolls: Optional[dict] = None,
-                     elixir_rolls: Optional[list] = None) -> None:
+                     elixir_rolls: Optional[list] = None, fed: bool = True, wake_hours: Optional[int] = None) -> None:
+        """`fed` (v54) : le personnage a mangé et bu (2014 : condition pour retirer un niveau d'épuisement).
+        `wake_hours` : 1d4 du réveil si le repos commence à 0 PV (il faut au moins 1 PV pour en profiter)."""
+        self.last_rest_notes = []
         if self.in_combat():                             # v54 : on ne se repose pas en combat
             self.end_combat()
         self.recover_thrown()                            # v54 : armes lancées ramassées
+        if self.ch.pv_actuels == 0:                      # v54 : 0 PV — réveil (1d4 h) avant le repos long
+            self.last_rest_notes.append("À 0 PV, le repos long ne commence qu'au réveil : " +
+                                        self.recover_from_stable(wake_hours))
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -1041,6 +1053,10 @@ class ExtrasMixin:
         if self.alchemist_level() or self.own_elixirs():  # v53 : élixirs expérimentaux de l'Alchimiste
             self.last_elixirs = self.long_rest_elixirs(elixir_rolls)
         exhaustion = sorted(k for k in self.ch.effets_actifs if k.startswith("epuisement_"))
+        if exhaustion and not fed and self.sheet_edition != 2024:   # v54 : 2014 — il faut avoir mangé et bu
+            self.last_rest_notes.append("Épuisement inchangé : sans nourriture ni boisson, le repos long ne retire "
+                                        "pas de niveau d'épuisement (2014).")
+            exhaustion = []
         if exhaustion:
             lvl = int(exhaustion[-1].split("_")[1])
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if not k.startswith("epuisement_")]
@@ -1417,7 +1433,11 @@ class ExtrasMixin:
             return prefix + self.damage_form(amount)
         ch = self.ch
         if ch.pv_actuels == 0 and amount > 0 and not ch.pv_temporaires:
-            return prefix + self.death_damage() if amount else prefix + "aucun dégât."
+            if amount >= self.hp_max():                  # v54 : dégâts massifs à 0 PV — mort instantanée
+                ch.mort_echecs = 3
+                return prefix + "Mort instantanée : {} dégâts à 0 PV atteignent votre maximum de PV ({}).".format(
+                    amount, self.hp_max()) + self.pact_on_death()
+            return prefix + self.death_damage()
         ward_took, amount = self.ward_absorb(amount)      # v53 : Égide arcanique (Abjuration) d'abord
         if ward_took:
             prefix += "Égide arcanique : {} absorbé(s) ({} PV restants) — ".format(ward_took, self.ward()["pv"])
@@ -1476,6 +1496,7 @@ class ExtrasMixin:
         if natural >= self.death_save_crit_min():         # 20 (18 à 20 : Survivant du Champion)
             ch.pv_actuels = max(1, ch.pv_actuels)
             ch.mort_reussites = ch.mort_echecs = 0
+            ch.stabilise = False
             if "inconscient" in ch.effets_actifs:
                 self.remove_effect("inconscient")
             return "20 naturel : vous reprenez connaissance avec 1 PV."
@@ -1488,16 +1509,42 @@ class ExtrasMixin:
         if ch.mort_echecs >= 3:
             return "Troisième échec : le personnage meurt." + self.pact_on_death()
         if ch.mort_reussites >= 3:
-            ch.mort_reussites = ch.mort_echecs = 0
-            return "Troisième réussite : vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures)."
+            return "Troisième réussite : " + self.stabilize()
         return "Jet contre la mort : {} — réussites {} / 3, échecs {} / 3.".format(
             total, ch.mort_reussites, ch.mort_echecs)
 
     def death_damage(self) -> str:
-        """Dégâts subis à 0 PV : un échec (deux sur un coup critique, à cocher à la main)."""
+        """Dégâts subis à 0 PV : un échec (deux sur un coup critique, à cocher à la main) ; un personnage stabilisé
+        recommence ses jets contre la mort."""
+        was_stable = bool(getattr(self.ch, "stabilise", False))
+        self.ch.stabilise = False
         self.ch.mort_echecs = min(3, self.ch.mort_echecs + 1)
-        return "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs) + (
+        return ("Vous n'êtes plus stabilisé. " if was_stable else "") + \
+            "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs) + (
             self.pact_on_death() if self.ch.mort_echecs >= 3 else "")
+
+    # ---- v54 : état « Stabilisé » ------------------------------------------------------------
+    def stabilize(self) -> str:
+        """0 PV stabilisé : inconscient, plus de jets contre la mort ; 1 PV après 1d4 heures."""
+        ch = self.ch
+        ch.mort_reussites = ch.mort_echecs = 0
+        if ch.pv_actuels > 0:
+            return "vous n'êtes pas à 0 PV."
+        ch.stabilise = True
+        self.log("Stabilisé (0 PV)")
+        return "vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures)."
+
+    def recover_from_stable(self, hours: Optional[int] = None, rng=None) -> str:
+        """Stabilisé : 1d4 heures plus tard, vous reprenez 1 PV (l'horloge avance d'autant)."""
+        if self.ch.pv_actuels > 0:
+            return ""
+        hours = int(hours) if hours else (rng or random).randint(1, 4)
+        self.advance_time(hours * 60)
+        self.ch.pv_actuels = 1
+        self.ch.stabilise = False
+        self.wake_up()
+        self.log("Réveil après {} heure(s) : 1 PV".format(hours))
+        return "{} heure{} plus tard (1d4), vous reprenez conscience avec 1 PV.".format(hours, "s" * (hours > 1))
 
     def receive_healing(self, amount: int) -> str:
         """Soins reçus (forme sauvage d'abord) ; sortir de 0 PV remet les jets contre la mort à zéro."""
@@ -1508,6 +1555,7 @@ class ExtrasMixin:
         gained = self.heal(amount)
         if gained and self.ch.pv_actuels > 0:
             self.ch.mort_reussites = self.ch.mort_echecs = 0
+            self.ch.stabilise = False
             if "inconscient" in self.ch.effets_actifs:
                 self.remove_effect("inconscient")
         return "{} PV récupéré(s).".format(gained)

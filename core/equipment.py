@@ -250,12 +250,19 @@ class EquipmentMixin:
                 return bool(entry.get("equipe")) or "Main secondaire" not in msg, msg
             self.set_equipped(magic, True)
             where = entry.get("emplacement", "")
-            return True, "{} : {}.".format(SLOT_LABELS.get(where, "Porté (sans case)"), self.magic_display_name(entry))
+            return True, "{} : {}{}.".format(SLOT_LABELS.get(where, "Porté (sans case)"),
+                                              self.magic_display_name(entry), self.attune_reminder(magic))
         for s in self.BAG_SLOTS:
             cand = next((c for c in self.slot_inventory(s) if match(c)), None)
             if cand is not None:
                 return True, self.equip_slot(s, cand)
         return False, "« {} » ne s'équipe pas : il reste dans le sac.".format(key)
+
+    def attune_reminder(self, idx: int) -> str:
+        """v54 : rappel « harmonisation = repos court » pour un objet qui l'exige (hors combat, immédiate)."""
+        if 0 <= idx < len(self.ch.objets_magiques) and self.needs_attunement(self.ch.objets_magiques[idx]):
+            return " — harmonisé (règle : 1 heure de repos court concentré sur l'objet)"
+        return ""
 
     def equip_slot(self, slot: str, choice: dict) -> str:
         """Équipe l'objet choisi dans la case ; renvoie le message (objet remplacé, main libérée…)."""
@@ -267,8 +274,9 @@ class EquipmentMixin:
             if blocked:
                 return blocked
             replaced = self.equip_magic_item(choice["index"], slot)
-            return "{} : {}{}.".format(SLOT_LABELS.get(slot, slot), choice["nom"],
-                                       " (remplace {})".format(replaced) if replaced else "")
+            return "{} : {}{}{}.".format(SLOT_LABELS.get(slot, slot), choice["nom"],
+                                         " (remplace {})".format(replaced) if replaced else "",
+                                         self.attune_reminder(choice["index"]))
         name = choice["nom"]
         note = ""
         if slot == "armure":
