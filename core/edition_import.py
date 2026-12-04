@@ -38,19 +38,29 @@ SUBCLASSES_2014 = {
 # dons 2014 déjà présents dans l'app (nom anglais) ; la valeur, quand elle existe, est le nom de l'app dont le texte
 # est remplacé par le texte officiel (audit §8.3)
 FEATS_2014_PRESENT = {
-    "Actor": None, "Martial Adept": None, "Alert": None, "Athlete": None, "Savage Attacker": None,
-    "Tavern Brawler": None, "Great Weapon Master": None, "Lucky": None, "Dual Wielder": None,
-    "Mounted Combatant": None, "Crossbow Expert": None, "Magic Initiate": None, "War Caster": None,
-    "Weapon Master": None, "Polearm Master": None, "Shield Master": None, "Mobile": None, "Observant": None,
-    "Resilient": None, "Ritual Caster": None, "Tough": None, "Sharpshooter": None, "Dungeon Delver": None,
-    "Prodigy": None, "Bountiful Luck": None, "Infernal Constitution": None, "Squat Nimbleness": None,
-    "Metamagic Adept": None, "Artificer Initiate": None, "Crusher": None, "Chef": None, "Fighting Initiate": None,
-    "Eldritch Adept": None, "Gunner": None, "Telekinetic": None, "Telepathic": None,
+    "Actor": "Acteur", "Martial Adept": "Adepte martial", "Alert": "Alerte", "Athlete": "Athlète",
+    "Savage Attacker": "Attaquant sauvage", "Tavern Brawler": "Bagarreur de tavernes",
+    "Great Weapon Master": "Briseur d'armes lourdes", "Lucky": "Chanceux", "Dual Wielder": "Combattant à deux armes",
+    "Mounted Combatant": "Combattant monté", "Crossbow Expert": "Expert en arbalètes",
+    "Magic Initiate": "Initié à la magie", "War Caster": "Lanceur de sorts", "Weapon Master": "Maître d'armes",
+    "Polearm Master": "Maître des armes d'hast", "Shield Master": "Maître des boucliers", "Mobile": "Mobile",
+    "Observant": "Observateur", "Resilient": "Résilient", "Ritual Caster": "Ritualiste", "Tough": "Robuste",
+    "Sharpshooter": "Tireur d'élite", "Dungeon Delver": "Explorateur des souterrains", "Prodigy": None,
+    "Bountiful Luck": None, "Infernal Constitution": None, "Squat Nimbleness": None,
+    "Metamagic Adept": "Adepte de métamagie", "Artificer Initiate": "Artisan des arcanes", "Crusher": "Broyeur",
+    "Chef": "Chef cuisinier", "Fighting Initiate": "Initié au combat", "Eldritch Adept": "Initié aux arcanes occultes",
+    "Gunner": "Amateur d'armes à feu", "Telekinetic": "Télékinésiste", "Telepathic": "Télépathe",
     "Durable": "Dur à cuire", "Medium Armor Master": "Maître des armures intermédiaires",
     "Heavy Armor Master": "Maître des armures lourdes", "Elemental Adept": "Adepte élémentaire",
     "Keen Mind": "Esprit affûté", "Poisoner": "Maître des poisons", "Piercer": "Perçant", "Slasher": "Tranchant",
     "Fey Touched": "Affamé de magie", "Skill Expert": "Prodigieusement doué", "Shadow Touched": "Adepte des ombres",
     "Spell Sniper": "Percheur", "Aberrant Dragonmark": "Marque aberrante"}
+# v54 : même don officiel sous deux noms (texte de l'app et texte officiel) : le second n'est plus proposé, une fiche
+# qui l'a déjà choisi le garde
+FEAT_DUPLICATES_2014 = {"Résistant": "Résilient", "Maîtrise des armures légères": "Protection légère",
+                        "Maîtrise des armures intermédiaires": "Protection intermédiaire",
+                        "Maîtrise des armures lourdes": "Protection lourde",
+                        "Agilité des courts-sur-pattes": "Trapu mais agile"}
 # catégories de « dons » 2014 qui n'en sont pas au sens de l'amélioration de caractéristique (Theros, faveurs…)
 FEAT_CATEGORIES_EXCLUDED = ("piete", "piété", "benediction", "charme", "surnaturel", "faveur epique", "don sombre")
 
@@ -370,13 +380,16 @@ def _merge_feats(db, cat, stats):
             app_name = FEATS_2014_PRESENT[en]
             if app_name and app_name in db.feats:          # texte officiel, nom de l'app conservé
                 db.feats[app_name].update(source=_source(f), prerequis=f.get("prerequis") or "Aucun", asi_texte=asi,
-                                          carac_choix=choices, description=f.get("description", ""),
+                                          carac_choix=choices, description=_feat_text(f),
                                           nom_officiel="{} ({})".format(f["nom"], en))
                 stats["dons_corriges"] += 1
             continue
         if norm(f["nom"]) in present:
             continue
         _add_feat(db, f, 2014, asi, choices, normalize_feat, stats)
+    for dup, official in FEAT_DUPLICATES_2014.items():   # v54 : doublons masqués des choix
+        if dup in db.feats and official in db.feats:
+            db.feats[dup]["doublon_de"] = official
     for f in cat.list("dons", "2024"):
         asi, choices = _asi(f.get("benefices"))
         _add_feat(db, f, 2024, asi, choices, normalize_feat, stats)
@@ -389,11 +402,22 @@ def _merge_feats(db, cat, stats):
     db.feats = dict(sorted(db.feats.items(), key=lambda kv: (norm(kv[0]), kv[0])))
 
 
+def _feat_text(f: dict) -> str:
+    """v54 : texte d'un don ; une description qui s'arrête sur « avantages suivants : » reçoit la liste des avantages
+    (dons des géants, de Dragonlance, Lame revenante…)."""
+    desc = f.get("description", "") or ""
+    benefits = [b for b in f.get("benefices") or [] if isinstance(b, str) and b.strip()]
+    if desc.rstrip().endswith(":") and benefits:
+        desc = desc.rstrip() + "\n\n" + "\n\n".join("• " + b.strip() for b in benefits)
+    return desc
+
+
 def _add_feat(db, f, ed, asi, choices, normalize_feat, stats):
     name = _unique(f["nom"], db.feats, ed)
     feat = normalize_feat({"don": name, "source": _source(f), "prerequis": f.get("prerequis") or "Aucun",
-                           "augmentation_caracteristique": asi, "description": f.get("description", "")})
-    feat.update(carac_choix=choices, edition=ed, categorie=f.get("categorie", ""), id=f.get("id", ""))
+                           "augmentation_caracteristique": asi, "description": _feat_text(f)})
+    feat.update(carac_choix=choices or feat["carac_choix"], edition=ed, categorie=f.get("categorie", ""),
+                id=f.get("id", ""))                      # v54 : +1 lu dans le texte quand la liste n'en donne pas
     db.feats[name] = feat
     stats["dons"] += 1
 

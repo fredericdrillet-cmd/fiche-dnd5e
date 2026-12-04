@@ -940,6 +940,10 @@ class ExtrasMixin:
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0
             best, src = best + gain if best else sub_dv, "Vision ombreuse (Traqueur des ténèbres)"
+        for f, spec in self.feat_specs():                # v54 : Adresse du géant des pierres (+18 m ou 18 m)
+            plus = spec.get("vision_noir_plus", 0)
+            if plus:
+                best, src = (best + plus, src + " + " + f) if best else (float(plus), f)
         item_dv, item_src, item_plus = self.item_darkvision()   # v53 : Lunettes de nuit, Robe de vision totale
         if best and item_plus and best + item_plus >= item_dv:
             best, src = best + item_plus, src + " + " + item_src

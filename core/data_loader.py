@@ -344,6 +344,12 @@ def normalize_feat(d: dict) -> dict:
     else:
         choices = [ab for ab in ABILITIES if norm(ab) in norm(asi)] if "+1" in asi else []
     name = d.get("don") or d.get("nom", "")
+    if not choices:                                      # v54 : dons raciaux (Xanathar) : « Votre valeur de Force ou de
+        m = re.search(r"valeur (?:de |d')((?:(?:de |d')?(?:force|dexterite|constitution|intelligence|sagesse|"
+                      r"charisme)(?:, | ou )?)+) augmente de [1l]\b", norm(d.get("description", "")))
+        if m:                                            # Dextérité augmente de 1 » (« de l » : coquille des données)
+            choices = [ab for ab in ABILITIES if norm(ab) in m.group(1)]
+            asi = " ou ".join(choices) + " +1" if choices else asi
     return {"nom": name, "source": d.get("source", ""), "prerequis": d.get("prerequis", "Aucun"),
             "asi_texte": asi, "carac_choix": choices, "description": d.get("description", ""),
             "effets": d.get("effets") or FEAT_EFFECTS.get(norm(name), {})}

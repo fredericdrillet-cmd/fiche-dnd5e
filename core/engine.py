@@ -1103,7 +1103,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for f in dict.fromkeys(self.chosen_feats()):     # même calcul que feat_effect("vitesse"), don par don
             v = self.db.feats[f].get("effets", {}).get("vitesse", 0) or \
                 specs.get(f, {}).get(self.FEAT_KEYS.get("vitesse", "vitesse"), 0)
-            v = self.prof if v == "prof" else int(v or 0)
+            v = self.prof if v == "prof" else float(v or 0)
             if v:
                 base += v
                 terms.append(("Don : " + f, _m_plus(v)))
@@ -1951,7 +1951,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def feat_options(self, gm: bool = False) -> list[str]:
         """Dons proposés ; les dons réservés au MJ (faveurs, charmes, bénédictions…) seulement avec `gm`."""
-        return [n for n, f in self.db.feats.items() if self.allowed(f) and (gm or not f.get("mj_seulement"))]
+        chosen = set(self.chosen_feats())                # v54 : doublon d'un don officiel proposé seulement s'il est déjà pris
+        return [n for n, f in self.db.feats.items() if self.allowed(f) and (gm or not f.get("mj_seulement"))
+                and (not f.get("doublon_de") or n in chosen)]
 
     def edition_tips(self, items: dict) -> dict[str, str]:
         """Badge discret (info-bulle) « Édition 2014 / 2024 » des éléments en mode libre."""

@@ -291,12 +291,45 @@ bonus de CA permanent).
 Échantillon gardé dans `tests/anciennes_sauvegardes/` (92 fiches, valeurs calculées à l'époque) et rejoué par
 `tests/test_v54_anciennes_sauvegardes.py`.
 
-## 13. Tests
+## 13. Dons (lot 3 de la vérification)
+
+- **Textes officiels** : les dons 2014 de la base (résumés d'une ligne) prennent le texte officiel de
+  `data/editions/dons_fr.json` au chargement (`data/*.json` n'est pas réécrit). Les 14 textes coupés après « : »
+  (dons des géants, Dragonlance, Lame revenante) reçoivent la liste de leurs bénéfices. Aucun effet calculé ne
+  change (comparaison don par don avant / après).
+- **Doublons** : Résistant (= Résilient), Maîtrise des armures légères / intermédiaires / lourdes (= Protection
+  légère / intermédiaire / lourde) et Agilité des courts-sur-pattes (= Trapu mais agile) ne sont plus proposés,
+  sauf sur une fiche qui les a déjà.
+- **Augmentation de caractéristique lue dans le texte** quand les données n'en donnent pas (« votre valeur de X ou
+  de Y augmente de 1 ») : Cuir de dragon, Deuxième chance, Effacement, Flammes de Phlégéthos, Fureur orc, Peur du
+  dragon, Précision elfique, Trapu mais agile, Téléportation féerique, Vigueur naine n'accordaient pas leur +1.
+- **Effets ajoutés** (`core/feat_effects.py`, registre `REG`) :
+  - Trapu mais agile : +1,5 m et Acrobaties ou Athlétisme ; Constitution infernale : résistance froid et poison ;
+    Prodige : compétence, outil et expertise au choix ;
+  - Deuxième chance, Effacement, Fureur orc : tuile et compteur (1 / repos court) ;
+  - dons des géants (pierres, feu, givre, tempêtes, nuages) : pouvoir utilisable « bonus de maîtrise » fois par
+    repos long, DD affiché (8 + maîtrise + caractéristique augmentée par le don), résistances de feu / froid,
+    vision dans le noir 18 m (ou +18 m) de l'Adresse du géant des pierres ;
+  - Chevaliers de Solamnie (Épée, Couronne, Rose), Don des dragons chromatiques (deux pouvoirs), diamantins,
+    métalliques (Soins gratuit + Ailes protectrices) ;
+  - sorts : Magie des elfes sylvestres, Magie svirfneblin, Favorisé des dieux (liste selon l'alignement), Initié
+    de Strixhaven (collège → tours de magie et sort de niveau 1 de sa table), Initié de la Haute Sorcellerie
+    (lune → sorts de sa table), Adeptes des Robes blanches / noires / rouges (sort de niveau 2 de leurs écoles,
+    caractéristique d'incantation de l'Initié de la Haute Sorcellerie, Équilibre magique) ;
+  - Magie rituelle (2024) : autant de sorts de rituel de niveau 1 que le bonus de maîtrise, toujours préparés, et
+    Rituel rapide (1 / repos long).
+- Linguiste comptait déjà ses trois langues au choix ; Cuir de dragon sa CA de 13 + Dex.
+- Restent décrits sans calcul : les effets situationnels (Sentinelle, Athlète, Combattant monté…) et une trentaine
+  de dons 2014 de la base sans équivalent officiel (question posée).
+
+`tests/test_v54_dons.py`.
+
+## 14. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).
