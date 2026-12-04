@@ -11,6 +11,10 @@ Création de personnage au niveau 1 (v48, inspirée de Baldur's Gate 3) — logi
      - OU boutique : budget = or de départ de la classe (règle « richesse de départ » : moyenne ou jet de dés)
        + or de l'historique ; l'équipement de l'historique reste offert ; le reste du budget devient la bourse.
    Le paquetage de classe équipe aussitôt armure, bouclier et armes (comme BG3).
+3. Équipement de départ 2024 (v54) : la classe propose A / B (A / B / C pour le Guerrier) et l'historique A / B,
+   chacun « objets + pièces » ou « pièces seules », montants fixes ; deux choix indépendants, puis boutique avec
+   l'or obtenu. Les objets « de votre choix » (instrument, jeu, outils d'artisan) se choisissent dans une liste ;
+   les précisions entre parenthèses sont gardées dans le nom (« Livre (prières) »).
 """
 from __future__ import annotations
 
@@ -19,6 +23,7 @@ import re
 from typing import Optional
 
 from .rules import norm
+from .data_loader import split_top_level as split_top
 
 # or de départ de la classe (PHB, « Richesse de départ par classe ») : (nombre de d4, multiplicateur)
 STARTING_GOLD = {"Barbare": (2, 10), "Barde": (5, 10), "Clerc": (5, 10), "Druide": (2, 10), "Ensorceleur": (3, 10),
@@ -71,6 +76,31 @@ def split_coins(po: float) -> dict:
     """15,37 po -> {po: 15, pa: 3, pc: 7}."""
     total_pc = int(round(po * 100))
     return {"po": total_pc // 100, "pa": (total_pc % 100) // 10, "pc": total_pc % 10}
+
+
+# v54 — noms des textes d'équipement 2024 -> objets de la bibliothèque (clé : texte normalisé, sans quantité)
+STARTING_ALIASES_2024 = {
+    "grande hache": "Hache à deux mains", "sac d'exploration souterraine": "Sac d'explorateur de donjon",
+    "sac de fouille-donjon": "Sac d'explorateur de donjon", "sac d'artiste": "Sac de saltimbanque",
+    "fleches": "Flèches", "carreaux": "Carreaux d'arbalète", "lance": "Lance", "faucille": "Serpe",
+    "materiel de calligraphie": "Matériel de calligraphe", "outils de navigateur": "Instruments de navigateur",
+    "kit de guerisseur": "Trousse de soins", "kit d'herboriste": "Matériel d’herboriste",
+    "lanterne a capote": "Lanterne à capote", "vetements raffines": "Vêtements de luxe", "grimoire": "Grimoire",
+    "lampe": "Lampe", "huile": "Huile",
+}
+CHOICE_LETTERS = re.compile(r"\(([A-C])\)\s*")
+
+
+def _choice_kind(text: str) -> str:
+    """Catégorie d'un objet « au choix » : instrument, jeu, artisan, artisan_ou_instrument ; « » sinon."""
+    t = norm(text)
+    if "outils d'artisan" in t:
+        return "artisan_ou_instrument" if "instrument" in t else "artisan"
+    if t.startswith("jeu") and ("choix" in t or "identique" in t):
+        return "jeu"
+    if t.startswith("instrument de musique") and ("choix" in t or "identique" in t):
+        return "instrument"
+    return ""
 
 
 class CreationMixin:
@@ -201,6 +231,139 @@ class CreationMixin:
     def cart_total(self, cart: dict) -> float:
         prices = {i["nom"]: i["prix"] for i in self.shop_items()}
         return round(sum(prices.get(n, 0.0) * q for n, q in cart.items()), 2)
+
+    # ------------------------------------------------------------------ équipement de départ 2024 (v54)
+    def starting_text_2024(self, kind: str) -> str:
+        """Texte « Choisissez A ou B : (A) … ; ou (B) … » de la classe (kind « classe ») ou de l'historique."""
+        if kind == "classe":
+            if self.sheet_edition != 2024 or not self.ch.classes:
+                return ""
+            text = (self.db.classes.get(self.ch.classes[0]["nom"]) or {}).get("equipement_depart", "") or ""
+        else:
+            bg = self.db.backgrounds.get(self.ch.historique) or {}
+            text = bg.get("inventaire_historique", "") or "" if str(bg.get("edition", "")) == "2024" else ""
+        return text if CHOICE_LETTERS.search(text or "") else ""
+
+    def uses_2024_equipment(self) -> bool:
+        return bool(self.starting_text_2024("classe") or self.starting_text_2024("historique"))
+
+    def _starting_item(self, raw: str) -> dict:
+        raw = raw.strip(" .;")
+        qty, rest = 1, raw
+        m = re.match(r"(\d+)\s+(.*)", raw)
+        if m:
+            qty, rest = int(m.group(1)), m.group(2)
+        else:
+            rest = re.sub(r"^(un|une|des)\s+", "", rest, flags=re.I)
+        kind = _choice_kind(rest)
+        if kind:
+            return {"qte": qty, "nom": "", "choix": self.starting_choices(kind), "texte": rest[:1].upper() + rest[1:]}
+        prec = re.search(r"\s*\(([^)]*)\)\s*$", rest)
+        base = rest[:prec.start()] if prec else rest
+        detail = prec.group(1) if prec else ""
+        m = re.match(r"(\d+)\s+(?:feuilles?|fioles?|flasques?)", detail)   # « parchemin (10 feuilles) »
+        if m:
+            qty, detail = qty * int(m.group(1)), ""
+        name = STARTING_ALIASES_2024.get(norm(base).strip())
+        if not name:
+            q, name, found = self.db.match_item(base)
+            name = self.resolve_item(name)
+        if detail:
+            name = "{} ({})".format(name, detail)
+        return {"qte": qty, "nom": name, "choix": [], "texte": rest}
+
+    def starting_choices(self, kind: str) -> list[str]:
+        """Objets proposés pour un objet « au choix » ; l'outil maîtrisé de la catégorie en tête."""
+        from .build_choices import ARTISAN_TOOLS
+        from .tools import GAMES, INSTRUMENTS
+        pool = {"artisan": list(ARTISAN_TOOLS), "jeu": list(GAMES), "instrument": list(INSTRUMENTS),
+                "artisan_ou_instrument": list(ARTISAN_TOOLS) + list(INSTRUMENTS)}.get(kind, [])
+        known = {norm(t) for t in self.tool_proficiencies()}
+        return sorted(pool, key=lambda n: (norm(n) not in known, norm(n)))
+
+    def starting_options_2024(self, kind: str) -> dict[str, dict]:
+        """{lettre: {objets: [{qte, nom, choix, texte}], or: po}} de la classe ou de l'historique (2024)."""
+        text = self.starting_text_2024(kind)
+        if not text:
+            return {}
+        body = text.split(":", 1)[1] if ":" in text.split("(", 1)[0] else text
+        parts = CHOICE_LETTERS.split(body)
+        out = {}
+        for i in range(1, len(parts) - 1, 2):
+            chunk = re.sub(r"[;,]?\s*(ou)?\s*$", "", parts[i + 1].strip()).strip(" ;.")
+            gold = 0
+            m = re.search(r"(?:^|,|\bet)\s*(\d+)\s*po$", chunk)
+            if m:
+                gold, chunk = int(m.group(1)), chunk[:m.start()].strip(" ,")
+            items = [self._starting_item(p) for c in split_top(chunk) for p in re.split(r"\s+et\s+", c)
+                     if p.strip(" .")] if chunk else []
+            out[parts[i]] = {"objets": items, "or": gold}
+        return out
+
+    def starting_option_label(self, kind: str, letter: str) -> str:
+        opt = self.starting_options_2024(kind).get(letter)
+        if not opt:
+            return ""
+        names = ["{}{}".format("{} ".format(it["qte"]) if it["qte"] > 1 else "", it["nom"] or it["texte"])
+                 for it in opt["objets"]]
+        return "({}) {}".format(letter, ", ".join(names + ["{} po".format(opt["or"])]) if names else
+                                "{} po".format(opt["or"]))
+
+    def starting_choice_slots(self, class_opt: str, bg_opt: str) -> list[dict]:
+        """Objets « au choix » des options retenues : [{cle, label, options}]."""
+        out = []
+        for kind, letter in (("classe", class_opt), ("historique", bg_opt)):
+            opt = self.starting_options_2024(kind).get(letter) or {}
+            for i, it in enumerate(opt.get("objets", [])):
+                if it["choix"]:
+                    out.append({"cle": "{}:{}:{}".format(kind, letter, i), "label": it["texte"],
+                                "options": it["choix"]})
+        return out
+
+    def starting_gold_2024(self, class_opt: str, bg_opt: str) -> int:
+        return sum(int((self.starting_options_2024(k).get(o) or {}).get("or", 0))
+                   for k, o in (("classe", class_opt), ("historique", bg_opt)))
+
+    def apply_starting_equipment_2024(self, class_opt: str, bg_opt: str, cart: Optional[dict] = None,
+                                      picks: Optional[dict] = None) -> dict:
+        """Équipement 2024 : objets des options choisies + or des options − achats. Renvoie comme
+        apply_starting_equipment."""
+        ch, picks = self.ch, dict(picks or {})
+        ch.equipement = []
+        added = []
+        for kind, letter in (("classe", class_opt), ("historique", bg_opt)):
+            opt = self.starting_options_2024(kind).get(letter) or {}
+            for i, it in enumerate(opt.get("objets", [])):
+                name = it["nom"]
+                if it["choix"]:
+                    name = picks.get("{}:{}:{}".format(kind, letter, i)) or it["choix"][0]
+                self.add_item(name, it["qte"])
+                added.append(name)
+        cart = {n: int(q) for n, q in (cart or {}).items() if int(q) > 0}
+        spent = self.cart_total(cart)
+        budget = self.starting_gold_2024(class_opt, bg_opt)
+        if spent > budget + 1e-6:
+            raise ValueError("Achats ({:.2f} po) supérieurs au budget ({} po).".format(spent, budget))
+        for n, q in cart.items():
+            self.add_item(n, q)
+            added.append(n)
+        ch.pieces = split_coins(budget - spent)
+        equipped = self.auto_equip()
+        self.normalize()
+        return {"ajouts": added, "equipes": equipped, "bourse": dict(ch.pieces), "depense": spent}
+
+    def add_background_equipment_2024(self, letter: str, picks: Optional[dict] = None) -> list[str]:
+        """Bouton « Équipement de l'historique » (fiche 2024) : ajoute l'option A ou B (objets et pièces)."""
+        opt = self.starting_options_2024("historique").get(letter)
+        if not opt:
+            return []
+        added = []
+        for i, it in enumerate(opt["objets"]):
+            name = it["nom"] or (picks or {}).get("historique:{}:{}".format(letter, i)) or it["choix"][0]
+            self.add_item(name, it["qte"])
+            added.append(name)
+        self.ch.pieces["po"] = int(self.ch.pieces.get("po", 0) or 0) + int(opt["or"])
+        return added
 
     # ------------------------------------------------------------------ validation de l'équipement
     def apply_starting_equipment(self, mode: str, class_gold: int = 0, cart: Optional[dict] = None) -> dict:

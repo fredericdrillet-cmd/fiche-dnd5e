@@ -1687,6 +1687,14 @@ class CombatTab(BaseTab):
                 grab = eng.tavern_grapple()              # v54 : Bagarreur de tavernes 2014
                 if grab["ok"]:
                     self._common_test(grab)
+            slot = res.get("slot")
+            if hit and eng.cleave_available(slot, bool(res.get("lancer"))) and ask_yes_no(
+                    win, "Botte d'arme — Enchaînement", "L'attaque a touché : attaquer une seconde créature à 1,50 m "
+                    "de la première et à votre allonge (une fois par tour) ? Dégâts sans le modificateur de "
+                    "caractéristique.", yes="Oui : attaquer", no="Non", default_no=False):
+                spec2, dmg2 = eng.cleave_attack(slot)    # v54 : botte Enchaînement
+                if spec2 is not None:
+                    self._attack_flow(spec2, dmg2, None)
         elif res.get("degats") is not None:
             r = roll_damage_dialog(win, res["degats"])
             if r is not None and res.get("soin"):
@@ -2902,7 +2910,7 @@ class CombatTab(BaseTab):
         if r is None or damage_spec is None:
             return False
         if r.critical == "echec":
-            graze = self.engine.mastery_on_miss(slot)       # v52 : Effleurement aussi sur un 1 naturel
+            graze = self.engine.mastery_on_miss(slot)       # v52 : Écorchure aussi sur un 1 naturel
             win.statusBar().showMessage("1 naturel : l'attaque rate automatiquement." + (" " + graze if graze else ""),
                                         12000)
             return False
@@ -2920,7 +2928,7 @@ class CombatTab(BaseTab):
                              yes="Oui : lancer les dégâts", no="Non", default_no=False)
             chosen = []
         if not hit:
-            graze = self.engine.mastery_on_miss(slot)       # v52 : Effleurement sur un raté
+            graze = self.engine.mastery_on_miss(slot)       # v52 : Écorchure sur un raté
             if graze:
                 win.statusBar().showMessage(graze, 12000)
             return False

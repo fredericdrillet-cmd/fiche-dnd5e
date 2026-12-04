@@ -2884,7 +2884,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def carried_weight(self) -> float:
         total = 0.0
         for it in self.ch.equipement:
-            total += self.db.catalog.get(it["nom"], {}).get("poids", 0.0) * it["qte"]
+            item = self.db.catalog.get(it["nom"]) or self.db.catalog.get(re.sub(r"\s*\([^)]*\)$", "", it["nom"])) or {}
+            total += item.get("poids", 0.0) * it["qte"]          # v54 : « Livre (prières) » pèse comme un livre
         for e in self.ch.objets_magiques:                 # objets sur mesure : poids saisi par le joueur
             total += float((self.ch.objets_perso or {}).get(e.get("nom", ""), {}).get("poids", 0.0) or 0.0)
         return total + self.coins_weight()

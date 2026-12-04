@@ -646,24 +646,67 @@ SMITE_UNDEAD = "chatiment:fielon_mort_vivant"            # case de la fenêtre �
 MASTERY_EFFECTS = {
     "Coup double": "Coup double : l'attaque supplémentaire de l'arme légère fait partie de l'action Attaquer (pas "
                    "d'action bonus), une fois par tour.",
-    "Entaille": "Entaille : attaquez une seconde créature à 1,50 m de la première (dégâts sans le modificateur), "
-                "une fois par tour.",
+    "Enchaînement": "Enchaînement : attaque de corps à corps contre une seconde créature à 1,50 m de la première "
+                    "et à votre allonge (dégâts sans le modificateur, sauf s'il est négatif), une fois par tour.",
     "Ouverture": "Ouverture : vous avez l'avantage à votre prochaine attaque contre cette créature avant la fin de "
                  "votre prochain tour.",
     "Poussée": "Poussée : repoussez la cible (taille G ou moins) de 3 m en ligne droite.",
-    "Ralentissement": "Ralentissement : la vitesse de la cible baisse de 3 m jusqu'au début de votre prochain tour.",
+    "Ralentissement": "Ralentissement : la vitesse de la cible baisse de 3 m jusqu'au début de votre prochain tour (pas plus "
+                      "de 3 m au total, même touchée plusieurs fois).",
     "Renversement": "Renversement : JS de Constitution DD {dd} ou la cible tombe à terre.",
     "Sape": "Sape : la cible a le désavantage à son prochain jet d'attaque avant le début de votre prochain tour.",
 }
 
 
 class MasteryFlowMixin:
-    """v52 — bottes d'arme appliquées dans le déroulé d'attaque (rappel au toucher, Effleurement sur un raté)."""
+    """v52 — bottes d'arme appliquées dans le déroulé d'attaque (rappel au toucher, Écorchure sur un raté)."""
+
+    def nick_available(self, slot: Optional[dict]) -> bool:
+        """v54 — botte Coup double de l'arme de la main secondaire : l'attaque supplémentaire (propriété Légère) se
+        fait dans l'action Attaquer au lieu d'une action bonus, une fois par tour."""
+        st = self.weapon_stats(slot, offhand=True) if slot else None
+        return (st or {}).get("botte") == "Coup double" and not self.per_turn_used("main_secondaire")
+
+    def offhand_extra_status(self) -> tuple[bool, str]:
+        """v54 — une seule attaque supplémentaire (propriété Légère) par tour ; après un Coup double, le don
+        Combattant à deux armes permet encore une attaque en action bonus."""
+        if not self.per_turn_used("main_secondaire"):
+            return True, ""
+        if self.per_turn_used("coup_double") and not self.per_turn_used("main_secondaire_bonus") and \
+                self.has_dual_wielder():
+            return True, ""
+        return False, "Attaque supplémentaire de la main secondaire déjà faite ce tour."
+
+    def cleave_available(self, slot: Optional[dict], thrown: bool = False) -> bool:
+        """v54 — botte Enchaînement : après un coup réussi au corps à corps, une attaque contre une seconde créature
+        à 1,50 m de la première et à votre allonge, une fois par tour."""
+        if not slot or thrown or self.per_turn_used("enchainement"):
+            return False
+        st = self.weapon_stats(slot)
+        w = self.db.weapons.get(slot.get("nom", "")) or {}
+        return (st or {}).get("botte") == "Enchaînement" and w.get("type") == "cac"
+
+    def cleave_attack(self, slot: dict) -> tuple[Optional["D.RollSpec"], Optional["D.DamageSpec"]]:
+        """Jet de toucher et dégâts de l'attaque d'Enchaînement (dés de l'arme et bonus magique, sans le
+        modificateur de caractéristique sauf s'il est négatif). Marque la botte comme utilisée ce tour."""
+        self.mark_per_turn("enchainement")
+        st = self.weapon_stats(slot)
+        spec = self.weapon_attack_spec(slot)
+        if spec is not None:
+            spec.title = "Enchaînement — " + spec.title
+        m = re.match(r"\s*(\d*d\d+)", (st or {}).get("degats", ""))
+        if not st or not m:
+            return spec, None
+        bonus = int(slot.get("bonus") or 0) + min(0, self.mod(st["carac"]))
+        formula = m.group(1) + ("{:+d}".format(bonus) if bonus else "")
+        dmg = D.DamageSpec("Enchaînement — " + st.get("affichage", st["nom"]), formula, st.get("type_degats", ""),
+                           "Seconde créature : dégâts de l'arme sans le modificateur de caractéristique.")
+        return spec, dmg
 
     def mastery_on_hit(self, slot: Optional[dict]) -> str:
         st = self.weapon_stats(slot) if slot else None
         botte = (st or {}).get("botte", "")
-        if not botte or botte == "Effleurement":
+        if not botte or botte == "Écorchure":
             return ""
         text = MASTERY_EFFECTS.get(botte, "")
         if "{dd}" in text:
@@ -672,8 +715,8 @@ class MasteryFlowMixin:
 
     def mastery_on_miss(self, slot: Optional[dict]) -> str:
         st = self.weapon_stats(slot) if slot else None
-        if (st or {}).get("botte") != "Effleurement":
+        if (st or {}).get("botte") != "Écorchure":
             return ""
         dmg = max(0, self.mod(st["carac"]))
-        return ("Botte d'arme — Effleurement : la cible subit quand même {} dégâts {} (modificateur de {})."
+        return ("Botte d'arme — Écorchure : la cible subit quand même {} dégâts {} (modificateur de {})."
                 .format(dmg, st.get("type_degats", ""), st["carac"])) if dmg else ""

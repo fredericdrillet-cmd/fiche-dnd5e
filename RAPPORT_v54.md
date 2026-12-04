@@ -529,12 +529,34 @@ Corrections :
 - Vérifiés sans écart : paliers d'épuisement 2014 / 2024, 20 et 1 naturels, inspiration 2014 / héroïque 2024,
   recharges « à l'aube » au repos long.
 
-## 24. Tests
+## 24. Spécifique 2024 : bottes d'arme, équipement de départ, sorts de sous-classe (bloc C de la vérification)
+
+- **Noms des bottes** : Enchaînement (Cleave) et Écorchure (Graze) portaient d'anciens noms dans le moteur
+  (« Entaille », « Effleurement ») — Écorchure ne s'appliquait jamais sur un raté et Enchaînement n'avait pas de
+  rappel. Les données (botte de chaque arme) étaient conformes au Manuel des joueurs 2024.
+- **Coup double** : l'attaque de la main secondaire se fait dans l'action Attaquer (tuile « Gratuit »), une fois par
+  tour, sans action bonus. Une seule attaque supplémentaire (propriété Légère) par tour ; après un Coup double, le
+  don Combattant à deux armes permet encore une attaque en action bonus.
+- **Enchaînement** : après un coup réussi au corps à corps, la fiche propose d'attaquer une seconde créature à
+  1,50 m (une fois par tour) : jet de toucher, puis dés de l'arme sans le modificateur de caractéristique (sauf
+  s'il est négatif). Ouverture, Sape, Poussée, Ralentissement et Renversement (avec son DD) restent des rappels.
+- **Équipement de départ 2024** : la fiche 2024 prenait le paquetage et l'or de classe 2014 et mettait des lignes
+  « Choisissez A ou B : … » dans le sac. L'étape Équipement propose maintenant l'option de la classe (A / B, A / B / C
+  pour le Guerrier) et celle de l'historique (A / B), montants d'or fixes, puis la boutique avec l'or obtenu. Les
+  objets « de votre choix » (instrument, jeu, outils d'artisan) se choisissent dans une liste (l'outil maîtrisé en
+  tête) ; les précisions sont gardées (« Livre (prières) », « Focaliseur arcanique (cristal) ») et l'objet pèse
+  comme l'objet de base ; « parchemin (10 feuilles) » donne 10 parchemins. Noms 2024 rapprochés de la bibliothèque
+  (Grande hache → Hache à deux mains, Sac d'exploration souterraine → Sac d'explorateur de donjon…). Le bouton
+  « Équipement de l'historique » de l'Inventaire demande A ou B sur une fiche 2024. Les fiches 2014 sont inchangées.
+- **Sorts de sous-classe 2024** : les 24 sous-classes à sorts toujours préparés vérifiées contre le Manuel ; seul le
+  Cercle de la Lune perdait *Volute stellaire* (« Poussière d'étoile » dans le catalogue) — corrigé.
+
+## 25. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
 multiclassage 2024) `tests/test_v54_evolution.py` (objets qui évoluent, disciplines) `tests/test_v54_especes.py`
 (espèces) `tests/test_v54_demarrage.py` (fenêtre de choix d'édition, ordre du démarrage) et
-`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_armes_improvisees.py` (tuiles, type de dégâts, Bagarreur de tavernes, chaise), `tests/test_v54_bloc_b.py` (dés de vie, mort, stabilisé, repos à 0 PV, épuisement, harmonisation), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
+`tests/test_v54_anciennes_sauvegardes.py` (sauvegardes v9 à v53), `tests/test_v54_dons.py` (dons), `tests/test_v54_historiques.py` (historiques), `tests/test_v54_multiclasse.py` (multiclassage), `tests/test_v54_etats.py` (états), `tests/test_v54_vitesses.py` (vitesses spéciales), `tests/test_v54_sorts_niveau.py` (sorts de la montée de niveau, compétences de la création), `tests/test_v54_rituels.py` (rituels, état En combat, bilan de combat), `tests/test_v54_bloc_a.py` (CA draconique, arts martiaux, arme lancée, surclassement), `tests/test_v54_armes_lancees.py` (tuiles de lancer, arme qui quitte la main, ramassage, armes qui reviennent), `tests/test_v54_armes_improvisees.py` (tuiles, type de dégâts, Bagarreur de tavernes, chaise), `tests/test_v54_bloc_b.py` (dés de vie, mort, stabilisé, repos à 0 PV, épuisement, harmonisation), `tests/test_v54_bloc_c.py` (noms des bottes, Coup double, Enchaînement, équipement de départ 2024, Cercle de la Lune), `tests/test_v54_progression.py` (montée 1 → 20, tables de référence écrites à la main, tuiles par édition), `tests/test_v54_sorts_js.py` (DD et demi-dégâts, réserve de PV), `tests/test_v54_capacites_js.py` (registre
 couvrant toutes les tuiles à JS, DD par caractéristique, variantes 2024, Conduit divin, effets au toucher,
 fenêtres, toutes les classes et sous-classes au niveau 20 en 2014 et 2024) et `tests/test_v54_invocations.py`
 (créatures des sorts de convocation, nombres, concentration, 2024).

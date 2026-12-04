@@ -35,8 +35,8 @@ RULES: tuple[HouseRule, ...] = (
         "Règle maison courante, inspirée de 2024", "Combat", False, True),
     HouseRule(
         "maitrises_armes_2014", "Maîtrises d'armes (bottes) sur l'arsenal 2014",
-        "Les propriétés de maîtrise de 2024 (Coup double, Entaille, Poussée, Ralentissement, Renversement, Sape, "
-        "Vexation, Effleurement) s'appliquent aux armes 2014 que le personnage maîtrise.",
+        "Les propriétés de maîtrise de 2024 (Coup double, Enchaînement, Écorchure, Ouverture, Poussée, Ralentissement, "
+        "Renversement, Sape) s'appliquent aux armes 2014 que le personnage maîtrise.",
         "Manuel des joueurs 2024", "Combat", False, True),
     HouseRule(
         "inspiration_heroique", "Inspiration héroïque (2024)",

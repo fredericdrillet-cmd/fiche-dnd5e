@@ -133,8 +133,9 @@ class RaceTab(BaseTab):
                 report_html(auto_report(self.engine, t["nom"], t["description"], "race"))))
 
     def _on_add_inv(self):
-        self.engine.add_background_gear()
-        self.changed()
+        from .dialogs import add_background_gear_dialog
+        if add_background_gear_dialog(self.win, self.engine):
+            self.changed()
 
     def _on_add_lang(self):
         bg = self.db.backgrounds.get(self.ch.historique)

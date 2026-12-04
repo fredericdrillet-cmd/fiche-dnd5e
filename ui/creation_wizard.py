@@ -30,6 +30,7 @@ from core.engine import Engine
 from core.rules import ABILITIES
 from . import theme
 from .common import blocked, fill_combo, make_label, rich_tip
+from .game_widgets import clear_layout
 from .dialogs import BlurBackdrop
 from .class_guide_panel import ClassGuidePanel
 from .game_widgets import clear_layout
@@ -95,6 +96,8 @@ class CreationWizard(QDialog):
         self.host = WizardHost(self, win, self.engine)
         self.step = 0
         self.equip_mode = "paquetage"
+        self.opt_class, self.opt_bg = "A", "A"                         # v54 : options d'équipement 2024
+        self.picks: dict[str, str] = {}
         self.class_gold = self.engine.starting_gold()["moyenne"]
         self.cart: dict[str, int] = {}
         self.spell_widgets: dict = {}
@@ -342,6 +345,26 @@ class CreationWizard(QDialog):
             modes.addWidget(b)
         modes.addStretch(1)
         lay.addLayout(modes)
+        # v54 : équipement de départ 2024 — option de classe (A/B/C) et d'historique (A/B), objets au choix
+        self.eq24_box = QWidget()
+        g24 = QGridLayout(self.eq24_box)
+        g24.setContentsMargins(0, 0, 0, 0)
+        self.opt_class_combo, self.opt_bg_combo = QComboBox(), QComboBox()
+        self.opt_class_combo.activated.connect(lambda _=0: self._set_option("classe"))
+        self.opt_bg_combo.activated.connect(lambda _=0: self._set_option("historique"))
+        g24.addWidget(make_label("Classe", "head"), 0, 0)
+        g24.addWidget(self.opt_class_combo, 0, 1)
+        g24.addWidget(make_label("Historique", "head"), 1, 0)
+        g24.addWidget(self.opt_bg_combo, 1, 1)
+        g24.setColumnStretch(1, 1)
+        self.picks_box = QWidget()
+        self.picks_lay = QGridLayout(self.picks_box)
+        self.picks_lay.setContentsMargins(0, 0, 0, 0)
+        g24.addWidget(self.picks_box, 2, 0, 1, 2)
+        g24.addWidget(make_label("Armure, bouclier et armes sont équipés automatiquement ; l'or obtenu peut se "
+                                 "dépenser dans la boutique ci-dessous (le reste va dans la bourse).", "muted",
+                                 wrap=True), 3, 0, 1, 2)
+        lay.addWidget(self.eq24_box)
         self.bg_items_label = make_label("", "", wrap=True)
         lay.addWidget(self.bg_items_label)
         self.kit_label = make_label("", "", wrap=True)
@@ -479,7 +502,8 @@ class CreationWizard(QDialog):
         return [race_ok, bg_ok, class_ok, skills_ok,
                 none(lambda m: m["onglet"] == "caracteristiques" and m["encart"] != "Compétences"),
                 none(lambda m: m["onglet"] == "magie"),
-                self.equip_mode == "paquetage" or self.engine.cart_total(self.cart) <= self.budget(),
+                self.equip_mode == "paquetage" and not self.engine.uses_2024_equipment() or
+                self.engine.cart_total(self.cart) <= self.budget(),
                 bool(self.ch.nom.strip()) and bool(self.ch.joueur.strip()) and bool(self.ch.portrait)]
 
     def refresh(self) -> None:
@@ -639,7 +663,12 @@ class CreationWizard(QDialog):
         racial = [r["nom"] + " [Sort Racial]" for r in eng.racial_spells() if r["debloque"]]
         if spells or racial:
             out.append("<p><b>Sorts</b> : {}</p>".format(html.escape(", ".join(spells + racial))))
-        if self.equip_mode == "boutique":
+        if self.engine.uses_2024_equipment():                     # v54 : options 2024
+            self._valid_options()
+            out.append("<p><b>Équipement</b> : classe ({}), historique ({}){}</p>".format(
+                self.opt_class, self.opt_bg, " — {:g} po dépensés sur {} po".format(
+                    self.engine.cart_total(self.cart), self.budget()) if self.cart else ""))
+        elif self.equip_mode == "boutique":
             out.append("<p><b>Équipement</b> : boutique — {:g} po dépensés sur {} po</p>".format(
                 self.engine.cart_total(self.cart), self.budget()))
         else:
@@ -659,6 +688,7 @@ class CreationWizard(QDialog):
             self.engine.change_class(0, name)
             self.class_gold = self.engine.starting_gold(name)["moyenne"]
             self.cart = {}
+            self.opt_class, self.picks = "A", {}
             self.engine.__dict__["_sous_classe_visee"] = ""
         self.host.changed()
 
@@ -914,7 +944,61 @@ class CreationWizard(QDialog):
 
     # ------------------------------------------------------------------ étape 6 : équipement
     def budget(self) -> int:
+        if self.engine.uses_2024_equipment():                     # v54 : montants fixes des options 2024
+            self._valid_options()
+            return self.engine.starting_gold_2024(self.opt_class, self.opt_bg)
         return int(self.class_gold) + self.engine.background_gold()
+
+    def _valid_options(self) -> None:
+        """Options 2024 retenues existantes (la classe ou l'historique a pu changer)."""
+        for attr, kind in (("opt_class", "classe"), ("opt_bg", "historique")):
+            opts = self.engine.starting_options_2024(kind)
+            if opts and getattr(self, attr) not in opts:
+                setattr(self, attr, next(iter(opts)))
+
+    def set_option(self, kind: str, letter: str) -> None:
+        """v54 : option d'équipement 2024 de la classe ou de l'historique."""
+        setattr(self, "opt_class" if kind == "classe" else "opt_bg", letter)
+        self._trim_cart()
+        self.refresh()
+
+    def _set_option(self, kind: str) -> None:
+        combo = self.opt_class_combo if kind == "classe" else self.opt_bg_combo
+        letter = combo.currentData() if hasattr(combo, "currentData") else None
+        if not letter:
+            letter = (combo.currentText() or "(A)")[1:2]
+        self.set_option(kind, letter)
+
+    def set_pick(self, key: str, name: str) -> None:
+        self.picks[key] = name
+        self.refresh_summary()
+
+    def _refresh_equipment_2024(self) -> None:
+        eng = self.engine
+        self._valid_options()
+        for combo, kind, cur in ((self.opt_class_combo, "classe", self.opt_class),
+                                 (self.opt_bg_combo, "historique", self.opt_bg)):
+            opts = eng.starting_options_2024(kind)
+            labels = [eng.starting_option_label(kind, k) for k in opts]
+            with blocked(combo):
+                combo.clear()
+                for k, lab in zip(opts, labels):
+                    combo.addItem(lab, k)
+                if cur in opts:
+                    combo.setCurrentIndex(list(opts).index(cur))
+            combo.setEnabled(bool(opts))
+        clear_layout(self.picks_lay)
+        for r, slot in enumerate(eng.starting_choice_slots(self.opt_class, self.opt_bg)):
+            combo = QComboBox()
+            combo.addItems(slot["options"])
+            cur = self.picks.get(slot["cle"]) or slot["options"][0]
+            self.picks.setdefault(slot["cle"], cur)
+            if cur in slot["options"]:
+                combo.setCurrentIndex(slot["options"].index(cur))
+            combo.activated.connect(lambda _=0, k=slot["cle"], c=combo: self.set_pick(k, c.currentText()))
+            self.picks_lay.addWidget(make_label(slot["label"], "head", wrap=True), r, 0)
+            self.picks_lay.addWidget(combo, r, 1)
+        self.gold_label.setText("Or des options choisies : {} po".format(self.budget()))
 
     def set_equip_mode(self, mode: str) -> None:
         self.equip_mode = mode
@@ -972,6 +1056,16 @@ class CreationWizard(QDialog):
 
     def _refresh_equipment(self) -> None:
         eng = self.engine
+        is24 = eng.uses_2024_equipment()
+        for wdg in (self.kit_btn, self.shop_btn, self.bg_items_label, self.roll_gold_btn, self.avg_gold_btn):
+            wdg.setVisible(not is24)
+        self.eq24_box.setVisible(is24)
+        if is24:
+            self.kit_label.setVisible(False)
+            self.shop_box.setVisible(True)
+            self._refresh_equipment_2024()
+            self._refresh_cart()
+            return
         with blocked(self.kit_btn, self.shop_btn):
             self.kit_btn.setChecked(self.equip_mode == "paquetage")
             self.shop_btn.setChecked(self.equip_mode == "boutique")
@@ -989,6 +1083,10 @@ class CreationWizard(QDialog):
         g = eng.starting_gold()
         self.gold_label.setText("Or de départ — {} : {} po (moyenne {} po) + historique {} po = budget {} po".format(
             g["formule"], self.class_gold, g["moyenne"], eng.background_gold(), self.budget()))
+        self._refresh_cart()
+
+    def _refresh_cart(self) -> None:
+        eng = self.engine
         self._fill_shop()
         with blocked(self.cart_list):
             self.cart_list.clear()
@@ -1067,7 +1165,11 @@ class CreationWizard(QDialog):
         """Applique l'équipement (paquetage ou boutique) sur la copie ; renvoie le résumé de l'équipement."""
         if not self.ch.nom.strip():
             self.ch.nom = "Sans nom"
-        res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart)
+        if self.engine.uses_2024_equipment():                     # v54 : options 2024 + boutique
+            self._valid_options()
+            res = self.engine.apply_starting_equipment_2024(self.opt_class, self.opt_bg, self.cart, self.picks)
+        else:
+            res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart)
         self.ch.pv_actuels = self.engine.hp_max()
         return res
 
@@ -1079,7 +1181,7 @@ class CreationWizard(QDialog):
     def incomplete_items(self) -> list[str]:
         """Choix essentiels encore ouverts (compétences, sorts, caractéristiques, langues…) et équipement."""
         items = [m["message"] for m in self.engine.missing_choices()]
-        if self.equip_mode == "boutique" and not self.cart:
+        if self.equip_mode == "boutique" and not self.cart and not self.engine.uses_2024_equipment():
             items.append("Équipement : aucun achat dans la boutique")
         if not self.ch.nom.strip():
             items.append("Identité : nom du personnage")

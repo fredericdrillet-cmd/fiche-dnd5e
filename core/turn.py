@@ -403,12 +403,17 @@ class TurnMixin:
         if off is not None:                                # combat à deux armes : action bonus
             st = self.weapon_stats(off, offhand=True)
             ok, why = self.offhand_status()
-            if ok and state["Action bonus"]:
+            nick = self.nick_available(off)                # v54 : botte Coup double (dans l'action Attaquer)
+            if ok:
+                ok, why = self.offhand_extra_status()
+            if ok and state["Action bonus"] and not nick:
                 ok, why = False, "Action bonus déjà utilisée ce tour."
+            off_kind = "Gratuit" if nick else "Action bonus"
             if st:
                 out.append({"id": "arme:main_secondaire", "nom": "Attaque en main secondaire — " +
                             st.get("affichage", st["nom"]),
-                            "icone": "🗡", "type": "Action bonus", "origine": "combat à deux armes",
+                            "icone": "🗡", "type": off_kind, "origine": "combat à deux armes" + (
+                                " — Coup double (action Attaquer)" if nick else ""),
                             "description": "Jet de toucher {} distinct ; dégâts {} {} (calcul : {}) — {}.".format(
                                 R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"], st.get("calcul", ""),
                                 "modificateur ajouté (style Combat à deux armes)" if self.style_active(
@@ -419,7 +424,7 @@ class TurnMixin:
                 if stock:                                 # v54 : lancer l'arme de la main secondaire
                     stock_txt = " (revient en main)" if self.returns_to_hand(off) else " (×{})".format(stock)
                     self._throw_tile(out, off, st, "arme:main_secondaire:lancer", {"main_secondaire": True},
-                                     stock_txt, False, ok, why, "Action bonus", "", " (main secondaire)")
+                                     stock_txt, False, ok, why, off_kind, "", " (main secondaire)")
         for i, g in enumerate(self.thrown_groups()):      # v54 : ramasser une arme lancée
             tile("ramasser:{}".format(i), "Ramasser — {}{}".format(g["affichage"], " (×{} au sol)".format(g["n"])
                                                                    if g["n"] > 1 else ""), "✋", "Gratuit",
@@ -685,12 +690,20 @@ class TurnMixin:
         kind, ref = t["type"], t["ref"]
         if tile_id.startswith("arme:main_secondaire"):   # combat à deux armes : action bonus, d20 distinct
             slot = self.off_hand_slot()
-            self.spend_economy("Action bonus")
+            nick = self.nick_available(slot)
+            if nick:                                     # v54 : Coup double — partie de l'action Attaquer, 1/tour
+                self.mark_per_turn("coup_double")
+            else:
+                self.spend_economy("Action bonus")
+                if self.per_turn_used("main_secondaire"):
+                    self.mark_per_turn("main_secondaire_bonus")
+            self.mark_per_turn("main_secondaire")
             spec = self.weapon_attack_spec(slot)
             if spec is not None:
                 spec.title = "Main secondaire — " + spec.title
             res.update(ok=True, attaque=spec, degats=self.weapon_damage_spec(slot, offhand=True),
-                       message="{} : attaque (action bonus).".format(t["nom"]))
+                       message="{} : attaque ({}).".format(t["nom"], "Coup double, dans l'action Attaquer" if nick
+                                                           else "action bonus"))
             if ref.get("lancer"):                        # v54 : arme de la main secondaire lancée
                 self._mark_thrown_res(res, slot)
         elif tile_id.startswith("arme:"):

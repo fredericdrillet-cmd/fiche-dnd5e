@@ -627,8 +627,9 @@ class InventoryTab(BaseTab):
         self.changed()
 
     def _on_bg_gear(self):
-        self.engine.add_background_gear()
-        self.changed()
+        from .dialogs import add_background_gear_dialog
+        if add_background_gear_dialog(self.win, self.engine):
+            self.changed()
 
     def _set_qty(self, row: int, value: int):
         if 0 <= row < len(self.ch.equipement):

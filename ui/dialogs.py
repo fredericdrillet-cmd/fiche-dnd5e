@@ -275,3 +275,23 @@ def ask_gm_feat(parent: QWidget | None, feat_names: list[str], preselect: str = 
     finally:
         if backdrop is not None:
             backdrop.dispose()
+
+
+def add_background_gear_dialog(parent: QWidget | None, engine) -> bool:
+    """v54 — bouton « Équipement de l'historique » : en 2024, choix A (objets + pièces) ou B (pièces seules), puis
+    objets « au choix » ; en 2014, ajout direct. Renvoie True si quelque chose a été ajouté."""
+    options = engine.starting_options_2024("historique")
+    if not options:
+        return bool(engine.add_background_gear())
+    labels = {engine.starting_option_label("historique", k): k for k in options}
+    picked = ask_choice(parent, "Équipement de l'historique", "Option d'équipement de départ (2024) :",
+                        list(labels))
+    if not picked:
+        return False
+    letter, picks = labels[picked], {}
+    for slot in engine.starting_choice_slots("", letter):
+        name = ask_choice(parent, "Équipement de l'historique", slot["label"] + " :", slot["options"])
+        if name:
+            picks[slot["cle"]] = name
+    engine.add_background_equipment_2024(letter, picks)
+    return True
