@@ -31,6 +31,8 @@ class CreaturePanel(QGroupBox):
         self._key = None
         self.shown = False
         self.setVisible(False)
+        from PyQt6.QtWidgets import QSizePolicy
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)   # v54 : rangées lisibles
 
     @property
     def engine(self):
@@ -109,6 +111,9 @@ class CreaturePanel(QGroupBox):
                 text += " (votre ordre)"
             btn = QPushButton(text)
             btn.setToolTip(rich_tip(a["nom"], a.get("description", "") or text))
+            if a.get("interdit"):                        # v54 : familier sans Pacte de la chaîne
+                btn.setEnabled(False)
+                btn.setToolTip(rich_tip(a["nom"], a["interdit"]))
             btn.clicked.connect(lambda _=False, row=r, act=a: self._on_attack(row, act))
             acts.addWidget(btn)
         save = QPushButton("🛡 Sauvegarde")

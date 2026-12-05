@@ -31,14 +31,14 @@ class AbilitiesTab(BaseTab):
         self.reset_btn = QPushButton("Réinitialiser (8 partout)")
         self.reset_btn.setToolTip(rich_tip("Réinitialiser", "Remet toutes les valeurs à leur minimum et rend "
                                            "les 27 points."))
-        self.points_label = make_label("", "head")       # v53 : à côté du menu déroulant (moins de hauteur)
-        top.addSpacing(12)
-        top.addWidget(self.points_label)
-        top.addStretch(1)
+        self.points_label = make_label("", "head")       # v54 : sur la ligne des boutons — à côté du menu, il
+        top.addStretch(1)                                # élargissait la page de l'assistant (cartes coupées)
         root.addLayout(top)
         btns = QHBoxLayout()                             # v53 : boutons sur leur ligne (rien ne sort à droite)
         for b in (self.roll_btn, self.auto_btn, self.reset_btn):
             btns.addWidget(b)
+        btns.addSpacing(12)
+        btns.addWidget(self.points_label)
         btns.addStretch(1)
         root.addLayout(btns)
         self._top_row = top
@@ -77,7 +77,6 @@ class AbilitiesTab(BaseTab):
             abbr_row.addWidget(make_label(R.ABBR.get(ab, ab[:3].upper()), "abbr"))
             # v49 : badge de recommandation selon la classe / la sous-classe visée (infobulle : pourquoi)
             w["badge"] = make_label("", "head")
-            abbr_row.addWidget(w["badge"])
             abbr_row.addStretch(1)
             names.addLayout(abbr_row)
             names.addWidget(make_label(ab, "muted"))
@@ -89,6 +88,7 @@ class AbilitiesTab(BaseTab):
                 retain_when_hidden(w["d20"], True)
                 w["d20"].setVisible(False)
             cl.addLayout(top_row)
+            cl.addWidget(w["badge"])                      # v54 : toute la largeur — l'abréviation n'est plus rognée
             # valeur finale + modificateur, sur la même ligne (v53 : carte moins haute)
             mod_row = QHBoxLayout()
             mod_row.addStretch(1)
@@ -310,8 +310,8 @@ class AbilitiesTab(BaseTab):
         pour tenir sans défilement en 16:9. L'assistant de création garde sa mise en page."""
         self.compact_racial = True
         top = self._top_row
-        for b in (self.roll_btn, self.auto_btn, self.reset_btn, self.racial_toggle):
-            top.insertWidget(top.count() - 1, b)
+        for b in (self.points_label, self.roll_btn, self.auto_btn, self.reset_btn, self.racial_toggle):
+            top.insertWidget(top.count() - 1, b)         # v54 : le compteur de points revient sur cette ligne
 
     def _open_racial(self) -> None:
         self._racial_open = not self._racial_open
@@ -414,8 +414,8 @@ class AbilitiesTab(BaseTab):
         self.free_chk.setEnabled((not rule["libre_regle"] or ch.regle_libre) and rule.get("origine") != "historique")
         sub = eng.subrace()
         if rule.get("origine") == "historique":            # v52 : règle 2024
-            txt = "Historique {} (2024) : +2 et +1 (ou +1, +1, +1) parmi {}.".format(
-                ch.historique, ", ".join(rule["choix"]))
+            bg = ch.historique if ch.historique.endswith("(2024)") else ch.historique + " (2024)"   # v54 : pas en double
+            txt = "Historique {} : +2 et +1 (ou +1, +1, +1) parmi {}.".format(bg, ", ".join(rule["choix"]))
         elif rule["libre_regle"]:
             txt = "{} : aucun bonus fixe dans la base — répartissez +2 et +1 librement.".format(ch.race or "Race")
         else:

@@ -20,7 +20,16 @@ class RaceTab(BaseTab):
 
         # ---------------- race
         rbox = self.race_box = QGroupBox("Race")
-        rl = QVBoxLayout(rbox)
+        from PyQt6.QtWidgets import QFrame, QScrollArea, QWidget
+        race_scroll = QScrollArea()                      # v54 : petit écran — la colonne défile au lieu de se
+        race_scroll.setWidgetResizable(True)             # chevaucher (portrait sur la source et les traits)
+        race_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        race_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        race_inner = QWidget()
+        rl = self.race_lay = QVBoxLayout(race_inner)
+        rl.setContentsMargins(0, 0, 4, 0)
+        race_scroll.setWidget(race_inner)
+        QVBoxLayout(rbox).addWidget(race_scroll)
         form = QGridLayout()
         self.race = QComboBox()
         self.sub = QComboBox()
@@ -46,8 +55,10 @@ class RaceTab(BaseTab):
         rl.addWidget(make_label("Traits et pouvoirs (survolez pour le détail)", "muted"))
         self.traits = QListWidget()
         self.traits.setMouseTracking(True)
+        self.traits.setMinimumHeight(90)
         rl.addWidget(self.traits, 2)
         self.detail = QTextBrowser()
+        self.detail.setMinimumHeight(110)
         rl.addWidget(self.detail, 2)
         root.addWidget(rbox, 1)
 
@@ -217,6 +228,8 @@ class RaceTab(BaseTab):
     def refresh(self):
         self._apply_guided_locks()
         self.race_opts.refresh()
+        if self.cards_mode:                               # v54 : assistant — ses propres choix d'espèce (pas en double)
+            self.race_opts.setVisible(False)
         self.mark_box(self.lang_box, "Langues", "race", "Langues")
         self._refresh_lang_count()
         from .common import indicator_qss

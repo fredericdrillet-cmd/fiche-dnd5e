@@ -306,10 +306,29 @@ class CreationMixin:
             out.append((q, n))
         return out
 
+    def give_common_clothes(self) -> None:
+        """v54 : tout personnage commence avec des vêtements courants et la tenue de son historique (ajoutés s'ils
+        manquent)."""
+        from .clothing_rp import background_clothes
+        if not any(norm(e["nom"]).startswith("vetements courants") for e in self.ch.equipement):
+            self.add_item("Vêtements courants")
+        outfit = background_clothes(self.ch.historique)
+        if outfit and not any(e["nom"] == outfit for e in self.ch.equipement):
+            self.add_item(outfit)
+
     def auto_equip(self) -> list[str]:
-        """Équipe armure, bouclier et armes de l'inventaire dans les cases vides (première de chaque type)."""
+        """Équipe armure, bouclier, armes et vêtements de l'inventaire dans les cases vides (premier de chaque
+        type ; v54 : la tenue de l'historique est portée, sinon les vêtements courants)."""
+        from .clothing_rp import background_clothes
         ch, db, done = self.ch, self.db, []
         names = [e["nom"] for e in ch.equipement]
+        if not getattr(ch, "vetements", ""):
+            outfit = background_clothes(ch.historique)
+            clothes = outfit if outfit in names else next(
+                (n for n in names if norm(n).startswith("vetements courants")), "")
+            if clothes:
+                ch.vetements = clothes
+                done.append(clothes)
         if ch.armure.get("nom", "Aucune armure") in ("", "Aucune armure"):
             armor = next((n for n in names if n in db.armors and n != "Aucune armure"), "")
             if armor:
@@ -463,6 +482,7 @@ class CreationMixin:
             self.add_item(n, q)
             added.append(n)
         ch.pieces = split_coins(budget - spent)
+        self.give_common_clothes()                       # v54 : vêtements courants, portés
         equipped = self.auto_equip()
         self.normalize()
         return {"ajouts": added, "equipes": equipped, "bourse": dict(ch.pieces), "depense": spent}
@@ -509,6 +529,7 @@ class CreationMixin:
                 self.add_item(n, q)
                 added.append(n)
             ch.pieces = {"po": self.background_gold(), "pa": 0, "pc": 0}
+        self.give_common_clothes()                       # v54 : vêtements courants, portés
         equipped = self.auto_equip()
         self.normalize()
         return {"ajouts": added, "equipes": equipped, "bourse": dict(ch.pieces), "depense": spent}

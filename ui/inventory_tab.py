@@ -15,7 +15,7 @@ from .magic_items_panel import MagicItemsPanel
 from .common import CENTER, BaseTab, blocked, cell, fill_combo, indicator_qss, make_label, no_truncate, rich_tip, style_table
 
 ALL_CATEGORIES = "Toutes catégories"
-CATEGORIES = [ALL_CATEGORIES, "Équipement", "Paquetage", "Arme", "Armure", "Bouclier", "Outil"]
+CATEGORIES = [ALL_CATEGORIES, "Équipement", "Vêtements", "Paquetage", "Arme", "Armure", "Bouclier", "Outil"]
 
 
 class InventoryTab(BaseTab):
@@ -73,15 +73,15 @@ class InventoryTab(BaseTab):
         self.catalog_dialog.setWindowTitle("🛒 Catalogue d'équipement")
         QVBoxLayout(self.catalog_dialog).addWidget(add)
         self.catalog_dialog.resize(640, 260)
-        self.catalog_btn = QPushButton("🛒 Catalogue…")
+        self.catalog_btn = QPushButton("🛒 Catalogue")
         self.catalog_btn.setToolTip(rich_tip("Catalogue d'équipement", "Ajouter un objet courant, une arme, une armure, "
                                              "un outil ou un paquetage au sac."))
         self.catalog_btn.clicked.connect(self.catalog_dialog.show)
-        self.magic_btn = QPushButton("✦ Objets magiques…")
+        self.magic_btn = QPushButton("✦ Magiques")
         self.magic_btn.setToolTip(rich_tip("Objets magiques", "Ouvre le sous-onglet « Objets magiques » : cherchez "
                                            "un objet officiel ou créez-en un sur mesure ; il arrive ici, dans le sac."))
         self.magic_btn.clicked.connect(lambda: self.sub.setCurrentIndex(1))
-        self.infuse_btn = QPushButton("✨ Infusions d'objet…")   # v53 : toutes les fiches
+        self.infuse_btn = QPushButton("✨ Infusions")   # v53 : toutes les fiches
         self.infuse_btn.setToolTip(rich_tip("Infusions d'objet", "Appliquer ou retirer une infusion d'artificier sur "
                                             "un objet ordinaire de l'inventaire (bonus appliqués selon le niveau de "
                                             "l'artificier), ou ajouter un élixir expérimental reçu d'un Alchimiste."))
@@ -121,7 +121,7 @@ class InventoryTab(BaseTab):
         from .inventory_grid import FAMILIES, FAMILY_TIPS, InventoryGrid
         filt = QVBoxLayout()                              # v53 : filtres du sac (deux rangées) + recherche
         filt.setSpacing(4)
-        filt_rows = [QHBoxLayout(), QHBoxLayout()]       # largeur naturelle de chaque bouton : rien de rogné
+        filt_rows = [QHBoxLayout(), QHBoxLayout(), QHBoxLayout()]   # v54 : trois rangées, rien de rogné en 1366
         for row in filt_rows:
             row.setSpacing(4)
             filt.addLayout(row)
@@ -134,7 +134,7 @@ class InventoryTab(BaseTab):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setToolTip(FAMILY_TIPS[key])
             b.clicked.connect(lambda _=False, k=key: self._on_bag_filter(k))
-            filt_rows[n // 4].addWidget(b, 1)
+            filt_rows[min(n // 3, 2)].addWidget(b, 1)
             self.bag_filter_btns[key] = b
         no_truncate(*self.bag_filter_btns.values())
         il.addLayout(filt)
@@ -145,7 +145,7 @@ class InventoryTab(BaseTab):
         il.addWidget(self.bag_search)
         self.grid = InventoryGrid(self)
         il.addWidget(self.grid, 1)
-        hint = make_label("Glisser : équiper · double-clic : utiliser · clic droit : menu", "muted")
+        hint = make_label("Glisser : équiper · double-clic : utiliser · clic droit : menu", "muted", wrap=True)
         hint.setToolTip("Glissez une tuile sur une case du mannequin pour l'équiper (et une case vers le sac pour la "
                         "vider) ; double-clic : utiliser ou équiper ; clic droit : menu.")
         il.addWidget(hint)
@@ -636,16 +636,26 @@ class InventoryTab(BaseTab):
             self.ch.equipement[row]["qte"] = value
             QTimer.singleShot(0, self.changed)
 
+    def _free_tools(self) -> bool:
+        """v54 : ajout / retrait libre d'outils réservé au Mode libre (comme l'onglet Carac / Compétences)."""
+        return not self.guided
+
     def _on_add_tool(self):
+        if not self._free_tools():
+            return
         name = self.tool_combo.currentText()
         if name and name not in self.ch.outils:
             self.ch.outils.append(name)
             self.changed()
 
     def _on_del_tool(self):
+        if not self._free_tools():
+            return
         row = self.tool_list.currentRow()
-        if 0 <= row < len(self.ch.outils):
-            self.ch.outils.pop(row)
+        rows = getattr(self, "_tool_rows", [])
+        name = rows[row]["nom"] if 0 <= row < len(rows) and rows[row]["retirable"] else ""
+        if name in self.ch.outils:
+            self.ch.outils.remove(name)
             self.changed()
 
     def _on_coin(self, key: str, value: int):
@@ -668,7 +678,7 @@ class InventoryTab(BaseTab):
         """v52 : bonus magique, maîtrise forcée et munition de l'arme équipée (anciennement dans « En partie »)."""
         found = self._equipped_slot(name)
         if found is None:
-            self.weapons_grid.addWidget(make_label("non équipée", "muted"), r, 2)
+            self.weapons_grid.addWidget(make_label("non équipée", "muted"), r, 0, 1, 2)
             return
         key, i, slot = found
         box = QWidget()
@@ -691,14 +701,17 @@ class InventoryTab(BaseTab):
         hl.addWidget(prof)
         if key == "armes_distance" and self.engine.ammo_kind(self.db.weapons.get(name, {})):
             ammo = QComboBox()
-            ammo.addItem("— munition ordinaire —", "")
+            ammo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            ammo.setMinimumContentsLength(14)            # v54 : ne force plus la largeur de la colonne
+            ammo.addItem("Munition ordinaire", "")
             for a in self.engine.ammo_options(slot):
                 ammo.addItem("{}{} ({})".format(a["nom"], " ✦" if a["magique"] else "", a["qte"]), a["nom"])
             ammo.setCurrentIndex(max(0, ammo.findData(slot.get("munition", ""))))
             ammo.activated.connect(lambda _i, k=key, n=i, c=ammo: self._set_weapon(k, n, "munition",
                                                                                     c.currentData() or ""))
-            hl.addWidget(ammo)
-        self.weapons_grid.addWidget(box, r, 2)
+            hl.addWidget(ammo, 1)
+        hl.addStretch(1)
+        self.weapons_grid.addWidget(box, r, 0, 1, 2)
 
     def _set_weapon(self, key: str, i: int, field: str, value) -> None:
         getattr(self.ch, key)[i][field] = value
@@ -729,21 +742,42 @@ class InventoryTab(BaseTab):
             self.weapons_grid.addWidget(make_label("Aucune arme équipée (glissez-en une sur le mannequin).", "muted"), 0, 0)
             return
         for k, (n, st, acts) in enumerate(rows):
-            r = 2 * k                                     # v52 : réglages sur la ligne, compétences dessous
+            r = 3 * k                    # v54 : nom + dégâts, réglages dessous, compétences sur plusieurs lignes
             self.weapons_grid.addWidget(make_label(n, "head"), r, 0)
             self.weapons_grid.addWidget(make_label("{} · {} {}".format(R.fmt_bonus(st["attaque"]), st["degats"],
-                                                                         st["type_degats"]), "muted"), r, 1)
-            self._weapon_settings(r, n)                  # v52 : réglages de l'arme équipée
+                                                                         st["type_degats"]), "muted", wrap=True), r, 1)
+            self._weapon_settings(r + 1, n)              # v52 : réglages de l'arme équipée
             chips = QWidget()
-            cl = QHBoxLayout(chips)
+            cl = QVBoxLayout(chips)
             cl.setContentsMargins(0, 0, 0, 0)
             cl.setSpacing(4)
-            for a in acts:
-                label = a["nom"] + (" (DD {})".format(a["dd"]) if a["dd"] else "")
-                cl.addWidget(ActionChip(a["icone"], label, WA.tooltip_html(a, theme.current().accent_text)))
-            cl.addStretch(1)
-            self.weapons_grid.addWidget(chips, r + 1, 0, 1, 4)
-        self.weapons_grid.setColumnStretch(2, 1)
+            line, width = None, 0
+            for a in acts:                               # v54 : rangées remplies jusqu'à ~320 px (colonne étroite)
+                name = a["nom"] if len(a["nom"]) <= 24 else a["nom"].split(" (")[0]   # v54 : nom long abrégé
+                label = name + (" (DD {})".format(a["dd"]) if a["dd"] else "")        # (nom complet en infobulle)
+                chip = ActionChip(a["icone"], label, WA.tooltip_html(a, theme.current().accent_text))
+                w = self._chip_width(chip, label)
+                if line is None or width + w > 320:
+                    if line is not None:
+                        line.addStretch(1)
+                    line, width = QHBoxLayout(), 0
+                    line.setSpacing(4)
+                    cl.addLayout(line)
+                line.addWidget(chip)
+                width += w + 4
+            if line is not None:
+                line.addStretch(1)
+            self.weapons_grid.addWidget(chips, r + 2, 0, 1, 2)
+        self.weapons_grid.setColumnStretch(1, 1)
+
+    @staticmethod
+    def _chip_width(chip, label: str) -> int:
+        """Largeur voulue d'une pastille de compétence d'arme (estimation si Qt ne la donne pas)."""
+        try:
+            w = int(chip.sizeHint().width())
+        except (AttributeError, TypeError, ValueError):
+            w = 0
+        return w if w > 0 else 9 * len(label) + 30
 
     def refresh(self):
         eng, db, ch, t = self.engine, self.db, self.ch, theme.current()
@@ -822,26 +856,28 @@ class InventoryTab(BaseTab):
         self._refresh_grid()
         self._refresh_encumbrance()
 
-        # outils
+        # outils — v54 : liste de toutes les maîtrises (source), choix limités dans l'onglet Carac / Compétences
         names = [x["nom"] for x in db.tools]
         fill_combo(self.tool_combo, names, self.tool_combo.currentText() or (names[0] if names else ""))
-        bg = db.backgrounds.get(ch.historique, {})
-        feat_tools = list(dict.fromkeys(eng.class_tools() + eng.granted_tools()))   # v53 : classe aussi
-        self.tool_bg.setText("Outils accordés par l'historique : {}".format(bg.get("outil_maitrise") or "—") + (
-            " — par la classe, les dons, la sous-classe : {}".format(", ".join(feat_tools)) if feat_tools else "") +
-            "\nChaque outil maîtrisé a sa tuile dans l'onglet En partie (test de l'outil, fabrication).")
+        free = self._free_tools()
+        for w in (self.tool_combo, self.tool_add, self.tool_del):
+            w.setVisible(free)
+        missing = eng.tool_choices_missing()
+        self.tool_bg.setText(("Maîtrises d'outils au choix : {} restante{} — à choisir dans l'onglet « Caractéristiques, "
+                              "Compétences », encart « Outils et véhicules ».\n".format(missing, "s" * (missing > 1))
+                              if missing else "") +
+                             ("" if free else "Ajout libre d'outils : Mode libre (Options).\n") +
+                             "Chaque outil maîtrisé a sa tuile dans l'onglet En partie (test de l'outil, fabrication).")
+        rows = self._tool_rows = eng.tool_rows()
         with blocked(self.tool_list):
             self.tool_list.clear()
-            for n in ch.outils:
-                tool = next((x for x in db.tools if x["nom"] == n), None)
+            for r in rows:
+                tool = next((x for x in db.tools if x["nom"] == r["nom"]), None)
+                li = QListWidgetItem("{} — {} {} ({})".format(r["nom"], R.ABBR.get(r["carac"], r["carac"]), r["texte"],
+                                                              r["source"]))
                 if tool:
-                    ab = tool.get("caracteristique", "")
-                    bonus = eng.mod(ab) + eng.prof if ab in ABILITIES else eng.prof
-                    li = QListWidgetItem("{} — {} {}".format(n, R.ABBR.get(ab, ab), R.fmt_bonus(bonus)))
-                    li.setToolTip(rich_tip(n, "Utilisation : {}. Prix {} — poids {}.".format(
+                    li.setToolTip(rich_tip(r["nom"], "Utilisation : {}. Prix {} — poids {}.".format(
                         tool.get("utilisation", "—"), tool.get("prix", "—"), tool.get("poids", "—"))))
-                else:
-                    li = QListWidgetItem(n)
                 self.tool_list.addItem(li)
         for key, sp in self.coins.items():
             with blocked(sp):

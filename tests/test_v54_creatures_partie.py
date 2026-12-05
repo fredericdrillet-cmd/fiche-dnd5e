@@ -226,7 +226,8 @@ class DureesEtMontureTests(unittest.TestCase):
     def test_pacte_de_la_chaine(self):
         eng = sheet("Occultiste", 3, "")
         eng.summon_cast("Appel de familier", 1, "chat")
-        self.assertEqual(eng.creature_rows()[0]["attaques"], [])          # un familier n'attaque pas
+        atk = eng.creature_rows()[0]["attaques"]                           # un familier n'attaque pas : attaque
+        self.assertTrue(atk and all(a.get("interdit") for a in atk))     # affichée mais grisée (v54)
         eng.ch.pacte = "Pacte de la chaîne"
         row = eng.creature_rows()[0]
         self.assertIn("à la place d'une de vos attaques", row["tour"])

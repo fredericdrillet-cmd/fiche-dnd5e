@@ -245,7 +245,7 @@ class CreationWizard(QDialog):
         self.variant_cards = CardPicker(self.pick_variant, icon=64, cell=(124, 122), height=150)
         left.addWidget(self.variant_cards, 2)
         lay.addLayout(left, 1)
-        lay.addWidget(self.race_panel)
+        lay.addWidget(self.race_panel)                    # v54 : sa colonne Race défile (petit écran)
         self.race_choices = QGroupBox("Choix de l'espèce")
         rc = QVBoxLayout(self.race_choices)
         self.race_color_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
@@ -263,7 +263,7 @@ class CreationWizard(QDialog):
         self.race_feat_panel = OptionSetsPanel(lambda: self.engine, self.host.changed,
                                                keys=lambda: self._feat_keys(self._race_feat()))
         rc.addWidget(self.race_feat_panel)
-        self.race_panel.race_box.layout().insertWidget(1, self.race_choices)   # juste sous le choix de la race
+        self.race_panel.race_lay.insertWidget(1, self.race_choices)   # juste sous le choix de la race
         self.pages.addWidget(w)
         # 2. historique
         self.bg_panel = RaceTab(self.host)
@@ -283,8 +283,12 @@ class CreationWizard(QDialog):
         self.bg_cards = CardPicker(self.pick_background, icon=64, cell=(124, 122), height=300)
         left.addWidget(self.bg_cards, 1)
         lay.addLayout(left, 1)
-        right = QVBoxLayout()
+        right_w = QWidget()                               # v54 : colonne défilante — langues jamais écrasées
+        right = QVBoxLayout(right_w)
+        right.setContentsMargins(0, 0, 4, 0)
         self.bg_panel.setMaximumWidth(380)
+        self.bg_panel.lang_list.setMinimumHeight(150)
+        self.bg_panel.bg_view.setMinimumHeight(140)
         right.addWidget(self.bg_panel, 1)
         self.bg_choices = QGroupBox("Choix du don d'origine")
         bc = QVBoxLayout(self.bg_choices)
@@ -292,7 +296,7 @@ class CreationWizard(QDialog):
                                              keys=lambda: self._feat_keys(self.engine.origin_feat()))
         bc.addWidget(self.bg_feat_panel)
         right.addWidget(self.bg_choices)
-        lay.addLayout(right, 2)
+        lay.addWidget(self._scroll(right_w), 2)
         self.pages.addWidget(w)
         # 3. classe (après l'historique)
         w, lay = self._page()
@@ -746,9 +750,12 @@ class CreationWizard(QDialog):
             fill_combo(combo, ["— aucune pour l'instant —"] + subs, target if target in subs else
                        "— aucune pour l'instant —")
             combo.activated.connect(lambda _=0, c=combo: self.set_target_subclass(c.currentText()))
-            self.choice_grid.addWidget(make_label("◇ Sous-classe visée (niveau {}) — adapte les recommandations de "
-                                                  "caractéristiques".format(self.engine.subclass_level(cls)), "muted"),
-                                       row, 0)
+            target_lab = make_label("◇ Sous-classe visée (niveau {})".format(self.engine.subclass_level(cls)),
+                                    "muted")               # v54 : court — le libellé long élargissait la page
+            target_lab.setToolTip("Adapte les recommandations de caractéristiques (⭐ principale, ✦ secondaire) ; "
+                                  "la sous-classe se choisit au niveau requis.")
+            combo.setToolTip(target_lab.toolTip())
+            self.choice_grid.addWidget(target_lab, row, 0)
             self.choice_grid.addWidget(combo, row, 1)
             row += 1
         self.choice_grid.setColumnStretch(1, 1)

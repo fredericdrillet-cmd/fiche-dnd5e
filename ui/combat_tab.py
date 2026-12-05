@@ -1052,7 +1052,9 @@ class CombatTab(BaseTab):
         self.turn_move.valueChanged.connect(self._on_turn_move)
         foot.addWidget(self.turn_move)
         self.turn_move_left = make_label("", "muted")
-        foot.addWidget(self.turn_move_left)
+        self.turn_move_left.setMinimumWidth(40)          # v54 : petit écran — texte raccourci (infobulle complète)
+        self.turn_move_left.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        foot.addWidget(self.turn_move_left, 1)
         foot.addStretch(1)
         lay.addLayout(foot)
         foot = QHBoxLayout()                              # v52 : 2e ligne — tour, attaque subie, environnement
@@ -1099,7 +1101,7 @@ class CombatTab(BaseTab):
         self.end_combat_btn.clicked.connect(self._on_end_combat)
         foot.addWidget(self.end_combat_btn)
         lay.addLayout(foot)
-        box.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        box.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)   # v54 : jamais écrasé (créatures)
         return box
 
     def _refresh_turn(self) -> None:
@@ -1137,8 +1139,9 @@ class CombatTab(BaseTab):
             self.turn_move.setRange(0, max(0, speed_cases * 2))
             self.turn_move.setValue(int(round(st["deplacement"] / 1.5)))
         left = st["vitesse"] - st["deplacement"]
-        self.turn_move_left.setText("Déplacement : reste {} (vitesse {})".format(
-            cases_text(max(0.0, left)), cases_text(st["vitesse"])))
+        self._set_move_left("Reste {}".format(cases_text(max(0.0, left))),   # v54 : court (tient en 1366)
+                            "Déplacement : reste {} (vitesse {})".format(cases_text(max(0.0, left)),
+                                                                         cases_text(st["vitesse"])))
         self.turn_move_left.setStyleSheet("color: {};".format(t.warn) if left < 0 else "")
         used = self.ch.reaction_utilisee
         if used:                                         # réaction du round : nom de la tuile utilisée
@@ -1257,7 +1260,7 @@ class CombatTab(BaseTab):
                 f = QFont(b.font())
                 f.setPixelSize(10)
                 fm = QFontMetrics(f)
-                w = max(w, max(fm.horizontalAdvance(t) for t in label.split("\n")) + 8)
+                w = max(w, max(fm.horizontalAdvance(t) for t in label.split("\n")) + 16)
                 line_h = fm.lineSpacing()
             except (AttributeError, TypeError, ValueError, ImportError):   # faux Qt des tests
                 line_h = 13
@@ -1354,6 +1357,30 @@ class CombatTab(BaseTab):
 
     ICON_COLS = 14                                       # v53 : tuiles icône + nom, rapprochées
 
+    def _turn_cols(self) -> int:
+        """v54 : nombre de tuiles par rangée selon la largeur de la zone principale (6 à 14) : en 1366 × 768, plus
+        de défilement horizontal ni de dernière tuile coupée."""
+        try:
+            avail = int(self.width()) - 470 - 90           # colonne de gauche (470 au plus) + marges
+        except (AttributeError, TypeError, ValueError):
+            return self.ICON_COLS
+        if avail <= 0:
+            return self.ICON_COLS
+        return max(6, min(self.ICON_COLS, avail // (self.ICON_SIZE + 26)))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 — API Qt
+        super().resizeEvent(event)
+        if getattr(self, "_turn_cols_now", None) not in (None, self._turn_cols()):
+            self._turn_key = None                         # v54 : nouvelle largeur → tuiles redistribuées
+            try:
+                self._refresh_turn()
+            except Exception:                             # noqa: BLE001 — jamais de plantage au redimensionnement
+                pass
+
+    def _set_move_left(self, text: str, tip: str = "") -> None:
+        self.turn_move_left.setText(text)
+        self.turn_move_left.setToolTip(tip or text)
+
     def _render_turn_columns(self, shown: list, spheres: dict) -> None:
         """v53 : barre d'icônes carrées, regroupées par catégorie (attaques, capacités, magie, objets, réactions,
         actions communes) ; une couleur par catégorie (école pour les sorts)."""
@@ -1364,7 +1391,7 @@ class CombatTab(BaseTab):
         items = [x for x in shown if not x["id"].startswith("inspiration:")
                  and x["id"] != "commune:magie"]          # v52 : sorts et objets ont déjà leurs tuiles
         items.sort(key=lambda x: (order[self._tile_cat(x)], eco.get(x["type"], 4)))
-        cols = self.ICON_COLS
+        cols = self._turn_cols_now = self._turn_cols()   # v54 : selon la largeur (14 au plus)
         cells = [self._make_tile(x, spheres) for x in items if self._tile_cat(x) != "commune"]
         if self.turn_filter in ("Tout", "Action"):        # v52 : actions d'arme (bottes, actions BG3)
             for key, i, row, weapon in self._weapon_action_rows():
@@ -3045,6 +3072,11 @@ class CombatTab(BaseTab):
         self.remember_text.setVisible(self._remember_open)
         self.remember_text.setText("".join("<b>{}</b><br/>{}<br/>".format(
             html.escape(m), "<br/>".join("• " + html.escape(x) for x in lines)) for m, lines in groups.items()))
+        try:                                             # v54 : hauteur du texte replié à la largeur réelle
+            width = max(280, int(self.remember_text.width()))   # (une rangée horizontale ne la transmet pas)
+            self.remember_text.setMinimumHeight(max(0, int(self.remember_text.heightForWidth(width))))
+        except (AttributeError, TypeError, ValueError):  # faux Qt des tests
+            pass
 
     NO_MANEUVER = "— choisir une manœuvre —"
 

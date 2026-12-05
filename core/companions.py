@@ -705,8 +705,12 @@ class CompanionsMixin:
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
-            if ent.get("entity_type") == "familiar" and not chain:
-                attacks = []                              # un familier n'attaque pas (hors Pacte de la chaîne)
+            if ent.get("entity_type") == "familiar" and not chain:   # un familier n'attaque pas (hors Pacte de la
+                for a in attacks:                                     # chaîne) : attaque affichée, grisée (v54)
+                    a["interdit"] = ("Un familier (Appel de familier) ne peut pas attaquer ; il peut Aider, se cacher, "
+                                     "transmettre un sort de contact. Le Pacte de la chaîne (Occultiste) lui permet "
+                                     "d'attaquer à la place d'une de vos attaques.")
+                    a["tuile"] = ""
             ride = inst.get("monte", "")
             if ride == "Contrôlée":
                 turn, attacks = "En selle, contrôlée : agit à votre initiative (Foncer, Se désengager, Esquiver)", []

@@ -207,8 +207,10 @@ class PaperdollPanel(QGroupBox):
                     short = _re.sub(r"^Tatouage (?:de la |de l'|de |d'|du )?", "", item["nom"]).strip()
                     b.setText("{} {}{}".format(icons[key], short[:1].upper() + short[1:], mark))
                 else:
-                    b.setText("{} {}\n{}{}{}{}".format(icons[key], label, "⚠ " if warn else "",
-                                                       "✨ " if magic else "", item["nom"], mark))
+                    # v54 : rangée du bas (cases étroites) — icône + nom de l'objet ; la case se lit à l'infobulle
+                    head = "" if key in BOTTOM else label + "\n"
+                    b.setText("{} {}{}{}{}{}".format(icons[key], head, "⚠ " if warn else "", "✨ " if magic else "",
+                                                     item["nom"], mark))
                 color = theme.rarity_color(item.get("rarete", ""), t, t.panel2) if magic else t.text
                 b.set_look(t.warn if warn else color, bold=True)          # v53 : couleur de la rareté
                 b.setToolTip(rich_tip(("⚠ " if warn else "") + item["nom"], "{}{}{}{}".format(

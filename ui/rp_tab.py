@@ -16,7 +16,7 @@ from . import theme
 from .common import CENTER, BaseTab, blocked, fill_combo, make_label, rich_tip
 
 IMAGE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp);;Tous les fichiers (*)"
-PORTRAIT_SIZE = (300, 400)        # cadre photo 3:4
+PORTRAIT_SIZE = (252, 336)        # cadre photo 3:4 (v54 : tient en 1366 × 768, boutons compris)
 MAX_STORED_SIDE = 640             # taille maximale de l'image enregistrée dans la sauvegarde (px)
 
 

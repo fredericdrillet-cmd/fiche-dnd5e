@@ -701,7 +701,8 @@ class Database:
         """v54 : vêtements officiels absents des données (Manuel des joueurs), ajoutés au chargement — les fichiers
         JSON ne sont pas réécrits. Catégorie « Vêtements » pour tous les vêtements connus."""
         have = {norm(n) for n in self.equipment}
-        for name, price, weight, desc in CLOTHING:
+        from .clothing_rp import CLOTHING_RP              # v54 : vêtements de jeu de rôle (sans effet)
+        for name, price, weight, desc in CLOTHING + CLOTHING_RP:
             if norm(name) not in have:
                 self.equipment[name] = {"nom": name, "categorie": "Vêtements", "poids": weight, "prix": price,
                                         "description": desc}

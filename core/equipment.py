@@ -62,7 +62,8 @@ def item_slot_kind(item: Optional[dict], name: str) -> str:
     return ""
 
 
-CLOTHING_WORDS = ("vetements", "habits", "habit", "beaux habits", "robe", "costume", "tenue", "uniforme", "toge")
+CLOTHING_WORDS = ("vetements", "habits", "habit", "beaux habits", "robe", "costume", "tenue", "uniforme", "toge",
+                  "guenilles", "haillons", "livree", "bure", "tabard")   # v54 : vêtements de jeu de rôle
 
 
 def is_clothing(name: str) -> bool:
