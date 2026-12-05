@@ -1,5 +1,5 @@
-"""v54 — retours de test : choix d'espèce affichés une seule fois dans l'assistant (Tieffelin), attaque d'un familier
-affichée grisée (règle : un familier n'attaque pas, sauf Pacte de la chaîne), vêtements courants donnés et portés à
+"""v54 — retours de test : choix d'espèce affichés une seule fois dans l'assistant (Tieffelin), familier sans attaque
+mais avec ses actions (Aider, se cacher, interagir…), compagnon du Maître des bêtes qui attaque, vêtements courants donnés et portés à
 la création, vêtements de jeu de rôle au catalogue."""
 from __future__ import annotations
 
@@ -77,22 +77,39 @@ class ClothingTests(unittest.TestCase):
 
 
 class FamiliarTests(unittest.TestCase):
-    def test_attaque_du_familier_grisee_sauf_pacte(self):
+    def test_familier_sans_attaque_mais_avec_ses_actions(self):
         e = mk("Magicien", level=3)
         e.menagerie_add("belette")
-        atk = e.creature_rows()[0]["attaques"]
-        self.assertEqual([a["nom"] for a in atk], ["Morsure"])
-        self.assertIn("Pacte de la chaîne", atk[0]["interdit"])
+        row = e.creature_rows()[0]
+        self.assertEqual(row["attaques"], [])                     # un familier n'attaque pas
+        names = [a["nom"] for a in row["actions"]]
+        for n in ("Aider", "Se cacher", "Chercher", "Interagir / utiliser un objet", "Esquiver", "Se désengager",
+                  "Foncer", "Transmettre un sort de contact"):
+            self.assertIn(n, names)
         e = mk("Occultiste", level=3)
-        e.ch.pacte = "Pacte de la chaîne"
+        e.ch.pacte = "Pacte de la chaîne"                         # sauf Pacte de la chaîne : attaque + actions
         e.menagerie_add("belette")
-        self.assertFalse(e.creature_rows()[0]["attaques"][0].get("interdit"))
+        row = e.creature_rows()[0]
+        self.assertEqual([a["nom"] for a in row["attaques"]], ["Morsure"])
+        self.assertTrue(row["actions"])
+
+    def test_compagnon_du_maitre_des_betes_attaque(self):
+        for mode, key in (("2014", "compagnon_rodeur"), ("2024", "compagnon_primitif")):
+            e = mk("Rôdeur", mode=mode, bg="Soldat" if mode == "2014" else "Soldat (2024)", level=3)
+            e.ch.classes[0]["sous_classe"] = "Maître des bêtes"
+            e.normalize()
+            s = next(x for x in e.option_sets() if x["key"] == key)
+            e.set_class_option(key, 0, list(s["options"])[0])
+            row = e.creature_rows()[0]
+            self.assertTrue(row["attaques"] and row["attaques"][0]["tuile"], mode)   # sur votre ordre
+            self.assertEqual(row["actions"], [])
 
     def test_invocation_attaque(self):
         e = mk("Magicien", level=3)
         e.menagerie_add("loup")
-        atk = e.creature_rows()[0]["attaques"]
-        self.assertTrue(atk and not atk[0].get("interdit"))
+        row = e.creature_rows()[0]
+        self.assertTrue(row["attaques"])                          # une invocation attaque
+        self.assertEqual(row["actions"], [])
 
 
 class WizardTests(unittest.TestCase):

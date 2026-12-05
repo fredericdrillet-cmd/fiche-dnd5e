@@ -47,7 +47,8 @@ class CreaturePanel(QGroupBox):
         rows = self.engine.creature_rows()
         key = tuple((r["cle"], r["nom"], r["ca"], r["tour"], r.get("monture"), tuple((m["uid"], m["pv"], m["pv_max"], m["pv_temp"], m["statut"])
                                                                    for m in r["membres"]),
-                     tuple((a["nom"], a["bonus"], a["degats"]) for a in r["attaques"])) for r in rows)
+                     tuple((a["nom"], a["bonus"], a["degats"]) for a in r["attaques"]),
+                     tuple(a["nom"] for a in r.get("actions", []))) for r in rows)
         self.shown = bool(rows)
         self.setVisible(self.shown)
         if key == self._key:
@@ -111,9 +112,6 @@ class CreaturePanel(QGroupBox):
                 text += " (votre ordre)"
             btn = QPushButton(text)
             btn.setToolTip(rich_tip(a["nom"], a.get("description", "") or text))
-            if a.get("interdit"):                        # v54 : familier sans Pacte de la chaîne
-                btn.setEnabled(False)
-                btn.setToolTip(rich_tip(a["nom"], a["interdit"]))
             btn.clicked.connect(lambda _=False, row=r, act=a: self._on_attack(row, act))
             acts.addWidget(btn)
         save = QPushButton("🛡 Sauvegarde")
@@ -126,6 +124,16 @@ class CreaturePanel(QGroupBox):
         acts.addWidget(tests)
         acts.addStretch(1)
         v.addLayout(acts)
+        extra = r.get("actions") or []                    # v54 : actions du familier (il n'attaque pas)
+        for start in range(0, len(extra), 4):             # quatre par ligne : tient en 1366 × 768
+            line = QHBoxLayout()
+            for a in extra[start:start + 4]:
+                b = QPushButton("{} {}".format(a["icone"], a["nom"]))
+                b.setToolTip(rich_tip("{} ({})".format(a["nom"], a["type"]), a["effet"]))
+                b.clicked.connect(lambda _=False, row=r, act=a: self._on_creature_action(row, act))
+                line.addWidget(b)
+            line.addStretch(1)
+            v.addLayout(line)
         if r.get("monture"):
             for txt in self.engine.mount_reminders():
                 v.addWidget(make_label("🐎 " + txt, "muted", wrap=True))
@@ -255,6 +263,12 @@ class CreaturePanel(QGroupBox):
                 sum(t >= dc for _n, _d, t in res), sum(t < dc for _n, _d, t in res), dc)]
         ask_yes_no(self.win, "{} ×{} — sauvegarde de {}".format(row["nom"], row["nombre"], ability),
                    "\n".join(lines), yes="OK", no="Fermer", default_no=False)
+
+    def _on_creature_action(self, row: dict, act: dict) -> None:
+        """v54 : action d'un familier — rappel de l'effet ; Se cacher / Chercher ouvrent ses tests."""
+        self.win.statusBar().showMessage("{} : {} — {}".format(row["nom"], act["nom"], act["effet"]), 12000)
+        if act["nom"] in ("Se cacher", "Chercher"):
+            self._on_tests(row)
 
     def _on_tests(self, row: dict) -> None:
         eng = self.engine

@@ -176,6 +176,34 @@ def summon_count(base: str, ent: dict, level: int, thralls: bool = False) -> int
 
 
 # ------------------------------------------------------------------------------------------------ moteur
+
+# v54 : actions d'un familier (Appel de familier) : il ne peut pas attaquer (sauf Pacte de la chaîne), mais agit
+# normalement à sa propre initiative — chaque bouton rappelle l'effet de l'action
+FAMILIAR_ACTIONS = [
+    {"nom": "Aider", "icone": "🤝", "type": "Action",
+     "effet": "Un allié à 1,50 m de la cible du familier a l'avantage à sa prochaine attaque contre elle (avant le "
+              "début du prochain tour du familier) ; ou l'avantage au prochain test de caractéristique d'un allié."},
+    {"nom": "Se cacher", "icone": "🫥", "type": "Action",
+     "effet": "Test de Dextérité (Discrétion) du familier (bouton « Tests et compétences ») contre la Sagesse "
+              "(Perception) passive des ennemis."},
+    {"nom": "Chercher", "icone": "🔍", "type": "Action",
+     "effet": "Test de Sagesse (Perception) ou d'Intelligence (Investigation) du familier ; vous pouvez voir et "
+              "entendre par ses sens (votre action, jusqu'au début de votre prochain tour)."},
+    {"nom": "Interagir / utiliser un objet", "icone": "✋", "type": "Action",
+     "effet": "Manipuler un petit objet à sa mesure (ouvrir, saisir, déplacer, actionner) ; une interaction simple "
+              "est gratuite pendant son déplacement."},
+    {"nom": "Esquiver", "icone": "🛡", "type": "Action",
+     "effet": "Jusqu'à son prochain tour, les attaques contre lui ont un désavantage et il a l'avantage aux JS de "
+              "Dextérité."},
+    {"nom": "Se désengager", "icone": "↩", "type": "Action",
+     "effet": "Son déplacement ne provoque pas d'attaque d'opportunité ce tour-ci."},
+    {"nom": "Foncer", "icone": "💨", "type": "Action",
+     "effet": "Déplacement supplémentaire égal à sa vitesse ce tour-ci."},
+    {"nom": "Transmettre un sort de contact", "icone": "✨", "type": "Réaction",
+     "effet": "Quand vous lancez un sort de contact, le familier à 30 m ou moins le transmet avec sa réaction, "
+              "comme s'il était le lanceur ; jet d'attaque éventuel avec vos modificateurs."},
+]
+
 class CompanionsMixin:
     """Mélangé à Engine : ménagerie du personnage (ch.menagerie) et fiches calculées des entités."""
 
@@ -705,12 +733,11 @@ class CompanionsMixin:
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
-            if ent.get("entity_type") == "familiar" and not chain:   # un familier n'attaque pas (hors Pacte de la
-                for a in attacks:                                     # chaîne) : attaque affichée, grisée (v54)
-                    a["interdit"] = ("Un familier (Appel de familier) ne peut pas attaquer ; il peut Aider, se cacher, "
-                                     "transmettre un sort de contact. Le Pacte de la chaîne (Occultiste) lui permet "
-                                     "d'attaquer à la place d'une de vos attaques.")
-                    a["tuile"] = ""
+            actions = []
+            if ent.get("entity_type") == "familiar":     # v54 : un familier n'attaque pas (sauf Pacte de la chaîne)
+                if not chain:                             # mais agit : Aider, se cacher, interagir, sort de contact…
+                    attacks = []
+                actions = [dict(a) for a in FAMILIAR_ACTIONS]
             ride = inst.get("monte", "")
             if ride == "Contrôlée":
                 turn, attacks = "En selle, contrôlée : agit à votre initiative (Foncer, Se désengager, Esquiver)", []
@@ -720,7 +747,7 @@ class CompanionsMixin:
                    "cle": key, "uid": inst["uid"], "nom": fspec["nom"] if fspec.get("max") == 0 else ent.get("name", sh["nom"])
                    if inst.get("sort") and not inst.get("canon_type") and not inst.get("capacite") else sh["nom"],
                    "origine": inst.get("sort_nom") or TYPE_LABELS.get(ent.get("entity_type"), ""), "tour": turn,
-                   "ca": sh["ca"], "membres": [member], "attaques": attacks, "ordre": commanded,
+                   "ca": sh["ca"], "membres": [member], "attaques": attacks, "actions": actions, "ordre": commanded,
                    "multi": sh.get("attaques_multiples")}
             by_key[key] = row
             rows.append(row)
