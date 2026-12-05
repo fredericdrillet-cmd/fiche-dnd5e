@@ -8,7 +8,7 @@ import html
 import re
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLineEdit, QPushButton,
+from PyQt6.QtWidgets import (QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLineEdit, QPushButton,
                              QScrollArea, QSizePolicy, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 from core.engine_extras import ExtrasMixin
@@ -579,7 +579,13 @@ class CombatTab(BaseTab):
         def stat(caption: str, *widgets):
             box = QVBoxLayout()
             box.setSpacing(0)
-            box.addWidget(make_label(caption, "muted"), 0, Qt.AlignmentFlag.AlignHCenter)
+            cap = make_label(caption, "muted")
+            cap.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
+            try:                                         # v54 : intitulés sur 2 lignes alignés
+                cap.setMinimumHeight(int(cap.fontMetrics().lineSpacing()) * 2)
+            except (TypeError, ValueError):              # faux Qt des tests
+                pass
+            box.addWidget(cap, 0, Qt.AlignmentFlag.AlignHCenter)
             row = QHBoxLayout()
             row.setSpacing(2)
             for w in widgets:
@@ -591,26 +597,38 @@ class CombatTab(BaseTab):
         stat("Initiative", self.stat_labels["init"], self.init_btn)
         stat("Vitesse", self.stat_labels["vit"])
         stat("Maîtrise", self.stat_labels["prof"])
-        stat("Perception", self.stat_labels["perc"])
+        # v54 : trois passifs côte à côte, même présentation que les autres chiffres
+        self.passive_inv = center("", "stat")
+        self.passive_ins = center("", "stat")
+        stat("Perception\npassive", self.stat_labels["perc"])
+        stat("Investigation\npassive", self.passive_inv)
+        stat("Perspicacité\npassive", self.passive_ins)
         stat("Vision", self.stat_labels["vision"])
         for key in ("init", "vit", "prof", "perc", "vision", "ca"):
             self.stat_labels[key].setWordWrap(False)
-        hl.addStretch(1)
-        hl = QHBoxLayout()                               # 2e ligne : inspiration, jets contre la mort, épuisement
+        top = hl                                         # v54 : inspiration à droite de Vision (gain de hauteur)
+        hl = QHBoxLayout()                               # 2e ligne : jets contre la mort, épuisement
         hl.setSpacing(14)
         hdr_lines.addLayout(hl)
+        self._hdr_top, self._hdr_second = top, hl
+        self._insp_w = QWidget()
+        insp = QBoxLayout(QBoxLayout.Direction.TopToBottom, self._insp_w)
+        insp.setContentsMargins(0, 0, 0, 0)
+        insp.setSpacing(2)
+        top.addWidget(self._insp_w)
+        top.addStretch(1)
         self.insp_check = QCheckBox("🌟 Inspiration")
         self.insp_check.setToolTip(rich_tip("Inspiration", "Cochée : vous avez un point d'inspiration (accordé par "
                                             "le MJ, ou Ingénieux). Il se dépense dans la fenêtre d'un jet de d20."))
         self.insp_check.toggled.connect(self._on_inspiration)
         no_truncate(self.insp_check)
-        hl.addWidget(self.insp_check)
+        insp.addWidget(self.insp_check)
         # v54 : inspiration bardique reçue d'un barde (dé choisi à la réception, utilisé dans la fenêtre des jets)
         self.bardic_btn = QPushButton("🎵 Recevoir une inspiration bardique")
         self.bardic_btn.setProperty("role", "ghost")
         self.bardic_btn.clicked.connect(lambda _=False: self.on_bardic())
         no_truncate(self.bardic_btn)
-        hl.addWidget(self.bardic_btn)
+        insp.addWidget(self.bardic_btn)
         # v53 : jets contre la mort dans le bandeau, à droite de l'inspiration (visibles à 0 PV seulement)
         death = QHBoxLayout()
         death.setSpacing(4)
@@ -643,16 +661,23 @@ class CombatTab(BaseTab):
         self.exh_roll.setText("🎲 JS")
         for b in (self.exh_minus, self.exh_plus):
             b.setFixedSize(30, 26)
-        hl.addWidget(make_label("Épuisement", "muted"))
-        hl.addWidget(self.exh_minus)
-        hl.addWidget(self.exh_label)
-        hl.addWidget(self.exh_plus)
-        hl.addWidget(self.exh_roll)
+        self._exh_w = QWidget()                          # v54 : épuisement en haut à droite sur grand écran
+        ex = QHBoxLayout(self._exh_w)
+        ex.setContentsMargins(0, 0, 0, 0)
+        ex.addWidget(make_label("Épuisement", "muted"))
+        ex.addWidget(self.exh_minus)
+        ex.addWidget(self.exh_label)
+        ex.addWidget(self.exh_plus)
+        ex.addWidget(self.exh_roll)
+        hl.addWidget(self._exh_w)
+        self._hdr_wide = None
+        self._place_header()
         root.addWidget(hdr)
         # --- corps : colonne de gauche + zone principale
         body = QHBoxLayout()
         body.setSpacing(10)
         left = QWidget()
+        self._left_col = left                            # v54 : largeur des tuiles = onglet − cette colonne
         left.setMaximumWidth(470)
         left.setMinimumWidth(380)
         ll = QVBoxLayout(left)
@@ -1067,7 +1092,8 @@ class CombatTab(BaseTab):
         self.turn_round_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.turn_round_btn.setToolTip(rich_tip("Début de mon tour", "Action, action bonus, réaction et "
                                                 "déplacement redeviennent disponibles ; les effets de début de tour "
-                                                "s'appliquent et les rappels s'affichent."))
+                                                "s'appliquent et les rappels s'affichent. Hors combat, lance d'abord "
+                                                "l'initiative (le combat démarre)."))
         self.turn_round_btn.clicked.connect(self._on_new_round)
         foot.addWidget(self.turn_round_btn)
         self.turn_end_btn = QPushButton("⏹ Fin de mon tour")
@@ -1083,15 +1109,15 @@ class CombatTab(BaseTab):
                                               "Parade…) puis applique les dégâts."))
         self.attacked_btn.clicked.connect(lambda: self.open_defense("attaque"))
         foot.addWidget(self.attacked_btn)
-        lay.addLayout(foot)
-        foot = QHBoxLayout()                              # v53 : environnement et fin du combat sur une 3e ligne
-        foot.addStretch(1)
         self.env_btn = QPushButton("🌪 Environnement…")             # v52 : chute, suffocation
         self.env_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.env_btn.setToolTip(rich_tip("Environnement", "Chute (1d6 par 3 m, À terre, Chute ralentie, Feuille "
                                          "morte) et suffocation (souffle retenu, décompte en rounds)."))
         self.env_btn.clicked.connect(self.open_environment)
-        foot.addWidget(self.env_btn)
+        self._foot_extra = QWidget()                     # v54 : sur la ligne des boutons de tour en grand écran
+        fx = QHBoxLayout(self._foot_extra)
+        fx.setContentsMargins(0, 0, 0, 0)
+        fx.addWidget(self.env_btn)
         self.end_combat_btn = QPushButton("🏁 Fin du combat")       # v52 : bilan et munitions récupérées
         self.end_combat_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.end_combat_btn.setToolTip(rich_tip("Fin du combat", "Récupère la moitié des munitions tirées, met fin "
@@ -1099,8 +1125,11 @@ class CombatTab(BaseTab):
                                                 "Surpris, Caché et À terre, et affiche le bilan. Les sorts en cours "
                                                 "gardent leur durée."))
         self.end_combat_btn.clicked.connect(self._on_end_combat)
-        foot.addWidget(self.end_combat_btn)
+        fx.addWidget(self.end_combat_btn)
         lay.addLayout(foot)
+        self._foot_rows = (foot, QHBoxLayout())          # 2e ligne (petit écran) : environnement, fin du combat
+        self._foot_rows[1].addStretch(1)
+        lay.addLayout(self._foot_rows[1])
         box.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)   # v54 : jamais écrasé (créatures)
         return box
 
@@ -1355,22 +1384,65 @@ class CombatTab(BaseTab):
             return "reaction"
         return "capacite"
 
-    ICON_COLS = 14                                       # v53 : tuiles icône + nom, rapprochées
+    ICON_COLS = 24                                       # v54 : plafond (1920 et plus : jusqu'au bord)
 
-    def _turn_cols(self) -> int:
-        """v54 : nombre de tuiles par rangée selon la largeur de la zone principale (6 à 14) : en 1366 × 768, plus
-        de défilement horizontal ni de dernière tuile coupée."""
-        try:
-            avail = int(self.width()) - 470 - 90           # colonne de gauche (470 au plus) + marges
+    def _turn_cols(self, tile_w: int = 0) -> int:
+        """v54 : nombre de tuiles par rangée selon la largeur RÉELLE de la zone des tuiles (largeur de la plus large
+        tuile) : en 1366 × 768 pas de défilement horizontal ; en 1920 × 1080 la rangée va jusqu'au bord droit."""
+        step = (tile_w or self.ICON_SIZE + 20) + 2
+        try:                                              # colonne de gauche (470 au plus)
+            left = getattr(self, "_left_col", None)
+            lw = int(left.width()) if left is not None and left.isVisible() else 470
+        except (AttributeError, TypeError, ValueError):
+            lw = 470
+        try:                                              # onglet − colonne de gauche − marges et ascenseur
+            avail = int(self.width()) - lw - 60
         except (AttributeError, TypeError, ValueError):
             return self.ICON_COLS
         if avail <= 0:
             return self.ICON_COLS
-        return max(6, min(self.ICON_COLS, avail // (self.ICON_SIZE + 26)))
+        return max(5, min(self.ICON_COLS, avail // step))
+
+    HEADER_WIDE = 1700                                   # v54 : largeur à partir de laquelle tout tient en haut
+
+    def _place_header(self) -> None:
+        """v54 : grand écran — inspiration (en colonne) et épuisement à droite de Vision, la 2e ligne du bandeau ne
+        sert plus qu'aux jets contre la mort ; petit écran — inspiration (en ligne) et épuisement en 2e ligne."""
+        top, second = getattr(self, "_hdr_top", None), getattr(self, "_hdr_second", None)
+        if top is None or second is None:
+            return
+        try:
+            wide = int(self.width()) >= self.HEADER_WIDE
+        except (AttributeError, TypeError, ValueError):
+            wide = False
+        if wide == self._hdr_wide:
+            return
+        self._hdr_wide = wide
+        for lay in (top, second):
+            lay.removeWidget(self._insp_w)
+            lay.removeWidget(self._exh_w)
+        top.setSpacing(14 if wide else 6)                # v54 : 1366 — bandeau resserré, sans défilement
+        self._insp_w.layout().setDirection(QBoxLayout.Direction.TopToBottom if wide
+                                           else QBoxLayout.Direction.LeftToRight)
+        rows = getattr(self, "_foot_rows", None)
+        if rows is not None:
+            for lay in rows:
+                lay.removeWidget(self._foot_extra)
+            rows[0 if wide else 1].addWidget(self._foot_extra)
+        if wide:
+            top.insertWidget(max(0, top.count() - 1), self._insp_w)
+            top.insertWidget(max(0, top.count() - 1), self._exh_w)
+        else:
+            second.insertWidget(0, self._insp_w)
+            second.addWidget(self._exh_w)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 — API Qt
         super().resizeEvent(event)
-        if getattr(self, "_turn_cols_now", None) not in (None, self._turn_cols()):
+        try:
+            self._place_header()
+        except Exception:                                 # noqa: BLE001 — jamais de plantage au redimensionnement
+            pass
+        if getattr(self, "_turn_cols_now", None) not in (None, self._turn_cols(getattr(self, "_tile_w", 0))):
             self._turn_key = None                         # v54 : nouvelle largeur → tuiles redistribuées
             try:
                 self._refresh_turn()
@@ -1391,7 +1463,6 @@ class CombatTab(BaseTab):
         items = [x for x in shown if not x["id"].startswith("inspiration:")
                  and x["id"] != "commune:magie"]          # v52 : sorts et objets ont déjà leurs tuiles
         items.sort(key=lambda x: (order[self._tile_cat(x)], eco.get(x["type"], 4)))
-        cols = self._turn_cols_now = self._turn_cols()   # v54 : selon la largeur (14 au plus)
         cells = [self._make_tile(x, spheres) for x in items if self._tile_cat(x) != "commune"]
         if self.turn_filter in ("Tout", "Action"):        # v52 : actions d'arme (bottes, actions BG3)
             for key, i, row, weapon in self._weapon_action_rows():
@@ -1415,6 +1486,9 @@ class CombatTab(BaseTab):
         common = [common[k] for k in apply_order([b.tile_id for b in common], saved)]
         self._tile_ids = [b.tile_id for b in cells + common]
         self.turn_order_reset.setVisible(bool(saved))
+        widths = [int(b.width()) for b in cells + common if isinstance(b.width(), int)] if cells + common else []
+        self._tile_w = max(widths) if widths and max(widths) > 20 else 0
+        cols = self._turn_cols_now = self._turn_cols(self._tile_w)   # v54 : selon la largeur réelle
         n = 0
         for b in cells:
             self.turn_flow.addWidget(b, n // cols, n % cols, Qt.AlignmentFlag.AlignLeft)
@@ -2094,6 +2168,11 @@ class CombatTab(BaseTab):
 
     def _on_new_round(self):
         from . import niche_flows as NF
+        if not self.engine.in_combat():                  # v54 : hors combat, le premier tour lance l'initiative
+            from .dice_dialog import roll_initiative
+            if roll_initiative(self.win) is None:
+                return
+            self.update_combat_state()
         NF.start_turn(self.win)                          # v53 : régénération de la magie sauvage
         res = self.engine.start_turn()                   # v52 : début de tour + rappels
         lines = ["✔ " + m for m in res["appliques"]] + ["• " + m for m in res["rappels"]]
@@ -2884,7 +2963,9 @@ class CombatTab(BaseTab):
         if not res["ok"]:
             return
         slot = getattr(self.ch, key)[i]
-        self._attack_flow(self.engine.weapon_action_spec(slot, row), self.engine.weapon_damage_spec(slot), slot)
+        spec = self.engine.weapon_action_spec(slot, row)
+        spec.ignore_contact = row.get("cle") == "tir_mobile"   # v54 : pas de désavantage au contact
+        self._attack_flow(spec, self.engine.weapon_damage_spec(slot), slot)
         self.changed()
 
     def _attack_flow(self, attack_spec, damage_spec=None, slot=None, thrown: bool = False) -> bool:
@@ -2917,6 +2998,9 @@ class CombatTab(BaseTab):
             if cases is None:
                 return False
             chk = self.engine.range_check(slot, cases)
+            if getattr(attack_spec, "ignore_contact", False) and int(cases) <= 1:   # v54 : Tir mobile
+                chk["desavantage"] = [d for d in chk["desavantage"] if "contact" not in d]
+                chk["message"] = "; ".join(chk["desavantage"] + ["Tir mobile : pas de désavantage au contact"])
             if not chk["ok"]:
                 ask_yes_no(win, "Attaque impossible", chk["message"], yes="OK", no="Fermer", default_no=False)
                 return False
@@ -3319,8 +3403,13 @@ class CombatTab(BaseTab):
         self.stat_labels["prof"].setText(R.fmt_bonus(eng.prof))
         self.stat_labels["prof"].setToolTip(rich_tip("Bonus de maîtrise", "Dépend du niveau global du personnage "
                                                      "(+2 aux niveaux 1-4, +3 aux niveaux 5-8, … +6 aux niveaux 17-20)."))
-        self.stat_labels["perc"].setText("{}\nInv. {} · Persp. {}".format(        # v53 : passifs
-            eng.passive_perception(), eng.passive_skill("Investigation"), eng.passive_skill("Perspicacité")))
+        self.stat_labels["perc"].setText(str(eng.passive_perception()))
+        for lab, skill in ((getattr(self, "passive_inv", None), "Investigation"),
+                           (getattr(self, "passive_ins", None), "Perspicacité")):   # v54 : passifs côte à côte
+            if lab is not None:
+                lab.setText(str(eng.passive_skill(skill)))
+                lab.setToolTip(rich_tip(skill + " passive", "10 + bonus de {} (±5 avec avantage / désavantage)."
+                                        .format(skill)))
         self._refresh_vision()
         perc = next((r for r in eng.skill_rows() if r["nom"] == "Perception"), None)
         if perc:

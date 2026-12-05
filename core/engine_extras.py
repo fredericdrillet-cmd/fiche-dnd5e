@@ -1489,11 +1489,17 @@ class ExtrasMixin:
                 self.add_effect("inconscient")
             self.add_effect("a_terre")                   # v52 : inconscient = à terre
             self.dropped_to_zero = overflow < self.hp_max()   # l'interface propose le jet contre la mort
+            if overflow >= self.hp_max():
+                ch.mort_echecs = 3                       # v54 : mort instantanée (l'interface l'annonce)
             text += ". Vous tombez à 0 PV : jets contre la mort" if overflow < self.hp_max() else \
                 ". Mort instantanée : les dégâts restants ({}) atteignent votre maximum de PV".format(overflow)
         return text + "."
 
     # ---- v52 : jet contre la mort ------------------------------------------------------------
+    def is_dead(self) -> bool:
+        """v54 : mort (trois échecs aux jets contre la mort ou mort instantanée) à 0 PV."""
+        return self.ch.pv_actuels == 0 and self.ch.mort_echecs >= 3
+
     def death_save_spec(self) -> "D.RollSpec":
         """Jet contre la mort : d20 sans modificateur ; avantage avec le don Gaillard (2024)."""
         fx = self.save_mods("mort") if hasattr(self, "save_mods") else {"avantage": [], "desavantage": []}

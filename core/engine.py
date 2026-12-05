@@ -2986,8 +2986,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if len(set(picks)) < len(picks):
                 out.append("Les bonus raciaux libres doivent viser des caractéristiques différentes.")
         st = self.class_skill_status()
-        if len(st["choisies"]) > st["nombre"] and ch.classes:
-            out.append(f"Compétences de classe : {len(st['choisies'])} cochées pour {st['nombre']} autorisées.")
+        allowed = st["nombre"] + int(self.race_skill_picks() or 0) + \
+            sum(n for _, n, _o in self.multiclass_skill_picks())   # v54 : multiclassage (Rôdeur, Roublard, Barde)
+        if len(st["choisies"]) > allowed and ch.classes:
+            out.append(f"Compétences de classe : {len(st['choisies'])} cochées pour {allowed} autorisées.")
         for c in self.casters():
             cnt = self.spell_counts(c["classe"])
             if cnt["mineurs"] > c["mineurs_max"]:

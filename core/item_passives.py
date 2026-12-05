@@ -138,7 +138,8 @@ class ItemPassivesMixin:
             self._dwarf_item_mech(item, res, imm)
             if not re.match(r"potion|parchemin", norm(item.get("type", "") or "")):
                 self._item_advantages(desc, m)            # v53 : Armure du zéphyr, Bouclier sentinelle…
-            if needs_resistance_choice(item) and entry.get("resistance_choisie"):
+            if needs_resistance_choice(item) and entry.get("resistance_choisie") and not re.match(
+                    r"potion|parchemin", norm(item.get("type", "") or "")):   # v54 : la potion agit quand on la boit
                 res.append(entry["resistance_choisie"])
         if res:
             m["resistances"] = list(dict.fromkeys(res))

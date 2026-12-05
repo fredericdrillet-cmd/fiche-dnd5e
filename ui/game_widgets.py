@@ -226,7 +226,10 @@ def use_consumable(win, source: str, index: int) -> str:
     name = items[index]["nom"]
     choice = ""
     kind, _ = M.potion_action(name)
-    if kind == "resistance" and not M.damage_types_in(name):
+    stored = M.norm(items[index].get("resistance_choisie", "") or "")   # v54 : type choisi à l'ajout
+    if kind == "resistance" and stored in M.DAMAGE_TYPES:
+        choice = stored
+    elif kind == "resistance" and not M.damage_types_in(name):
         labels = {M.DAMAGE_TYPES[k][0]: k for k in M.DAMAGE_TYPES}
         picked = ask_choice(win, "Potion de résistance", "Choisissez le type de dégâts auquel la potion vous rend "
                             "résistant pendant 1 heure :", list(labels))

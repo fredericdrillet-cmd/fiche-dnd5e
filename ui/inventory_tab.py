@@ -607,9 +607,8 @@ class InventoryTab(BaseTab):
         if not lvl:
             return
         n = 0 if lvl == "Sort mineur" else int(lvl.split()[-1])
-        want = self.engine.sheet_edition == 2024
-        names = sorted((s for s, sp in self.db.spells.items() if int(sp.get("niveau") or 0) == n
-                        and want == ("(2024)" in s or sp.get("edition") == 2024)), key=norm)
+        from .magic_items_panel import scroll_spells
+        names = scroll_spells(self.engine, n)
         spell = ask_choice(self.win, "Parchemin de sort", "Sort du parchemin :", names) if names else ""
         if spell:
             created = self.engine.create_spell_scroll(spell)

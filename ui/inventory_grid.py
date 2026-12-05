@@ -58,11 +58,25 @@ def item_family(name: str, category: str = "", magic: bool = False) -> str:
 def item_icon_name(name: str, category: str = "") -> str:
     n = norm(name)
     cat = norm(category)
+    if is_clothing(name, category):                      # v54 : avant les mots-clés (« archéologue » ≠ arc)
+        return "objet_vetements"
     if "armure" in cat or any(k in n for k in ("armure", "cotte", "harnois", "cuir", "brigandine", "demi-plate")):
         return "objet_armure"
     if "bouclier" in cat or "bouclier" in n:
         return "objet_bouclier"
     return _find(name, ITEMS) or _find(name, WEAPONS) or ("objet_outil" if "outil" in cat else "objet")
+
+
+def is_clothing(name: str, category: str = "") -> bool:
+    """v54 : vêtement ou tenue (catalogue « Vêtements », tenues de core/clothing_rp)."""
+    n = norm(name)
+    if "vetement" in norm(category) or re.match(r"(tenue|vetements?|habits?|robe|toge|costume|uniforme|tunique)\b", n):
+        return True
+    try:
+        from core.clothing_rp import is_outfit
+    except ImportError:
+        return False
+    return is_outfit(name)
 
 
 def item_body(name: str, category: str = "") -> str:

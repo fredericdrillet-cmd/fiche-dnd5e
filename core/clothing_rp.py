@@ -242,3 +242,16 @@ def background_clothes(background: str) -> str:
     """Vêtement de l'historique (« Soldat (2024) » -> « Uniforme de soldat ») ; "" s'il n'est pas connu."""
     base = (background or "").replace(" (2024)", "").strip()
     return BACKGROUND_CLOTHES.get(base, "")
+
+
+_OUTFITS: set[str] | None = None
+
+
+def is_outfit(name: str) -> bool:
+    """v54 : nom d'une tenue de ce catalogue (icône de vêtement dans le sac)."""
+    global _OUTFITS
+    if _OUTFITS is None:
+        from .rules import norm
+        _OUTFITS = {norm(n) for n, *_ in CLOTHING_RP}
+    from .rules import norm
+    return norm(name or "") in _OUTFITS

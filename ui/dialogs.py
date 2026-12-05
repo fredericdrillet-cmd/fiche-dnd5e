@@ -65,7 +65,7 @@ class ConfirmDialog(QDialog):
         lay.setSpacing(14)
         lay.addWidget(make_label("⚜  " + title, "title"))
         body = make_label(message, wrap=True)
-        body.setMinimumWidth(380)
+        body.setMinimumWidth(380 if len(message) < 120 else 600)   # v54 : textes longs sur moins de lignes
         lay.addWidget(body)
         buttons = QHBoxLayout()
         self.button_row = buttons

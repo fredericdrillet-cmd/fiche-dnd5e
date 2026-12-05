@@ -997,17 +997,23 @@ class CompanionsMixin:
         sh = self.entity_sheet(inst)
         bonus = sh["sauvegardes" if save else "tests"].get(ability, 0)
         kind = "Jet de sauvegarde" if save else "Test"
-        return D.spec_from_detail("{} — {} de {}".format(sh["nom"], kind, ability), "sauvegarde" if save else "test",
+        spec = D.spec_from_detail("{} — {} de {}".format(sh["nom"], kind, ability), "sauvegarde" if save else "test",
                                   [("Modificateur ({})".format(ability), "{:+d}".format(bonus))])
+        spec.entity = True                               # v54 : pas les bonus du héros
+        return spec
 
     def entity_skill_spec(self, inst: dict, skill: str) -> "D.RollSpec":
         sh = self.entity_sheet(inst)
-        return D.spec_from_detail("{} — {}".format(sh["nom"], skill), "competence",
+        spec = D.spec_from_detail("{} — {}".format(sh["nom"], skill), "competence",
                                   [("Modificateur ({})".format(skill), "{:+d}".format(sh["competences"].get(skill, 0)))])
+        spec.entity = True                               # v54 : pas les bonus du héros
+        return spec
 
     def entity_attack_spec(self, inst: dict, action: dict) -> "D.RollSpec":
         sh = self.entity_sheet(inst)
         note = "Dégâts : {} {}".format(action.get("damage_dice", ""), action.get("damage_type", "")).strip()
-        return D.spec_from_detail("{} — {}".format(sh["nom"], action["name"]), "attaque",
+        spec = D.spec_from_detail("{} — {}".format(sh["nom"], action["name"]), "attaque",
                                   [("Bonus d'attaque", "{:+d}".format(int(action.get("attack_bonus") or 0)))],
                                   note=note)
+        spec.entity = True                               # v54 : pas les bonus du héros
+        return spec

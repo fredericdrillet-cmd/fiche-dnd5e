@@ -9,6 +9,7 @@ Sous-onglet « Objets magiques » de l'Inventaire (v53 : un chercheur).
 from __future__ import annotations
 
 import html
+import re
 
 from PyQt6.QtCore import QStringListModel, Qt
 from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QDoubleSpinBox, QFrame, QGroupBox,
@@ -298,9 +299,36 @@ def ask_evolution(win, engine) -> None:
         engine.set_evolution_state(index, picked)
 
 
+def scroll_spells(engine, level: int) -> list[str]:
+    """Sorts de ce niveau proposés pour un parchemin (édition de la fiche)."""
+    want = engine.sheet_edition == 2024
+    return sorted((s for s, sp in engine.db.spells.items() if int(sp.get("niveau") or 0) == level
+                   and want == ("(2024)" in s or sp.get("edition") == 2024)), key=norm)
+
+
+def scroll_level(name: str) -> int | None:
+    """Niveau d'un « Parchemin de sort (niveau N) » du catalogue (0 = sort mineur) ; None sinon."""
+    n = norm(name)
+    if not n.startswith("parchemin de sort"):
+        return None
+    m = re.search(r"niveau (\d)", n)
+    return int(m.group(1)) if m else 0
+
+
+def add_scroll(win, engine, level: int) -> str:
+    """v54 : parchemin de sort — le joueur choisit le sort (comme le clic droit de l'inventaire)."""
+    from .dialogs import ask_choice
+    names = scroll_spells(engine, level)
+    spell = ask_choice(win, "Parchemin de sort", "Sort du parchemin :", names) if names else ""
+    return engine.create_spell_scroll(spell) if spell else ""
+
+
 def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
     """Ajoute un objet du catalogue ; une arme / armure / un bouclier magique demande d'abord son objet de base.
     Renvoie le nom affiché (« » si annulé)."""
+    level = scroll_level(item.get("nom", ""))
+    if level is not None:
+        return add_scroll(win, engine, level)
     if engine.magic_gear_kind(item):
         base = ask_gear_base(win, engine, item)
         label = engine.add_magic_gear(item["nom"], base, bonus) if base else ""

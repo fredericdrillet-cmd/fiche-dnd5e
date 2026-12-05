@@ -46,6 +46,7 @@ class RollSpec:
     ability: str = ""                                    # v53 : caractéristique du jet (avantages sous condition)
     skill: str = ""                                      # v53 : compétence du jet
     forced_d20: int = 0                                  # v53 : Présage (dé gardé à la place du d20)
+    entity: bool = False                                 # v54 : jet d'une créature (monture, familier…), pas du héros
 
     @property
     def flat(self) -> int:
@@ -119,6 +120,15 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
     if lucky_note:
         adjust = lucky_note + (" ; " + adjust if adjust else "")
     return RollResult(d20s, natural, values, total, crit, auto_fail=mode == "échec", adjust=adjust)
+
+
+def sync_mode(spec: "RollSpec") -> "RollSpec":
+    """v54 : mode recalculé d'après les sources (avantage / désavantage / échec) ajoutées après la création du jet
+    (distance de la cible, instrument maîtrisé…) — sans cela le texte annonçait un désavantage et un seul d20
+    était lancé. Un mode posé sans source (relance décidée par le MJ) est gardé."""
+    if spec.avantage or spec.desavantage or spec.echec:
+        spec.mode = mode_of(list(spec.avantage), list(spec.desavantage), list(spec.echec))
+    return spec
 
 
 def mode_of(avantage: list, desavantage: list, echec: list) -> str:

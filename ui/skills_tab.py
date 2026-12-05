@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QAbstractItemView, QGroupBox, QHBoxLayout, QTableWid
 from core import rules as R
 from core.rules import ABILITIES
 from . import theme
-from .dice_dialog import d20_icon, roll_dice
+from .dice_dialog import d20_icon, hover_d20_column, roll_dice
 from .common import BaseTab, adv_badge, blocked, calc_tip, cell, check_item, make_label, rich_tip, style_table
 
 
@@ -58,6 +58,7 @@ class SkillsTab(BaseTab):
         self.tools_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         style_table(self.tools_table, stretch_col=0, row_h=26 if compact else 30)
         self.tools_table.cellClicked.connect(self._on_tool_click)
+        self.tools_table.setCursor(Qt.CursorShape.PointingHandCursor)   # v54 : comme les compétences
         tl.addWidget(self.tools_table)
         from PyQt6.QtWidgets import QComboBox, QPushButton, QWidget
         self.tool_free_note = make_label("", "muted", wrap=True)
@@ -86,6 +87,9 @@ class SkillsTab(BaseTab):
         self.saves.setCursor(Qt.CursorShape.PointingHandCursor)
         self.saves.cellClicked.connect(self._on_save_click)
         sl.addWidget(self.saves)
+        for table, col in ((self.table, self.ROLL_COL), (self.tools_table, 5), (self.saves, self.SAVE_ROLL_COL)):
+            table.setProperty("hand_everywhere", True)
+            hover_d20_column(table, col)                 # v54 : d20 éclairé sous la souris
         if compact:
             fit_table_height(self.saves)
         right.addWidget(sbox)

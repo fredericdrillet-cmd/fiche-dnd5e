@@ -925,6 +925,21 @@ class MainWindow(QMainWindow):
         self.refresh_all()
         self.schedule_autosave()
         self._capture_history()                          # v52 : étape d'annulation
+        self._check_death()
+
+    def _check_death(self) -> None:
+        """v54 : pop-up « personnage mort » au passage à la mort (3 échecs ou mort instantanée), une seule fois ;
+        une fiche ouverte déjà morte ne la déclenche pas."""
+        eng = self.engine
+        dead = bool(getattr(eng, "is_dead", lambda: False)())
+        seen = getattr(self, "_death_seen", None)
+        self._death_seen = (id(eng), dead)
+        if dead and seen is not None and seen[0] == id(eng) and not seen[1]:
+            ask_yes_no(self, "Personnage mort", "☠  {} est mort.\n\nTrois échecs aux jets contre la mort ou dégâts "
+                       "massifs : seule une magie de résurrection (Revivifier, Rappel à la vie…) peut le ramener. "
+                       "Vous pouvez encore annuler (Ctrl+Z) si c'était une erreur.".format(self.ch.nom or "Le "
+                                                                                             "personnage"),
+                       yes="OK", no="Fermer", default_no=False)
 
     def light_changed(self, keep_current: bool = True) -> None:
         """
@@ -936,6 +951,7 @@ class MainWindow(QMainWindow):
         self._stale = {k for k, _, _ in self.tab_defs if not (keep_current and k == current)}
         self._update_title()
         self._capture_history()                          # v52 : étape d'annulation
+        self._check_death()
 
     def refresh_all(self):
         """En-tête + onglet visible (les autres sont marqués et recalculés à leur ouverture)."""

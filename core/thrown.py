@@ -27,7 +27,11 @@ class ThrownMixin:
 
     # ------------------------------------------------------------------ propriétés
     def throwable(self, slot: Optional[dict]) -> bool:
-        """Arme qu'on peut lancer (propriété « lancer » de l'arme ou de l'objet magique, portée lisible)."""
+        """Arme qu'on peut lancer (propriété « lancer » de l'arme ou de l'objet magique, portée lisible). v54 : une
+        arme à distance sans « lancer » (arc, arbalète, fronde) tire des munitions et reste en main."""
+        w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
+        if w.get("type") == "distance" and not any(norm(p).startswith("lancer") for p in w.get("proprietes", [])):
+            return False
         return self.slot_ranges(slot)[0] > 0
 
     def slot_ranges(self, slot: Optional[dict]) -> tuple[float, float]:

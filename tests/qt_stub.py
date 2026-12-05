@@ -103,7 +103,7 @@ def install():
                    "QEasingCurve", "pyqtSignal", "QEvent"],
         "QtGui": ["QAction", "QActionGroup", "QKeySequence", "QBrush", "QColor", "QFont", "QPalette", "QImage", "QPixmap", "QPainter", "QPen", "QLinearGradient", "QRadialGradient", "QIcon", "QPainterPath", "QCursor", "QDrag"],
         "QtWidgets": ["QCompleter", "QMenu", "QListView", "QSizeGrip", "QAbstractScrollArea", "QAbstractSlider", "QAbstractSpinBox", "QScrollBar", "QTabBar", "QToolButton", "QToolTip", "QStyle", "QStyledItemDelegate", "QProgressBar", "QSizePolicy", "QGraphicsBlurEffect", "QGraphicsDropShadowEffect", "QDialog", "QDialogButtonBox", "QAbstractItemView", "QApplication", "QCheckBox", "QComboBox", "QFileDialog", "QFrame",
-                      "QGridLayout", "QGroupBox", "QHBoxLayout", "QHeaderView", "QLabel", "QLineEdit", "QListWidget",
+                      "QBoxLayout", "QGridLayout", "QGroupBox", "QHBoxLayout", "QHeaderView", "QLabel", "QLineEdit", "QListWidget",
                       "QListWidgetItem", "QMainWindow", "QMessageBox", "QPlainTextEdit", "QPushButton", "QScrollArea",
                       "QSpinBox", "QDoubleSpinBox", "QSplitter", "QStackedWidget", "QTabWidget", "QTableWidget", "QTableWidgetItem", "QTextBrowser",
                       "QVBoxLayout", "QWidget"],

@@ -166,7 +166,7 @@ ACTIONS: dict[str, dict] = {
         "de Constitution ; en cas d'échec, sa vitesse est divisée par deux jusqu'à la fin de son "
         "prochain tour et elle ne peut pas effectuer l'action Foncer."),
     "tir_mobile": _a(
-        "Tir mobile", "🏃", "Partie de l'attaque", "Repos court", None, False,
+        "Tir mobile", "🏃", "Action", "Repos court", None, False,          # v54 : coûte l'action (1 / repos court)
         "—", "—",
         "Lors d'une attaque à distance, vous pouvez vous déplacer jusqu'à 3 m avant ou après le tir "
         "sans provoquer d'attaque d'opportunité. Ce tir ne subit pas de désavantage du fait d'un "

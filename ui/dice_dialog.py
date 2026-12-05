@@ -202,21 +202,54 @@ def die_icon(sides: int, size: int = 22) -> QIcon:
 _D20_CACHE: dict = {}
 
 
-def d20_icon(size: int = 22) -> QIcon:
-    key = (size, theme.current().key)                    # v53 : dessiné une fois par taille et par thème
-    if key in _D20_CACHE:
-        return _D20_CACHE[key]
+def _d20_pixmap(size: int, color: str) -> QPixmap:
     pix = QPixmap(size, size)
     pix.fill(QColor(0, 0, 0, 0))
     p = QPainter(pix)
     try:
-        paint_d20(p, QRectF(1, 1, size - 2, size - 2), theme.current().ornament, "20" if size >= 30 else "")
-    except TypeError:                                   # environnement de test sans Qt réel
+        paint_d20(p, QRectF(1, 1, size - 2, size - 2), color, "20" if size >= 30 else "")
+    finally:
         p.end()
-        return QIcon(pix)
-    p.end()
-    _D20_CACHE[key] = QIcon(pix)
-    return _D20_CACHE[key]
+    return pix
+
+
+def d20_icon(size: int = 22, hot: bool = False) -> QIcon:
+    """Petit d20 (couleur d'ornement) ; `hot` : version survolée (couleur d'accent). v54 : l'icône porte aussi sa
+    version survolée (mode Active) — un bouton d20 change de couleur sous la souris."""
+    t = theme.current()
+    key = (size, t.key, hot)                             # v53 : dessiné une fois par taille et par thème
+    if key in _D20_CACHE:
+        return _D20_CACHE[key]
+    try:
+        normal = _d20_pixmap(size, t.accent_text if hot else t.ornament)
+        icon = QIcon(normal)
+        if not hot:
+            icon.addPixmap(_d20_pixmap(size, t.accent_text), QIcon.Mode.Active)
+    except TypeError:                                   # environnement de test sans Qt réel
+        return QIcon(QPixmap(size, size))
+    _D20_CACHE[key] = icon
+    return icon
+
+
+def hover_d20_column(table, column: int, enabled=lambda row: True) -> None:
+    """v54 : colonne de d20 d'un tableau — curseur main et d20 éclairé (couleur d'accent) sous la souris."""
+    table.setMouseTracking(True)
+    state = {"row": -1}
+
+    def enter(row: int, col: int) -> None:
+        old = state["row"]
+        if old == row and col == column:
+            return
+        if old >= 0 and table.item(old, column) is not None and enabled(old):
+            table.item(old, column).setIcon(d20_icon(22))
+        state["row"] = -1
+        if col == column and table.item(row, column) is not None and enabled(row):
+            table.item(row, column).setIcon(d20_icon(22, hot=True))
+            state["row"] = row
+            table.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+        elif not table.property("hand_everywhere"):
+            table.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+    table.cellEntered.connect(enter)
 
 
 def d20_button(tip: str = "Lancer le d20") -> QToolButton:
@@ -379,7 +412,7 @@ class DiceRollDialog(QDialog):
             self.mode_btns[mode] = b
             modes.addWidget(b)
         # v52 : inspiration — 2024 : relancer le d20 et garder le nouveau ; 2014 : avantage à ce jet
-        eng = getattr(parent, "engine", None)
+        eng = None if getattr(spec, "entity", False) else getattr(parent, "engine", None)   # v54 : créature
         self.inspire_btn = None
         self._eng = eng
         if eng is not None and getattr(eng.ch, "inspiration", False) is True and spec.kind != "degats":
@@ -586,7 +619,7 @@ class DiceRollDialog(QDialog):
         self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + use["text"]
         self._done()
         if use["note"]:
-            self.other.setText(html.escape(use["note"]))
+            self.other.setText(html.escape(use["note"], quote=False))
         self.bardic_btn.setEnabled(False)
         if use["eloquence"]:                              # Éloquence : échec malgré le dé -> on garde l'inspiration
             self.bardic_keep_btn = QPushButton("↩ Raté quand même : garder le dé (Éloquence)")
@@ -599,7 +632,7 @@ class DiceRollDialog(QDialog):
     def _bardic_keep(self) -> None:
         msg = self._eng.keep_bardic_after_fail()
         if msg:
-            self.other.setText(html.escape(msg))
+            self.other.setText(html.escape(msg, quote=False))
         if self.bardic_keep_btn is not None:
             self.bardic_keep_btn.setEnabled(False)
 
@@ -730,10 +763,14 @@ def roll_dice(win, spec) -> "D.RollResult | None":
     """Ouvre la fenêtre de lancer (fond flouté semi-transparent) et renvoie le résultat."""
     if spec is None or dice_blocked(win):
         return None
+    D.sync_mode(spec)                                    # v54 : désavantage ajouté après coup -> deux d20
     eng = getattr(win, "engine", None)
+    if getattr(spec, "entity", False):                   # v54 : créature — ni Chanceux, ni Présage, ni avantages
+        eng = None                                       # sous condition du personnage (Yuan-Ti sur sa monture)
     if eng is not None and hasattr(eng, "prepare_d20_spec"):
         spec = eng.prepare_d20_spec(spec)               # v52 : Chanceux du Halfelin
-    if getattr(spec, "kind", "") in ("test", "competence", "sauvegarde", "attaque") and spec.mode != "échec":
+    if getattr(spec, "kind", "") in ("test", "competence", "sauvegarde", "attaque") and spec.mode != "échec" \
+            and eng is not None:
         from .niche_flows import portent_choice
         spec = portent_choice(win, spec)                # v53 : Présage (dés gardés au repos long)
         if spec is None:
@@ -925,7 +962,7 @@ class DamageRollDialog(QDialog):
             self.torrent_btn.clicked.connect(lambda _=False: self._torrent())
             buttons.addWidget(self.torrent_btn)
         self.bardic_btn = None                            # v54 : Inspiration martiale (Vaillance) reçue
-        eng = getattr(parent, "engine", None)
+        eng = None if getattr(spec, "entity", False) else getattr(parent, "engine", None)
         self._eng = eng
         if eng is not None and spec.kind == "degats" and hasattr(eng, "bardic_available_for") \
                 and eng.bardic_available_for("degats"):

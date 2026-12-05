@@ -145,6 +145,13 @@ def _chess():
             + R(12, 52, 40, 6, 2) + R(28, 26, 8, 10, 1, K))
 
 
+def _clothes():
+    """v54 : tenue (tunique à manches, col en V, ceinture) — vêtements de l'inventaire."""
+    body = P("M22 10 L28 8 C30 13 34 13 36 8 L42 10 L56 20 L50 30 L44 26 L44 56 L20 56 L20 26 L14 30 L8 20 Z")
+    return (body + S("M28 8 L32 18 L36 8", 2.4, K) + R(20, 38, 24, 5, 1, K) + R(30, 37, 5, 7, 1)
+            + L([(32, 44), (32, 56)], 1.6, K))
+
+
 def _generic():
     return _bag()
 
@@ -156,7 +163,7 @@ OBJECTS = {"objet_potion": _potion, "objet_parchemin": _scroll, "objet_anneau": 
            "objet_outil": _tools, "objet_torche": _torch, "objet_ration": _ration, "objet_corde": _rope,
            "objet_lanterne": _lantern, "objet_instrument": _instrument, "objet_gourde": _waterskin,
            "objet_coffre": _chest, "objet_cle": _key, "objet_des": _dice, "objet_cartes": _cards,
-           "objet_echecs": _chess, "objet": _generic}
+           "objet_echecs": _chess, "objet_vetements": _clothes, "objet": _generic}
 
 
 # v53 : icônes génériques (repli quand aucun dessin propre n'existe)

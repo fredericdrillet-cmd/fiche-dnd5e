@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import re
 from contextlib import contextmanager
 from typing import Callable, Iterable, Optional
 
@@ -152,8 +153,13 @@ def fill_combo(combo, items: Iterable[str], current: str = "", tips: Optional[di
         set_combo_text(combo, current)
 
 
+ENTITY_RE = re.compile(r"&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);")
+
+
 def make_label(text: str = "", role: str = "", wrap: bool = False, align=None) -> QLabel:
     lab = QLabel(text)
+    if text and "<" not in text and ENTITY_RE.search(text):   # v54 : « d&#x27;arme » (texte échappé sans balise)
+        lab.setTextFormat(Qt.TextFormat.RichText)          # Qt le prenait pour du texte brut
     if wrap and text and "<" not in text and BEGINNER() and GLOSSARY and GLOSSARY.find(text, 1):
         lab.setText(glossify(text))                       # v52 : mots du lexique soulignés + définitions
         lab.setToolTip("<qt>{}</qt>".format(glossary_html(text, limit=4)))

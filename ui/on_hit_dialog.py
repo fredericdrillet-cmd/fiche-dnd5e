@@ -15,6 +15,7 @@ class OnHitDialog(QDialog):
         super().__init__(win)
         self.setWindowTitle("L'attaque touche-t-elle ?" if hit_question else "L'attaque touche : bonus de dégâts")
         self.options = options
+        self.setMinimumWidth(620)                        # v54 : fenêtre « touche ? » plus large
         lay = QVBoxLayout(self)
         lay.addWidget(make_label(title + (" — coup critique : tous les dés seront doublés." if crit else ""), "head",
                                  wrap=True))

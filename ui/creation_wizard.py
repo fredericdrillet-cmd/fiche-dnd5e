@@ -282,11 +282,11 @@ class CreationWizard(QDialog):
         left.addWidget(make_label("Historique — cliquez une carte", "head"))
         self.bg_cards = CardPicker(self.pick_background, icon=64, cell=(124, 122), height=300)
         left.addWidget(self.bg_cards, 1)
-        lay.addLayout(left, 1)
+        lay.addLayout(left, 1)                            # v54 : moitié cartes, moitié fiche + langues
         right_w = QWidget()                               # v54 : colonne défilante — langues jamais écrasées
         right = QVBoxLayout(right_w)
         right.setContentsMargins(0, 0, 4, 0)
-        self.bg_panel.setMaximumWidth(380)
+        right_w.setMinimumWidth(300)                     # fiche et langues occupent toute la colonne (pas de vide)
         self.bg_panel.lang_list.setMinimumHeight(150)
         self.bg_panel.bg_view.setMinimumHeight(140)
         right.addWidget(self.bg_panel, 1)
@@ -296,7 +296,7 @@ class CreationWizard(QDialog):
                                              keys=lambda: self._feat_keys(self.engine.origin_feat()))
         bc.addWidget(self.bg_feat_panel)
         right.addWidget(self.bg_choices)
-        lay.addWidget(self._scroll(right_w), 2)
+        lay.addWidget(self._scroll(right_w), 1)
         self.pages.addWidget(w)
         # 3. classe (après l'historique)
         w, lay = self._page()
