@@ -117,6 +117,38 @@ class UiTests(unittest.TestCase):
         win.settings["mode_libre"] = True
         self.assertTrue(tab._free_tools())
 
+    def test_seule_l_initiative_lance_le_combat(self):
+        """Attaquer, lancer un sort, utiliser un outil ou une action hors combat ne démarre pas le combat ; le
+        bouton « Hors combat » lance l'initiative et démarre le combat."""
+        import ui.combat_tab as CT
+        import ui.dice_dialog as DD
+        from ui.main_window import MainWindow
+        win = MainWindow(DB)
+        e = mk(bg="Criminel", cls="Magicien")
+        e.ch.sorts["Magicien"] = [{"nom": "Projectile magique", "prepare": True}]
+        e.ch.outils.append("Matériel de contrefaçon")
+        win.engine.ch = e.ch
+        win.engine.normalize()
+
+        class Roll:
+            critical, natural, total, dice = "", 12, 15, []
+        olds = CT.roll_dice, CT.roll_damage_dialog, CT.ask_choice, DD.roll_dice
+        CT.roll_dice = DD.roll_dice = lambda *a, **k: Roll()
+        CT.roll_damage_dialog = lambda *a, **k: None
+        CT.ask_choice = lambda w, t, m, opts, *a, **k: opts[0] if opts else None
+        try:
+            for tid in [t["id"] for t in win.engine.turn_actions()]:
+                try:
+                    win.combat_tab._on_turn_tile(tid)
+                except Exception:                         # noqa: BLE001 — faux Qt : seul l'état de combat compte
+                    pass
+                self.assertFalse(win.engine.in_combat(), tid)
+            win.combat_tab._on_combat_toggle()
+            self.assertTrue(win.engine.in_combat())
+            self.assertEqual(win.engine.ch.initiative_jet, 15)
+        finally:
+            CT.roll_dice, CT.roll_damage_dialog, CT.ask_choice, DD.roll_dice = olds
+
     def test_fenetre_des_ajuste_sa_hauteur(self):
         from ui import dice_dialog as DD
         self.assertTrue(callable(getattr(DD.DiceRollDialog, "_fit_height", None)))
