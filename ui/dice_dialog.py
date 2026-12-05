@@ -629,6 +629,9 @@ class DiceRollDialog(QDialog):
             self.timer.stop()
         self.done(2)
 
+    def _fit_height(self) -> None:
+        fit_dialog_height(self)
+
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
         self._fit_height()
@@ -636,6 +639,20 @@ class DiceRollDialog(QDialog):
         if parent is not None:
             self.move(parent.frameGeometry().center() - self.rect().center())
         self.start()
+
+
+def fit_dialog_height(dialog) -> None:
+    """v54 : textes repliés (DD, réserve de PV) — hauteur calculée à la largeur réelle pour que rien ne se
+    chevauche (fenêtre des dés et fenêtre des dégâts)."""
+    dialog.adjustSize()
+    try:
+        lay = dialog.layout()
+        lay.activate()
+        need = lay.totalHeightForWidth(dialog.width()) if lay.hasHeightForWidth() else -1
+        if need > dialog.height():
+            dialog.resize(dialog.width(), need)
+    except (AttributeError, TypeError):
+        pass
 
 
 def with_mode(spec, mode: str):
@@ -1028,17 +1045,7 @@ class DamageRollDialog(QDialog):
             pass
 
     def _fit_height(self) -> None:
-        """v54 : textes repliés (DD, réserve de PV) — hauteur calculée à la largeur réelle pour que rien ne se
-        chevauche."""
-        self.adjustSize()
-        try:
-            lay = self.layout()
-            lay.activate()
-            need = lay.totalHeightForWidth(self.width()) if lay.hasHeightForWidth() else -1
-            if need > self.height():
-                self.resize(self.width(), need)
-        except (AttributeError, TypeError):
-            pass
+        fit_dialog_height(self)
 
     def finish_now(self) -> None:
         if self.phase == "roll":

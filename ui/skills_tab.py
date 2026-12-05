@@ -48,6 +48,10 @@ class SkillsTab(BaseTab):
         # v53 : outils et véhicules maîtrisés — bonus, expertise (outils de voleur du Roublard), jet
         self.tools_box = QGroupBox("Outils et véhicules")
         tl = QVBoxLayout(self.tools_box)
+        # v54 : maîtrises d'outils au choix (classe, historique, espèce) — nombre limité, indiqué
+        self.tool_panel = OptionSetsPanel(lambda: self.engine, lambda: self.changed(), keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"].startswith("outil:")})
+        tl.addWidget(self.tool_panel)
         self.tools_table = QTableWidget(0, 6)
         self.tools_table.setHorizontalHeaderLabels(["Outil / véhicule", "Carac.", "Bonus", "Expertise", "Source",
                                                     "Jet"])
@@ -55,8 +59,12 @@ class SkillsTab(BaseTab):
         style_table(self.tools_table, stretch_col=0, row_h=26 if compact else 30)
         self.tools_table.cellClicked.connect(self._on_tool_click)
         tl.addWidget(self.tools_table)
-        from PyQt6.QtWidgets import QComboBox, QPushButton
-        add_row = QHBoxLayout()
+        from PyQt6.QtWidgets import QComboBox, QPushButton, QWidget
+        self.tool_free_note = make_label("", "muted", wrap=True)
+        tl.addWidget(self.tool_free_note)
+        self.tool_add_w = QWidget()
+        add_row = QHBoxLayout(self.tool_add_w)
+        add_row.setContentsMargins(0, 0, 0, 0)
         self.tool_add_combo = QComboBox()
         self.tool_add_btn = QPushButton("Maîtriser")
         self.tool_add_btn.clicked.connect(self._on_tool_add)
@@ -65,8 +73,7 @@ class SkillsTab(BaseTab):
         add_row.addWidget(self.tool_add_combo, 1)
         add_row.addWidget(self.tool_add_btn)
         add_row.addWidget(self.tool_del_btn)
-        tl.addLayout(add_row)
-        ll.addWidget(self.tools_box)
+        tl.addWidget(self.tool_add_w)
         root.addWidget(left, 3)
 
         right = QVBoxLayout()
@@ -79,8 +86,10 @@ class SkillsTab(BaseTab):
         self.saves.setCursor(Qt.CursorShape.PointingHandCursor)
         self.saves.cellClicked.connect(self._on_save_click)
         sl.addWidget(self.saves)
-        sl.addStretch(1)                                  # v53 : tableau calé en haut de l'encart
-        right.addWidget(sbox, 3)
+        if compact:
+            fit_table_height(self.saves)
+        right.addWidget(sbox)
+        right.addWidget(self.tools_box, 3)                # v54 : sous les jets de sauvegarde (plus de défilement)
         if getattr(win, "no_dice", False) is True:       # v53 : assistant — colonnes utiles seulement, sans coupure
             for c in (5, 6, 7):
                 self.table.setColumnHidden(c, True)
@@ -103,6 +112,8 @@ class SkillsTab(BaseTab):
         root.addLayout(right, 2)
         if getattr(win, "no_dice", False) is True:        # v52 : assistant de création — pas de jet de dés
             self.table.setColumnHidden(self.ROLL_COL, True)
+            for c in (1, 5):                             # v54 : pas de d20 pour les outils ; nom lisible
+                self.tools_table.setColumnHidden(c, True)
             self.saves.setColumnHidden(self.SAVE_ROLL_COL, True)
             self.legend.setText("Clic sur une ligne : maîtrise · colonne « Expertise » : expertise.")
 
@@ -125,7 +136,15 @@ class SkillsTab(BaseTab):
                 self.win.statusBar().showMessage(msg, 6000)
             self.changed()
 
+    def _free_tools(self) -> bool:
+        """v54 : ajout libre d'outils réservé au Mode libre (hors assistant de création)."""
+        if getattr(self.win, "no_dice", False) is True:
+            return False
+        return not self.guided
+
     def _on_tool_add(self) -> None:
+        if not self._free_tools():
+            return
         name = self.tool_add_combo.currentText()
         if name and name not in self.ch.outils:
             self.ch.outils.append(name)
@@ -153,6 +172,16 @@ class SkillsTab(BaseTab):
             t.setItem(i, 3, cell("✔" if r["expertise"] else ("○" if r["expertise_possible"] else "—"), "center"))
             t.setItem(i, 4, cell(r["source"], "center"))
             t.setItem(i, 5, self._roll_cell("Test de {} ({})".format(r["nom"], r["carac"])))
+        self.tool_panel.refresh()
+        free = self._free_tools()
+        self.tool_add_w.setVisible(free)
+        missing = eng.tool_choices_missing()
+        note = "Maîtrises d'outils au choix : {} restante{}. ".format(missing, "s" * (missing > 1)) if missing else ""
+        if not free and getattr(self.win, "no_dice", False) is not True:
+            note += "Les autres maîtrises viennent de la classe, de l'historique, de l'espèce et des dons ; " \
+                    "ajout libre en Mode libre (Options)."
+        self.tool_free_note.setText(note.strip())
+        self.tool_free_note.setVisible(bool(note))
         names = [x["nom"] for x in self.db.tools] + list(INSTRUMENTS) + list(GAMES)
         owned = {r["nom"] for r in rows}
         with blocked(self.tool_add_combo):

@@ -114,6 +114,92 @@ def _key(name: str) -> str:
     return re.sub(r"[’']", "'", norm(name or "")).strip()
 
 
+# v54 : maîtrises d'outils « au choix » des espèces — (début du nom normalisé, total, catégories, outils nommés)
+RACE_TOOL_CHOICES = (
+    ("nain des collines", 1, (), ("Outils de forgeron", "Matériel de brasseur", "Outils de maçon")),
+    ("nain des montagnes", 1, (), ("Outils de forgeron", "Matériel de brasseur", "Outils de maçon")),
+    ("nain (marque de garde)", 1, (), ("Outils de forgeron", "Matériel de brasseur", "Outils de maçon")),
+    ("humain (marque de la fabrication)", 1, ("artisan",), ()),
+    ("satyre", 1, ("instrument",), ()),
+    ("autognome", 2, ("tout",), ()),
+    ("forgelier", 1, ("artisan",), ()),
+    ("vedalken", 1, ("tout",), ()),
+)
+CHOICE_WORDS = ("au choix", "choisissez", "un type", "un ensemble", "deux ", " ou ", "un instrument", "un jeu",
+                "votre choix", "de maison", "parmi")
+GENERIC_NAMES = ("outil d'artisan", "outils d'artisan", "instrument de musique", "un type d'outils", "type de jeu")
+
+
+def _vehicle(n: str) -> str:
+    if "vehicule" not in n:
+        return ""
+    return "Véhicules aquatiques" if re.search(r"marin|aquatique|navire", n) else "Véhicules terrestres"
+
+
+def parse_tool_text(text: str) -> list[tuple]:
+    """v54 — texte de maîtrise d'outils (historique) découpé en éléments :
+    ("fixe", nom) ou ("choix", total, catégories, noms proposés, libellé). Catégories : artisan, instrument, jeu,
+    vehicule, tout."""
+    text = re.sub(r"\s*\(voir chapitre \d+\)", "", text or "").strip().rstrip(".")
+    if not text or text in ("-", "—"):
+        return []
+    text = re.sub(r"^au choix\s*,\s*", "", text, flags=re.I)   # « Au choix, un jeu ou un instrument »
+    n_all = _key(text)
+    if re.match(r"(deux|un|une|choisissez-en deux)\b.*\b(au choix )?parmi\b", n_all) or \
+            n_all.startswith(("choisissez-en deux", "deux au choix", "un au choix parmi")):
+        parts = [text]                                   # « Deux au choix parmi a, b et c » : un seul choix
+    else:
+        parts = [p.strip() for p in re.split(r",", text) if p.strip()]
+    out = []
+    for part in parts:
+        n = _key(part)
+        if n.startswith(("probablement", "de preference")):   # commentaire, pas un outil
+            continue
+        if n.startswith("le jeu du caillou"):
+            out.append(("fixe", part.strip()))
+            continue
+        choice = any(w in " " + n + " " for w in CHOICE_WORDS) or n in GENERIC_NAMES or \
+            n.startswith(("un type", "un ", "une ")) or n in ("instrument de musique", "outil d'artisan",
+                                                             "outils d'artisan", "un jeu")
+        if not choice:
+            veh = _vehicle(n)
+            out.append(("fixe", veh or part.strip()))
+            continue
+        total = 2 if re.match(r"(deux|choisissez-en deux)\b", n) else 1
+        cats = set()
+        if "artisan" in n:
+            cats.add("artisan")
+        if "instrument" in n and "navigation" not in n:
+            cats.add("instrument")
+        if re.search(r"\bjeux?\b", n):
+            cats.add("jeu")
+        if "de maison" in n or re.search(r"un type d'outils?$", n):
+            cats.add("tout")
+        named = []
+        head = ""
+        for bit in re.split(r",|\bou\b|\bet\b|:|\bparmi\b", part):
+            bit = re.sub(r"^\s*(des|de la|du|les)\s+", "", bit)
+            b = _key(bit).strip(" .")
+            if b.startswith("choisissez"):
+                continue
+            m = re.match(r"(materiel|outils?|accessoires|kit|instruments?)\s+d", b)
+            if m:
+                head = bit.strip().split()[0]
+            elif b.startswith("d'") and head:                # « matériel d'herboriste, d'empoisonneur »
+                bit = "{} {}".format(head, bit.strip())
+                b = _key(bit)
+            veh = _vehicle(b)
+            if veh:
+                named.append(veh)
+            elif b and not re.search(r"artisan|instrument de musique|\bjeux?\b|au choix|^deux|^un au|type d'outil",
+                                     b):
+                named.append(bit.strip(" ."))
+        if not cats and not named:
+            cats.add("tout")
+        out.append(("choix", total, sorted(cats), named, part.strip()))
+    return out
+
+
 COIN_COPPER = {"pp": 1000, "po": 100, "pe": 50, "pa": 10, "pc": 1}   # v54 : valeur des pièces en pc
 
 class ToolsMixin:
@@ -135,9 +221,9 @@ class ToolsMixin:
         return None
 
     def class_tool_option_sets(self) -> list[dict]:
-        """Choix d'outil de la classe de départ (Artificier, Moine)."""
+        """Choix d'outil de la classe de départ (Artificier, Moine), de l'historique et de l'espèce."""
         if not self.ch.classes:
-            return []
+            return self.origin_tool_option_sets()
         first = self.ch.classes[0]["nom"]
         out = []
         inst_opts = {n: "{} — {}".format(v[0], v[3]) for n, v in INSTRUMENTS.items()}
@@ -152,12 +238,7 @@ class ToolsMixin:
             key = "outil:classe"
             chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:total]
             out.append({"key": key, "label": label, "total": total, "options": opts, "chosen": chosen})
-        if _key(GENERIC_GAME) in {_key(x) for x in self._raw_tool_sources()}:   # v53 : jeu précis au choix
-            key = "outil:jeu"
-            opts = {n: "{} — {}".format(v[0], v[2]) for n, v in GAMES.items()}
-            chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in opts][:1]
-            out.append({"key": key, "label": "Boîte de jeux : jeu maîtrisé", "total": 1, "options": opts,
-                        "chosen": chosen})
+        out += self.origin_tool_option_sets()             # v54 : historique et espèce
         if any(e["nom"] == "Barde" for e in self.ch.classes[1:]):   # multiclassage Barde : un instrument
             key = "outil:multiclasse_barde"
             chosen = [c for c in (self.ch.options_classe or {}).get(key, []) if c in inst_opts][:1]
@@ -176,17 +257,76 @@ class ToolsMixin:
             out += s["chosen"]
         return out
 
-    def _raw_tool_sources(self) -> list[str]:
-        """Outils de l'historique, des dons / sous-classes et ajoutés à la main (sans les choix de classe)."""
+    def _background_tool_items(self) -> list[tuple]:
         bg = (self.db.backgrounds.get(self.ch.historique) or {}).get("outil_maitrise", "") or ""
-        raw = [x.strip() for x in re.split(r",| et ", bg) if x.strip() and x.strip() not in ("-", "—")]
+        return parse_tool_text(bg)
+
+    def _raw_tool_sources(self) -> list[str]:
+        """Outils de l'historique (sans les choix), des dons / sous-classes et ajoutés à la main."""
         out = []
-        for x in raw:                                    # « un type de boîte de jeux », « un instrument »…
-            nx = _key(x)
-            out.append(GENERIC_GAME if "jeu" in nx else GENERIC_INSTRUMENT if "instrument" in nx else
-                       "Véhicules terrestres" if "vehicules terrestres" in nx else
-                       "Véhicules aquatiques" if "vehicules aquatiques" in nx else x)
+        for item in self._background_tool_items():
+            if item[0] == "fixe":
+                for x in re.split(r"\s+et\s+(?=[A-ZÀ-Ü]|outils|matériel|accessoires|kit)", item[1]):
+                    out.append(x.strip())
         return out + list(self.granted_tools()) + list(self.ch.outils or [])
+
+    def tool_choice_options(self, cats, named=()) -> dict:
+        """Outils proposés pour un choix : catégories (artisan, instrument, jeu, tout) et outils nommés."""
+        opts: dict = {}
+        tools = list(self.db.tools)
+        for name in named:
+            t = self.tool_data(name)
+            veh = _vehicle(_key(name))
+            label = veh or (t["nom"] if t else name)
+            opts[label] = (t or {}).get("utilisation", "") or ""
+        if "artisan" in cats or "tout" in cats:
+            for t in tools:
+                if "tout" in cats or t.get("categorie") == "Outils d'artisan":
+                    opts.setdefault(t["nom"], t.get("utilisation", "") or "")
+        if "instrument" in cats or "tout" in cats:
+            for n, v in INSTRUMENTS.items():
+                opts.setdefault(n, "{} — {}".format(v[0], v[3]))
+        if "jeu" in cats or "tout" in cats:
+            for n, v in GAMES.items():
+                opts.setdefault(n, "{} — {}".format(v[0], v[2]))
+        return opts
+
+    def origin_tool_option_sets(self) -> list[dict]:
+        """v54 — maîtrises d'outils au choix de l'historique (« un type d'outils d'artisan », « deux au choix
+        parmi… ») et de l'espèce (Nain : forgeron, brasseur ou maçon ; Satyre : un instrument…)."""
+        out = []
+        chosen_all = self.ch.options_classe or {}
+        idx = 0
+        first_game = True
+        for item in self._background_tool_items():
+            if item[0] != "choix":
+                continue
+            _k, total, cats, named, label = item
+            if cats == ["jeu"] and not named and total == 1 and first_game:
+                key, first_game = "outil:jeu", False          # clé historique (sauvegardes v53)
+            else:
+                key = "outil:historique:{}".format(idx)
+                idx += 1
+            opts = self.tool_choice_options(cats, named)
+            out.append({"key": key, "label": "Historique : {}".format(label), "total": total, "options": opts,
+                        "chosen": [c for c in chosen_all.get(key, []) if c in opts][:total]})
+        if first_game and _key(GENERIC_GAME) in {_key(x) for x in self._raw_tool_sources()}:   # v53 : « Boîte de
+            opts = self.tool_choice_options(["jeu"])                               # jeux » ajoutée : jeu précis
+            out.append({"key": "outil:jeu", "label": "Boîte de jeux : jeu maîtrisé", "total": 1, "options": opts,
+                        "chosen": [c for c in chosen_all.get("outil:jeu", []) if c in opts][:1]})
+        race = _key(self.ch.race or "")
+        for start, total, cats, named in RACE_TOOL_CHOICES:
+            if race.startswith(start):
+                key = "outil:espece"
+                opts = self.tool_choice_options(cats, named)
+                out.append({"key": key, "label": "Espèce : outil{} au choix".format("s" * (total > 1)),
+                            "total": total, "options": opts,
+                            "chosen": [c for c in chosen_all.get(key, []) if c in opts][:total]})
+                break
+        return out
+
+    def tool_choices_missing(self) -> int:
+        return sum(s["total"] - len(s["chosen"]) for s in self.class_tool_option_sets())
 
     def tool_proficiencies(self) -> list[str]:
         """Tous les outils maîtrisés (noms du catalogue quand ils y sont), sans doublon."""
@@ -438,13 +578,18 @@ class ToolsMixin:
     def tool_rows(self) -> list[dict]:
         """Lignes de la section « Outils et véhicules » : outils maîtrisés avec bonus et source."""
         from . import rules as R
-        cls = {_key(x) for x in self.class_tools()}
+        origin = {}
+        for s in self.origin_tool_option_sets():          # v54 : choix de l'historique / de l'espèce
+            for c in s["chosen"]:
+                origin[_key(c)] = "Espèce" if s["key"] == "outil:espece" else "Historique"
+        cls = {_key(x) for x in self.class_tools()} - set(origin)
         manual = {_key(x) for x in (self.ch.outils or [])}
         out = []
         for name in self.tool_proficiencies():
             t = self.tool_data(name) or {}
             d = self.tool_check_detail(name)
-            src = "Classe" if _key(name) in cls else "Ajouté" if _key(name) in manual else "Historique / don"
+            src = "Classe" if _key(name) in cls else origin.get(_key(name)) or (
+                "Ajouté" if _key(name) in manual else "Historique / don")
             out.append({"nom": name, "carac": d["carac"], "bonus": d["bonus"], "texte": R.fmt_bonus(d["bonus"]),
                         "expertise": d.get("expertise", False), "source": src,
                         "expertise_possible": _key(name) in {_key(x) for x in self.tool_expertise_options()},

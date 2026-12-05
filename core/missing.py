@@ -251,6 +251,8 @@ class MissingChoicesMixin:
                 add("race", "Ascendance draconique", n, "Couleur du dragon ancestral à choisir")
             elif st["key"].startswith("espece:"):        # v53 : lignées, héritages et options d'espèce
                 add("race", "Choix de l'espèce", n, "{} : {} à choisir".format(st["label"], n))
+            elif st["key"].startswith("outil:"):         # v54 : outils au choix (encart des outils, Compétences)
+                add("caracteristiques", "Compétences", n, "Outils — {} : {} à choisir".format(st["label"], n))
             elif st["key"].startswith("doublon:"):       # v54 : maîtrise de remplacement (onglet Compétences)
                 add("caracteristiques", "Compétences", n, "{} : {} à choisir".format(st["label"], n))
             elif st["key"].startswith("don:"):
