@@ -43,6 +43,7 @@ class RollSpec:
     floor_label: str = ""                                # source du plancher (affichée)
     reroll_ones: str = ""                                # v52 : Chanceux du Halfelin (relance des 1 naturels)
     luck_dice: list[int] = field(default_factory=list)   # v52 : don Chanceux 2014 (d20 déjà lancés, + 1)
+    luck_label: str = "Chanceux"                       # v54 : ou « Fragment de possibilité »
     ability: str = ""                                    # v53 : caractéristique du jet (avantages sous condition)
     skill: str = ""                                      # v53 : compétence du jet
     forced_d20: int = 0                                  # v53 : Présage (dé gardé à la place du d20)
@@ -177,6 +178,7 @@ class DamageSpec:
     calcul: str = ""                          # v46 : détail lisible « 1d8 - 1 (Mod. FOR) + 3 (…) = 1d8 + 2 »
     save: dict = field(default_factory=dict)  # v54 : sort à JS de la cible {dd, carac, succes: moitie|aucun|toujours|texte}
     type_choices: list = field(default_factory=list)   # v54 : types au choix (arme improvisée), demandés aux dégâts
+    maximise: bool = False                    # v54 : chaque dé au maximum (Potion de puissance maximale, Pic)
 
 
 def save_banner(save: dict) -> str:
@@ -355,6 +357,6 @@ def roll_damage(spec: DamageSpec, rng=None) -> DamageResult:
     dice = []
     for sign, count, sides in groups:
         for _ in range(count):
-            dice.append((sides, rng.randint(1, sides), sign))
+            dice.append((sides, sides if spec.maximise else rng.randint(1, sides), sign))
     total = sum(sign * v for _, v, sign in dice) + flat
     return DamageResult(dice, flat, max(0, total) if spec.kind != "de" else total)

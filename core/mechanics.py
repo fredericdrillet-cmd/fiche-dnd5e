@@ -108,6 +108,39 @@ _register("potion_amitie_animale", "Amitié avec les animaux", "🐾", "Bonus", 
           "Vous pouvez lancer Amitié avec les animaux (DD 13) à volonté.")
 _register("huile_insaisissable", "Insaisissable", "🫧", "Bonus", "Huile d'insaisissabilité", "8 heures",
           "Effet de Liberté de mouvement ; vous pouvez traverser une ouverture d'au moins 2,5 cm.")
+# v54 : derniers consommables qui n'étaient décrits qu'en texte
+_register("potion_forme_aqueuse", "Forme aqueuse", "💧", "Bonus", "Potion de forme aqueuse", "10 minutes",
+          "Vous devenez un amas d'eau : vitesse de nage 9 m, vous pouvez traverser les espaces étroits, résistance "
+          "aux dégâts non magiques, avantage aux JS de Force, Dextérité et Constitution ; vous ne pouvez ni parler, "
+          "ni attaquer, ni lancer de sorts, ni activer d'objet magique.", resistances=["dégâts non magiques"],
+          notes=["Vitesse de nage 9 m", "Ni parole, ni attaque, ni sort, ni objet magique"])
+_register("huile_etheree", "Forme éthérée (huile)", "👻", "Bonus", "Huile éthérée", "1 heure",
+          "Effets du sort Forme éthérée : vous passez dans le plan éthéré (frontière éthérée), vous voyez et "
+          "entendez le plan d'origine à 18 m, mais n'y affectez rien et rien ne vous y affecte, sauf ce qui "
+          "touche le plan éthéré. Vous traversez les objets et créatures du plan d'origine.",
+          notes=["Plan éthéré : ni affecté ni affectant le plan d'origine", "Perception limitée à 18 m (en gris)"])
+_register("huile_affutage", "Huile d'affûtage", "🔪", "Bonus", "Huile d'affûtage", "1 heure",
+          "L'arme tranchante ou perforante enduite (ou 5 munitions) devient magique : +3 aux jets d'attaque et de "
+          "dégâts (appliqué automatiquement à l'arme enduite).", notes=["+3 attaque et dégâts (arme enduite)"])
+_register("potion_puissance_max", "Puissance maximale", "💥", "Bonus", "Potion de puissance maximale", "1 minute",
+          "Le premier sort de dégâts de niveau 4 ou moins lancé dans la minute inflige le maximum sur chaque dé "
+          "(appliqué automatiquement au prochain jet de dégâts du sort).",
+          notes=["Prochain sort de dégâts (niv. 4 ou moins) : dés au maximum"])
+_register("fragments_possibilite", "Fragments de possibilité", "🔮", "Bonus", "Potion de possibilités", "8 heures",
+          "Dépensez un fragment lors d'un jet d'attaque, d'un test ou d'un JS pour lancer un d20 de plus et "
+          "choisir lequel garder (bouton dans la fenêtre des dés), ou lors d'une attaque contre vous.",
+          notes=["Un d20 de plus au choix (bouton « Fragment » des jets)"])
+_register("potion_majeste_dragons", "Majesté des dragons", "🐲", "État", "Potion de majesté des dragons", "1 heure",
+          "Vous êtes transformé en dragon adulte : vous utilisez ses statistiques (sauf langues, personnalité et "
+          "souvenirs), sans Changement de forme, actions légendaires ni de repaire. L'équipement se fond dans la "
+          "forme ou tombe au sol.", notes=["Statistiques du dragon adulte (MJ)", "Vol, souffle et immunité de l'espèce",
+                                           "Ni actions légendaires ni de repaire"])
+
+# v54 : écaille de la potion de majesté des dragons -> type de dégâts du souffle / immunité
+DRAGON_KINDS = {"Rouge": "feu", "Or": "feu", "Airain": "feu", "Bleu": "foudre", "Bronze": "foudre",
+                "Vert": "poison", "Noir": "acide", "Cuivre": "acide", "Blanc": "froid", "Argent": "froid",
+                "Améthyste": "force", "Cristal": "radiant", "Émeraude": "psychique", "Saphir": "tonnerre",
+                "Topaze": "necrotique"}
 for _giant, _force in (("des collines", 21), ("des pierres", 23), ("du givre", 23), ("du feu", 25),
                        ("des nuages", 27), ("des tempêtes", 29)):
     _register("potion_force_" + norm(_giant).replace(" ", "_"), f"Force de géant {_giant}", "💪", "Bonus",
@@ -188,6 +221,8 @@ MECH: dict[str, dict] = {
     "pic_oeil": {"competences": {"Perception": [ADV]}},
     "pic_yeux_peints": {"competences": {"Perception": [DIS]}},
     "potion_forme_gazeuse": {"js": {"Force": [ADV], "Dextérité": [ADV], "Constitution": [ADV]}},
+    "potion_forme_aqueuse": {"js": {"Force": [ADV], "Dextérité": [ADV], "Constitution": [ADV]},
+                             "resistances": ["dégâts non magiques"]},
     "potion_invulnerabilite": {"resistances": ["tous les dégâts"]},
     "peau_ecorce": {"ca_min": 16},
     "invisible": {"attaque": [ADV]}, "invisibilite_sort": {"attaque": [ADV]}, "invisibilite_sup": {"attaque": [ADV]},
@@ -228,6 +263,11 @@ def mech(key: str) -> dict:
 
 # ------------------------------------------------------------------------------------------------ potions
 POTION_RULES = [   # (fragment de nom normalisé, action) — l'ordre compte
+    # v54 : consommables autrefois narratifs
+    ("forme aqueuse", ("effet", "potion_forme_aqueuse")), ("huile etheree", ("effet", "huile_etheree")),
+    ("affutage", ("affutage", None)), ("puissance maximale", ("effet", "potion_puissance_max")),
+    ("possibilites", ("possibilites", None)), ("majeste des dragons", ("dragon", None)),
+    ("jouvence", ("jouvence", None)), ("longevite", ("jouvence", None)),
     ("guerison supreme", ("soin", "10d4+20")), ("guerison superieure", ("soin", "8d4+8")),
     ("guerison majeure", ("soin", "4d4+4")), ("guerison", ("soin", "2d4+2")),
     # v53 : noms « Potion de soins … » (traduction 2024, objets saisis à la main)

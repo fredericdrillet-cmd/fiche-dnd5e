@@ -459,6 +459,16 @@ class DiceRollDialog(QDialog):
                     "lancez un d20 de plus et gardez le meilleur de tous." if old else "avantage à ce jet."))
                 self.luck_btn.clicked.connect(lambda _=False: self._luck())
                 modes.addWidget(self.luck_btn)
+        self.frag_btn = None                              # v54 : Potion de possibilités (fragments)
+        if eng is not None and hasattr(eng, "possibility_left") and spec.kind in ("test", "competence", "sauvegarde",
+                                                                                   "attaque", "sort"):
+            left = eng.possibility_left()
+            if isinstance(left, int) and left > 0:
+                self.frag_btn = QPushButton("🔮 Fragment ({})".format(left))
+                self.frag_btn.setToolTip("Dépense un fragment de possibilité : un d20 de plus, vous gardez le "
+                                         "meilleur (après l'avantage ou le désavantage du jet d'origine).")
+                self.frag_btn.clicked.connect(lambda _=False: self._fragment())
+                modes.addWidget(self.frag_btn)
         self.favor_btn = None                             # v53 : Favori des dieux (Âme divine) — après le jet
         if eng is not None and hasattr(eng, "favored_left") and spec.kind in ("attaque", "sauvegarde") \
                 and eng.favored_left():
@@ -542,9 +552,10 @@ class DiceRollDialog(QDialog):
                 die.set_choice(kept=i == kept, dimmed=i != kept)
                 self.captions[i].setText("<b style='color:{}'>✔ Retenu</b>".format(self._accent) if i == kept
                                          else "<span style='color:gray'>✖ Écarté</span>")
-        if getattr(self.spec, "luck_dice", None):        # v52 : don Chanceux 2014
-            self.other.setText("Chanceux : {} — on garde le meilleur → <b>{}</b>".format(
-                ", ".join(str(x) for x in r.d20s), r.natural))
+        if getattr(self.spec, "luck_dice", None):        # v52 : don Chanceux 2014 ; v54 : fragment
+            self.other.setText("{} : {} — on garde le meilleur → <b>{}</b>".format(
+                html.escape(getattr(self.spec, "luck_label", "Chanceux")), ", ".join(str(x) for x in r.d20s),
+                r.natural))
         elif len(r.d20s) == 2:
             rule = "on garde le meilleur" if self.spec.mode == "avantage" else "on garde le moins bon"
             self.other.setText("{} : {} et {} — {} → <b>{}</b>".format(
@@ -654,6 +665,12 @@ class DiceRollDialog(QDialog):
     def _dephase(self) -> None:
         self._eng.spend_dephasing()
         self.dephased = True
+        self._reroll(self.spec.mode)
+
+    def _fragment(self) -> None:
+        if not self._eng.spend_possibility():
+            return
+        self.fragment = True
         self._reroll(self.spec.mode)
 
     def _luck(self) -> None:
@@ -803,6 +820,12 @@ def roll_dice(win, spec) -> "D.RollResult | None":
             backdrop.dispose()
         if getattr(dialog, "reroll_mode", None) is None:
             break
+        if getattr(dialog, "fragment", False) is True:   # v54 : fragment — d20 retenu + 1 d20, on garde le meilleur
+            import dataclasses
+            note = ((spec.note + " — ") if spec.note else "") + "Fragment de possibilité dépensé."
+            spec = dataclasses.replace(spec, luck_dice=[dialog.result.natural], luck_label="Fragment de possibilité",
+                                       note=note)
+            continue
         if getattr(dialog, "lucky", False) is True:      # v52 : don Chanceux
             import dataclasses
             note = ((spec.note + " — ") if spec.note else "") + "Point de chance dépensé."

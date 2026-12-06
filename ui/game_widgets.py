@@ -236,6 +236,17 @@ def use_consumable(win, source: str, index: int) -> str:
         if not picked:
             return ""
         choice = labels[picked]
+    elif kind == "affutage":                              # v54 : arme enduite
+        weapons = win.engine.sharpenable_weapons()
+        if len(weapons) > 1:
+            choice = ask_choice(win, "Huile d'affûtage", "Quelle arme enduisez-vous (+3 pendant 1 heure) ?", weapons)
+            if not choice:
+                return ""
+    elif kind == "dragon":                                # v54 : espèce du dragon de l'écaille
+        choice = ask_choice(win, "Potion de majesté des dragons", "De quel dragon provient l'écaille en "
+                            "suspension dans la potion ?", list(M.DRAGON_KINDS))
+        if not choice:
+            return ""
     msg = win.engine.use_consumable(source, index, choice=choice)
     win.statusBar().showMessage("🧪 " + msg, 8000)
     win.changed()

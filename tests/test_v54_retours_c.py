@@ -144,7 +144,7 @@ class RetoursDTests(unittest.TestCase):
 
     def test_actions_a_de_supplementaire(self):
         eng = make()
-        slot = eng.ch.armes_cac[0] = {"nom": "Masse d'armes", "bonus": 0}
+        slot = eng.ch.armes_cac[0] = {"nom": "Masse d’armes", "bonus": 0}
         rows = {r.get("cle") for r in eng.weapon_actions(slot)}
         for key, die in (("tenacite", "1d4"), ("arret_coeur", "1d6")):
             if key in rows:
@@ -196,6 +196,109 @@ class RetoursDTests(unittest.TestCase):
             eng.add_magic_item(potion)
             eng.use_consumable("objet", len(eng.ch.objets_magiques) - 1)
             self.assertIn(key, eng.ch.effets_actifs, potion)
+
+
+
+class ConsommablesAutomatisesTests(unittest.TestCase):
+    """Les sept consommables autrefois « narratifs » ont un effet calculé."""
+
+    def drink(self, eng, potion, choice=""):
+        eng.add_magic_item(potion)
+        return eng.use_consumable("objet", len(eng.ch.objets_magiques) - 1, choice=choice)
+
+    def test_plus_aucun_narratif(self):
+        from core import mechanics as M
+        for name in ("Huile éthérée", "Huile d'affûtage", "Élixir de jouvence", "Potion de forme aqueuse",
+                     "Potion de majesté des dragons", "Potion de puissance maximale", "Potion de possibilités"):
+            self.assertNotEqual(M.potion_action(name)[0], "narratif", name)
+            self.assertIn(name, DB.magic_items, name)
+
+    def test_forme_aqueuse_avantage_js_et_resistance(self):
+        eng = make()
+        self.drink(eng, "Potion de forme aqueuse")
+        self.assertIn("potion_forme_aqueuse", eng.ch.effets_actifs)
+        self.assertTrue(eng.save_mods("Constitution")["avantage"])
+        self.assertFalse(eng.save_mods("Sagesse")["avantage"])
+
+    def test_huile_etheree(self):
+        eng = make()
+        self.drink(eng, "Huile éthérée")
+        self.assertIn("huile_etheree", eng.ch.effets_actifs)
+
+    def test_huile_d_affutage_plus_3_sur_l_arme_enduite(self):
+        eng = make()
+        eng.ch.armes_cac[0] = {"nom": "Épée longue", "bonus": 0}
+        eng.ch.armes_cac[1] = {"nom": "Masse d’armes", "bonus": 0}
+        before = eng.weapon_stats(eng.ch.armes_cac[0])["attaque"]
+        mace = eng.weapon_stats(eng.ch.armes_cac[1])["attaque"]
+        self.assertEqual(eng.sharpenable_weapons(), ["Épée longue"])     # masse : contondante
+        self.drink(eng, "Huile d'affûtage")
+        self.assertEqual(eng.weapon_stats(eng.ch.armes_cac[0])["attaque"], before + 3)
+        self.assertEqual(eng.weapon_stats(eng.ch.armes_cac[1])["attaque"], mace)
+        self.assertIn("Huile d'affûtage", str(eng.weapon_damage_spec(eng.ch.armes_cac[0]).flat_labels))
+
+    def test_huile_d_affutage_sans_arme_conservee(self):
+        eng = make()
+        eng.ch.armes_cac = [{"nom": "", "bonus": 0} for _ in range(4)]
+        eng.ch.armes_distance = [{"nom": "", "bonus": 0} for _ in range(4)]
+        eng.add_magic_item("Huile d'affûtage")
+        n = len(eng.ch.objets_magiques)
+        msg = eng.use_consumable("objet", n - 1)
+        self.assertIn("aucune arme", msg)
+        self.assertEqual(len(eng.ch.objets_magiques), n)                 # pas consommée
+
+    def test_majeste_des_dragons(self):
+        eng = make()
+        self.drink(eng, "Potion de majesté des dragons", "Rouge")
+        self.assertIn("potion_majeste_dragons", eng.ch.effets_actifs)
+        self.assertIn("immun_feu", eng.ch.effets_actifs)
+
+    def test_puissance_maximale_des_au_maximum_puis_consommee(self):
+        from core import dice as D
+        eng = make([{"nom": "Magicien", "niveau": 5, "sous_classe": "", "pv_jets": []}])
+        self.drink(eng, "Potion de puissance maximale")
+        res = eng.spell_resolution("Boule de feu", 3)
+        self.assertEqual(eng.apply_max_damage(res), "Puissance maximale")
+        self.assertEqual(D.roll_damage(res["degats"]).total, 48)       # 8d6 au maximum
+        self.assertNotIn("potion_puissance_max", eng.ch.effets_actifs)
+        self.assertEqual(eng.apply_max_damage(eng.spell_resolution("Boule de feu", 3)), "")
+        eng.add_effect("potion_puissance_max")                          # niveau 5 : trop haut
+        self.assertEqual(eng.apply_max_damage(eng.spell_resolution("Boule de feu", 5)), "")
+
+    def test_fragments_de_possibilite(self):
+        from core import dice as D
+        eng = make()
+        self.drink(eng, "Potion de possibilités")
+        self.assertEqual(eng.possibility_left(), 2)
+        self.assertNotIn("fragments_possibilite", eng.ch.effets_potions)   # 8 heures : survit au repos court
+        self.assertTrue(any(o.get("fragment") for o in eng.defense_options("attaque")))
+        self.assertTrue(eng.spend_possibility())
+        self.assertTrue(eng.use_defense(next(o for o in eng.defense_options("attaque") if o.get("fragment")))
+                        ["desavantage"])
+        self.assertEqual(eng.possibility_left(), 0)
+        self.assertNotIn("fragments_possibilite", eng.ch.effets_actifs)
+        spec = D.RollSpec("Test", [], mode="", luck_dice=[3], luck_label="Fragment de possibilité")
+        r = D.roll_d20(spec)
+        self.assertEqual(r.natural, max(r.d20s))
+
+    def test_elixir_de_jouvence(self):
+        import random
+        eng = make()
+        msg = self.drink(eng, "Élixir de jouvence")
+        self.assertIn("rajeunissement", msg)
+        self.assertEqual(eng.ch.etat_classe["elixirs_jouvence"], 1)
+        self.assertLessEqual(eng.ch.etat_classe["jouvence_ans"], -7)
+        self.assertIn("Élixir de jouvence", eng.ch.notes)
+        eng.add_magic_item("Élixir de jouvence")
+        rng = random.Random()
+        rng.randint = lambda a, b: a                       # 1 au d100 : la malchance de 10 % tombe
+        msg = eng.use_consumable("objet", len(eng.ch.objets_magiques) - 1, rng=rng)
+        self.assertIn("vieillissement", msg)
+
+    def test_bouton_fragment_dans_la_fenetre_des_des(self):
+        src = (ROOT / "ui" / "dice_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("possibility_left", src)
+        self.assertIn("luck_label=\"Fragment de possibilité\"", src)
 
 
 if __name__ == "__main__":

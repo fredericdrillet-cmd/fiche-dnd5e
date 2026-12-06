@@ -1656,8 +1656,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             magic = 1                                    # Arme de pacte améliorée (2014)
             slot = dict(slot, affichage=(slot.get("affichage") or w["nom"]) + " (Arme de pacte améliorée)")
         mod = self.mod(ab)
-        attack = mod + (self.prof if prof else 0) + magic
+        sharp = self.sharpening_bonus(w["nom"])          # v54 : Huile d'affûtage (+3 à l'arme enduite)
+        attack = mod + (self.prof if prof else 0) + magic + sharp
         notes: list[str] = list(model_notes)
+        if sharp:
+            notes.append("Huile d'affûtage : +3 au toucher et aux dégâts (arme magique)")
         if w["type"] == "distance" and self.style_active("Archerie"):
             attack += 2
             notes.append("Archerie : +2 au toucher")
@@ -1697,6 +1700,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if bow_dmg:
             flat += bow_dmg
             terms.append(("Objet : " + bow_src, bow_dmg))
+        if sharp:
+            flat += sharp
+            terms.append(("Huile d'affûtage", sharp))
         if offhand:
             notes.append("Main secondaire : modificateur {} aux dégâts{}".format(
                 "ajouté (style Combat à deux armes)" if twf and mod > 0 else

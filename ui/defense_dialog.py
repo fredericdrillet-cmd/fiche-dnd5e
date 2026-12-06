@@ -141,7 +141,8 @@ class DefenseDialog(QDialog):
             self.atk_reacts.addWidget(make_label("Réactions possibles avant les dégâts :", "muted"))
         for o in opts:
             b = QPushButton("◆ {} — {}".format(o["label"], o["cout"]) if o["cout"] else "◆ " + o["label"])
-            b.setToolTip(rich_tip(o["label"], "Dépense un point de chance (pas de réaction)." if o.get("chance")
+            b.setToolTip(rich_tip(o["label"], "Dépense un point de chance (pas de réaction)." if o.get("chance") else
+                                  "Dépense un fragment de possibilité (pas de réaction)." if o.get("fragment")
                                   else "Utilise votre réaction de ce round."))
             b.clicked.connect(lambda _=False, opt=o: self._use(opt))
             self.atk_reacts.addWidget(b)

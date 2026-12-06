@@ -119,6 +119,9 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
     if not res:
         return ""
     mode = res["mode"]
+    maxed = engine.apply_max_damage(res) if hasattr(engine, "apply_max_damage") else ""
+    if maxed:                                             # v54 : Potion de puissance maximale / Pic de magie sauvage
+        win.statusBar().showMessage("{} : dés de dégâts au maximum pour {}.".format(maxed, res["nom"]), 10000)
     if mode == "reserve":                                 # v52 : Sommeil, Couleurs dansantes (2014)
         r = roll_damage_dialog(win, res["reserve"])
         if r is not None:

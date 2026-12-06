@@ -470,6 +470,78 @@ class ExtrasMixin:
                 out.append({"nom": it["nom"], "source": "objet", "index": i, "qte": 1})
         return out
 
+    LONG_POTION_EFFECTS = ("fragments_possibilite",)     # v54 : 8 heures, survivent à un repos court
+
+    def sharpenable_weapons(self) -> list[str]:
+        """v54 : armes équipées tranchantes ou perforantes (cibles de l'huile d'affûtage)."""
+        out = []
+        for slot in list(self.ch.armes_cac) + list(self.ch.armes_distance):
+            w = self.db.weapons.get((slot or {}).get("nom", ""))
+            if w and norm(w.get("type_degats", "")) in ("tranchant", "perforant") and w["nom"] not in out:
+                out.append(w["nom"])
+        return out
+
+    def sharpening_bonus(self, weapon_name: str) -> int:
+        """v54 : +3 de l'huile d'affûtage sur l'arme enduite (tant que l'état est actif)."""
+        if "huile_affutage" in self.ch.effets_actifs and self.ch.etat_classe.get("huile_affutage") == weapon_name:
+            return 3
+        return 0
+
+    def possibility_left(self) -> int:
+        """v54 : fragments de possibilité restants (Potion de possibilités)."""
+        if "fragments_possibilite" not in self.ch.effets_actifs:
+            return 0
+        return max(0, int(self.ch.etat_classe.get("fragments_possibilite", 0) or 0))
+
+    def spend_possibility(self) -> bool:
+        left = self.possibility_left()
+        if not left:
+            return False
+        self.ch.etat_classe["fragments_possibilite"] = left - 1
+        if left == 1:
+            self.remove_effect("fragments_possibilite")
+        return True
+
+    def max_damage_source(self, level: int) -> str:
+        """v54 : état qui met au maximum les dés du prochain sort de dégâts ('' si aucun)."""
+        if "potion_puissance_max" in self.ch.effets_actifs and int(level or 0) <= 4:
+            return "potion_puissance_max"
+        if "pic_degats_max" in self.ch.effets_actifs:
+            return "pic_degats_max"
+        return ""
+
+    def apply_max_damage(self, res: dict) -> str:
+        """v54 : dés au maximum sur les dégâts d'un sort (Potion de puissance maximale, Pic de magie sauvage).
+        L'état est consommé par le premier sort qui inflige des dégâts. Renvoie le nom de l'état utilisé."""
+        specs = [res.get(k) for k in ("degats", "rayon_degats", "explosion") if res and res.get(k) is not None]
+        key = self.max_damage_source(res.get("niveau", 0)) if specs else ""
+        if not key:
+            return ""
+        label = FX.EFFECTS[key]["nom"]
+        for spec in specs:
+            spec.maximise = True
+            spec.note = ((spec.note + " — ") if spec.note else "") + label + " : chaque dé au maximum."
+        self.remove_effect(key)
+        return label
+
+    def drink_youth_elixir(self, rng=None, roll: Optional[int] = None) -> str:
+        """v54 : Élixir de jouvence — 1d6+6 ans de moins (minimum 13) ; chaque nouvelle dose a 10 % de chance
+        cumulative de faire vieillir d'autant. Le résultat est noté dans les notes de campagne."""
+        rng = rng or random
+        drunk = int(self.ch.etat_classe.get("elixirs_jouvence", 0) or 0)
+        self.ch.etat_classe["elixirs_jouvence"] = drunk + 1
+        years = roll if roll is not None else rng.randint(1, 6) + 6
+        older = drunk > 0 and rng.randint(1, 100) <= 10 * drunk
+        total = int(self.ch.etat_classe.get("jouvence_ans", 0) or 0) + (years if older else -years)
+        self.ch.etat_classe["jouvence_ans"] = total
+        text = "{} de {} ans (1d6 + 6){} — bilan des élixirs : {:+d} ans d'âge physique (minimum 13 ans)".format(
+            "vieillissement" if older else "rajeunissement", years,
+            " — malchance ({} % de risque)".format(10 * drunk) if older else
+            " (risque de {} % évité)".format(10 * drunk) if drunk else "", total)
+        line = "Élixir de jouvence : " + text + "."
+        self.ch.notes = (self.ch.notes.rstrip() + "\n" if self.ch.notes.strip() else "") + line
+        return text
+
     def use_consumable(self, source: str, index: int, rng=None, roll: Optional[int] = None,
                        choice: str = "") -> str:
         """
@@ -531,10 +603,37 @@ class ExtrasMixin:
         elif kind == "poison":
             self.add_effect("empoisonne")
             msg += "empoisonné ! (3d6 dégâts de poison, JS Con DD 13 pour réduire)"
+        elif kind == "affutage":                           # v54 : +3 à l'arme tranchante / perforante enduite
+            weapons = self.sharpenable_weapons()
+            target = choice if choice in weapons else (weapons[0] if weapons else "")
+            if not target:
+                return name + " : aucune arme tranchante ou perforante équipée — l'huile n'est pas utilisée"
+            self.ch.etat_classe["huile_affutage"] = target
+            self.add_effect("huile_affutage")
+            msg += "{} : +3 aux jets d'attaque et de dégâts (1 heure)".format(target)
+        elif kind == "possibilites":                       # v54 : deux fragments, un d20 de plus au choix
+            if self.possibility_left():
+                msg += "vous possédez déjà des fragments : la potion est sans effet"
+            else:
+                self.ch.etat_classe["fragments_possibilite"] = 2
+                self.add_effect("fragments_possibilite")
+                msg += "2 fragments de possibilité (8 heures) — bouton « Fragment » dans la fenêtre des jets"
+        elif kind == "dragon":                             # v54 : forme de dragon adulte de l'espèce de l'écaille
+            colour = choice if choice in M.DRAGON_KINDS else ""
+            self.add_effect("potion_majeste_dragons")
+            dtype = M.DRAGON_KINDS.get(colour, "")
+            if dtype:
+                self.add_effect("immun_" + dtype)
+                self.ch.etat_classe["majeste_dragons"] = colour
+            msg += "transformé en dragon adulte{} pendant 1 heure — statistiques du dragon (MJ){}".format(
+                " " + colour.lower() if colour else "",
+                ", immunité aux dégâts {}".format(M.DAMAGE_TYPES[dtype][0]) if dtype else "")
+        elif kind == "jouvence":                           # v54 : -(1d6+6) ans, risque cumulatif de vieillir
+            msg += self.drink_youth_elixir(rng, roll)
         else:
             msg += "effet narratif — voir la description de l'objet"
         for k in self.ch.effets_actifs:                    # effets apportés par le consommable : temporaires
-            if k not in before_keys and k not in self.ch.effets_potions:
+            if k not in before_keys and k not in self.ch.effets_potions and k not in self.LONG_POTION_EFFECTS:
                 self.ch.effets_potions.append(k)
         if source == "equipement":
             items[index]["qte"] = int(items[index].get("qte", 1)) - 1
