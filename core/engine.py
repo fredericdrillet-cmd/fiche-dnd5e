@@ -1812,7 +1812,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             d = {"classe": e["nom"], "niveau": lvl, "carac": ab, "mod": m, "kind": cfg["kind"], "mode": cfg["mode"],
                  "edition": self.class_edition(e), "liste": spell_list, "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m),
                  "mineurs_max": R.cantrips_known(e["nom"], lvl, cfg["kind"]), "connus_max": None, "prepares_max": None,
-                 "niveau_max": R.max_spell_level(cfg["kind"], lvl)}
+                 "niveau_max": self._max_spell_level(cfg["kind"], lvl, self.class_edition(e))}
             row = self.table_row(e["nom"], lvl)
             if row.get("sorts_prepares") is not None:         # 2024 : sorts préparés et mineurs lus dans la table
                 d.update(mode="prepared", connus_max=None, prepares_max=int(row["sorts_prepares"]),
@@ -1828,6 +1828,15 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             d["attaque"] += ib["attaque"]
             out.append(d)
         return out
+
+    @staticmethod
+    def _max_spell_level(kind: str, level: int, edition) -> int:
+        """v54 : niveau de sort maximal selon l'édition de la classe (2024 : Paladin et Rôdeur lancent dès le
+        niveau 1 — la table 2014 des demi-lanceurs n'en donnait aucun)."""
+        if kind == "pact":
+            return R.max_spell_level(kind, level)
+        slots = E.spell_slots([(kind, level, edition)])
+        return max((i + 1 for i, n in enumerate(slots) if n), default=0)
 
     def caster(self, class_name: str) -> Optional[dict]:
         return next((c for c in self.casters() if c["classe"] == class_name), None)
@@ -2246,6 +2255,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for g in self.granted_spells():
             out.setdefault(R.spell_key(g["nom"]), g.get("source", "sort accordé"))
         for e in self.ch.classes:
+            if e["nom"] != class_name:                   # v54 : sort de domaine d'une AUTRE classe — autorisé
+                continue
             for n in self.domain_spells(e):
                 out.setdefault(R.spell_key(n), "sous-classe ({})".format(e["nom"]))
         return out                                       # (deux classes peuvent connaître le même sort : autorisé)

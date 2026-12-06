@@ -88,6 +88,24 @@ class RulesTests(unittest.TestCase):
         self.assertFalse([w for w in eng.warnings() if w.startswith("Compétences de classe")])
         self.assertEqual(eng.skill_choice_errors(), [])
 
+    def test_paladin_et_rodeur_2024_sorts_des_le_niveau_1(self):
+        for classes in ([{"nom": "Paladin", "niveau": 1, "pv_jets": []}],
+                        [{"nom": "Barbare", "niveau": 3, "pv_jets": []}, {"nom": "Rôdeur", "niveau": 1, "pv_jets": []}]):
+            eng = make(classes, "2024")
+            cls = classes[-1]["nom"]
+            self.assertEqual(eng.caster(cls)["niveau_max"], 1, cls)
+            sim = eng.simulate_level_up("Barbare") if cls == "Rôdeur" else eng.simulate_level_up(cls)
+            self.assertTrue(eng.level_spell_options(sim, cls), cls)        # sorts proposés dans l'assistant
+        self.assertIsNone(make([{"nom": "Paladin", "niveau": 1, "pv_jets": []}]).caster("Paladin"))   # 2014
+
+    def test_sort_de_domaine_d_une_autre_classe_autorise(self):
+        eng = make([{"nom": "Paladin", "niveau": 3, "sous_classe": "Serment de dévotion", "pv_jets": []},
+                    {"nom": "Clerc", "niveau": 1, "sous_classe": "Domaine de la Vie", "pv_jets": []}])
+        dom = eng.domain_spells(eng.ch.classes[1])
+        self.assertTrue(dom)
+        eng.ch.sorts.setdefault("Paladin", []).append({"nom": dom[0], "prepare": True})
+        self.assertFalse([d for d in eng.spell_duplicates() if d[0] == "Paladin"])
+
     def test_jet_de_creature_sans_les_bonus_du_heros(self):
         eng = make()
         inst = eng.menagerie_add("loup")

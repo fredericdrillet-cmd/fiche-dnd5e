@@ -629,6 +629,10 @@ Contrôle en vrai Qt en 1920 × 1080 et 1366 × 768 (onglet « En partie », hui
 - **Fenêtre « L'attaque touche-t-elle ? »** plus large (620 px ; textes longs des questions Oui / Non sur 600 px).
 - **Multiclassage** : la compétence gagnée en prenant Rôdeur (ou Roublard, Barde) comme classe secondaire n'est plus signalée comme incohérence (« N cochées pour M autorisées » tient compte du multiclassage et des choix libres de l'espèce).
 
+- **Balayage multiclassage et montées de niveau** : toutes les paires de classes (2014 et 2024), montées par l'assistant (sous-classe au bon niveau, sorts et compétences remplis), puis 3 classes jusqu'au niveau 20 — 8 064 montées : aucun plantage, aucune incohérence, jets de sauvegarde (classe de départ seulement), bonus de maîtrise et sorts cohérents. Deux défauts trouvés et corrigés :
+  - **Paladin et Rôdeur 2024 au niveau 1** (seuls ou en multiclassage) : ils ont 2 emplacements mais aucun sort de niveau 1 n'était proposé (niveau de sort maximal lu dans la table 2014 des demi-lanceurs) ; « 2 sorts à préparer » restait impossible à faire.
+  - **Sort de domaine d'une autre classe** : un sort préparé par le Paladin n'est plus à « remplacer » parce que le domaine du Clerc le donne (deux classes peuvent connaître le même sort) ; seul un sort de sa propre sous-classe reste signalé.
+
 ## 32. Tests
 
 `tests/test_v54_inspiration.py` (inspiration, écarts AideDD), `tests/test_v54_limites.py` (limites levées,
