@@ -215,8 +215,8 @@ class DruidTab(BaseTab):
             self.rules.setText("{} niveau {} — FP maximal {} — {} — durée {} heure(s){}".format(
                 circle, druid, R.fmt_cr(ws["fp_max"]), ws["mouvements"], ws["duree"], extra))
         form = self.ch.forme_active
-        if form and form in self.db.beasts:
-            b = self.db.beasts[form]
+        b = self.engine.wild_form() if form else None    # v54 : bête ou dragon (Potion de majesté des dragons)
+        if b is not None:
             if self.engine.wild_shape_2024():
                 self.active.setText("Forme actuelle : {} — CA {} — vous gardez vos PV ; PV temporaires de forme : {} "
                                     "(2024)".format(form, self.engine.beast_ac(b), self.ch.pv_temporaires))

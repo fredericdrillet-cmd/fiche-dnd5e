@@ -199,6 +199,8 @@ class TurnMixin:
             best = 2
         if best < 2 and self.thirsting_blade():           # manifestation « Lame assoiffée » (arme de pacte)
             best = 2
+        if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)
+            best = max(best, 3)
         return best
 
     # ------------------------------------------------------------------ réactions programmables
@@ -299,8 +301,8 @@ class TurnMixin:
             poly = self.ch.forme_type == "metamorphose"
             for i, a in enumerate(self.beast_attacks()):
                 out.append({"id": "bete:{}".format(i), "nom": "{} — {}".format(a["nom"], self.ch.forme_active),
-                            "icone": "🦋" if poly else "🐾", "type": "Action",
-                            "origine": "{} ({}){}".format("Métamorphose" if poly else "Forme sauvage",
+                            "icone": "🐲" if beast and beast.get("dragon") else "🦋" if poly else "🐾", "type": "Action",
+                            "origine": "{} ({}){}".format(self.form_label(),
                                                           self.ch.forme_active, count_txt),
                             "description": "Attaque de la bête : jet de toucher {} ; si l'attaque touche : {} {} — "
                                            "portée {}.{}".format(R.fmt_bonus(a["attaque"]), a["degats"], a["type"],
@@ -753,9 +755,14 @@ class TurnMixin:
                                                and "distance" not in norm(a.get("portee", ""))) else 0
             if rage:                                     # v53 : rage en forme sauvage (attaques de Force)
                 dmg = R.add_flat(dmg, rage) if "d" in dmg else str(int(dmg) + rage)
+            dtype, parts = a["type"], []
+            extra = re.fullmatch(r"(\S+)\s*\+\s*(\d+d\d+)\s+(\S+)", a["type"] or "")
+            if extra:                                    # v54 : « 2d10+8 perforants + 2d6 feu » (morsure de dragon)
+                dtype, parts = extra.group(1), [(dmg, extra.group(1)), (extra.group(2), extra.group(3))]
+                dmg = "{}+{}".format(dmg, extra.group(2))
             res.update(ok=True, attaque=self.beast_attack_spec(a),
                        degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
-                                           (" (rage +{})".format(rage) if rage else ""), dmg, a["type"]),
+                                           (" (rage +{})".format(rage) if rage else ""), dmg, dtype, parts=parts),
                        message="{} : attaque.".format(t["nom"]))
         elif tile_id.startswith("monture:"):              # v54 : descendre de selle
             res.update(ok=True, message=self.mount_toggle(ref["monture"]))

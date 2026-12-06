@@ -244,6 +244,8 @@ class ExtrasMixin:
             self.ch.effets_retires.append(key)
         if key in ("forme_sauvage", "metamorphose") and self.ch.forme_active:   # retirer l'état = fin de la forme
             self.end_form()
+        if key == "potion_majeste_dragons" and self.ch.forme_active and self.dragon_form():   # v54
+            self.end_form()
 
     def clear_temporary_effects(self) -> int:
         """Bouton « nettoyage » : retire tous les effets ajoutés (les traits innés restent). Renvoie le nombre."""
@@ -282,6 +284,8 @@ class ExtrasMixin:
         self.ch.effets_potions = [k for k in self.ch.effets_potions if k not in gone]
         if "forme_sauvage" in gone:
             self.ch.forme_active = ""
+        if "potion_majeste_dragons" in gone and self.ch.forme_active and self.dragon_form():   # v54 : 1 heure
+            self.end_form()
         return gone
 
     def rage_damage_bonus(self) -> int:
@@ -539,7 +543,8 @@ class ExtrasMixin:
             " — malchance ({} % de risque)".format(10 * drunk) if older else
             " (risque de {} % évité)".format(10 * drunk) if drunk else "", total)
         line = "Élixir de jouvence : " + text + "."
-        self.ch.notes = (self.ch.notes.rstrip() + "\n" if self.ch.notes.strip() else "") + line
+        notes = self.ch.notes or ""                       # ajout en fin : le texte existant reste intact
+        self.ch.notes = notes + ("" if not notes or notes.endswith("\n") else "\n") + line
         return text
 
     def use_consumable(self, source: str, index: int, rng=None, roll: Optional[int] = None,
@@ -619,15 +624,29 @@ class ExtrasMixin:
                 self.add_effect("fragments_possibilite")
                 msg += "2 fragments de possibilité (8 heures) — bouton « Fragment » dans la fenêtre des jets"
         elif kind == "dragon":                             # v54 : forme de dragon adulte de l'espèce de l'écaille
+            from .dragons import BY_COLOUR, DRAGONS
             colour = choice if choice in M.DRAGON_KINDS else ""
+            profile = BY_COLOUR.get(colour, "")
+            if profile and self.ch.forme_active:
+                return name + " : vous êtes déjà transformé — mettez fin à la forme actuelle d'abord"
             self.add_effect("potion_majeste_dragons")
             dtype = M.DRAGON_KINDS.get(colour, "")
-            if dtype:
+            if dtype and "immun_" + dtype not in self.ch.effets_actifs:
                 self.add_effect("immun_" + dtype)
-                self.ch.etat_classe["majeste_dragons"] = colour
-            msg += "transformé en dragon adulte{} pendant 1 heure — statistiques du dragon (MJ){}".format(
-                " " + colour.lower() if colour else "",
-                ", immunité aux dégâts {}".format(M.DAMAGE_TYPES[dtype][0]) if dtype else "")
+                if profile:                                # retirée avec la forme (fin anticipée, 0 PV)
+                    self.ch.etat_classe["majeste_immunite"] = "immun_" + dtype
+            self.ch.etat_classe["majeste_dragons"] = colour
+            if profile:                                    # statblock du dragon : transformation complète
+                self.ch.forme_active = profile
+                self.ch.forme_type = "metamorphose"        # 6 caractéristiques et PV du dragon, comme Métamorphose
+                self.ch.forme_pv = self.beast_hp_max(profile)
+                d = DRAGONS[profile]
+                msg += "vous devenez un {} pendant 1 heure — CA {}, {} PV, {}".format(
+                    profile.lower(), d["ca"], self.ch.forme_pv, d["vitesse"])
+            else:
+                msg += "transformé en dragon adulte{} pendant 1 heure — statistiques du dragon (MJ){}".format(
+                    " " + colour.lower() if colour else "",
+                    ", immunité aux dégâts {}".format(M.DAMAGE_TYPES[dtype][0]) if dtype else "")
         elif kind == "jouvence":                           # v54 : -(1d6+6) ans, risque cumulatif de vieillir
             msg += self.drink_youth_elixir(rng, roll)
         else:
@@ -1435,8 +1454,24 @@ class ExtrasMixin:
     # ==================================================================================
     # Forme sauvage : substitution des statistiques, PV tampon, attaques de la bête, soins du Cercle de la Lune
     # ==================================================================================
+    def form_creature(self, name: str) -> Optional[dict]:
+        """Profil d'une forme : bête du bestiaire, ou dragon adulte (v54 : Potion de majesté des dragons)."""
+        from .dragons import DRAGONS
+        return self.db.beasts.get(name) or DRAGONS.get(name) if name else None
+
+    def dragon_form(self) -> bool:
+        return bool((self.wild_form() or {}).get("dragon"))
+
+    def form_label(self) -> str:
+        return "Majesté des dragons" if self.dragon_form() else \
+            "Métamorphose" if self.ch.forme_type == "metamorphose" else "Forme sauvage"
+
+    def form_saves(self) -> dict:
+        """JS maîtrisés de la forme (dragon : bonus totaux du statblock) ; {} pour une bête."""
+        return dict((self.wild_form() or {}).get("jets_sauvegarde") or {})
+
     def wild_form(self) -> Optional[dict]:
-        return self.db.beasts.get(self.ch.forme_active) if self.ch.forme_active else None
+        return self.form_creature(self.ch.forme_active) if self.ch.forme_active else None
 
     @staticmethod
     def _first_int(text: str, default: int = 0) -> int:
@@ -1444,7 +1479,7 @@ class ExtrasMixin:
         return int(m.group(0)) if m else default
 
     def beast_hp_max(self, name: str) -> int:
-        beast = self.db.beasts.get(name)
+        beast = self.form_creature(name)
         return self._first_int(beast["pv"], 1) if beast else 0
 
     def beast_ac(self, beast: dict) -> int:
@@ -1743,8 +1778,9 @@ class ExtrasMixin:
         overflow = -self.ch.forme_pv
         name = self.ch.forme_active
         poly = self.ch.forme_type == "metamorphose"
+        label = self.form_label()
         self.end_form()                                   # statistiques du personnage restaurées
-        msg = "{} tombe à 0 PV : {}.".format(name, "la Métamorphose prend fin" if poly else
+        msg = "{} tombe à 0 PV : {}.".format(name, "la {} prend fin".format(label) if poly else
                                              "vous reprenez votre forme normale")
         if overflow > 0:                                  # v52 : excédent = dégâts normaux (PV temp., concentration,
             msg += " Les {} dégâts restants vous atteignent : {} Il vous reste {} / {} PV.".format(   # 0 PV, mort
@@ -1827,8 +1863,9 @@ class ExtrasMixin:
         if beast is None:
             return None
         poly = self.ch.forme_type == "metamorphose"
-        return {"icone": "🦋" if poly else "🐺", "bete": beast["nom"],
-                "libelle": "État actif : {} - {}".format("Métamorphose" if poly else "Forme Sauvage", beast["nom"]),
+        return {"icone": "🐲" if beast.get("dragon") else "🦋" if poly else "🐺", "bete": beast["nom"],
+                "libelle": "État actif : {} - {}".format(self.form_label().replace("Forme sauvage", "Forme Sauvage"),
+                                                         beast["nom"]),
                 "pv": self.ch.forme_pv, "pv_max": self.beast_hp_max(beast["nom"]), "ca": self.beast_ac(beast),
                 "regles_2024": self.wild_shape_2024(),
                 "metamorphose": poly}

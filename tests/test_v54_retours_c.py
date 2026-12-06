@@ -253,6 +253,53 @@ class ConsommablesAutomatisesTests(unittest.TestCase):
         self.assertIn("potion_majeste_dragons", eng.ch.effets_actifs)
         self.assertIn("immun_feu", eng.ch.effets_actifs)
 
+    def test_majeste_des_dragons_profil_complet_du_dragon_rouge(self):
+        eng = make()
+        self.drink(eng, "Potion de majesté des dragons", "Rouge")
+        self.assertEqual(eng.ch.forme_active, "Dragon rouge adulte")
+        self.assertEqual(eng.ch.forme_pv, 256)
+        self.assertEqual(eng.armor_class()[0], 19)
+        self.assertEqual([eng.score(a) for a in ("Force", "Dextérité", "Constitution", "Intelligence", "Sagesse",
+                                                 "Charisme")], [27, 10, 25, 16, 13, 21])
+        saves = {r["carac"]: r["bonus"] for r in eng.save_rows()}
+        self.assertEqual((saves["Dextérité"], saves["Constitution"], saves["Sagesse"], saves["Charisme"],
+                          saves["Force"]), (6, 13, 7, 11, 8))
+        skills = {r["nom"]: r["bonus"] for r in eng.skill_rows()}
+        self.assertEqual((skills["Perception"], skills["Discrétion"]), (13, 6))
+        attacks = {a["nom"]: a for a in eng.beast_attacks()}
+        self.assertEqual({k: v["attaque"] for k, v in attacks.items()}, {"Morsure": 14, "Griffes": 14, "Queue": 14})
+        self.assertEqual(attacks["Griffes"]["degats"], "2d6+8")
+        eng.start_combat()
+        bite = eng.use_turn_action("bete:0")
+        self.assertEqual(bite["degats"].formula, "2d10+8+2d6")          # + 2d6 de feu
+        self.assertIn(("2d6", "feu"), bite["degats"].parts)
+        self.assertTrue(eng.use_turn_action("bete:1")["ok"])
+        self.assertTrue(eng.use_turn_action("bete:1")["ok"])           # trois attaques par action
+        self.assertIn("Majesté des dragons", eng.form_status()["libelle"])
+
+    def test_majeste_des_dragons_fin_de_forme(self):
+        eng = make()
+        self.drink(eng, "Potion de majesté des dragons", "Rouge")
+        eng.take_damage(260, "tranchant")                               # 0 PV : la forme prend fin
+        self.assertEqual(eng.ch.forme_active, "")
+        self.assertNotIn("potion_majeste_dragons", eng.ch.effets_actifs)
+        self.assertNotIn("immun_feu", eng.ch.effets_actifs)
+        eng = make()
+        self.drink(eng, "Potion de majesté des dragons", "Bleu")
+        eng.purge_after_rest(False)                                     # 1 heure : fin au repos court
+        self.assertEqual(eng.ch.forme_active, "")
+
+    def test_dix_dragons_adultes_du_srd(self):
+        from core import dragons as DR, mechanics as M
+        self.assertEqual(len(DR.DRAGONS), 10)
+        for colour, name in DR.BY_COLOUR.items():
+            d = DR.DRAGONS[name]
+            self.assertEqual(d["immunites"], [M.DRAGON_KINDS[colour]], name)
+            self.assertEqual(len(d["actions"]), 4, name)
+            eng = make()
+            self.drink(eng, "Potion de majesté des dragons", colour)
+            self.assertEqual(len(eng.beast_attacks()), 3, name)
+
     def test_puissance_maximale_des_au_maximum_puis_consommee(self):
         from core import dice as D
         eng = make([{"nom": "Magicien", "niveau": 5, "sous_classe": "", "pv_jets": []}])
@@ -294,6 +341,17 @@ class ConsommablesAutomatisesTests(unittest.TestCase):
         rng.randint = lambda a, b: a                       # 1 au d100 : la malchance de 10 % tombe
         msg = eng.use_consumable("objet", len(eng.ch.objets_magiques) - 1, rng=rng)
         self.assertIn("vieillissement", msg)
+
+    def test_jouvence_n_efface_rien_des_notes(self):
+        for old in ("Quête du dragon\n  PNJ : Bran  \n\n", "Une ligne sans retour", ""):
+            eng = make()
+            eng.ch.notes = old
+            self.drink(eng, "Élixir de jouvence")
+            self.assertTrue(eng.ch.notes.startswith(old), repr(eng.ch.notes))   # texte d'origine au caractère près
+            self.assertIn("Élixir de jouvence", eng.ch.notes[len(old):])
+            self.drink(eng, "Élixir de jouvence")
+            self.assertTrue(eng.ch.notes.startswith(old))
+            self.assertEqual(eng.ch.notes.count("Élixir de jouvence"), 2)
 
     def test_bouton_fragment_dans_la_fenetre_des_des(self):
         src = (ROOT / "ui" / "dice_dialog.py").read_text(encoding="utf-8")

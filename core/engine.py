@@ -254,7 +254,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ch.langues_liste = [NAME_MIGRATIONS.get(x, x) for x in ch.langues_liste]
         if ch.forme_active and not ch.forme_type:
             ch.forme_type = "sauvage"
-        if ch.forme_active and ch.forme_active in self.db.beasts and ch.forme_pv <= 0 and not self.wild_shape_2024():
+        if ch.forme_active and self.form_creature(ch.forme_active) and ch.forme_pv <= 0 and not self.wild_shape_2024():
             ch.forme_pv = self.beast_hp_max(ch.forme_active)       # anciennes sauvegardes
         for name in self.db.skill_names:
             ch.competences.setdefault(name, {"maitrise": False, "expertise": False})
@@ -299,7 +299,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 tier = entry["nom"].replace("+1, +2 ou +3", "+{}".format(entry.get("bonus") or 1))
                 if tier in self.db.magic_items:
                     entry["nom"], entry["bonus"] = tier, 0
-        if ch.forme_active and (ch.forme_active not in self.db.beasts or
+        if ch.forme_active and (not self.form_creature(ch.forme_active) or
                                 (ch.forme_type == "sauvage" and self.class_level("Druide") < 2)):
             ch.forme_active, ch.forme_type, ch.forme_pv = "", "", 0
         # objets magiques : structure, harmonisation limitée aux objets qui l'exigent et au maximum autorisé
@@ -889,6 +889,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         res = self.resilient_saves() | self.auto_save_profs() | self.subclass_save_profs()   # v52 : Esprit fuyant…
         items = self.magic_item_bonuses()["js"]
         polymorph = self.ch.forme_type == "metamorphose" and bool(self.ch.forme_active)
+        form_saves = self.form_saves() if polymorph else {}   # v54 : JS maîtrisés du dragon (statblock)
         for ab in ABILITIES:
             prof = (self.ch.sauvegardes.get(ab, False) or ab in res) and not polymorph
             fx = self.save_mods(ab)
@@ -896,6 +897,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab)))]
             if prof:
                 detail.append(("Maîtrise", "{:+d}".format(self.prof)))
+            if ab in form_saves and form_saves[ab] > self.mod(ab):
+                prof = True
+                value += form_saves[ab] - self.mod(ab)
+                detail.append(("Maîtrise ({})".format(self.ch.forme_active), "{:+d}".format(
+                    form_saves[ab] - self.mod(ab))))
             if aura:
                 detail.append(("Aura de protection", "{:+d}".format(aura)))
             if items:
@@ -1310,10 +1316,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 bonus = max(1, self.mod("Intelligence"))
                 terms.append(("{} (Chant de la lame, Int)".format(bonus), bonus))
             values = [v for _, v in terms]
-            note = "Forme sauvage"
+            note = self.form_label()                     # v54 : Forme sauvage, Métamorphose, Majesté des dragons
             if fx["ca_min"] and sum(values) < fx["ca_min"]:
                 terms, values = [(str(fx["ca_min"]), fx["ca_min"])], [fx["ca_min"]]
-                note = "Forme sauvage — CA minimale {} (effet actif)".format(fx["ca_min"])
+                note = note + " — CA minimale {} (effet actif)".format(fx["ca_min"])
             total = sum(values)
             return {"valeur": total, "formule": " + ".join(t for t, _ in terms),
                     "chiffres": "{} = {}".format(self._signed_sum(values), total), "note": note,
@@ -2456,10 +2462,15 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Fin de la forme (manuelle, repos, PV de la bête à 0) : les statistiques du druide sont restaurées ;
         les dégâts excédentaires (`overflow`) sont retirés de ses PV normaux."""
         polymorph = self.ch.forme_type == "metamorphose"
+        dragon = self.dragon_form()
         self.ch.forme_active = ""
         self.ch.forme_pv = 0
         self.ch.forme_type = ""
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in ("forme_sauvage", "metamorphose")]
+        if dragon:                                       # v54 : fin de la forme de dragon = fin de la potion
+            gone = ("potion_majeste_dragons", self.ch.etat_classe.pop("majeste_immunite", ""))
+            self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in gone]
+            self.ch.effets_potions = [k for k in self.ch.effets_potions if k not in gone]
         if polymorph and norm(self.ch.concentration) == "metamorphose":
             self.break_concentration()                   # fin de la transformation = fin du sort
         if overflow > 0:
