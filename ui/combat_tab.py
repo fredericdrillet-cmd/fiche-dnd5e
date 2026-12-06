@@ -1377,6 +1377,10 @@ class CombatTab(BaseTab):
         if not picked:
             refund()
             return
+        magic = getattr(win, "magic_tab", None)          # v54 : état du sort, concentration, créature appelée
+        if magic is not None and not magic._cast(picked, use_slot=False, slot_level=level, from_item=True):
+            refund()
+            return
         eng.consume_one(slot["source"], slot["index"])
         from .spell_flow import resolve_spell
         win.statusBar().showMessage("📜 {} : {} (le parchemin tombe en poussière).".format(slot["nom"], picked), 8000)
@@ -1926,6 +1930,10 @@ class CombatTab(BaseTab):
         if info.get("table"):
             win.statusBar().showMessage(info["message"][:300], 12000)
         if res.get("objet_sort"):
+            magic = getattr(win, "magic_tab", None)      # v54 : état du sort (Invisibilité…), concentration
+            if magic is not None and not magic._cast(res["objet_sort"], use_slot=False,
+                                                     slot_level=int(res.get("objet_niveau") or 0), from_item=True):
+                return
             self.engine.item_spell_override = info.get("stats")   # v53 : DD / attaque fixes (Tatouage sortilège)
             try:
                 resolve_spell(win, self.engine, res["objet_sort"], int(res.get("objet_niveau") or 0), "",
@@ -3008,7 +3016,7 @@ class CombatTab(BaseTab):
         slot = getattr(self.ch, key)[i]
         spec = self.engine.weapon_action_spec(slot, row)
         spec.ignore_contact = row.get("cle") == "tir_mobile"   # v54 : pas de désavantage au contact
-        self._attack_flow(spec, self.engine.weapon_damage_spec(slot), slot)
+        self._attack_flow(spec, self.engine.weapon_action_damage_spec(slot, row), slot)   # v54 : dégâts propres
         self.changed()
 
     def _attack_flow(self, attack_spec, damage_spec=None, slot=None, thrown: bool = False) -> bool:

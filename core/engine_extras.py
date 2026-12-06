@@ -1187,6 +1187,29 @@ class ExtrasMixin:
         spec.note = " — ".join(bits + ([spec.note] if spec.note else []))
         return spec
 
+    # v54 : actions d'arme à dégâts propres (au lieu des dégâts de l'arme) ou à dé supplémentaire
+    WEAPON_ACTION_OWN_DAMAGE = {"frappe_pommeau": ("1d4", True, "contondant"),    # 1d4 + mod., contondant
+                                "coup_cinglant": ("1d4", False, "tranchant")}     # claquement du fouet : 1d4
+    WEAPON_ACTION_EXTRA_DIE = {"tenacite": ("1d4", "contondant"), "arret_coeur": ("1d6", "contondant"),
+                               "preparation": ("1d6", "")}                         # "" : type de l'arme
+
+    def weapon_action_damage_spec(self, slot: dict, row: dict) -> Optional["D.DamageSpec"]:
+        """Dégâts d'une action d'arme : Frappe du pommeau = 1d4 + modificateur de l'arme (contondant), Coup cinglant
+        = 1d4 tranchant ; Ténacité, Arrêt-cœur, Préparation = dégâts de l'arme + leur dé ; sinon dégâts de l'arme."""
+        key = row.get("cle", "")
+        own = self.WEAPON_ACTION_OWN_DAMAGE.get(key)
+        if own:
+            dice, with_mod, dtype = own
+            st = self.weapon_stats(slot) or {}
+            mod = self.mod(st.get("carac", "Force")) if with_mod else 0
+            return D.DamageSpec("Dégâts — " + row.get("nom", ""), R.add_flat(dice, mod) if mod else dice, dtype)
+        extra = self.WEAPON_ACTION_EXTRA_DIE.get(key)
+        if extra:
+            die, dtype = extra
+            return self.weapon_damage_spec(slot, extra=die, extra_label="{}{}".format(
+                row.get("nom", ""), " ({})".format(dtype) if dtype else ""))
+        return self.weapon_damage_spec(slot)
+
     def spell_attack_spec(self, spell_name: str, class_name: str = "", slot_level: int = 0) -> Optional["D.RollSpec"]:
         """Jet d'attaque de sort (sorts au test « A » / « AC ») avec la caractéristique de la classe ou de la race."""
         spell = self.db.find_spell(spell_name)

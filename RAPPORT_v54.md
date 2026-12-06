@@ -641,6 +641,9 @@ Contrôle en vrai Qt en 1920 × 1080 et 1366 × 768 (onglet « En partie », hui
 - **Icônes du sac** : « cuir », « cotte », « harnois »… ne désignent une armure qu'en tête du nom — « une balle en cuir » (historique Athlète) n'a plus l'icône d'armure.
 - **Créatures sur une ligne** : nom, PV et Dégâts sur la ligne du titre, puis tous les boutons (attaques, sauvegarde, tests, actions du familier) sur une seule ligne, avec retour à la ligne seulement si la largeur manque (recalculé au redimensionnement) ; libellés abrégés (« Tests », « Interagir », « Sort de contact »), texte complet en infobulle.
 - **d20 survolé aux couleurs du thème** : tous les d20 cliquables (compétences, outils, jets de sauvegarde, initiative, attaques) prennent au survol la couleur des boutons du thème — rouge en BG3 — éclaircie en gardant sa saturation pour rester visible (≥ 3:1) ; si elle se confond avec l'or du dé au repos (Diablo), l'accent du thème prend le relais (`Theme.dice_hot`). Les boutons d20 sont redessinés au changement de thème (`refresh_d20_icons`).
+- **Dégâts propres des actions d'arme** : Frappe du pommeau = 1d4 + modificateur de l'arme, contondant (et non plus les dés de l'arme) ; Coup cinglant = 1d4 tranchant ; Ténacité (+1d4), Arrêt-cœur (+1d6) et Préparation (+1d6) ajoutent enfin leur dé aux dégâts de l'arme (`weapon_action_damage_spec`).
+- **Entrée valide Dégâts / Soins / PV temporaires** : le bouton d'application est le bouton par défaut (Entrée cliquait sur « Annuler »).
+- **Parchemins et sorts d'objets** : lire un parchemin (ou lancer le sort d'une baguette, d'un bâton…) passe par le lancement habituel, sans emplacement ni composante : l'état du sort (Invisibilité, Hâte, Vol…) s'inscrit dans les états actifs, la concentration est suivie, la créature appelée apparaît. Cible annulée : le parchemin n'est pas consommé. Les potions posaient déjà leur état (vérifiées une à une).
 
 ## 33. Tests
 

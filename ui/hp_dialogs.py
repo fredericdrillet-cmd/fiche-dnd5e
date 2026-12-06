@@ -37,6 +37,8 @@ class DamageDialog(QDialog):
         cancel.clicked.connect(self.reject)
         self.ok_btn = QPushButton("💥 Subir les dégâts")
         self.ok_btn.clicked.connect(self.accept)
+        cancel.setAutoDefault(False)                     # v54 : Entrée valide (plus « Annuler »)
+        self.ok_btn.setDefault(True)
         row.addWidget(cancel)
         row.addWidget(self.ok_btn)
         lay.addLayout(row)
@@ -86,6 +88,9 @@ class HealDialog(QDialog):
         cancel.clicked.connect(self.reject)
         ok = QPushButton("🛡 Appliquer" if temp else "💚 Appliquer")
         ok.clicked.connect(self.accept)
+        cancel.setAutoDefault(False)                     # v54 : Entrée valide (plus « Annuler »)
+        ok.setDefault(True)
+        self.ok_btn = ok
         row.addWidget(cancel)
         row.addWidget(ok)
         lay.addLayout(row)

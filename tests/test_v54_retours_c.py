@@ -121,5 +121,82 @@ class DesSurvolesTests(unittest.TestCase):
         self.assertIn("t.dice_hot", dd)
 
 
+class RetoursDTests(unittest.TestCase):
+    """Frappe du pommeau (1d4 + mod.), Entrée dans Dégâts / Soins, parchemins qui posent l'état du sort."""
+
+    @classmethod
+    def setUpClass(cls):
+        import qt_stub
+        qt_stub.install()
+
+    def _row(self, eng, slot, key):
+        return next(r for r in eng.weapon_actions(slot) if r.get("cle") == key)
+
+    def test_frappe_du_pommeau_1d4_plus_mod_contondant(self):
+        eng = make()
+        slot = eng.ch.armes_cac[0] = {"nom": "Épée longue", "bonus": 0}
+        dmg = eng.weapon_action_damage_spec(slot, self._row(eng, slot, "frappe_pommeau"))
+        self.assertTrue(dmg.formula.startswith("1d4"), dmg.formula)
+        self.assertNotIn("d10", dmg.formula)
+        self.assertEqual(dmg.damage_type, "contondant")
+        normal = eng.weapon_action_damage_spec(slot, self._row(eng, slot, "laceration"))
+        self.assertIn("d10", normal.formula)              # autre action : dégâts de l'arme (polyvalente, 2 mains)
+
+    def test_actions_a_de_supplementaire(self):
+        eng = make()
+        slot = eng.ch.armes_cac[0] = {"nom": "Masse d'armes", "bonus": 0}
+        rows = {r.get("cle") for r in eng.weapon_actions(slot)}
+        for key, die in (("tenacite", "1d4"), ("arret_coeur", "1d6")):
+            if key in rows:
+                self.assertIn(die, eng.weapon_action_damage_spec(slot, self._row(eng, slot, key)).formula, key)
+
+    def test_entree_valide_degats_et_soins(self):
+        src = (ROOT / "ui" / "hp_dialogs.py").read_text(encoding="utf-8")
+        self.assertEqual(src.count("setDefault(True)"), 2)
+        self.assertEqual(src.count("cancel.setAutoDefault(False)"), 2)
+
+    def test_parchemin_d_invisibilite_pose_l_etat(self):
+        eng = make()
+        name = eng.create_spell_scroll("Invisibilité")
+        win = window(eng)
+        idx = next(i for i, it in enumerate(eng.ch.equipement) if it["nom"] == name)
+        import ui.magic_tab as MT
+        old = MT.ask_choice
+        MT.ask_choice = lambda *a, **k: "Sur soi"
+        try:
+            win.combat_tab._use_quick({"nom": name, "source": "equipement", "index": idx, "genre": "parchemin",
+                                       "type": "Action", "qte": 1}, "")
+        finally:
+            MT.ask_choice = old
+        self.assertIn("invisibilite_sort", eng.ch.effets_actifs)
+        self.assertEqual(eng.ch.concentration, "Invisibilité")
+        self.assertFalse(any(it["nom"] == name for it in eng.ch.equipement))     # parchemin consommé
+        self.assertEqual(eng.ch.emplacements_utilises, [0] * len(eng.ch.emplacements_utilises))
+
+    def test_parchemin_annule_rendu(self):
+        eng = make()
+        name = eng.create_spell_scroll("Invisibilité")
+        win = window(eng)
+        idx = next(i for i, it in enumerate(eng.ch.equipement) if it["nom"] == name)
+        import ui.magic_tab as MT
+        old = MT.ask_choice
+        MT.ask_choice = lambda *a, **k: ""                # cible annulée
+        try:
+            win.combat_tab._use_quick({"nom": name, "source": "equipement", "index": idx, "genre": "parchemin",
+                                       "type": "Action", "qte": 1}, "")
+        finally:
+            MT.ask_choice = old
+        self.assertTrue(any(it["nom"] == name for it in eng.ch.equipement))      # pas consommé
+        self.assertNotIn("invisibilite_sort", eng.ch.effets_actifs)
+
+    def test_potions_posent_leur_etat(self):
+        for potion, key in (("Potion d'invisibilité", "invisibilite_sort"), ("Potion de vol", "vol"),
+                            ("Potion de vitesse", "potion_vitesse"), ("Potion d'agrandissement", "agrandissement")):
+            eng = make()
+            eng.add_magic_item(potion)
+            eng.use_consumable("objet", len(eng.ch.objets_magiques) - 1)
+            self.assertIn(key, eng.ch.effets_actifs, potion)
+
+
 if __name__ == "__main__":
     unittest.main()

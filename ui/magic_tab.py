@@ -741,7 +741,9 @@ class MagicTab(BaseTab):
         return ok
 
     def _cast(self, name: str, use_slot: bool = True, slot_level: int = 0, self_only: bool = False,
-              preset: str = "", ritual: str = "") -> bool:
+              preset: str = "", ritual: str = "", from_item: bool = False) -> bool:
+        """`from_item` (v54) : sort lu sur un parchemin ou lancé par un objet — sans emplacement ni composante ;
+        l'état du sort (Invisibilité, Hâte…), la concentration et la créature appelée s'appliquent comme d'habitude."""
         old = self.engine.concentration_conflict(name)
         if old and not ask_yes_no(
                 self.win, "Briser la concentration ?",
@@ -762,7 +764,7 @@ class MagicTab(BaseTab):
                            "maîtrisé (onglet Combat ou Inventaire) pour lancer des sorts.", yes="Compris", no="Fermer",
                            default_no=False)
             return False
-        if not check_costly_component(self.win, eng, spell.get("nom", name)):   # v52 : composante coûteuse
+        if not from_item and not check_costly_component(self.win, eng, spell.get("nom", name)):   # v52 : composante
             return False
         # Armure de mage : inefficace si une armure est portée -> avertissement avant de dépenser quoi que ce soit
         armor = eng.wears_armor()
