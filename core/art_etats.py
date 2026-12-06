@@ -227,6 +227,11 @@ def _special(key: str):
         "passage_sans_trace": lambda: M["brume"](), "antitoxine": lambda: M["fiole"](),
         "potion_invulnerabilite": lambda: _resist("force", True), "potion_clairvoyance": lambda: M["oeil"](),
         "potion_pensees": lambda: M["cerveau"](), "huile_insaisissable": lambda: M["goutte"](),
+        "potion_forme_aqueuse": lambda: over(M["goutte"](), M["vague"](), 7),          # v54 : consommables
+        "huile_etheree": lambda: M["brume"](), "huile_affutage": lambda: over(M["epee"](), M["goutte"](), 7),
+        "potion_puissance_max": lambda: over(M["eclair"](), M["fiole"](), 7),
+        "fragments_possibilite": lambda: M["eclat"](),
+        "potion_majeste_dragons": lambda: over(M["aile"](), M["souffle"](), 7),
     }
     fn = table.get(key)
     return fn() if fn else None
