@@ -93,7 +93,7 @@ class SkillsTab(BaseTab):
         if compact:
             fit_table_height(self.saves)
         right.addWidget(sbox)
-        right.addWidget(self.tools_box, 3)                # v54 : sous les jets de sauvegarde (plus de défilement)
+        right.addWidget(self.tools_box)                # v54 : sous les jets de sauvegarde (plus de défilement)
         if getattr(win, "no_dice", False) is True:       # v53 : assistant — colonnes utiles seulement, sans coupure
             for c in (5, 6, 7):
                 self.table.setColumnHidden(c, True)
@@ -108,11 +108,15 @@ class SkillsTab(BaseTab):
             "bonus de maîtrise doublé.\nLes compétences de l'historique sont cochées automatiquement ; les lignes "
             "surlignées sont celles proposées par votre classe de départ.", "muted", wrap=True)
         pl.addWidget(self.passive)
-        pl.addWidget(self.legend)
-        pl.addStretch(1)
         if compact:                                       # v51 : légende réduite à l'essentiel (gain de hauteur)
             self.legend.setText("Clic sur une ligne : maîtrise · colonne « Expertise » : expertise · « Jet » : d20.")
-        right.addWidget(pbox, 2)
+            pl.setContentsMargins(12, 4, 12, 4)
+            right.addWidget(self.legend)                  # v54 : sous les outils (place libre à droite)
+        else:
+            pl.addWidget(self.legend)
+        ll.addWidget(pbox)                                # v54 : sous les compétences (colonne de droite moins haute)
+        ll.addStretch(1)                                  # la hauteur libre va en bas, pas au texte des maîtrises
+        right.addStretch(1)
         root.addLayout(right, 2)
         if getattr(win, "no_dice", False) is True:        # v52 : assistant de création — pas de jet de dés
             self.table.setColumnHidden(self.ROLL_COL, True)
@@ -377,5 +381,5 @@ class SkillsTab(BaseTab):
             eng.first_class(), n_cls, st["nombre"], ", ".join(st["options"]) or "—", race_txt, warn,
             "\nExpertises : {}/{} — colonne « Expertise », parmi les compétences que vous maîtrisez.".format(
                 have, allowed) if allowed else ""))
-        self.passive.setText("Perception passive : {}\nInvestigation passive : {}\nPerspicacité passive : {}".format(
+        self.passive.setText("Perception {}   ·   Investigation {}   ·   Perspicacité {}".format(   # v54 : une ligne
             eng.passive_perception(), eng.passive_skill("Investigation"), eng.passive_skill("Perspicacité")))

@@ -8,7 +8,7 @@ import html
 import re
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLineEdit, QPushButton,
+from PyQt6.QtWidgets import (QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QSizePolicy, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 from core.engine_extras import ExtrasMixin
@@ -571,28 +571,40 @@ class CombatTab(BaseTab):
         self.dmg_open_btn.clicked.connect(self.open_damage)
         self.heal_open_btn.clicked.connect(self.open_heal)
         self.temp_open_btn.clicked.connect(self.open_temp_hp)
-        hl.addWidget(self.hp_big)
-        hl.addWidget(self.dmg_open_btn)
-        hl.addWidget(self.heal_open_btn)
-        hl.addWidget(self.temp_open_btn)
+
+        self._hdr_values = []
 
         def stat(caption: str, *widgets):
-            box = QVBoxLayout()
+            """v54 : un bloc par chiffre — intitulé (2 lignes, calé en bas) puis valeurs ; tous les blocs calés en
+            haut du bandeau, valeurs sur une même ligne de hauteur commune (boutons compris)."""
+            holder = QWidget()
+            box = QVBoxLayout(holder)
+            box.setContentsMargins(0, 0, 0, 0)
             box.setSpacing(0)
             cap = make_label(caption, "muted")
             cap.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
             try:                                         # v54 : intitulés sur 2 lignes alignés
-                cap.setMinimumHeight(int(cap.fontMetrics().lineSpacing()) * 2)
+                cap.setFixedHeight(int(cap.fontMetrics().lineSpacing()) * 2 + 2)
             except (TypeError, ValueError):              # faux Qt des tests
                 pass
-            box.addWidget(cap, 0, Qt.AlignmentFlag.AlignHCenter)
-            row = QHBoxLayout()
-            row.setSpacing(2)
+            box.addWidget(cap)
+            line = QWidget()
+            line.setMinimumHeight(self.HEADER_ROW_H)
+            row = QHBoxLayout(line)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(4)
             for w in widgets:
                 w.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-                row.addWidget(w)
-            box.addLayout(row)
-            hl.addLayout(box)
+                if isinstance(w, QLabel):                # chiffre : 1re ligne centrée sur la ligne commune, même
+                    self._hdr_values.append(w)           # sur 2 lignes (vitesse, escalade) — voir _pad_header_values
+                    row.addWidget(w, 0, Qt.AlignmentFlag.AlignTop)
+                else:
+                    row.addWidget(w, 0, Qt.AlignmentFlag.AlignVCenter)
+            box.addWidget(line)
+            box.addStretch(1)
+            hl.addWidget(holder, 0, Qt.AlignmentFlag.AlignTop)
+            return holder
+        stat("Points de vie", self.hp_big, self.dmg_open_btn, self.heal_open_btn, self.temp_open_btn)
         stat("CA", self.stat_labels["ca"])
         stat("Initiative", self.stat_labels["init"], self.init_btn)
         stat("Vitesse", self.stat_labels["vit"])
@@ -662,9 +674,24 @@ class CombatTab(BaseTab):
         for b in (self.exh_minus, self.exh_plus):
             b.setFixedSize(30, 26)
         self._exh_w = QWidget()                          # v54 : épuisement en haut à droite sur grand écran
-        ex = QHBoxLayout(self._exh_w)
+        exv = QVBoxLayout(self._exh_w)
+        exv.setContentsMargins(0, 0, 0, 0)
+        exv.setSpacing(0)
+        self._exh_cap = make_label("Épuisement", "muted")    # grand écran : intitulé au-dessus, comme les chiffres
+        self._exh_cap.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
+        try:
+            self._exh_cap.setFixedHeight(int(self._exh_cap.fontMetrics().lineSpacing()) * 2 + 2)
+        except (TypeError, ValueError):                  # faux Qt des tests
+            pass
+        exv.addWidget(self._exh_cap)
+        ex_line = QWidget()
+        ex_line.setMinimumHeight(self.HEADER_ROW_H)
+        ex = QHBoxLayout(ex_line)
         ex.setContentsMargins(0, 0, 0, 0)
-        ex.addWidget(make_label("Épuisement", "muted"))
+        exv.addWidget(ex_line)
+        exv.addStretch(1)
+        self._exh_inline = make_label("Épuisement", "muted")   # petit écran : intitulé sur la ligne
+        ex.addWidget(self._exh_inline)
         ex.addWidget(self.exh_minus)
         ex.addWidget(self.exh_label)
         ex.addWidget(self.exh_plus)
@@ -1162,7 +1189,9 @@ class CombatTab(BaseTab):
                 b.setChecked(st[kind])
             b.setText("{} {}".format("●" if st[kind] else "○", "Bonus" if kind == "Action bonus" else kind))
             b.setToolTip("{} {} — clic : basculer (correction manuelle).".format(
-                kind, "dépensée ce tour" if st[kind] else "disponible"))
+                kind, "dépensée ce tour" if st[kind] else "disponible") if eng.in_combat() else
+                "Hors combat : pas de round de 6 secondes — {} toujours disponible (seules les ressources "
+                "limitent : emplacements, utilisations par repos…).".format(kind.lower()))
         speed_cases = int(st["vitesse"] // 1.5)
         with blocked(self.turn_move):
             self.turn_move.setRange(0, max(0, speed_cases * 2))
@@ -1403,7 +1432,17 @@ class CombatTab(BaseTab):
             return self.ICON_COLS
         return max(5, min(self.ICON_COLS, avail // step))
 
-    HEADER_WIDE = 1700                                   # v54 : largeur à partir de laquelle tout tient en haut
+    HEADER_WIDE = 1700
+    HEADER_ROW_H = 38                                   # v54 : hauteur commune des valeurs du bandeau
+
+    def _pad_header_values(self) -> None:
+        """v54 : marge haute des chiffres du bandeau = (hauteur commune − hauteur de la police appliquée) / 2."""
+        for w in getattr(self, "_hdr_values", ()):
+            try:
+                w.ensurePolished()
+                w.setContentsMargins(0, max(0, (self.HEADER_ROW_H - int(w.fontMetrics().height())) // 2), 0, 0)
+            except (AttributeError, TypeError, ValueError):   # faux Qt des tests
+                return
 
     def _place_header(self) -> None:
         """v54 : grand écran — inspiration (en colonne) et épuisement à droite de Vision, la 2e ligne du bandeau ne
@@ -1421,7 +1460,7 @@ class CombatTab(BaseTab):
         for lay in (top, second):
             lay.removeWidget(self._insp_w)
             lay.removeWidget(self._exh_w)
-        top.setSpacing(14 if wide else 6)                # v54 : 1366 — bandeau resserré, sans défilement
+        top.setSpacing(10 if wide else 6)                # v54 : 1366 — bandeau resserré, sans défilement
         self._insp_w.layout().setDirection(QBoxLayout.Direction.TopToBottom if wide
                                            else QBoxLayout.Direction.LeftToRight)
         rows = getattr(self, "_foot_rows", None)
@@ -1429,9 +1468,11 @@ class CombatTab(BaseTab):
             for lay in rows:
                 lay.removeWidget(self._foot_extra)
             rows[0 if wide else 1].addWidget(self._foot_extra)
+        self._exh_cap.setVisible(wide)                    # v54 : intitulé au-dessus (grand écran) ou sur la ligne
+        self._exh_inline.setVisible(not wide)
         if wide:
             top.insertWidget(max(0, top.count() - 1), self._insp_w)
-            top.insertWidget(max(0, top.count() - 1), self._exh_w)
+            top.insertWidget(max(0, top.count() - 1), self._exh_w, 0, Qt.AlignmentFlag.AlignTop)
         else:
             second.insertWidget(0, self._insp_w)
             second.addWidget(self._exh_w)
@@ -1440,6 +1481,7 @@ class CombatTab(BaseTab):
         super().resizeEvent(event)
         try:
             self._place_header()
+            self.creature_panel.relayout_if_needed()      # v54 : boutons des créatures sur une ligne si possible
         except Exception:                                 # noqa: BLE001 — jamais de plantage au redimensionnement
             pass
         if getattr(self, "_turn_cols_now", None) not in (None, self._turn_cols(getattr(self, "_tile_w", 0))):
@@ -2740,6 +2782,7 @@ class CombatTab(BaseTab):
             jet = a.get("jet", "aucun")
             if jet == "attaque_mains_nues":
                 btn.setIcon(d20_icon(20))
+                btn.setProperty("d20_size", 20)
             elif a.get("formule"):
                 groups, _ = D.parse_damage(a["formule"])
                 btn.setIcon(die_icon(groups[0][2] if groups else 6, 20))
@@ -3364,6 +3407,7 @@ class CombatTab(BaseTab):
 
     # ------------------------------------------------------------------ rafraîchissement
     def refresh(self):
+        self._pad_header_values()                         # v54 : chiffres du bandeau sur une même ligne
         self._refresh_header()                            # v52 : bandeau du haut, caractéristiques, jets contre la mort
         self.mark_box(self.style_box, "Style de combat et modèle d'armure", "combat", "Style de combat")
         eng, ch, db = self.engine, self.ch, self.db

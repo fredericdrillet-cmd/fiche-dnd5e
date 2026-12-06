@@ -117,7 +117,18 @@ class TurnMixin:
     """Mélangé à Engine."""
 
     # ------------------------------------------------------------------ économie du tour
+    def relax_economy(self) -> None:
+        """v54 : hors combat, pas de round de 6 secondes — action, action bonus, réaction, attaques et déplacement
+        sont rendus après chaque usage (seules les ressources limitent : emplacements, utilisations par repos…)."""
+        if self.in_combat():
+            return
+        self.ch.tour_action = self.ch.tour_bonus = False
+        self.ch.reaction_utilisee = ""
+        self.ch.tour_attaques = 0
+        self.ch.tour_deplacement = 0.0
+
     def turn_state(self) -> dict:
+        self.relax_economy()
         ride = self.mount_speed() if hasattr(self, "mount_speed") else None   # v54 : en selle -> sa vitesse
         speed = (ride if ride else self.speed()) * (2 if "foncer" in self.ch.effets_actifs else 1)   # Foncer : x2
         return {"Action": bool(self.ch.tour_action), "Action bonus": bool(self.ch.tour_bonus),

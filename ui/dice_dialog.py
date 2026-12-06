@@ -214,17 +214,18 @@ def _d20_pixmap(size: int, color: str) -> QPixmap:
 
 
 def d20_icon(size: int = 22, hot: bool = False) -> QIcon:
-    """Petit d20 (couleur d'ornement) ; `hot` : version survolée (couleur d'accent). v54 : l'icône porte aussi sa
-    version survolée (mode Active) — un bouton d20 change de couleur sous la souris."""
+    """Petit d20 (couleur d'ornement) ; `hot` : version survolée (couleur des boutons du thème, `Theme.dice_hot` :
+    rouge en BG3). v54 : l'icône porte aussi sa version survolée (mode Active) — un bouton d20 change de couleur
+    sous la souris."""
     t = theme.current()
     key = (size, t.key, hot)                             # v53 : dessiné une fois par taille et par thème
     if key in _D20_CACHE:
         return _D20_CACHE[key]
     try:
-        normal = _d20_pixmap(size, t.accent_text if hot else t.ornament)
+        normal = _d20_pixmap(size, t.dice_hot if hot else t.ornament)
         icon = QIcon(normal)
         if not hot:
-            icon.addPixmap(_d20_pixmap(size, t.accent_text), QIcon.Mode.Active)
+            icon.addPixmap(_d20_pixmap(size, t.dice_hot), QIcon.Mode.Active)
     except TypeError:                                   # environnement de test sans Qt réel
         return QIcon(QPixmap(size, size))
     _D20_CACHE[key] = icon
@@ -232,7 +233,7 @@ def d20_icon(size: int = 22, hot: bool = False) -> QIcon:
 
 
 def hover_d20_column(table, column: int, enabled=lambda row: True) -> None:
-    """v54 : colonne de d20 d'un tableau — curseur main et d20 éclairé (couleur d'accent) sous la souris."""
+    """v54 : colonne de d20 d'un tableau — curseur main et d20 survolé (`Theme.dice_hot`) sous la souris."""
     table.setMouseTracking(True)
     state = {"row": -1}
 
@@ -252,9 +253,23 @@ def hover_d20_column(table, column: int, enabled=lambda row: True) -> None:
     table.cellEntered.connect(enter)
 
 
+def refresh_d20_icons(root) -> None:
+    """v54 : après un changement de thème, redessine les boutons d20 (couleur au repos et au survol du thème)."""
+    from PyQt6.QtWidgets import QPushButton
+    try:
+        buttons = root.findChildren(QToolButton) + root.findChildren(QPushButton)
+        for b in buttons:
+            size = b.property("d20_size")
+            if size:
+                b.setIcon(d20_icon(int(size)))
+    except (TypeError, ValueError):                     # faux Qt des tests
+        pass
+
+
 def d20_button(tip: str = "Lancer le d20") -> QToolButton:
     b = QToolButton()
     b.setIcon(d20_icon(22))
+    b.setProperty("d20_size", 22)                    # v54 : redessiné au changement de thème (refresh_d20_icons)
     b.setIconSize(QSize(20, 20))
     b.setAutoRaise(True)
     b.setFixedSize(QSize(30, 30))                    # taille fixe : même gabarit dans toutes les lignes

@@ -240,6 +240,7 @@ class DureesEtMontureTests(unittest.TestCase):
 
     def test_en_selle(self):
         eng = sheet("Paladin", 5, "")
+        eng.start_combat()  # v54 : hors combat, pas de round (déplacement décompté)
         horse = eng.summon_cast("Appel de destrier", 2, "cheval_guerre")[0]
         self.assertEqual(eng.turn_state()["vitesse"], 9.0)
         self.assertIn("En selle", eng.mount_toggle(horse["uid"]))
@@ -369,6 +370,7 @@ class UiTests(unittest.TestCase):
 
     def test_tuile_canon(self):
         win = self._win(artificer(5, "Artilleur"))
+        win.engine.start_combat()  # v54 : hors combat, pas de round
         tab = win.combat_tab
         import ui.combat_tab as CT
         with mock.patch.object(CT, "ask_choice", return_value="Baliste de force"):

@@ -121,6 +121,7 @@ class UiTests(unittest.TestCase):
         win = MainWindow(DB)
         win.engine.ch = pc(feat=True).ch
         win.engine.normalize()
+        win.engine.start_combat()  # v54 : hors combat, pas de round
         tab = win.combat_tab
         seen, rolled, tests = [], [], []
 

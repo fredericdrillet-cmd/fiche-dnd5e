@@ -249,6 +249,32 @@ class Theme:
         return blend(self.panel_alt, "#000000", 0.07)
 
     @property
+    def dice_hot(self) -> str:
+        """v54 : d20 survolé — couleur des boutons du thème (le rouge en BG3), éclaircie en gardant sa saturation
+        jusqu'à rester visible (≥ 3:1) sur les fonds ; si elle se confond avec l'ornement (dé au repos), la couleur
+        d'accent du texte prend le relais."""
+        import colorsys
+
+        def lift(color: str) -> str:
+            h, l, s_ = colorsys.rgb_to_hls(*_rgb(color))
+            s_ = max(s_, 0.45) if s_ > 0.15 else s_      # un rouge reste un rouge vif, un gris reste gris
+            for _ in range(40):
+                out = "#" + "".join(f"{round(x * 255):02X}" for x in colorsys.hls_to_rgb(h, l, s_))
+                if min(contrast_ratio(out, b) for b in (self.panel, self.panel2, self.bg)) >= 3 or l >= 0.9:
+                    return out
+                l = min(0.9, l + 0.02)
+            return out
+
+        def far(a: str, b: str) -> bool:                 # teintes distinctes (≥ 25°) ou clartés très différentes
+            (ha, la, sa), (hb, lb, sb) = (colorsys.rgb_to_hls(*_rgb(c)) for c in (a, b))
+            dh = min(abs(ha - hb), 1 - abs(ha - hb))
+            return (dh > 0.07 and min(sa, sb) > 0.15) or abs(la - lb) > 0.25
+
+        hot = lift(self.button_hover)
+        return hot if far(hot, self.ornament) else lift(self.accent_text if far(self.accent_text, self.ornament)
+                                                        else self.select_bg)
+
+    @property
     def danger_text(self) -> str:
         return best_text(self.warn, blend(self.warn, "#000000", 0.18))
 

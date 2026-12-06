@@ -537,6 +537,8 @@ class MainWindow(QMainWindow):
             self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(key)))
         if save:
             save_settings(self.settings)
+        from .dice_dialog import refresh_d20_icons
+        refresh_d20_icons(self)                       # v54 : d20 aux couleurs du nouveau thème (repos et survol)
         self.refresh_all()
 
     def mark_dirty(self):

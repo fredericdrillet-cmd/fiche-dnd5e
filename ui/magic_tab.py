@@ -392,6 +392,7 @@ class MagicTab(BaseTab):
                                           "emplacement (repli sur un niveau supérieur proposé), concentration."))
         self.attack_btn = QPushButton("Jet d'attaque")
         self.attack_btn.setIcon(d20_icon(22))
+        self.attack_btn.setProperty("d20_size", 22)
         self.attack_btn.setToolTip(rich_tip("Jet d'attaque de sort", "Pour un sort qui demande un jet d'attaque "
                                             "(Trait de feu, Rayon ardent, Décharge occulte…) : lancer de d20 animé "
                                             "avec la caractéristique d'incantation, la maîtrise et les effets actifs."))

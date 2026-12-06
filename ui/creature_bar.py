@@ -2,7 +2,8 @@
 v54 — Bloc « Créatures » de l'onglet En partie, sous les tuiles du personnage : une rangée compacte par créature
 active de la ménagerie (compagnon, familier, monture, créatures d'un sort regroupées : 8 loups = une rangée).
 
-Chaque rangée : PV de chaque créature (modifiables, dégâts avec PV temporaires d'abord ; une créature de sort
+Chaque rangée : nom et PV de chaque créature sur la ligne du titre, puis tous ses boutons sur une ligne
+(retour à la ligne seulement si la largeur manque). PV (modifiables, dégâts avec PV temporaires d'abord ; une créature de sort
 disparaît à 0 PV), CA, qui agit quand, ses attaques (jet animé ; ou toutes les créatures du groupe d'un coup), une
 tuile Sauvegarde et une tuile Tests et compétences. Les créatures « Congédié » (onglet Familiers / Invocations) n'y figurent pas ; sans créature, le bloc est masqué :
 rien ne change.
@@ -64,11 +65,10 @@ class CreaturePanel(QGroupBox):
         v.setContentsMargins(0, 2, 0, 2)
         v.setSpacing(3)
         title = "{}{}".format(r["nom"], " ×{}".format(r["nombre"]) if r["nombre"] > 1 else "")
-        head = QHBoxLayout()
+        head = QHBoxLayout()                             # v54 : nom, PV, dégâts, puis CA et tour sur une ligne
+        head.setSpacing(self.GAP)
         head.addWidget(make_label(title, "head"))
-        head.addWidget(make_label("CA {} · {} · {}".format(r["ca"], r["origine"], r["tour"]), "muted", wrap=True), 1)
-        v.addLayout(head)
-        hp = QHBoxLayout()
+        hp: list[QWidget] = []
         for i, m in enumerate(r["membres"], start=1):
             spin = QSpinBox()
             spin.setRange(0, max(1, m["pv_max"]))
@@ -79,20 +79,21 @@ class CreaturePanel(QGroupBox):
             spin.setToolTip(rich_tip(m["nom"], "Points de vie actuels{}. Une créature appelée par un sort disparaît "
                                                "à 0 PV.".format(" — " + m["statut"] if m["statut"] != "Actif" else "")))
             spin.valueChanged.connect(lambda val, uid=m["uid"]: self._on_hp(uid, val))
-            hp.addWidget(spin)
+            hp.append(spin)
         dmg = QPushButton("💥 Dégâts…")
         dmg.setToolTip(rich_tip("Dégâts subis", "Retire des PV (les PV temporaires d'abord)."))
         dmg.clicked.connect(lambda _=False, row=r: self._on_damage(row))
-        hp.addWidget(dmg)
-        hp.addStretch(1)
-        v.addLayout(hp)
-        acts = QHBoxLayout()
+        for w in hp + [dmg]:
+            head.addWidget(w)
+        head.addWidget(make_label("CA {} · {} · {}".format(r["ca"], r["origine"], r["tour"]), "muted", wrap=True), 1)
+        v.addLayout(head)
+        items: list[QWidget] = []                        # v54 : attaques, jets, actions — une seule ligne
         if r.get("chevauchable"):                        # v54 : combat monté — une seule monture à la fois
             ride = QPushButton("🐎 Descendre" if r.get("monture") else "🐎 En selle")
             ride.setToolTip(rich_tip("Combat monté", "Monter ou descendre coûte la moitié de votre vitesse "
                                                      "(1,5 m pour le Cavalier). Une seule monture à la fois."))
             ride.clicked.connect(lambda _=False, row=r: self._on_ride(row))
-            acts.addWidget(ride)
+            items.append(ride)
         if r.get("monture") == "Contrôlée":
             for name, why in (("Foncer", "vitesse doublée pour ce tour"), ("Se désengager", "pas d'attaque "
                               "d'opportunité contre elle"), ("Esquiver", "les attaques contre elle ont un désavantage")):
@@ -100,7 +101,7 @@ class CreaturePanel(QGroupBox):
                 b.setToolTip(rich_tip(name, "Action de la monture contrôlée : " + why + "."))
                 b.clicked.connect(lambda _=False, n=name, w=why, row=r: self.win.statusBar().showMessage(
                     "{} : {} ({}).".format(row["nom"], n, w), 8000))
-                acts.addWidget(b)
+                items.append(b)
         for a in r["attaques"]:
             if a["bonus"] is not None:
                 text = "⚔ {} {} · {}".format(a["nom"], R.fmt_bonus(int(a["bonus"] or 0)), a["degats"] or "—")
@@ -113,31 +114,76 @@ class CreaturePanel(QGroupBox):
             btn = QPushButton(text)
             btn.setToolTip(rich_tip(a["nom"], a.get("description", "") or text))
             btn.clicked.connect(lambda _=False, row=r, act=a: self._on_attack(row, act))
-            acts.addWidget(btn)
+            items.append(btn)
         save = QPushButton("🛡 Sauvegarde")
         save.setToolTip(rich_tip("Jet de sauvegarde", "Choisissez la caractéristique : le jet part aussitôt (pour un "
                                                       "groupe, un jet par créature en un clic)."))
         save.clicked.connect(lambda _=False, row=r: self._on_save(row))
-        acts.addWidget(save)
-        tests = QPushButton("🎲 Tests et compétences")
+        items.append(save)
+        tests = QPushButton("🎲 Tests")
+        tests.setToolTip(rich_tip("Tests et compétences", "Test de caractéristique ou de compétence de la créature."))
         tests.clicked.connect(lambda _=False, row=r: self._on_tests(row))
-        acts.addWidget(tests)
-        acts.addStretch(1)
-        v.addLayout(acts)
-        extra = r.get("actions") or []                    # v54 : actions du familier (il n'attaque pas)
-        for start in range(0, len(extra), 4):             # quatre par ligne : tient en 1366 × 768
+        items.append(tests)
+        for a in r.get("actions") or []:                 # v54 : actions du familier (il n'attaque pas)
+            b = QPushButton("{} {}".format(a["icone"], self.SHORT.get(a["nom"], a["nom"])))
+            b.setToolTip(rich_tip("{} ({})".format(a["nom"], a["type"]), a["effet"]))
+            b.clicked.connect(lambda _=False, row=r, act=a: self._on_creature_action(row, act))
+            items.append(b)
+        for chunk in self._wrap(items):                  # une seule ligne si la largeur le permet
             line = QHBoxLayout()
-            for a in extra[start:start + 4]:
-                b = QPushButton("{} {}".format(a["icone"], a["nom"]))
-                b.setToolTip(rich_tip("{} ({})".format(a["nom"], a["type"]), a["effet"]))
-                b.clicked.connect(lambda _=False, row=r, act=a: self._on_creature_action(row, act))
-                line.addWidget(b)
+            line.setSpacing(self.GAP)
+            for w in chunk:
+                line.addWidget(w)
             line.addStretch(1)
             v.addLayout(line)
         if r.get("monture"):
             for txt in self.engine.mount_reminders():
                 v.addWidget(make_label("🐎 " + txt, "muted", wrap=True))
         return box
+
+    GAP = 6
+    SHORT = {"Interagir / utiliser un objet": "Interagir", "Transmettre un sort de contact": "Sort de contact"}
+
+    def _wrap(self, widgets: list) -> list[list]:
+        """v54 : répartit les boutons d'une créature en lignes : tout sur une ligne si la largeur du bloc le permet,
+        sinon retour à la ligne au bouton qui dépasse (recalculé quand la largeur change)."""
+        try:
+            avail = self._avail()
+            widths = []
+            for w in widgets:
+                w.ensurePolished()
+                widths.append(int(w.sizeHint().width()))
+        except (AttributeError, TypeError, ValueError):  # faux Qt des tests : une seule ligne
+            return [list(widgets)]
+        self._built_w = avail
+        lines, cur, used = [], [], 0
+        for w, wd in zip(widgets, widths):
+            if cur and used + self.GAP + wd > avail:
+                lines.append(cur)
+                cur, used = [], 0
+            used += wd + (self.GAP if cur else 0)
+            cur.append(w)
+        if cur:
+            lines.append(cur)
+        return lines
+
+    def _avail(self) -> int:
+        """Largeur utile : onglet − colonne de gauche − marges (la largeur du bloc lui-même « colle » une fois les
+        boutons posés : elle ne sert pas de référence)."""
+        tab = self.tab
+        left = getattr(tab, "_left_col", None)
+        lw = int(left.width()) if left is not None else 470
+        return int(tab.width()) - lw - 90
+
+    def relayout_if_needed(self) -> None:
+        """Appelé par l'onglet quand sa largeur change : boutons redistribués si la largeur utile a bougé."""
+        try:
+            changed = abs(self._avail() - int(getattr(self, "_built_w", 0))) > 24
+        except (AttributeError, TypeError, ValueError):
+            return
+        if changed and self.shown:
+            self._key = None
+            self.refresh()
 
     def _on_ride(self, row: dict) -> None:
         if row.get("monture"):

@@ -138,6 +138,7 @@ class UiTests(unittest.TestCase):
         self.assertIn("hate", self.win.ch.effets_actifs)
         tab._on_remove_effect("hate")
         self.assertNotIn("hate", self.win.ch.effets_actifs)
+        self.win.engine.start_combat()  # v54 : hors combat, pas de round
         tab._on_reaction("opportunite")
         self.assertEqual(self.win.ch.reaction_utilisee, "opportunite")
         tab._on_new_round()

@@ -59,6 +59,7 @@ class MasteryNamesTests(unittest.TestCase):
 class NickTests(unittest.TestCase):
     def setUp(self):
         self.e = mk()
+        self.e.start_combat()  # v54 : hors combat, pas de round
         self.e.ch.bottes_choisies = ["Dague", "Épée courte", "Cimeterre"]
         self.e.ch.armes_cac[0] = weapon("Épée courte")
         self.e.ch.armes_cac[1] = weapon("Dague")
@@ -79,6 +80,7 @@ class NickTests(unittest.TestCase):
         e = mk(level=4, feats=["Combattant à deux armes (2024)"])
         if not e.has_dual_wielder():
             self.skipTest("don Combattant à deux armes 2024 absent")
+        e.start_combat()                                  # v54 : hors combat, pas de round
         e.ch.bottes_choisies = ["Dague", "Épée courte", "Cimeterre"]
         e.ch.armes_cac[0], e.ch.armes_cac[1] = weapon("Épée courte"), weapon("Dague")
         e.use_turn_action("arme:armes_cac:0")

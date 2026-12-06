@@ -60,7 +60,9 @@ def item_icon_name(name: str, category: str = "") -> str:
     cat = norm(category)
     if is_clothing(name, category):                      # v54 : avant les mots-clés (« archéologue » ≠ arc)
         return "objet_vetements"
-    if "armure" in cat or any(k in n for k in ("armure", "cotte", "harnois", "cuir", "brigandine", "demi-plate")):
+    # v54 : « cuir », « cotte »… seulement en tête du nom (« balle en cuir » n'est pas une armure)
+    if "armure" in cat or "armure" in n or re.match(r"(cotte|harnois|cuir|brigandine|demi-plate|clibanion|"
+                                                    r"broigne|chemise de mailles|plastron|cuirasse)\b", n):
         return "objet_armure"
     if "bouclier" in cat or "bouclier" in n:
         return "objet_bouclier"

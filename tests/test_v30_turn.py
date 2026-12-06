@@ -22,6 +22,7 @@ def make(c="Guerrier", lvl=5, sub="Champion", race="Humain"):
     eng.ch.classes = [{"nom": c, "niveau": lvl, "sous_classe": sub, "pv_jets": []}]
     eng.ch.armes_cac[0]["nom"] = "Épée longue"
     eng.normalize()
+    eng.start_combat()  # v54 : hors combat, pas de round : l'économie se teste en combat
     return eng
 
 

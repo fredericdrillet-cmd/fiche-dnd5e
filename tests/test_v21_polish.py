@@ -100,6 +100,7 @@ class ResourcesAndPassives(unittest.TestCase):
 class ReactionAndWeaponTests(unittest.TestCase):
     def test_reaction_sync(self):
         win = window("Roublard", 5)
+        win.engine.start_combat()  # v54 : hors combat, pas de round
         ct = win.combat_tab
         ct._on_action("esquive_instinctive")
         self.assertTrue(win.ch.reaction_utilisee)

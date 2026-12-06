@@ -137,6 +137,7 @@ class TurnReminderTests(unittest.TestCase):
     def test_end_turn_unused(self):
         for ed in ("2014", "2024"):
             eng = _sheet("Guerrier", 3, ed)
+            eng.start_combat()  # v54 : hors combat, pas de round
             msgs = eng.end_turn()
             self.assertTrue(any(m.startswith("Action non utilisée") for m in msgs))
             self.assertTrue(any("Second souffle" in m for m in msgs), ed)

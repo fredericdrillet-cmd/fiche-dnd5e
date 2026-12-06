@@ -41,6 +41,7 @@ def weapons(eng, main="", off="", ranged=""):
 class TwoWeaponTests(unittest.TestCase):
     def test_offhand_needs_attack_then_no_modifier(self):
         eng = make("Guerrier", 1, Dextérité=4)
+        eng.start_combat()  # v54 : hors combat, pas de round
         weapons(eng, "Épée courte", "Dague")
         t = tiles(eng)
         self.assertFalse(t["arme:main_secondaire"]["disponible"])
