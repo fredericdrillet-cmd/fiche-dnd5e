@@ -49,6 +49,9 @@ class InitiativeMixin:
                 terms.append(("{} ({})".format(label, ab), max(minimum, self.mod(ab))))
         sub_terms, sub_adv = self.subclass_initiative()  # v52 : Embusqué redoutable, Athlète accompli, Assassinat
         terms += sub_terms
+        p_terms, p_adv = self.passive_initiative()       # v53 : Conil, Armure de scorpion, Disciple de Keranos
+        terms += p_terms
+        sub_adv = list(sub_adv) + p_adv
         fx = self.check_mods("Dextérité")
         dice = []
         for label, val in fx["detail"]:
@@ -61,9 +64,11 @@ class InitiativeMixin:
                 except ValueError:
                     pass
         adv = list(fx["avantage"]) + [lab for frag, lab in ADVANTAGE_FEATURES if self.has_feature(frag)] + sub_adv
+        adv += [label for label, m in self.modifier_sources() if "avantage" in m.get("initiative", [])]  # v53 : objets
+        item_dis = [label for label, m in self.modifier_sources() if "désavantage" in m.get("initiative", [])]
         c_adv, c_dis = self.condition_initiative()       # v52 : Invisible / Neutralisé (2024)
         return {"termes": terms, "total": sum(v for _, v in terms), "des": dice, "avantage": adv + c_adv,
-                "desavantage": list(fx["desavantage"]) + c_dis}
+                "desavantage": list(fx["desavantage"]) + c_dis + item_dis}
 
     def initiative_spec(self) -> "D.RollSpec":
         d = self.initiative_detail()
@@ -84,7 +89,8 @@ class InitiativeMixin:
         return {"d20": n, "total": total, "texte": text}
 
     def record_initiative(self, total: int) -> None:
-        self.ensure_combat_started()                     # v52 : le combat commence à l'initiative
+        started = self.start_combat()                    # v52 : le combat commence à l'initiative
         self.ch.initiative_jet = int(total)
+        self.log("Initiative : {}{}".format(int(total), "" if started else " (relancée)"))   # v54 : déroulé
         self.ch.ressources_utilisees.pop("don_faveur_destin", None)
         self._last_initiative_msgs = self.initiative_recovery()

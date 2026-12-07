@@ -30,6 +30,7 @@ from core.engine import Engine
 from core.rules import ABILITIES
 from . import theme
 from .common import blocked, fill_combo, make_label, rich_tip
+from .game_widgets import clear_layout
 from .dialogs import BlurBackdrop
 from .class_guide_panel import ClassGuidePanel
 from .game_widgets import clear_layout
@@ -95,6 +96,10 @@ class CreationWizard(QDialog):
         self.host = WizardHost(self, win, self.engine)
         self.step = 0
         self.equip_mode = "paquetage"
+        self.opt_class, self.opt_bg = "A", "A"                         # v54 : options d'équipement 2024
+        self.picks: dict[str, str] = {}
+        self.kit_options: dict[int, int] = {}                          # v54 : paquetage 2014 ligne par ligne
+        self.kit_picks: dict[str, str] = {}
         self.class_gold = self.engine.starting_gold()["moyenne"]
         self.cart: dict[str, int] = {}
         self.spell_widgets: dict = {}
@@ -133,7 +138,8 @@ class CreationWizard(QDialog):
 
         body = QHBoxLayout()
         self.step_list = QListWidget()
-        self.step_list.setFixedWidth(240)
+        self.step_list.setFixedWidth(228)
+        self.step_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.step_list.currentRowChanged.connect(self._on_step_clicked)
         body.addWidget(self.step_list)
         self.pages = QStackedWidget()
@@ -146,8 +152,8 @@ class CreationWizard(QDialog):
         right = QVBoxLayout()
         right.addWidget(make_label("Résumé du personnage", "head"))
         self.summary = QTextBrowser()
-        self.summary.setMinimumWidth(300)
-        self.summary.setMaximumWidth(360)
+        self.summary.setMinimumWidth(270)
+        self.summary.setMaximumWidth(320)
         right.addWidget(self.summary, 1)
         body.addLayout(right)
         lay.addLayout(body, 1)
@@ -201,6 +207,7 @@ class CreationWizard(QDialog):
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)   # v53 : la page suit la largeur
         area.setWidget(widget)
         return area
 
@@ -219,12 +226,31 @@ class CreationWizard(QDialog):
         self.race_panel = RaceTab(self.host)
         self.race_panel.bg_box.setVisible(False)
         self.race_panel.lang_box.setVisible(False)
-        w, lay = self._page()                             # v52 : + choix de l'espèce (couleur du dragon, don)
+        self.race_panel.cards_mode = True                 # v53 : cartes seules
+        for wdg in (self.race_panel.race, self.race_panel.sub, self.race_panel.sub_label, self.race_panel.race_label):
+            wdg.setVisible(False)
+        self.race_panel.portrait.set_side(290)           # v53 : portrait en grand, colonne Race plus large
+        self.race_panel.setMinimumWidth(470)
+        self.race_panel.setMaximumWidth(520)
+        w = QWidget()                                     # v53 : cartes à gauche, fiche de l'espèce à droite
+        lay = QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self.race_panel)
+        from .card_picker import CardPicker               # v53 : cartes d'espèce, de classe et d'historique
+        left = QVBoxLayout()
+        left.addWidget(make_label("Espèce — cliquez une carte", "head"))
+        self.race_cards = CardPicker(self.pick_family, icon=84, cell=(124, 146), height=300)
+        left.addWidget(self.race_cards, 3)
+        self.variant_head = make_label("", "head")
+        left.addWidget(self.variant_head)
+        self.variant_cards = CardPicker(self.pick_variant, icon=64, cell=(124, 122), height=150)
+        left.addWidget(self.variant_cards, 2)
+        lay.addLayout(left, 1)
+        lay.addWidget(self.race_panel)                    # v54 : sa colonne Race défile (petit écran)
         self.race_choices = QGroupBox("Choix de l'espèce")
         rc = QVBoxLayout(self.race_choices)
-        self.race_color_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys={"ascendance_raciale"})
+        self.race_color_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"] == "ascendance_raciale"
+            or s["key"].startswith("espece:")}, stacked=True)      # v53 : lignées et options d'espèce
         rc.addWidget(self.race_color_panel)
         self.race_feat_row = QHBoxLayout()
         self.race_feat_label = make_label("", "head")
@@ -237,30 +263,49 @@ class CreationWizard(QDialog):
         self.race_feat_panel = OptionSetsPanel(lambda: self.engine, self.host.changed,
                                                keys=lambda: self._feat_keys(self._race_feat()))
         rc.addWidget(self.race_feat_panel)
-        self.race_panel.race_box.layout().insertWidget(1, self.race_choices)   # juste sous le choix de la race
-        self.pages.addWidget(self._scroll(w))             # v50 : défilement en fenêtre réduite
+        self.race_panel.race_lay.insertWidget(1, self.race_choices)   # juste sous le choix de la race
+        self.pages.addWidget(w)
         # 2. historique
         self.bg_panel = RaceTab(self.host)
         self.bg_panel.race_box.setVisible(False)
-        self.bg_panel.add_inv.setVisible(False)          # l'équipement de l'historique est ajouté à l'étape 6
-        w, lay = self._page()                             # v52 : + choix du don d'origine (2024)
+        self.bg_panel.add_inv.setVisible(False)          # l'équipement de l'historique est ajouté à l'étape 7
+        self.bg_panel.bg.setVisible(False)               # v53 : cartes seules
+        try:                                              # fiche puis langues, à droite (absent du faux Qt)
+            from PyQt6.QtWidgets import QBoxLayout
+            self.bg_panel.layout().setDirection(QBoxLayout.Direction.TopToBottom)
+        except (ImportError, AttributeError):
+            pass
+        w = QWidget()                                     # v53 : grande grille de cartes à gauche
+        lay = QHBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self.bg_panel)
+        left = QVBoxLayout()
+        left.addWidget(make_label("Historique — cliquez une carte", "head"))
+        self.bg_cards = CardPicker(self.pick_background, icon=64, cell=(124, 122), height=300)
+        left.addWidget(self.bg_cards, 1)
+        lay.addLayout(left, 1)                            # v54 : moitié cartes, moitié fiche + langues
+        right_w = QWidget()                               # v54 : colonne défilante — langues jamais écrasées
+        right = QVBoxLayout(right_w)
+        right.setContentsMargins(0, 0, 4, 0)
+        right_w.setMinimumWidth(300)                     # fiche et langues occupent toute la colonne (pas de vide)
+        self.bg_panel.lang_list.setMinimumHeight(150)
+        self.bg_panel.bg_view.setMinimumHeight(140)
+        right.addWidget(self.bg_panel, 1)
         self.bg_choices = QGroupBox("Choix du don d'origine")
         bc = QVBoxLayout(self.bg_choices)
         self.bg_feat_panel = OptionSetsPanel(lambda: self.engine, self.host.changed,
                                              keys=lambda: self._feat_keys(self.engine.origin_feat()))
         bc.addWidget(self.bg_feat_panel)
-        lay.addWidget(self.bg_choices)
-        self.pages.addWidget(self._scroll(w))
+        right.addWidget(self.bg_choices)
+        lay.addWidget(self._scroll(right_w), 1)
+        self.pages.addWidget(w)
         # 3. classe (après l'historique)
         w, lay = self._page()
-        row = QHBoxLayout()
-        row.addWidget(make_label("Classe", "head"))
-        self.class_combo = QComboBox()
-        self.class_combo.activated.connect(lambda _=0: self._on_class(self.class_combo.currentText()))
-        row.addWidget(self.class_combo, 1)
-        lay.addLayout(row)
+        lay.addWidget(make_label("Classe — cliquez une carte", "head"))
+        self.class_combo = QComboBox()                    # v53 : conservé pour la logique, caché (cartes seules)
+        self.class_combo.setVisible(False)
+        self.class_cards = CardPicker(lambda n: self._on_class(n), icon=76, cell=(132, 128), height=150,
+                                      fit_rows=True)           # 13 classes visibles, cadre à leur hauteur
+        lay.addWidget(self.class_cards)
         self.class_info = make_label("", "muted", wrap=True)
         lay.addWidget(self.class_info)
         self.guide = ClassGuidePanel()                    # v49 : fiche pédagogique de la classe et des sous-classes
@@ -273,7 +318,7 @@ class CreationWizard(QDialog):
         lay.addWidget(self.options_head)
         self.options_panel = OptionSetsPanel(lambda: self.engine, self.host.changed, keys=lambda: {
             s["key"] for s in self.engine.option_sets() if not s["key"].startswith("don:")
-            and s["key"] != "ascendance_raciale"})       # couleur du Drakéide : étape Race
+            and s["key"] != "ascendance_raciale" and not s["key"].startswith(("espece:", "doublon:", "outil:"))})   # étape Race
         lay.addWidget(self.options_panel)
         self.style_desc = make_label("", "muted", wrap=True)   # v52 : texte du style de combat choisi
         lay.addWidget(self.style_desc)
@@ -289,6 +334,7 @@ class CreationWizard(QDialog):
         self.pages.addWidget(self._scroll(w))
         # 4. caractéristiques
         self.abilities_panel = AbilitiesTab(self.host)
+        self.abilities_panel.set_columns(3)               # v53 : 3 × 2, rien ne sort à droite
         self.pages.addWidget(self._scroll(self.abilities_panel))
         # 5. sorts
         w, self.spells_lay = self._page()
@@ -296,7 +342,7 @@ class CreationWizard(QDialog):
         # 6. équipement
         w, lay = self._page()
         modes = QHBoxLayout()
-        self.kit_btn = QPushButton("🎒 Paquetage de classe standard")
+        self.kit_btn = QPushButton("🎒 Équipement de classe (choix du Manuel)")
         self.shop_btn = QPushButton("🪙 Boutique (acheter avec l'or de départ)")
         for b, mode in ((self.kit_btn, "paquetage"), (self.shop_btn, "boutique")):
             b.setCheckable(True)
@@ -305,10 +351,34 @@ class CreationWizard(QDialog):
             modes.addWidget(b)
         modes.addStretch(1)
         lay.addLayout(modes)
+        # v54 : équipement de départ 2024 — option de classe (A/B/C) et d'historique (A/B), objets au choix
+        self.eq24_box = QWidget()
+        g24 = QGridLayout(self.eq24_box)
+        g24.setContentsMargins(0, 0, 0, 0)
+        self.opt_class_combo, self.opt_bg_combo = QComboBox(), QComboBox()
+        self.opt_class_combo.activated.connect(lambda _=0: self._set_option("classe"))
+        self.opt_bg_combo.activated.connect(lambda _=0: self._set_option("historique"))
+        g24.addWidget(make_label("Classe", "head"), 0, 0)
+        g24.addWidget(self.opt_class_combo, 0, 1)
+        g24.addWidget(make_label("Historique", "head"), 1, 0)
+        g24.addWidget(self.opt_bg_combo, 1, 1)
+        g24.setColumnStretch(1, 1)
+        self.picks_box = QWidget()
+        self.picks_lay = QGridLayout(self.picks_box)
+        self.picks_lay.setContentsMargins(0, 0, 0, 0)
+        g24.addWidget(self.picks_box, 2, 0, 1, 2)
+        g24.addWidget(make_label("Armure, bouclier et armes sont équipés automatiquement ; l'or obtenu peut se "
+                                 "dépenser dans la boutique ci-dessous (le reste va dans la bourse).", "muted",
+                                 wrap=True), 3, 0, 1, 2)
+        lay.addWidget(self.eq24_box)
         self.bg_items_label = make_label("", "", wrap=True)
         lay.addWidget(self.bg_items_label)
         self.kit_label = make_label("", "", wrap=True)
         lay.addWidget(self.kit_label)
+        self.kit_box = QWidget()                          # v54 : choix (a) / (b) de chaque ligne du Manuel
+        self.kit_lay = QGridLayout(self.kit_box)
+        self.kit_lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.kit_box)
         self.shop_box = QWidget()
         sl = QVBoxLayout(self.shop_box)
         sl.setContentsMargins(0, 0, 0, 0)
@@ -325,7 +395,7 @@ class CreationWizard(QDialog):
         sl.addLayout(gold)
         flt = QHBoxLayout()
         self.shop_cat = QComboBox()
-        self.shop_cat.addItems([ALL_CATS, "Arme", "Armure", "Bouclier", "Équipement", "Paquetage", "Outil"])
+        self.shop_cat.addItems([ALL_CATS, "Arme", "Armure", "Bouclier", "Vêtements", "Équipement", "Paquetage", "Outil"])
         self.shop_search = QLineEdit()
         self.shop_search.setPlaceholderText("Rechercher un objet…")
         self.shop_cat.currentIndexChanged.connect(lambda _=0: self._fill_shop())
@@ -442,7 +512,8 @@ class CreationWizard(QDialog):
         return [race_ok, bg_ok, class_ok, skills_ok,
                 none(lambda m: m["onglet"] == "caracteristiques" and m["encart"] != "Compétences"),
                 none(lambda m: m["onglet"] == "magie"),
-                self.equip_mode == "paquetage" or self.engine.cart_total(self.cart) <= self.budget(),
+                self.equip_mode == "paquetage" and not self.engine.uses_2024_equipment() or
+                self.engine.cart_total(self.cart) <= self.budget(),
                 bool(self.ch.nom.strip()) and bool(self.ch.joueur.strip()) and bool(self.ch.portrait)]
 
     def refresh(self) -> None:
@@ -483,7 +554,66 @@ class CreationWizard(QDialog):
             self.ch.ameliorations[slot["id"]] = {"mode": "don", "don": name}
         self.host.changed()
 
+    def pick_race(self, name: str) -> None:
+        """v53 : carte d'espèce cliquée."""
+        if name and name != self.ch.race:
+            self.engine.change_race(name)
+            self.host.changed()
+
+    def pick_family(self, title: str) -> None:
+        """v53 : carte de famille (Elfe, Nain…) : son espèce de base, ou la première variante ; variantes dessous."""
+        from core.race_families import families
+        members = next((m for t, m in families(self.engine.race_options()) if t == title), [title])
+        if self.ch.race not in members:
+            self.pick_race(members[0])
+        else:
+            self._refresh_race()
+
+    def pick_variant(self, key: str) -> None:
+        """v53 : variante cliquée — « race » ou « race|sous-race » (Haut-elfe, Elfe des bois…)."""
+        race, _, subrace = key.partition("|")
+        if race != self.ch.race:
+            self.engine.change_race(race)
+        if subrace != (self.ch.sous_race or ""):
+            self.ch.sous_race = subrace
+            self.engine.apply_race_languages()
+            self.engine.apply_race_skills()
+        self.host.changed()
+
+    def pick_background(self, name: str) -> None:
+        if name and name != self.ch.historique:
+            self.ch.historique = name
+            self.engine.apply_background()
+            self.host.changed()
+
     def _refresh_race(self) -> None:
+        from .card_picker import race_pixmap
+        eng = self.engine
+        from core.race_families import families
+        groups = families(eng.race_options())
+        def tip(r):
+            return rich_tip(r, ((eng.db.races.get(r) or {}).get("description") or "")[:500])
+        self.race_cards.set_items([(t, race_pixmap(m[0], 96), tip(m[0]) if len(m) == 1 else rich_tip(
+            t, "Variantes : " + ", ".join(m))) for t, m in groups])
+        current = next(((t, m) for t, m in groups if self.ch.race in m), None)
+        self.race_cards.select(current[0] if current else "")
+        rows = []                                         # variantes : sous-races puis espèces apparentées
+        for r in (current[1] if current else []):
+            subs = eng.db.subraces_of(r)
+            if subs:
+                rows += [("{}|{}".format(r, s["nom"]), s["nom"], race_pixmap(r, 72, s["nom"]),
+                          rich_tip(s["nom"], s.get("description", "")[:500])) for s in subs]
+            else:
+                rows.append((r, r, race_pixmap(r, 72), tip(r)))
+        show = len(rows) > 1
+        self.variant_head.setVisible(show)
+        self.variant_cards.setVisible(show)
+        if show:
+            self.variant_head.setText("Variante de {} — {}".format(current[0], "choisissez-en une"))
+            self.variant_cards.set_items([(k, pix, tp) for k, _label, pix, tp in rows],
+                                         labels={k: lab for k, lab, _p, _t in rows})
+            self.variant_cards.select("{}|{}".format(self.ch.race, self.ch.sous_race) if self.ch.sous_race
+                                      else self.ch.race)
         self.race_panel.refresh()
         eng = self.engine
         self.race_color_panel.refresh()
@@ -503,6 +633,10 @@ class CreationWizard(QDialog):
         self.race_choices.setVisible(bool(self.race_color_panel.sets()) or slot is not None)
 
     def _refresh_background(self) -> None:
+        from .card_picker import background_pixmap
+        eng = self.engine
+        self.bg_cards.set_items([(b, background_pixmap(b), "") for b in eng.background_options()])
+        self.bg_cards.select(self.ch.historique)
         self.bg_panel.refresh()
         self.bg_feat_panel.refresh()
         self.bg_choices.setVisible(bool(self.bg_feat_panel.sets()))
@@ -539,7 +673,12 @@ class CreationWizard(QDialog):
         racial = [r["nom"] + " [Sort Racial]" for r in eng.racial_spells() if r["debloque"]]
         if spells or racial:
             out.append("<p><b>Sorts</b> : {}</p>".format(html.escape(", ".join(spells + racial))))
-        if self.equip_mode == "boutique":
+        if self.engine.uses_2024_equipment():                     # v54 : options 2024
+            self._valid_options()
+            out.append("<p><b>Équipement</b> : classe ({}), historique ({}){}</p>".format(
+                self.opt_class, self.opt_bg, " — {:g} po dépensés sur {} po".format(
+                    self.engine.cart_total(self.cart), self.budget()) if self.cart else ""))
+        elif self.equip_mode == "boutique":
             out.append("<p><b>Équipement</b> : boutique — {:g} po dépensés sur {} po</p>".format(
                 self.engine.cart_total(self.cart), self.budget()))
         else:
@@ -559,6 +698,8 @@ class CreationWizard(QDialog):
             self.engine.change_class(0, name)
             self.class_gold = self.engine.starting_gold(name)["moyenne"]
             self.cart = {}
+            self.opt_class, self.picks = "A", {}
+            self.kit_options, self.kit_picks = {}, {}
             self.engine.__dict__["_sous_classe_visee"] = ""
         self.host.changed()
 
@@ -568,6 +709,10 @@ class CreationWizard(QDialog):
         tips = {n: rich_tip(n, "Dé de vie {} — sauvegardes : {}".format(
             db.start_info(n)["de_vie"], ", ".join(db.start_info(n)["sauvegardes"]))) for n in db.class_names()}
         fill_combo(self.class_combo, db.class_names(), cls, tips)
+        from .card_picker import class_pixmap
+        self.class_cards.set_items([(n, class_pixmap(n), tips.get(n, "")) for n in db.class_names()])
+        self.class_cards.select(cls)
+        self._fit_page(self.class_cards.parentWidget().layout())   # v53 : textes repliés sans chevauchement
         info = db.start_info(cls)
         self.class_info.setText("Dé de vie : {} — PV au niveau 1 : {} — Jets de sauvegarde : {}<br/>Armures : {} — "
                                 "Armes : {}".format(info["de_vie"], eng.hp_max(), ", ".join(info["sauvegardes"]),
@@ -605,9 +750,12 @@ class CreationWizard(QDialog):
             fill_combo(combo, ["— aucune pour l'instant —"] + subs, target if target in subs else
                        "— aucune pour l'instant —")
             combo.activated.connect(lambda _=0, c=combo: self.set_target_subclass(c.currentText()))
-            self.choice_grid.addWidget(make_label("◇ Sous-classe visée (niveau {}) — adapte les recommandations de "
-                                                  "caractéristiques".format(self.engine.subclass_level(cls)), "muted"),
-                                       row, 0)
+            target_lab = make_label("◇ Sous-classe visée (niveau {})".format(self.engine.subclass_level(cls)),
+                                    "muted")               # v54 : court — le libellé long élargissait la page
+            target_lab.setToolTip("Adapte les recommandations de caractéristiques (⭐ principale, ✦ secondaire) ; "
+                                  "la sous-classe se choisit au niveau requis.")
+            combo.setToolTip(target_lab.toolTip())
+            self.choice_grid.addWidget(target_lab, row, 0)
             self.choice_grid.addWidget(combo, row, 1)
             row += 1
         self.choice_grid.setColumnStretch(1, 1)
@@ -669,16 +817,18 @@ class CreationWizard(QDialog):
                 row = QHBoxLayout()
                 avail, mine = QListWidget(), QListWidget()
                 for lst in (avail, mine):
-                    lst.setMinimumHeight(170)
+                    lst.setMinimumHeight(240)          # v53 : cartes de sorts
                 opts = [sp for sp in eng.level_spell_options(eng, cls) if (sp["niveau"] == 0) == (kind == "mineurs")]
                 owned = [eng.db.find_spell(s["nom"]) or {"nom": s["nom"], "niveau": 1}
                          for s in self.ch.sorts.get(cls, [])]
                 owned = [sp for sp in owned if (sp.get("niveau", 1) == 0) == (kind == "mineurs")]
+                from . import icons as IC                # v53 : cartes de sorts
                 for lst, rows in ((avail, opts), (mine, owned)):
+                    IC.card_grid(lst)
                     for sp in rows:
                         it = QListWidgetItem("{} ({})".format(sp["nom"], sp.get("ecole", "")))
                         it.setData(Qt.ItemDataRole.UserRole, sp["nom"])
-                        it.setToolTip(rich_tip(sp["nom"], sp.get("description", "")))
+                        IC.spell_card(it, eng.db, sp)
                         lst.addItem(it)
                 avail.itemDoubleClicked.connect(lambda it, c=cls: self.learn(c, it.data(Qt.ItemDataRole.UserRole)))
                 mine.itemDoubleClicked.connect(lambda it, c=cls: self.unlearn(c, it.data(Qt.ItemDataRole.UserRole)))
@@ -745,6 +895,22 @@ class CreationWizard(QDialog):
         if not plan and not slots and not racial and not total:
             lay.addWidget(make_label("Aucun sort à choisir : passez à l'étape suivante.", "muted"))
         lay.addStretch(1)
+        self._fit_page(lay)                              # v53 : la page défilante suit la hauteur des cartes
+
+    @staticmethod
+    def _fit_page(lay) -> None:
+        """Hauteur minimale de la page = celle de son contenu, calculée une fois les widgets en place."""
+        def fit() -> None:
+            try:
+                lay.activate()
+                lay.parentWidget().setMinimumHeight(lay.totalMinimumSize().height())
+            except (AttributeError, TypeError, RuntimeError):
+                pass
+        try:
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(0, fit)
+        except (AttributeError, TypeError):
+            pass
 
     def set_manifestation(self, index: int, name: str) -> None:
         """v52 : manifestation occulte choisie à la création (une seule fois chacune)."""
@@ -792,7 +958,101 @@ class CreationWizard(QDialog):
 
     # ------------------------------------------------------------------ étape 6 : équipement
     def budget(self) -> int:
+        if self.engine.uses_2024_equipment():                     # v54 : montants fixes des options 2024
+            self._valid_options()
+            return self.engine.starting_gold_2024(self.opt_class, self.opt_bg)
         return int(self.class_gold) + self.engine.background_gold()
+
+    def _valid_options(self) -> None:
+        """Options 2024 retenues existantes (la classe ou l'historique a pu changer)."""
+        for attr, kind in (("opt_class", "classe"), ("opt_bg", "historique")):
+            opts = self.engine.starting_options_2024(kind)
+            if opts and getattr(self, attr) not in opts:
+                setattr(self, attr, next(iter(opts)))
+
+    def set_option(self, kind: str, letter: str) -> None:
+        """v54 : option d'équipement 2024 de la classe ou de l'historique."""
+        setattr(self, "opt_class" if kind == "classe" else "opt_bg", letter)
+        self._trim_cart()
+        self.refresh()
+
+    def _set_option(self, kind: str) -> None:
+        combo = self.opt_class_combo if kind == "classe" else self.opt_bg_combo
+        letter = combo.currentData() if hasattr(combo, "currentData") else None
+        if not letter:
+            letter = (combo.currentText() or "(A)")[1:2]
+        self.set_option(kind, letter)
+
+    def set_kit_option(self, line: int, option: int) -> None:
+        """v54 : option (a) / (b) / (c) d'une ligne du paquetage 2014."""
+        self.kit_options[line] = option
+        self.refresh()
+
+    def set_kit_pick(self, key: str, name: str) -> None:
+        self.kit_picks[key] = name
+        self.refresh()
+
+    def _refresh_kit_lines(self) -> None:
+        eng = self.engine
+        clear_layout(self.kit_lay)
+        r = 0
+        for i, line in enumerate(eng.kit_lines()):
+            j = self.kit_options.get(i, 0)
+            if len(line["options"]) > 1:
+                combo = QComboBox()
+                combo.addItems(line["options"])
+                combo.setCurrentIndex(j if 0 <= j < len(line["options"]) else 0)
+                combo.activated.connect(lambda idx, n=i: self.set_kit_option(n, idx))
+                self.kit_lay.addWidget(make_label("Choix {}".format(i + 1), "head"), r, 0)
+                self.kit_lay.addWidget(combo, r, 1)
+                r += 1
+            gens = line["generiques"][j] if 0 <= j < len(line["generiques"]) else []
+            for key, kind, label in gens:
+                opts = eng.kit_generic_options(kind)
+                if not opts:
+                    continue
+                combo = QComboBox()
+                combo.addItems(opts)
+                from core.creation import KIT_GENERIC_DEFAULT
+                cur = self.kit_picks.get(key) or eng.resolve_item(KIT_GENERIC_DEFAULT[kind])
+                if cur in opts:
+                    combo.setCurrentIndex(opts.index(cur))
+                combo.activated.connect(lambda _=0, k=key, c=combo: self.set_kit_pick(k, c.currentText()))
+                self.kit_lay.addWidget(make_label("  " + label[:1].upper() + label[1:], "muted"), r, 0)
+                self.kit_lay.addWidget(combo, r, 1)
+                r += 1
+        self.kit_lay.setColumnStretch(1, 1)
+
+    def set_pick(self, key: str, name: str) -> None:
+        self.picks[key] = name
+        self.refresh_summary()
+
+    def _refresh_equipment_2024(self) -> None:
+        eng = self.engine
+        self._valid_options()
+        for combo, kind, cur in ((self.opt_class_combo, "classe", self.opt_class),
+                                 (self.opt_bg_combo, "historique", self.opt_bg)):
+            opts = eng.starting_options_2024(kind)
+            labels = [eng.starting_option_label(kind, k) for k in opts]
+            with blocked(combo):
+                combo.clear()
+                for k, lab in zip(opts, labels):
+                    combo.addItem(lab, k)
+                if cur in opts:
+                    combo.setCurrentIndex(list(opts).index(cur))
+            combo.setEnabled(bool(opts))
+        clear_layout(self.picks_lay)
+        for r, slot in enumerate(eng.starting_choice_slots(self.opt_class, self.opt_bg)):
+            combo = QComboBox()
+            combo.addItems(slot["options"])
+            cur = self.picks.get(slot["cle"]) or slot["options"][0]
+            self.picks.setdefault(slot["cle"], cur)
+            if cur in slot["options"]:
+                combo.setCurrentIndex(slot["options"].index(cur))
+            combo.activated.connect(lambda _=0, k=slot["cle"], c=combo: self.set_pick(k, c.currentText()))
+            self.picks_lay.addWidget(make_label(slot["label"], "head", wrap=True), r, 0)
+            self.picks_lay.addWidget(combo, r, 1)
+        self.gold_label.setText("Or des options choisies : {} po".format(self.budget()))
 
     def set_equip_mode(self, mode: str) -> None:
         self.equip_mode = mode
@@ -850,6 +1110,17 @@ class CreationWizard(QDialog):
 
     def _refresh_equipment(self) -> None:
         eng = self.engine
+        is24 = eng.uses_2024_equipment()
+        for wdg in (self.kit_btn, self.shop_btn, self.bg_items_label, self.roll_gold_btn, self.avg_gold_btn):
+            wdg.setVisible(not is24)
+        self.eq24_box.setVisible(is24)
+        if is24:
+            self.kit_label.setVisible(False)
+            self.kit_box.setVisible(False)
+            self.shop_box.setVisible(True)
+            self._refresh_equipment_2024()
+            self._refresh_cart()
+            return
         with blocked(self.kit_btn, self.shop_btn):
             self.kit_btn.setChecked(self.equip_mode == "paquetage")
             self.shop_btn.setChecked(self.equip_mode == "boutique")
@@ -858,7 +1129,10 @@ class CreationWizard(QDialog):
             html.escape(self.ch.historique), html.escape(", ".join("{} ×{}".format(n, q) if q > 1 else n
                                                                      for q, n in bg_items)) or "—",
             eng.background_gold()))
-        kit = eng.class_kit()
+        kit = eng.class_kit(options=self.kit_options, picks=self.kit_picks)
+        self.kit_box.setVisible(self.equip_mode == "paquetage")
+        if self.equip_mode == "paquetage":
+            self._refresh_kit_lines()
         self.kit_label.setVisible(self.equip_mode == "paquetage")
         self.kit_label.setText("<b>Paquetage de {} :</b> {}<br/><i>Armure, bouclier et armes sont équipés "
                                "automatiquement.</i>".format(html.escape(self.ch.classes[0]["nom"]), html.escape(
@@ -867,6 +1141,10 @@ class CreationWizard(QDialog):
         g = eng.starting_gold()
         self.gold_label.setText("Or de départ — {} : {} po (moyenne {} po) + historique {} po = budget {} po".format(
             g["formule"], self.class_gold, g["moyenne"], eng.background_gold(), self.budget()))
+        self._refresh_cart()
+
+    def _refresh_cart(self) -> None:
+        eng = self.engine
         self._fill_shop()
         with blocked(self.cart_list):
             self.cart_list.clear()
@@ -945,7 +1223,12 @@ class CreationWizard(QDialog):
         """Applique l'équipement (paquetage ou boutique) sur la copie ; renvoie le résumé de l'équipement."""
         if not self.ch.nom.strip():
             self.ch.nom = "Sans nom"
-        res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart)
+        if self.engine.uses_2024_equipment():                     # v54 : options 2024 + boutique
+            self._valid_options()
+            res = self.engine.apply_starting_equipment_2024(self.opt_class, self.opt_bg, self.cart, self.picks)
+        else:
+            res = self.engine.apply_starting_equipment(self.equip_mode, self.class_gold, self.cart,
+                                                       self.kit_options, self.kit_picks)
         self.ch.pv_actuels = self.engine.hp_max()
         return res
 
@@ -957,7 +1240,7 @@ class CreationWizard(QDialog):
     def incomplete_items(self) -> list[str]:
         """Choix essentiels encore ouverts (compétences, sorts, caractéristiques, langues…) et équipement."""
         items = [m["message"] for m in self.engine.missing_choices()]
-        if self.equip_mode == "boutique" and not self.cart:
+        if self.equip_mode == "boutique" and not self.cart and not self.engine.uses_2024_equipment():
             items.append("Équipement : aucun achat dans la boutique")
         if not self.ch.nom.strip():
             items.append("Identité : nom du personnage")
@@ -991,21 +1274,37 @@ class CreationWizard(QDialog):
 
 
 def run_creation(win) -> bool:
-    """Ouvre l'assistant ; « Créer le personnage » remplace la fiche (non enregistrée : à sauvegarder)."""
+    """Ouvre l'assistant ; « Créer le personnage » remplace la fiche (non enregistrée : à sauvegarder).
+    v54 : si la fenêtre principale est encore cachée (premier lancement), le choix d'édition et l'assistant
+    s'ouvrent seuls (fenêtres indépendantes, bouton dans la barre des tâches), sans voile flou."""
     from .rules_dialog import ask_edition
-    edition = ask_edition(win)                                         # v52 : 2014 ou 2024
+    standalone = not _visible(win)
+    edition = ask_edition(win, None) if standalone else ask_edition(win)   # v52 : 2014 ou 2024
     if edition is None:
         return False
-    backdrop = BlurBackdrop(win)
+    backdrop = None if standalone else BlurBackdrop(win)
     dialog = CreationWizard(win, edition)
+    if standalone:
+        try:                                               # sans parent visible : fenêtre de premier plan
+            dialog.setParent(None, dialog.windowFlags())
+        except Exception:
+            pass
     try:
         ok = dialog.exec() == 1
     finally:
-        backdrop.dispose()
+        if backdrop is not None:
+            backdrop.dispose()
     if not ok:
         return False
     apply_creation(win, dialog)
     return True
+
+
+def _visible(win) -> bool:
+    try:
+        return bool(win.isVisible())
+    except Exception:
+        return True
 
 
 def apply_creation(win, dialog: "CreationWizard") -> None:

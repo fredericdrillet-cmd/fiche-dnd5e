@@ -16,7 +16,7 @@ from . import theme
 from .common import CENTER, BaseTab, blocked, fill_combo, make_label, rich_tip
 
 IMAGE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp);;Tous les fichiers (*)"
-PORTRAIT_SIZE = (300, 400)        # cadre photo 3:4
+PORTRAIT_SIZE = (252, 336)        # cadre photo 3:4 (v54 : tient en 1366 × 768, boutons compris)
 MAX_STORED_SIDE = 640             # taille maximale de l'image enregistrée dans la sauvegarde (px)
 
 
@@ -83,7 +83,7 @@ class RPTab(BaseTab):
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         scroll.setWidget(self.race_summary)
         rbl.addWidget(scroll)
-        self.race_box.setMinimumWidth(300)
+        self.race_box.setMinimumWidth(400)               # v53 : un tiers plus étroit (place à l'histoire / aux notes)
         top = QHBoxLayout()
         top.addWidget(box)
         top.addWidget(self.race_box, 1)
@@ -95,7 +95,7 @@ class RPTab(BaseTab):
         self.traits.setPlaceholderText("Traits de personnalité, idéaux, liens et défauts (voir l'historique)…")
         tl.addWidget(self.traits)
         left.addWidget(tbox, 1)
-        root.addLayout(left, 0)
+        root.addLayout(left, 3)                          # v53 : 3 / 4 (résumé de race réduit d'un tiers)
 
         # ---------------- colonne droite : histoire (grand champ) + notes de campagne
         right = QVBoxLayout()
@@ -111,7 +111,7 @@ class RPTab(BaseTab):
         nl.addWidget(self.notes)
         right.addWidget(story, 2)                        # v34 : l'histoire se lit, les notes s'écrivent en séance
         right.addWidget(notes, 3)
-        root.addLayout(right, 1)
+        root.addLayout(right, 4)
 
         self.align.activated.connect(lambda _=0: self._on_align(self.align.currentText()))
         self.import_btn.clicked.connect(self._on_import)

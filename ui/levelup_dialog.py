@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QFrame, QGraphicsDropShadowEffe
 
 from core.levelup import SCHOOLS, filter_spells, roadmap_icons
 from core.rules import ABILITIES
+from core.rules import norm as R_norm
 from . import theme
 from .common import blocked, make_label, rich_tip
 from .dialogs import BlurBackdrop
@@ -637,10 +638,13 @@ class LevelUpDialog(QDialog):
                 row.addWidget(make_label("et +1 à"))
                 row.addWidget(a2, 1)
         elif m == "don":
-            row.addWidget(feat, 2)
+            row.addStretch(1)                            # v53 : liste des dons + panneau de détail (ci-dessous)
+            feat.setVisible(False)
         else:
             row.addStretch(1)
         lay.addLayout(row)
+        if m == "don":
+            lay.addLayout(self._feat_picker(slot, feat, feats, c.get("don", "")))
         # aperçu / résumé sous le sélecteur
         if m in ("plus2", "plus1x2"):
             gains = {c.get("a1"): 2 if m == "plus2" else 1}
@@ -667,11 +671,74 @@ class LevelUpDialog(QDialog):
             lab.setText(summary)
             lay.addWidget(lab)
         elif m == "don":
-            lay.addWidget(make_label("Survolez la liste pour lire l'effet de chaque don.", "muted", wrap=True))
+            lay.addWidget(make_label("Cliquez un don pour le choisir ; sa fiche s'affiche à droite.", "muted",
+                                     wrap=True))
         for cb in (mode, a1, a2, feat):
             cb.activated.connect(lambda _=0, s=slot["id"], w=(mode, a1, a2, feat), f=feats: self._set_asi(s, w, f))
         self.choice_widgets["asi:" + slot["id"]] = (mode, a1, a2, feat)
         self.choices_lay.addWidget(card)
+
+    def _feat_html(self, name: str) -> str:
+        f = self.sim.db.feats.get(name, {})
+        state, why = self.sim.feat_status(name)
+        t = theme.current()
+        return ("<h3 style='color:{acc}'>{n}</h3><p>{ok}</p><p>{d}</p>{b}").format(
+            acc=t.accent_text, n=html.escape(name),
+            ok="<span style='color:{}'>✔ Prérequis remplis</span>".format(t.good) if state == "ok" else
+            "<span style='color:{}'>⚠ {}</span>".format(t.warn, html.escape(why or "Prérequis non remplis")),
+            d=html.escape(f.get("description", "")).replace("\n", "<br/>"),
+            b="<p><i>Bonus : {}</i></p>".format(html.escape(f["asi_texte"])) if f.get("asi_texte") else "")
+
+    def _feat_picker(self, slot: dict, feat_combo, feats: list[str], current: str):
+        """v53 : liste des dons (✔ prérequis remplis / ⚠ non remplis), recherche, fiche détaillée à droite."""
+        from PyQt6.QtWidgets import QLineEdit as _QLineEdit
+        row = QHBoxLayout()
+        left = QVBoxLayout()
+        search = _QLineEdit()
+        search.setPlaceholderText("Rechercher un don…")
+        lst = QListWidget()
+        lst.setMinimumHeight(220)
+        detail = QTextBrowser()
+        detail.setMinimumHeight(220)
+
+        def fill(text: str = "") -> None:
+            with blocked(lst):
+                lst.clear()
+                for n in feats:
+                    if text and R_norm(text) not in R_norm(n):
+                        continue
+                    ok = self.sim.feat_status(n)[0] == "ok"
+                    it = QListWidgetItem("{} {}".format("✔" if ok else "⚠", n))
+                    it.setData(Qt.ItemDataRole.UserRole, n)
+                    if not ok:
+                        it.setForeground(QColor(theme.current().muted))
+                    lst.addItem(it)
+                    if n == current:
+                        lst.setCurrentItem(it)
+
+        def show(it) -> None:
+            if it is not None:
+                detail.setHtml(self._feat_html(it.data(Qt.ItemDataRole.UserRole)))
+
+        def pick(it) -> None:
+            name = it.data(Qt.ItemDataRole.UserRole)
+            if name in feats:
+                feat_combo.setCurrentIndex(feats.index(name) + 1)
+                self._set_asi(slot["id"], self.choice_widgets["asi:" + slot["id"]], feats)
+        fill()
+        detail.setHtml(self._feat_html(current) if current else
+                       "<p><i>Survolez ou cliquez un don pour lire sa fiche.</i></p>")
+        search.textChanged.connect(fill)
+        lst.currentItemChanged.connect(lambda it, _prev=None: show(it))
+        lst.itemEntered.connect(show)
+        lst.setMouseTracking(True)
+        lst.itemClicked.connect(pick)
+        left.addWidget(search)
+        left.addWidget(lst)
+        row.addLayout(left, 2)
+        row.addWidget(detail, 3)
+        self.choice_widgets["dons_liste:" + slot["id"]] = lst
+        return row
 
     # ------------------------------------------------------------------ manifestations occultes (v43)
     def _inv_base(self) -> list[str]:
@@ -854,6 +921,8 @@ class LevelUpDialog(QDialog):
                                     wrap=True))
             tabs = QTabWidget()
             w = {"tabs": tabs, "filtre_niveau": None}
+            w["reste"] = make_label("", "warn", wrap=True)   # v54 : ce qui reste à choisir, onglet par onglet
+            bl.addWidget(w["reste"])
             # --- onglet 1 : tours de magie
             t0 = QWidget()
             l0 = QVBoxLayout(t0)
@@ -1076,10 +1145,12 @@ class LevelUpDialog(QDialog):
             w[key].setEnabled(ready)
         with blocked(w["options"]):
             w["options"].clear()
+            from . import icons as IC
+            IC.card_grid(w["options"])
             for sp in opts if ready else []:
                 it = QListWidgetItem(self._spell_label(sp))
                 it.setData(Qt.ItemDataRole.UserRole, sp["nom"])
-                it.setToolTip(rich_tip(sp["nom"], sp.get("description", "")))
+                IC.spell_card(it, self.sim.db, sp)
                 w["options"].addItem(it)
         w["summary"].setText("✔ Échange : {} → {}".format(st["oublie"], st["nouveau"]) if st["nouveau"] else
                              "⚠ Choisissez le remplaçant de {}.".format(st["oublie"]) if st["oublie"] else
@@ -1164,9 +1235,22 @@ class LevelUpDialog(QDialog):
         label = "Sorts connus" if plan["connus"] else "Grimoire" if plan["grimoire"] else "Sorts préparés"
         w["cnt1"].setText("{} : {} / {}{}".format(label, quota[0], quota[1], "  (+{} à ce niveau)".format(
             plan["gain_sorts"]) if plan["gain_sorts"] else "") if quota else "Aucun sort de niveau 1+")
-        w["tabs"].setTabText(0, "Tours de magie ({} / {})".format(have0, max0))
-        w["tabs"].setTabText(1, "Sorts de niveau 1+ ({} / {})".format(quota[0], quota[1]) if quota else
-                             "Sorts de niveau 1+")
+        todo = eng.level_spells_missing(self.sim, cls)   # v54 : sorts de niveau 1+ aussi obligatoires
+        w["tabs"].setTabText(0, "{}Tours de magie ({} / {})".format("⚠ " if todo["mineurs"] else "✔ ", have0, max0))
+        w["tabs"].setTabText(1, ("⚠ " if todo["sorts"] else "✔ ") + ("Sorts de niveau 1+ ({} / {})".format(
+            quota[0], quota[1]) if quota else "Sorts de niveau 1+"))
+        lines = ["Tours de magie : " + x.split(" : ", 1)[1] for x in todo["mineurs"]] + \
+                ["Sorts de niveau 1+ : " + x.split(" : ", 1)[1] for x in todo["sorts"]]
+        w["reste"].setText("⚠ Il reste à faire avant de confirmer le niveau — " + " ; ".join(lines) + "."
+                           if lines else "✔ Tous les sorts de {} sont choisis et préparés.".format(cls))
+        w["reste"].setProperty("role", "warn" if lines else "head")
+        st = w["reste"].style()
+        if st is not None:                               # nouvelle couleur après le changement de rôle
+            try:
+                st.unpolish(w["reste"])
+                st.polish(w["reste"])
+            except (AttributeError, TypeError):
+                pass
         if prep["toujours"]:
             w["prep_label"].setText("Préparés : tous vos sorts connus ({} / {}) — classe à sorts connus".format(
                 prep["prepares"], prep["maximum"]))
@@ -1174,21 +1258,25 @@ class LevelUpDialog(QDialog):
             w["prep_label"].setText("Préparés : {} / {} (limite de la classe)".format(prep["prepares"], prep["maximum"]))
         w["prep_bar"].setRange(0, max(1, prep["maximum"]))
         w["prep_bar"].setValue(min(prep["prepares"], max(1, prep["maximum"])))
+        from . import icons as IC                        # v53 : cartes de sorts (icône unique, couleur de l'école)
         with blocked(w["avail0"], w["avail1"], w["mine0"], w["mine1"]):
             for key, rows in (("avail0", cantrips), ("avail1", leveled)):
+                IC.card_grid(w[key])
                 w[key].clear()
                 for sp in rows:
                     it = QListWidgetItem(self._spell_label(sp))
                     it.setData(Qt.ItemDataRole.UserRole, sp["nom"])
-                    it.setToolTip(rich_tip(sp["nom"], sp.get("description", "")))
+                    IC.spell_card(it, self.sim.db, sp)
                     w[key].addItem(it)
             for key, rows in (("mine0", mine0), ("mine1", mine1)):
+                IC.card_grid(w[key])
                 w[key].clear()
                 for sp in rows:
                     it = QListWidgetItem(("✦ " if sp["nom"] in added else "") + self._spell_label(sp))
                     it.setData(Qt.ItemDataRole.UserRole, sp["nom"])
-                    it.setToolTip(rich_tip(sp["nom"], sp.get("description", "") + (
-                        "\nAppris à ce niveau : double-clic pour le retirer." if sp["nom"] in added else "")))
+                    IC.spell_card(it, self.sim.db, sp, "✦ " if sp["nom"] in added else "",
+                                  extra="<p><i>Appris à ce niveau : double-clic pour le retirer.</i></p>"
+                                  if sp["nom"] in added else "")
                     if key == "mine1" and prep["toujours"]:        # sorts connus : toujours utilisables
                         it.setText("✔ " + it.text())
                     elif key == "mine1":                             # case « Préparé »
@@ -1302,6 +1390,7 @@ def apply_level_up(win, sim, cls: str) -> None:
     for e in sim.ch.classes:
         e.pop("_wizard_sub", None)
     sim.mark_new_since(win.engine.snapshot_known())     # v52 : badges « ✨ Nouveau »
+    sim.remember_level_up(win.engine.ch.to_dict(), cls)  # v54 : « Annuler la montée » remet cet état
     win.engine = sim
     win.changed()
     note = win.missing_note() if hasattr(win, "missing_note") else ""

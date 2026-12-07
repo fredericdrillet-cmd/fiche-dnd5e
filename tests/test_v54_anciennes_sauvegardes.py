@@ -1,0 +1,132 @@
+"""v54 — Anciennes sauvegardes (v9, v51, v52, v53) rechargées avec le moteur actuel.
+
+Les fichiers de tests/anciennes_sauvegardes/ ont été produits par les moteurs de ces versions (code tiré de
+l'historique git) : chaque entrée garde la sauvegarde et les valeurs calculées à l'époque (PV, CA, emplacements,
+maîtrise, modificateurs).
+"""
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from core.character import Character  # noqa: E402
+from core.data_loader import Database  # noqa: E402
+from core.engine import Engine  # noqa: E402
+
+DB = Database(ROOT / "data")
+DIR = Path(__file__).resolve().parent / "anciennes_sauvegardes"
+VERSIONS = ("v9", "v51", "v52", "v53")
+# Écarts voulus depuis : armure naturelle des espèces (v53), Protection intégrée du Forgelier ; le +1 de Peau
+# de bête du Féral ne compte qu'en métamorphose (v54).
+CA_NATURELLE = {"Autognome", "Homme lézard", "Locathah", "Loxodon", "Thri-kreen", "Tortle", "Forgelier"}
+
+
+def records(version: str) -> list[dict]:
+    return json.loads((DIR / (version + ".json")).read_text(encoding="utf-8"))
+
+
+class AnciennesSauvegardesTests(unittest.TestCase):
+
+    def test_chargement_et_valeurs(self):
+        for v in VERSIONS:
+            for rec in records(v):
+                with self.subTest(version=v, fiche=rec["id"]):
+                    ch = Character.from_dict(json.loads(json.dumps(rec["save"])))
+                    eng = Engine(DB, ch)
+                    eng.normalize()
+                    old = rec["derive"]
+                    with eng.batch():
+                        self.assertEqual(eng.hp_max(), old["hp"])
+                        self.assertEqual(eng.prof, old["prof"])
+                        self.assertEqual(list(eng.spell_slots())[:9], old["slots"][:9])
+                        self.assertEqual({a: eng.mod(a) for a in old["mods"]}, old["mods"])
+                        ca = eng.armor_class()[0]
+                        if ch.race in CA_NATURELLE:
+                            self.assertGreaterEqual(ca, old["ca"])
+                        else:
+                            self.assertEqual(ca, old["ca"])
+                        eng.resource_trackers()
+                        eng.option_sets()
+                        eng.turn_actions()
+                        eng.creature_rows()
+                        eng.missing_choices()
+
+    def test_rien_n_est_perdu(self):
+        for v in VERSIONS:
+            for rec in records(v):
+                with self.subTest(version=v, fiche=rec["id"]):
+                    old = rec["save"]
+                    ch = Character.from_dict(json.loads(json.dumps(old)))
+                    eng = Engine(DB, ch)
+                    eng.normalize()
+                    self.assertIn(ch.race, eng.db.races)
+                    self.assertEqual([c["nom"] for c in ch.classes], [c["nom"] for c in old["classes"]])
+                    for c in ch.classes:
+                        if c.get("sous_classe"):
+                            self.assertTrue(eng.active_subclass(c))
+                    self.assertEqual({k: [s["nom"] for s in x] for k, x in (ch.sorts or {}).items()},
+                                     {k: [s["nom"] for s in x] for k, x in (old.get("sorts") or {}).items()})
+                    self.assertEqual([i["nom"] for i in ch.equipement], [i["nom"] for i in old["equipement"]])
+                    self.assertEqual(ch.options_classe or {}, old.get("options_classe") or {})
+                    again = Character.from_dict(json.loads(json.dumps(ch.to_dict())))     # aller-retour
+                    self.assertEqual(again.to_dict(), ch.to_dict())
+
+
+class FeralTests(unittest.TestCase):
+    def test_peau_de_bete_pas_permanente(self):
+        for race, bonus in (("Féral", 0), ("Forgelier", 1)):
+            ch = Engine.new_character(DB)
+            ch.race = race
+            eng = Engine(DB, ch)
+            eng.normalize()
+            self.assertEqual(eng.armor_class()[0], 10 + eng.mod("Dextérité") + bonus, race)
+
+    def test_metamorphose_applique_la_forme(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Féral"
+        eng = Engine(DB, ch)
+        eng.normalize()
+        self.assertIn("espece:forme_ferale", [s["key"] for s in eng.race_option_sets()])
+        ch.options_classe["espece:forme_ferale"] = ["Peau de bête"]
+        eng.normalize()
+        names = [c["nom"] for c in eng._race_trait_list()]
+        self.assertIn("Forme de métamorphose : Peau de bête", names)
+        self.assertNotIn("Formes de métamorphose", names)
+        ca = eng.armor_class()[0]
+        act = next(a for a in eng.race_actions() if a["nom"] == "Métamorphose")
+        self.assertTrue(eng.use_class_action(act["id"])["ok"])
+        self.assertEqual(eng.armor_class()[0], ca + 1)               # +1 seulement en métamorphose
+        eng.use_class_action(act["id"])                               # fin de la métamorphose
+        self.assertEqual(eng.armor_class()[0], ca)
+        ch.options_classe["espece:forme_ferale"] = ["Pas rapides"]
+        eng.normalize()
+        speed = eng.speed()
+        eng.use_class_action(act["id"])
+        self.assertEqual(eng.speed(), speed + 3)
+
+    def test_peau_de_bete_et_longues_dents(self):
+        ch = Engine.new_character(DB)
+        ch.race = "Féral"
+        eng = Engine(DB, ch)
+        eng.normalize()
+        ch.options_classe["espece:forme_ferale"] = ["Peau de bête"]
+        eng.normalize()
+        act = next(a for a in eng.race_actions() if a["nom"] == "Métamorphose")
+        eng.use_class_action(act["id"])
+        self.assertTrue(2 * eng.prof + 1 <= ch.pv_temporaires <= 2 * eng.prof + 6)   # 2 × maîtrise + 1d6
+        eng.use_class_action(act["id"])
+        ch.options_classe["espece:forme_ferale"] = ["Longues dents"]
+        eng.normalize()
+        bite = next(a for a in eng.race_actions() if a["nom"].endswith("Longues dents"))
+        self.assertFalse(eng.use_class_action(bite["id"])["ok"])        # hors métamorphose : verrouillée
+        eng.use_class_action(act["id"])
+        self.assertTrue(eng.use_class_action(bite["id"])["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

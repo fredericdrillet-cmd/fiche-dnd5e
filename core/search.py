@@ -39,7 +39,7 @@ class SearchMixin:
             out.append({"type": "Don", "nom": feat, "texte": self.db.feats.get(feat, {}).get("description", ""),
                         "onglet": "progression"})
         for entry in self.ch.objets_magiques:
-            item = self.magic_item(entry.get("nom", "")) or {}
+            item = self.entry_item(entry)
             out.append({"type": "Objet magique", "nom": self.magic_display_name(entry),
                         "texte": item.get("description", ""), "onglet": "inventaire"})
         for it in self.ch.equipement:

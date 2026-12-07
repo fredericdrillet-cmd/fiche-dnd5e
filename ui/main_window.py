@@ -126,10 +126,19 @@ class MainWindow(QMainWindow):
         self._sync_tabs()
         self.tabs.currentChanged.connect(self._on_tab_changed)
         self.tabs.tabBar().tabMoved.connect(self._on_tab_moved)
+        self.tabs.tabBar().setElideMode(Qt.TextElideMode.ElideNone)   # v53 : noms d'onglets jamais tronqués
+        self.tabs.tabBar().setUsesScrollButtons(True)
         lay.addWidget(self.tabs, 1)
 
         # v28 : deux voyants cliquables — « ○ N choix à faire » (oublis, couleur d'ornement) et « ⚠ N incohérence(s) »
         # (excès, prérequis) ; un clic ouvre la liste et mène à l'onglet concerné
+        self.combat_badge = QPushButton("⚔ En combat")   # v54 : visible depuis tous les onglets
+        self.combat_badge.setFlat(True)
+        self.combat_badge.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.combat_badge.setToolTip("Un combat est en cours — cliquez pour ouvrir l'onglet En partie.")
+        self.combat_badge.clicked.connect(lambda: self.open_tab("combat"))
+        self.combat_badge.setVisible(False)
+        self.statusBar().addPermanentWidget(self.combat_badge)
         self.missing_btn = QPushButton("")
         self.missing_btn.setFlat(True)
         self.missing_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -200,8 +209,8 @@ class MainWindow(QMainWindow):
         self.xp_hint = make_label("", "muted")
         # v51 : « Vitesse » et « Maîtrise » retirées de l'en-tête (déjà affichées dans l'onglet Combat)
         self.badges = {k: make_label("", "badge") for k in ("pv", "ca", "init")}
-        self.name_edit.setMinimumWidth(240)
-        self.player_edit.setMinimumWidth(220)            # v48 : la place de l'alignement revient au joueur
+        self.name_edit.setMinimumWidth(150)              # v53 : l'en-tête tient en 1366 px sans rien tronquer
+        self.player_edit.setMinimumWidth(130)            # v48 : la place de l'alignement revient au joueur
         h.addWidget(make_label("⚜ Personnage", "title"))
         h.addWidget(self.name_edit, 2)
         h.addWidget(make_label("Joueur"))
@@ -223,7 +232,21 @@ class MainWindow(QMainWindow):
                                              "niveau pas à pas : classe, points de vie, aptitudes gagnées, choix du "
                                              "niveau, récapitulatif avant / après (Ctrl+L)."))
         self.levelup_btn.clicked.connect(self.action_level_up)
+        from .common import no_truncate
+        no_truncate(self.levelup_btn)
         h.addWidget(self.levelup_btn)
+        # v54 : annuler la dernière montée de niveau (erreur de choix) — retour exact à l'état d'avant
+        self.leveldown_btn = QPushButton("↶ Annuler la montée")
+        self.leveldown_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.leveldown_btn.setToolTip(rich_tip("Annuler la dernière montée de niveau", "Remet la fiche dans l'état "
+                                               "d'avant la dernière montée de niveau : classe et niveau, sous-classe, "
+                                               "amélioration ou don, sorts appris, choix, PV maximum. L'inventaire, "
+                                               "l'argent, les ressources dépensées et le journal sont conservés. "
+                                               "Plusieurs montées peuvent être annulées l'une après l'autre."))
+        self.leveldown_btn.clicked.connect(self.action_undo_level_up)
+        no_truncate(self.leveldown_btn)
+        self.leveldown_btn.setVisible(False)
+        h.addWidget(self.leveldown_btn)
         from .dice_dialog import d20_button
         for k, b in self.badges.items():
             h.addWidget(b)
@@ -514,6 +537,8 @@ class MainWindow(QMainWindow):
             self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(key)))
         if save:
             save_settings(self.settings)
+        from .dice_dialog import refresh_d20_icons
+        refresh_d20_icons(self)                       # v54 : d20 aux couleurs du nouveau thème (repos et survol)
         self.refresh_all()
 
     def mark_dirty(self):
@@ -902,6 +927,21 @@ class MainWindow(QMainWindow):
         self.refresh_all()
         self.schedule_autosave()
         self._capture_history()                          # v52 : étape d'annulation
+        self._check_death()
+
+    def _check_death(self) -> None:
+        """v54 : pop-up « personnage mort » au passage à la mort (3 échecs ou mort instantanée), une seule fois ;
+        une fiche ouverte déjà morte ne la déclenche pas."""
+        eng = self.engine
+        dead = bool(getattr(eng, "is_dead", lambda: False)())
+        seen = getattr(self, "_death_seen", None)
+        self._death_seen = (id(eng), dead)
+        if dead and seen is not None and seen[0] == id(eng) and not seen[1]:
+            ask_yes_no(self, "Personnage mort", "☠  {} est mort.\n\nTrois échecs aux jets contre la mort ou dégâts "
+                       "massifs : seule une magie de résurrection (Revivifier, Rappel à la vie…) peut le ramener. "
+                       "Vous pouvez encore annuler (Ctrl+Z) si c'était une erreur.".format(self.ch.nom or "Le "
+                                                                                             "personnage"),
+                       yes="OK", no="Fermer", default_no=False)
 
     def light_changed(self, keep_current: bool = True) -> None:
         """
@@ -913,6 +953,7 @@ class MainWindow(QMainWindow):
         self._stale = {k for k, _, _ in self.tab_defs if not (keep_current and k == current)}
         self._update_title()
         self._capture_history()                          # v52 : étape d'annulation
+        self._check_death()
 
     def refresh_all(self):
         """En-tête + onglet visible (les autres sont marqués et recalculés à leur ouverture)."""
@@ -952,6 +993,7 @@ class MainWindow(QMainWindow):
                 "\nAvantage : " + ", ".join(idet["avantage"]) if idet["avantage"] else "") +
                 "\nCliquez sur le d20 pour lancer 1d20 + modificateur."))
             self.levelup_btn.setEnabled(eng.total_level < R.MAX_LEVEL)
+            self.leveldown_btn.setVisible(eng.last_level_up() is not None)
             self._apply_mode_locks()
             self._refresh_form_banner()
             self._sync_tabs()
@@ -964,8 +1006,19 @@ class MainWindow(QMainWindow):
             self.refresh_warnings()
         self._update_title()
 
+    def update_combat_badge(self) -> None:
+        """v54 : badge « ⚔ En combat — round N » dans la barre d'état."""
+        eng = self.engine
+        on = eng.in_combat()
+        self.combat_badge.setVisible(on)
+        if on:
+            rnd = eng.combat_round()
+            self.combat_badge.setText("⚔ En combat" + (" — round {}".format(rnd) if rnd else ""))
+            self.combat_badge.setStyleSheet("color: {}; font-weight: bold; border: none;".format(theme.current().warn))
+
     def refresh_warnings(self):
         """Voyants de la barre d'état (oublis / incohérences) + pastilles numérotées sur les onglets (v28)."""
+        self.update_combat_badge()
         t = theme.current()
         warns = self.engine.warnings()
         missing = self.engine.missing_choices()
@@ -1031,6 +1084,22 @@ class MainWindow(QMainWindow):
         from .levelup_dialog import run_level_up
         return run_level_up(self)
 
+    def action_undo_level_up(self) -> bool:
+        """v54 : annule la dernière montée de niveau, après confirmation."""
+        info = self.engine.last_level_up()
+        if info is None:
+            return False
+        from .dialogs import ask_yes_no
+        if not ask_yes_no(self, "Annuler la montée de niveau",
+                          "Revenir à l'état d'avant la montée au niveau {} ({}) ? Les choix faits pendant cette "
+                          "montée (sous-classe, amélioration, sorts…) sont retirés ; l'inventaire, l'argent et le "
+                          "journal sont conservés.".format(info["niveau"], info["classe"])):
+            return False
+        msg = self.engine.undo_level_up()
+        self.changed()
+        self.statusBar().showMessage(msg, 8000)
+        return bool(msg)
+
     def missing_note(self) -> str:
         """« 3 choix restent à faire (Magie, Compétences) » — rappel non bloquant à l'enregistrement."""
         missing = self.engine.missing_choices()
@@ -1085,9 +1154,10 @@ def run(db: Database, settings: dict | None = None) -> int:
     win = MainWindow(db, settings)
     from .crash_guard import install as install_crash_guard   # v52 : une erreur ne ferme plus l'application
     install_crash_guard(win)
-    win.show()
-    # v48 : le dernier personnage est rouvert ; sinon (premier lancement) l'assistant de création s'ouvre
+    # v48 : le dernier personnage est rouvert ; sinon (premier lancement) l'assistant de création s'ouvre.
+    # v54 : il s'ouvre AVANT la fenêtre principale (choix d'édition puis assistant, seuls à l'écran).
     if not win.restore_last_session() and settings.get("assistant_au_demarrage", True):
         from .creation_wizard import run_creation
         run_creation(win)
+    win.show()
     return app.exec()

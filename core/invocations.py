@@ -39,8 +39,9 @@ class InvocationsMixin:
     # ------------------------------------------------------------------ prérequis
     def knows_spell(self, name: str) -> bool:
         """Sort appris dans une liste de classe (sans passer par les sorts accordés : pas de récursion)."""
-        n = norm(name)
-        return any(norm(s.get("nom", "")) == n for lst in self.ch.sorts.values() for s in lst)
+        from .rules import spell_key
+        n = spell_key(name)                              # v53 : « Maléfice (2024) » compte comme Maléfice
+        return any(spell_key(s.get("nom", "")) == n for lst in self.ch.sorts.values() for s in lst)
 
     def has_curse_feature(self) -> bool:
         """Sort Maléfice connu, ou aptitude d'occultiste qui maudit (Malédiction de la Lame maudite)."""
@@ -122,6 +123,7 @@ class InvocationsMixin:
     def granted_limit_left(self, key: str) -> Optional[int]:
         """Utilisations restantes d'un sort accordé limité (None = à volonté)."""
         tr = next((t for t in self.invocation_trackers() + self.feat_trackers() + self.tasha_trackers()
+                   + self.build_trackers() + self.racial_spell_trackers()
                    if t["key"] == key), None)
         return None if tr is None else max(0, tr["total"] - self.resource_used(key))
 

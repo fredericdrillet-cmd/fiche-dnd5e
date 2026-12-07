@@ -156,7 +156,8 @@ _SPELL_INDEX: dict = {}
 # noms des sorts dans les textes 2024 -> nom de la bibliothèque (traductions différentes)
 SPELL_ALIASES_2024 = {
     "foulee arboricole": "Passage par les arbres", "deplacement par les arbres": "Passage par les arbres",
-    "fontaine de clair de lune": "Fontaine de lune", "rafale de vent": "Bourrasque",
+    "fontaine de clair de lune": "Fontaine de lune", "volute stellaire": "Poussière d'étoile",
+    "rafale de vent": "Bourrasque",
     "conjuration d'elementaire": "Invocation d'élémentaire", "bras d'hadar": "Tentacules de Hadar",
     "famine d'hadar": "Voracité de Hadar", "message a distance": "Communication à distance",
     "protection contre l'energie": "Protection contre une énergie",

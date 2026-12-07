@@ -20,6 +20,7 @@ import re
 from typing import Optional
 
 from . import dice as D
+from . import effects as FX
 from . import rules as R
 from .rules import norm
 from .data_loader import SAVE_TESTS, save_success_text
@@ -103,7 +104,7 @@ def spell_economy(spell: dict) -> str:
         return "Réaction"
     if "bonus" in t:
         return "Action bonus"
-    if re.match(r"^1 action\b", t) or t == "action":
+    if re.match(r"^(?:1 )?action\b", t):              # v53 : « Action ou rituel » (2024)
         return "Action"
     return ""
 
@@ -116,11 +117,53 @@ class TurnMixin:
     """Mélangé à Engine."""
 
     # ------------------------------------------------------------------ économie du tour
+    def relax_economy(self) -> None:
+        """v54 : hors combat, pas de round de 6 secondes — action, action bonus, réaction, attaques et déplacement
+        sont rendus après chaque usage (seules les ressources limitent : emplacements, utilisations par repos…)."""
+        if self.in_combat():
+            return
+        self.ch.tour_action = self.ch.tour_bonus = False
+        self.ch.reaction_utilisee = ""
+        self.ch.tour_attaques = 0
+        self.ch.tour_deplacement = 0.0
+
     def turn_state(self) -> dict:
-        speed = self.speed() * (2 if "foncer" in self.ch.effets_actifs else 1)    # Foncer : vitesse doublée
+        self.relax_economy()
+        ride = self.mount_speed() if hasattr(self, "mount_speed") else None   # v54 : en selle -> sa vitesse
+        speed = (ride if ride else self.speed()) * (2 if "foncer" in self.ch.effets_actifs else 1)   # Foncer : x2
         return {"Action": bool(self.ch.tour_action), "Action bonus": bool(self.ch.tour_bonus),
                 "Réaction": bool(self.ch.reaction_utilisee), "Gratuit": False,
                 "deplacement": float(self.ch.tour_deplacement), "vitesse": speed}
+
+    # ------------------------------------------------------------------ v53 : actions d'arme (BG3 adaptées)
+    @staticmethod
+    def weapon_action_key(row: dict) -> str:
+        return "wa:" + norm(row.get("nom", ""))
+
+    def weapon_action_state(self, row: dict) -> tuple[bool, str]:
+        """(disponible, raison) : économie d'action du tour et utilisation par repos court."""
+        kind = row.get("action", "")
+        if kind in ("Action", "Action bonus") and self.incapacitated():   # v54 : neutralisé
+            return False, "{} : ni action, ni action bonus, ni réaction.".format(self.incapacitated())
+        if kind in ("Action", "Action bonus") and self.turn_state().get(kind):
+            return False, "{} déjà utilisée ce tour.".format(kind)
+        if norm(row.get("recharge", "")).startswith("repos") and self.resource_used(self.weapon_action_key(row)) >= 1:
+            return False, "Déjà utilisée — revient après un {}.".format(row["recharge"].lower())
+        return True, ""
+
+    def use_weapon_action(self, row: dict) -> dict:
+        """Dépense l'action (ou l'action bonus) et l'utilisation de l'action d'arme ; {ok, message}."""
+        ok, why = self.weapon_action_state(row)
+        if not ok:
+            return {"ok": False, "message": "{} : {}".format(row.get("nom", ""), why)}
+        kind = row.get("action", "")
+        if kind == "Action":
+            self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
+        self.spend_economy(kind)
+        if norm(row.get("recharge", "")).startswith("repos"):
+            self.set_resource_used(self.weapon_action_key(row), 1)
+        return {"ok": True, "message": "{} : {}{}.".format(row.get("nom", ""), kind.lower(), " — 1 fois par {}".format(
+            row["recharge"].lower()) if norm(row.get("recharge", "")).startswith("repos") else "")}
 
     def spend_economy(self, kind: str, key: str = "") -> None:
         if kind == "Action":
@@ -156,6 +199,8 @@ class TurnMixin:
             best = 2
         if best < 2 and self.thirsting_blade():           # manifestation « Lame assoiffée » (arme de pacte)
             best = 2
+        if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)
+            best = max(best, 3)
         return best
 
     # ------------------------------------------------------------------ réactions programmables
@@ -185,6 +230,15 @@ class TurnMixin:
         return next((r for r in self.reactions() if self.reaction_mode(r["cle"]) == "auto"), None)
 
     # ------------------------------------------------------------------ tuiles
+    def spell_tile_variants(self, spell_name: str) -> list[tuple[str, str]]:
+        """v53 — sorts à variantes affichés en tuiles séparées (onglet En partie) : [(clé d'effet, nom court)].
+        Seules les variantes dessinées (core/art_finitions.SPELL_VARIANTS) sont séparées."""
+        from .art_finitions import SPELL_VARIANTS
+        keys = self.buff_options(spell_name) if hasattr(self, "buff_options") else []
+        if len(keys) < 2 or not all(k in SPELL_VARIANTS for k in keys):
+            return []
+        return [(k, FX.EFFECTS[k]["nom"]) for k in keys]
+
     def turn_actions(self) -> list[dict]:
         out: list[dict] = []
         state = self.turn_state()
@@ -218,6 +272,13 @@ class TurnMixin:
                 hand = " (main principale)" if key == "armes_cac" and i == 0 else ""
                 grip = " ({})".format(st["prise"]) if st.get("prise") else ""     # v46 : prise automatique
                 unprof = not st["maitrise"] and st["nom"] != "Mains nues"     # v43 : sans bonus de maîtrise
+                away = self.is_thrown_away(slot)          # v54 : arme lancée, restée au sol
+                ok_w, why_w = (False, "🎯 {} lancée — à ramasser.".format(st.get("affichage", st["nom"]))) if away \
+                    else (attack_open, why_attack)
+                always = self.always_thrown(slot)         # fléchette, filet : chaque attaque est un lancer
+                stock = self.thrown_stock(slot) if self.throwable(slot) else 0
+                back = self.returns_to_hand(slot) if stock else ""
+                stock_txt = " (revient en main)" if back else " (×{})".format(stock) if stock else ""
                 out.append({"id": "arme:{}:{}".format(key, i),
                             "nom": ("⚠ " if unprof else "") + "Attaque — " + st.get("affichage", st["nom"]) + grip
                                    + hand,
@@ -228,15 +289,20 @@ class TurnMixin:
                                                          st["type_degats"], st.get("calcul", ""),
                                                                 "\n⚠ Arme non maîtrisée : Le bonus de maîtrise ne "
                                                                 "s'applique pas au jet de toucher." if unprof else ""),
-                            "disponible": attack_open, "raison": why_attack, "cout": "",
-                            "ref": {"slot": key, "index": i}})
+                            "disponible": ok_w, "raison": why_w, "cout": "",
+                            "ref": dict({"slot": key, "index": i}, **({"lancer": True} if always else {}))})
+                if always:
+                    out[-1]["nom"] += stock_txt
+                elif stock and key == "armes_cac":       # v54 : seconde tuile « 🎯 Lancer »
+                    self._throw_tile(out, slot, st, "arme:{}:{}:lancer".format(key, i), {"slot": key, "index": i},
+                                     stock_txt, unprof, ok_w, why_w, "Action", count_txt, hand)
         if beast_form:                                     # v45 : attaques de la bête (forme sauvage / Métamorphose)
             beast = self.wild_form()
             poly = self.ch.forme_type == "metamorphose"
             for i, a in enumerate(self.beast_attacks()):
                 out.append({"id": "bete:{}".format(i), "nom": "{} — {}".format(a["nom"], self.ch.forme_active),
-                            "icone": "🦋" if poly else "🐾", "type": "Action",
-                            "origine": "{} ({}){}".format("Métamorphose" if poly else "Forme sauvage",
+                            "icone": "🐲" if beast and beast.get("dragon") else "🦋" if poly else "🐾", "type": "Action",
+                            "origine": "{} ({}){}".format(self.form_label(),
                                                           self.ch.forme_active, count_txt),
                             "description": "Attaque de la bête : jet de toucher {} ; si l'attaque touche : {} {} — "
                                            "portée {}.{}".format(R.fmt_bonus(a["attaque"]), a["degats"], a["type"],
@@ -252,22 +318,132 @@ class TurnMixin:
                             "description": "Aucune arme en main principale. Jet de toucher {} ; dégâts {} {}.".format(
                                 R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"]),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"mains_nues": True}})
+        if not beast_form:                                 # v54 : arme improvisée (chaise, chope, pied…)
+            from .improvised import IMPROVISED_TYPES
+            for thrown in (False, True):
+                st = self.weapon_stats(self.improvised_slot(thrown))
+                if not st:
+                    continue
+                unprof = not st["maitrise"]
+                dmg = st["degats"]
+                if thrown:
+                    spec = self.weapon_damage_spec(self.improvised_slot(True))
+                    if spec is not None:
+                        self.apply_thrown(spec, self.improvised_slot(True))
+                        dmg = spec.formula
+                out.append({"id": "arme:improvisee" + (":lancer" if thrown else ""),
+                            "nom": ("⚠ " if unprof else "") + ("Lancer — Objet improvisé" if thrown
+                                                                else "Attaque — Arme improvisée"),
+                            "icone": "🎯" if thrown else "🪑", "type": "Action",
+                            "origine": ("arme improvisée lancée (6 / 18 m){}" if thrown
+                                        else "arme improvisée (corps à corps){}").format(count_txt),
+                            "description": "Chaise, chope, bouteille, pied de table… pris dans le décor (ni dans le "
+                                           "sac, ni à ramasser). Jet de toucher {} ; si l'attaque touche : {} ({}, "
+                                           "choisi aux dégâts).{}{}".format(
+                                               R.fmt_bonus(st["attaque"]), dmg, " / ".join(IMPROVISED_TYPES),
+                                               " Attaque à distance : portée 6 m, longue 18 m." if thrown else "",
+                                               "\n⚠ Arme non maîtrisée : le bonus de maîtrise ne s'applique pas "
+                                               "(maîtrise : Bagarreur de tavernes)." if unprof else ""),
+                            "disponible": attack_open, "raison": why_attack, "cout": "",
+                            "ref": dict({"improvisee": True}, **({"lancer": True} if thrown else {}))})
+        if not beast_form and self.arcane_armor_active() and self.model_weapon_name():   # v53 : arme du modèle
+            st = self.weapon_stats(self.model_slot())
+            if st:
+                out.append({"id": "arme:modele", "nom": "Attaque — " + st["nom"], "icone": "🛡", "type": "Action",
+                            "origine": "armure arcanique ({}){}".format(self.armor_model_base(), count_txt),
+                            "description": "Arme du modèle {} : jet de toucher {} ; si l'attaque touche : {} {}.{}\n"
+                                           "Calcul des dégâts : {}".format(
+                                               self.armor_model_base(), R.fmt_bonus(st["attaque"]), st["degats"],
+                                               st["type_degats"], " Portée {}.".format(st["portee"]) if st.get(
+                                                   "portee") else "", st.get("calcul", "")),
+                            "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
+        # v53 : mécaniques de sous-classe (core/niche.py)
+        for i, v in enumerate(self.portents()):            # Présage : un dé gardé = une tuile
+            tile("presage:{}".format(i), "Présage : {}".format(v), "🔮", "Gratuit", "Divination",
+                 "Dé de présage tiré au dernier repos long. Pour l'un de vos jets, la fenêtre de dés vous propose de "
+                 "l'utiliser à la place du d20. Cliquez ici pour l'utiliser sur le jet d'une autre créature (le dé est "
+                 "consommé).", ref={"presage": v})
+        tale = self.current_tale()
+        if tale:                                           # Récits d'outre-tombe : raconter le récit en tête
+            tile("recit:raconter", "Raconter : " + tale["titre"], "👻", "Action", "Collège des Esprits",
+                 tale["texte"] + "\n\nDD des sorts de barde : {}.".format(8 + self.prof + self.mod("Charisme")),
+                 ref={"recit": tale["numero"]})
+        plural, single, glvl = self.genie_kind()
+        if glvl >= 14:                                     # Génie : Souhait limité (1d4 repos longs)
+            cd = self.wish_cooldown()
+            tile("souhait:limite", "Souhait limité", "🧞", "Action", "Le Génie",
+                 "Votre patron produit l'effet d'un sort de niveau 6 ou moins (temps d'incantation : une action), "
+                 "sans composante ni emplacement. Ensuite, indisponible pendant 1d4 repos longs.", cd == 0,
+                 "Encore {} repos long{} avant de pouvoir le réutiliser.".format(cd, "s" * (cd > 1)) if cd else "",
+                 ref={"souhait": True})
+        for st in self.sorcery_tiles():                    # v53 : Source de magie (Ensorceleur)
+            tile(st["id"], st["nom"], st["icone"], st["type"], st["origine"], st["description"], st["disponible"],
+                 st["raison"], ref={"sorc": st["id"].split(":")[1]})
+        it = self.instrument_tile()                        # v53 : instrument équipé (case du mannequin)
+        if it:
+            tile(it["id"], it["nom"], it["icone"], it["type"], it["origine"], it["description"], it["disponible"],
+                 it["raison"], ref={"instrument": self.equipped_instrument()})
+        for tt in self.tool_tiles():                       # v53 : outils maîtrisés (test de l'outil, fabrication)
+            tile(tt["id"], tt["nom"], tt["icone"], tt["type"], tt["origine"], tt["description"],
+                 ref={"outil": tt["outil"]})
+        for pt in self.pact_tiles():                       # v53 : Pacte de la lame (invoquer, lier, congédier)
+            tile(pt["id"], pt["nom"], pt["icone"], pt["type"], pt["origine"], pt["description"],
+                 ref={"pacte": pt["id"].split(":", 1)[1]})
+        if self.echo_level() >= 3:                         # Chevalier de l'Écho
+            n = self.echo_count()
+            tile("echo:manifester", "Manifester l'écho" if not n else "Manifester un nouvel écho", "👥",
+                 "Action bonus", "Chevalier de l'Écho",
+                 "Un écho de vous apparaît à 4,50 m (CA {}, 1 PV){}.".format(
+                     self.echo_ac(), " — deux échos (Légion à soi seul)" if self.echo_level() >= 18 else ""),
+                 ref={"echo": "manifester"})
+            if n:
+                tile("echo:echanger", "Échanger de place avec l'écho", "🔁", "Action bonus", "Chevalier de l'Écho",
+                     "Téléportez-vous en échangeant votre place avec celle de votre écho (coûte 4,50 m de "
+                     "déplacement).", ref={"echo": "echanger"})
+                tile("echo:detruit", "Écho détruit", "💥", "Gratuit", "Chevalier de l'Écho",
+                     "L'écho a été détruit (dégâts ou plus de 9 m de vous)." + (
+                         " Récupération du potentiel : 2d6 + mod. de Constitution PV temporaires."
+                         if self.echo_level() >= 15 else ""), ref={"echo": "detruit"})
+                tile("echo:congedier", "Congédier l'écho", "✋", "Action bonus", "Chevalier de l'Écho",
+                     "L'écho disparaît.", ref={"echo": "congedier"})
+        if self.armorer_level():                           # v53 : changer de modèle (fin d'un repos)
+            model = self.armor_model_base()
+            tile("modele:changer", "Modèle d'armure : " + (model or "à choisir"), "🔧", "Gratuit", "Armurier",
+                 "Change le modèle de votre armure arcanique (Gardien ⇄ Infiltré). Règle : à la fin d'un repos court "
+                 "ou long, outils de forgeron en main.\n\n" + (self.armor_model_text(model) if model else ""),
+                 ref={"modele_changer": True})
         off = self.off_hand_slot() if not beast_form else None
         if off is not None:                                # combat à deux armes : action bonus
             st = self.weapon_stats(off, offhand=True)
             ok, why = self.offhand_status()
-            if ok and state["Action bonus"]:
+            nick = self.nick_available(off)                # v54 : botte Coup double (dans l'action Attaquer)
+            if ok:
+                ok, why = self.offhand_extra_status()
+            if ok and state["Action bonus"] and not nick:
                 ok, why = False, "Action bonus déjà utilisée ce tour."
+            off_kind = "Gratuit" if nick else "Action bonus"
             if st:
                 out.append({"id": "arme:main_secondaire", "nom": "Attaque en main secondaire — " +
                             st.get("affichage", st["nom"]),
-                            "icone": "🗡", "type": "Action bonus", "origine": "combat à deux armes",
+                            "icone": "🗡", "type": off_kind, "origine": "combat à deux armes" + (
+                                " — Coup double (action Attaquer)" if nick else ""),
                             "description": "Jet de toucher {} distinct ; dégâts {} {} (calcul : {}) — {}.".format(
                                 R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"], st.get("calcul", ""),
                                 "modificateur ajouté (style Combat à deux armes)" if self.style_active(
                                     "Combat à deux armes") else "sans modificateur de caractéristique (sauf s'il est "
                                                                 "négatif)"),
                             "disponible": ok, "raison": why, "cout": "", "ref": {"main_secondaire": True}})
+                stock = self.thrown_stock(off) if self.throwable(off) else 0
+                if stock:                                 # v54 : lancer l'arme de la main secondaire
+                    stock_txt = " (revient en main)" if self.returns_to_hand(off) else " (×{})".format(stock)
+                    self._throw_tile(out, off, st, "arme:main_secondaire:lancer", {"main_secondaire": True},
+                                     stock_txt, False, ok, why, off_kind, "", " (main secondaire)")
+        for i, g in enumerate(self.thrown_groups()):      # v54 : ramasser une arme lancée
+            tile("ramasser:{}".format(i), "Ramasser — {}{}".format(g["affichage"], " (×{} au sol)".format(g["n"])
+                                                                   if g["n"] > 1 else ""), "✋", "Gratuit",
+                 "arme lancée", "Ramasse un exemplaire de l'arme lancée (interaction avec un objet) : il revient dans "
+                 "votre main restée vide, sinon dans le sac. Les armes lancées sont toutes ramassées à la fin du combat.",
+                 ref={"ramasser": i})
         # sorts
         blocked = self.spells_blocked()
         free = self.smite_levels()
@@ -281,7 +457,8 @@ class TurnMixin:
             if not kind:
                 continue
             lvl = int(spell.get("niveau") or 0)
-            racial = any(r["nom"] == spell["nom"] for r in self.racial_spells())
+            race_sp = next((r for r in self.racial_spells() if r["nom"] == spell["nom"] and r["debloque"]), None)
+            racial = race_sp is not None
             grants = [g for g in self.granted_spells() if g["nom"] == spell["nom"]]
             known_normally = self.knows_spell(spell["nom"])
             granted = bool(grants) and not known_normally
@@ -289,20 +466,27 @@ class TurnMixin:
             needs_slot = lvl > 0 and not racial and (free_grant is None or known_normally)
             grant = free_grant or (grants[0] if grants else None)
             limit_key = grant.get("cle", "") if grant and not known_normally else ""
+            if racial and race_sp.get("cle") and not known_normally:   # v53 : sort racial 1 fois / repos
+                limit_key = race_sp["cle"]
+                if not self.granted_limit_left(limit_key) and race_sp.get("emplacement_aussi"):
+                    limit_key, needs_slot = "", True      # utilisation gratuite dépensée : avec un emplacement
             if not needs_slot and grants and all(g.get("rituel_seul") for g in grants):
                 continue                                  # Livre des secrets anciens : rituel hors combat
             ok, why = True, ""
             if blocked:
                 ok, why = False, (self.spell_block_reason() or ("", "Sorts impossibles."))[1]
-            elif needs_slot and not any(x >= lvl for x in free):
-                ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)
+            elif needs_slot and not any(x >= lvl for x in free) and not (
+                    spell.get("rituel") and not self.in_combat() and self.ritual_ability(spell["nom"])["possible"]):
+                ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)   # v54 : sauf rituel
             elif limit_key and not self.granted_limit_left(limit_key):
-                ok, why = False, "Déjà utilisé — récupéré au repos long."
+                ok, why = False, "Déjà utilisé — récupéré au {}.".format(
+                    race_sp["recover"] if racial and race_sp.get("cle") == limit_key else "repos long")
             eff = self.default_slot_level(spell["nom"]) if lvl and needs_slot else lvl
             origin = ("sort mineur" if lvl == 0 else "sort niv. {}".format(lvl) + (
                 " ⇒ {}".format(eff) if eff > lvl else "")) + (" [Sort Racial]" if racial and not known_normally
                                                              else " (accordé)" if granted else "")
-            desc = (spell.get("description") or "")[:400]
+            full = spell.get("description_complete") or spell.get("description") or ""   # v53 : texte complet
+            desc = full
             if lvl:                                       # niveau effectif : surclassement d'office (pacte)
                 vals = self.spell_values(spell["nom"], eff) or {}
                 text, _ = R.describe_at(spell, eff)
@@ -315,7 +499,8 @@ class TurnMixin:
                     parts.append("PV temporaires : {}".format(vals["pv_temp"]))
                 head = "Niveau {}{} — ".format(eff, " (Magie des pactes)" if vals.get("pacte") else "") \
                     if eff > lvl else ""
-                desc = head + (" — ".join(parts) + "\n" if parts else "") + text[:400]
+                desc = head + (" — ".join(parts) + "\n" if parts else "") + (
+                    full if spell.get("description_complete") else text)   # valeurs surclassées : ligne du dessus
                 save = self.spell_resolution(spell["nom"], eff) if spell.get("test") in SAVE_TESTS else None
                 if save and save.get("ligne_js"):           # v40 : JS de la cible et effet d'une réussite
                     desc += "\n{} — {}".format(save["ligne_js"], save_success_text(spell))
@@ -329,12 +514,20 @@ class TurnMixin:
                         desc = "{} rayon{} — ".format(st["rayons"], "s" * (st["rayons"] > 1)) + desc
                     if spell.get("test") in SAVE_TESTS:
                         desc += "\n" + save_success_text(spell)
-            tile("sort:" + spell["nom"], spell["nom"], "✦" if lvl else "✧", kind, origin, desc, ok, why,
-                 ("emplacement de Pacte niv. {}".format(eff) if eff > lvl and eff == self.pact()[1]
-                  else "emplacement niv. {}+".format(lvl)) if needs_slot else "", ref={"sort": spell["nom"], "niveau": lvl,
-                                                                               "emplacement": needs_slot,
-                                                                               "limite": limit_key,
-                                                                               "niveau_effectif": eff})
+                    desc += "\n\n" + full                    # v53 : règle complète sous les valeurs calculées
+            cost = ("emplacement de Pacte niv. {}".format(eff) if eff > lvl and eff == self.pact()[1]
+                    else "emplacement niv. {}+".format(lvl)) if needs_slot else ""
+            ref = {"sort": spell["nom"], "niveau": lvl, "emplacement": needs_slot, "limite": limit_key,
+                   "niveau_effectif": eff}
+            variants = self.spell_tile_variants(spell["nom"])
+            for key, label in variants:                  # v53 : Agrandissement / Rapetissement en deux tuiles
+                fx = FX.EFFECTS[key]
+                tile("sort:{}#{}".format(spell["nom"], key), label, "✦", kind, origin,
+                     "{} ({}) — {}\n\n{}".format(label, spell["nom"], fx.get("description", ""), desc), ok, why, cost,
+                     ref=dict(ref, effet=key))
+            if not variants:
+                tile("sort:" + spell["nom"], spell["nom"], "✦" if lvl else "✧", kind, origin, desc, ok, why, cost,
+                     ref=ref)
         # actions de classe et de race
         for a in self.class_actions():
             kind = class_economy(a.get("type", ""))
@@ -383,19 +576,28 @@ class TurnMixin:
         # v52 — compagnons de classe actifs (Maître des bêtes…) : une tuile par attaque, sur votre ordre
         for inst in self.ch.menagerie:
             ent = self.entity(inst.get("id", "")) or {}
-            if ent.get("entity_type") != "class_companion" or inst.get("statut", "Actif") != "Actif":
-                continue
+            phb = self.is_ranger_companion(inst)          # v54 : compagnon du rôdeur 2014 (ordre = votre action)
+            if not self.command_cost(inst, ent) or inst.get("statut", "Actif") != "Actif":
+                continue                                  # v54 : spectre maudit — obéit sans coûter d'action
             sheet = self.entity_sheet(inst)
             for i, a in enumerate(sheet["actions"]):
                 if a.get("attack_type") in (None, "none"):
                     continue
                 tile("compagnon:{}:{}".format(inst["uid"], i), "{} : {}".format(sheet["nom"], a["name"]), "🐾",
-                     "Action bonus", "Compagnon", "Ordre à votre compagnon (action bonus, ou à la place d'une de vos "
-                     "attaques) : +{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), a.get("damage_dice", ""),
+                     "Action" if phb else "Action bonus", "Compagnon", ("Ordre à votre compagnon (votre action) : "
+                     if phb else "Ordre à votre compagnon (action bonus, ou à la place d'une de vos attaques) : ") +
+                     "+{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), a.get("damage_dice", ""),
                                                                  a.get("damage_type", ""), " Deux attaques (Fureur "
                                                                  "bestiale)." if sheet.get("attaques_multiples") == 2
                                                                  else ""),
                      ref={"compagnon": inst["uid"], "attaque": i})
+        mount = self.mounted()                            # v54 : combat monté — descendre de selle
+        if mount is not None:
+            cost = self.mount_cost()
+            tile("monture:descendre", "Descendre de selle", "🐎", "Gratuit", "Combat monté",
+                 "Vous descendez de {} ({}) : coûte {:g} m de déplacement.{}".format(
+                     mount["nom"], mount["monte"].lower(), cost,
+                     "".join(" " + r for r in self.mount_reminders())), ref={"monture": mount["uid"]})
         # v40 — règle optionnelle : boire soi-même une potion de son inventaire par une action bonus
         drinks = self.drinkable_potions() if self.rule_active("potion_action_bonus") else []
         if self.rule_active("potion_action_bonus"):
@@ -404,6 +606,7 @@ class TurnMixin:
                  "une action (« Utiliser un objet »).".format(
                      ", ".join("{} ×{}".format(p["nom"], p["qte"]) for p in drinks) if drinks else "aucune potion"),
                  bool(drinks), "" if drinks else "Aucune potion dans l'inventaire.", "1 potion")
+        self.quick_tiles(tile)                            # v53 : emplacements rapides (potions, parchemins)
         # v52 — inspiration : règle 2014 ou inspiration héroïque 2024 (règle de la table)
         heroic = self.rule_active("inspiration_heroique")
         if self.ch.inspiration:
@@ -413,13 +616,37 @@ class TurnMixin:
             tile("inspiration:recevoir", "Recevoir l'inspiration (MJ)", "🌟", "Gratuit",
                  "Inspiration héroïque (2024)" if heroic else "Inspiration (2014)",
                  "Le MJ vous accorde l'inspiration. " + HR.inspiration_text(heroic))
+        incap = self.incapacitated()                      # v54 : neutralisé — ni action, ni action bonus, ni réaction
+        if incap:
+            for t in out:
+                if t["type"] in ("Action", "Action bonus", "Réaction") and t["disponible"]:
+                    t["disponible"], t["raison"] = False, "{} : ni action, ni action bonus, ni réaction.".format(incap)
         order = {k: i for i, k in enumerate(ECONOMY)}
         actions = {a["id"]: a for a in self.class_actions()}
+        rules = self.full_rule_texts()                    # v53 : règle complète sous le résumé de la tuile
         for t in out:                                     # v41 : groupe d'affichage de l'onglet Combat
             t["groupe"] = self.tile_group(t, actions)
+            if not t["id"].startswith(("sort:", "commune:", "arme:", "ramasser:")):
+                full = rules.get(norm(t["nom"].lstrip("★ ").split(" — ")[0].split(" (")[0]))
+                if full and len(full) > len(t.get("description") or "") + 20 and \
+                        norm(full[:60]) not in norm(t.get("description") or ""):
+                    t["regle_complete"] = full
         auto_first = [t for t in out if t["nom"].startswith("★ ")]
         rest = [t for t in out if not t["nom"].startswith("★ ")]
         return auto_first + sorted(rest, key=lambda t: order.get(t["type"], 9))
+
+    def full_rule_texts(self) -> dict[str, str]:
+        """{nom normalisé: texte complet} des aptitudes de classe débloquées, traits raciaux et dons choisis."""
+        out: dict[str, str] = {}
+        for e in self.ch.classes:
+            for f in self.features(e):
+                if f.get("debloque"):
+                    out.setdefault(norm(f["nom"]), f.get("description", ""))
+        for c in self.race_capacities():
+            out.setdefault(norm(c.get("nom", "")), c.get("description", ""))
+        for name in self.chosen_feats():
+            out.setdefault(norm(name), (self.db.feats.get(name) or {}).get("description", ""))
+        return out
 
     @staticmethod
     def tile_group(t: dict, actions: dict) -> str:
@@ -432,9 +659,9 @@ class TurnMixin:
         tid = t["id"]
         if t["type"] == "Réaction":
             return "reactions"
-        if tid.startswith(("arme:", "bete:")):
+        if tid.startswith(("arme:", "bete:", "ramasser:")):
             return "attaques"
-        if tid.startswith("objet:"):
+        if tid.startswith(("objet:", "rapide:")):
             return "objets"
         if tid.startswith("sort:"):
             return "magie"
@@ -474,16 +701,28 @@ class TurnMixin:
             res["message"] = "{} : {}".format(t["nom"], t["raison"])
             return res
         kind, ref = t["type"], t["ref"]
-        if tile_id == "arme:main_secondaire":            # combat à deux armes : action bonus, d20 distinct
+        if tile_id.startswith("arme:main_secondaire"):   # combat à deux armes : action bonus, d20 distinct
             slot = self.off_hand_slot()
-            self.spend_economy("Action bonus")
+            nick = self.nick_available(slot)
+            if nick:                                     # v54 : Coup double — partie de l'action Attaquer, 1/tour
+                self.mark_per_turn("coup_double")
+            else:
+                self.spend_economy("Action bonus")
+                if self.per_turn_used("main_secondaire"):
+                    self.mark_per_turn("main_secondaire_bonus")
+            self.mark_per_turn("main_secondaire")
             spec = self.weapon_attack_spec(slot)
             if spec is not None:
                 spec.title = "Main secondaire — " + spec.title
             res.update(ok=True, attaque=spec, degats=self.weapon_damage_spec(slot, offhand=True),
-                       message="{} : attaque (action bonus).".format(t["nom"]))
+                       message="{} : attaque ({}).".format(t["nom"], "Coup double, dans l'action Attaquer" if nick
+                                                           else "action bonus"))
+            if ref.get("lancer"):                        # v54 : arme de la main secondaire lancée
+                self._mark_thrown_res(res, slot)
         elif tile_id.startswith("arme:"):
-            slot = self.unarmed_slot() if ref.get("mains_nues") else getattr(self.ch, ref["slot"])[ref["index"]]
+            slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
+                self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
+                getattr(self.ch, ref["slot"])[ref["index"]]
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
             n = self.attacks_per_action()
@@ -491,6 +730,18 @@ class TurnMixin:
             res["degats"] = self.weapon_damage_spec(slot)
             res.update(ok=True, attaque=self.weapon_attack_spec(slot), message="{} : attaque {} / {}.".format(
                 t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
+            if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
+                self._mark_thrown_res(res, slot)
+            if ref.get("improvisee") and res["degats"] is not None:   # v54 : type selon l'objet
+                from .improvised import IMPROVISED_TYPES
+                res["degats"].type_choices = list(IMPROVISED_TYPES)
+            if (ref.get("improvisee") or ref.get("mains_nues")) and self.tavern_grapple_available():
+                res["lutte_bagarreur"] = True            # v54 : Bagarreur de tavernes 2014 — lutte si ça touche
+        elif tile_id.startswith("ramasser:"):             # v54 : ramasser une arme lancée
+            groups = self.thrown_groups()
+            g = groups[ref["ramasser"]] if ref["ramasser"] < len(groups) else None
+            msg = self.pick_up_thrown(g["nom"], g["objet"]) if g else ""
+            res.update(ok=bool(msg), message=msg or "Rien à ramasser.")
         elif tile_id.startswith("bete:"):                 # v45 : attaque de la bête
             attacks = self.beast_attacks()
             a = attacks[ref["bete"]] if ref["bete"] < len(attacks) else None
@@ -499,9 +750,22 @@ class TurnMixin:
                 return res
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
+            dmg = a["degats"]
+            rage = self.rage_damage_bonus() if ("rage" in self.active_effect_keys() and a.get("carac") == "FOR"
+                                               and "distance" not in norm(a.get("portee", ""))) else 0
+            if rage:                                     # v53 : rage en forme sauvage (attaques de Force)
+                dmg = R.add_flat(dmg, rage) if "d" in dmg else str(int(dmg) + rage)
+            dtype, parts = a["type"], []
+            extra = re.fullmatch(r"(\S+)\s*\+\s*(\d+d\d+)\s+(\S+)", a["type"] or "")
+            if extra:                                    # v54 : « 2d10+8 perforants + 2d6 feu » (morsure de dragon)
+                dtype, parts = extra.group(1), [(dmg, extra.group(1)), (extra.group(2), extra.group(3))]
+                dmg = "{}+{}".format(dmg, extra.group(2))
             res.update(ok=True, attaque=self.beast_attack_spec(a),
-                       degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]), a["degats"], a["type"]),
+                       degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
+                                           (" (rage +{})".format(rage) if rage else ""), dmg, dtype, parts=parts),
                        message="{} : attaque.".format(t["nom"]))
+        elif tile_id.startswith("monture:"):              # v54 : descendre de selle
+            res.update(ok=True, message=self.mount_toggle(ref["monture"]))
         elif tile_id.startswith("compagnon:"):            # v52 : attaque du compagnon sur votre ordre
             inst = self.menagerie_get(ref["compagnon"])
             sheet = self.entity_sheet(inst) if inst else None
@@ -524,12 +788,13 @@ class TurnMixin:
         elif tile_id.startswith("sort:"):
             res.update(ok=True, sort=ref["sort"], message="{} : lancement.".format(t["nom"]),
                        emplacement=ref.get("emplacement", True), limite=ref.get("limite", ""),
-                       niveau_effectif=ref.get("niveau_effectif", 0))
+                       niveau_effectif=ref.get("niveau_effectif", 0), effet=ref.get("effet", ""))
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
         elif tile_id.startswith("classe:"):
             out = self.use_class_action(ref["action"])
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
-                       soin=out.get("soin", False))
+                       soin=out.get("soin", False), pv_temp_si_touche=out.get("pv_temp_si_touche", 0),
+                       save=out.get("save"))
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):
@@ -538,6 +803,75 @@ class TurnMixin:
         elif tile_id in ("inspiration:utiliser", "inspiration:recevoir"):
             self.ch.inspiration = tile_id == "inspiration:recevoir"
             res.update(ok=True, message="Inspiration {}.".format("reçue" if self.ch.inspiration else "utilisée"))
+        elif tile_id.startswith("rapide:"):              # v53 : l'effet (potion, sort du parchemin) se fait dans l'interface
+            slot = self.quick_slots()[int(tile_id.split(":")[1])]
+            self.spend_economy(kind)
+            res.update(ok=True, rapide=slot, message="{} : {}.".format(t["nom"], kind.lower()))
+        elif tile_id.startswith("presage:"):               # v53 : dé de présage utilisé pour une autre créature
+            self.use_portent(ref["presage"])
+            res.update(ok=True, message="Présage : le dé {} est utilisé.".format(ref["presage"]))
+        elif tile_id == "recit:raconter":                  # v53 : récit conféré (l'interface affiche et lance)
+            tale = self.tell_tale()
+            self.spend_economy(kind)
+            res.update(ok=bool(tale), recit=tale, message="Récit raconté : {}.".format(tale["titre"]) if tale else "")
+        elif tile_id == "souhait:limite":
+            self.spend_economy(kind)
+            res.update(ok=True, message=self.use_limited_wish())
+        elif tile_id.startswith("sorc:"):                 # v53 : Source de magie — choix fait par l'interface
+            pick = getattr(self, "sorc_choice", None)
+            if pick in (None, ""):
+                res.update(ok=False, message="Choisissez l'emplacement.")
+            else:
+                msg = self.create_spell_slot(int(pick)) if ref["sorc"] == "creer" else self.convert_slot_to_points(pick)
+                ok = msg.startswith("Source de magie")
+                if ok:
+                    self.spend_economy(kind)
+                res.update(ok=ok, message=msg)
+            self.sorc_choice = None
+        elif tile_id == "instrument:jouer":              # v53 : Charisme (Représentation) avec l'instrument
+            use, dd = getattr(self, "tool_use", None) or ("", 0)
+            self.spend_economy(kind)
+            res.update(ok=True, outil=ref["instrument"], test=self.instrument_check_spec(use, dd), dd=dd,
+                       message="{} : {}.".format(ref["instrument"], use or "vous jouez"))
+            self.tool_use = None
+        elif tile_id.startswith("outil:"):                 # v53 : test d'outil (utilisation choisie par l'interface)
+            use, dd = getattr(self, "tool_use", None) or ("", 0)
+            self.spend_economy(kind)
+            res.update(ok=True, outil=ref["outil"], test=self.tool_check_spec(ref["outil"], use, dd), dd=dd,
+                       message="{} : {}.".format(ref["outil"], use or "test d'outil"))
+            self.tool_use = None
+        elif tile_id.startswith("pacte:"):                 # v53 : Pacte de la lame — choix fait par l'interface
+            what, pick = ref["pacte"], getattr(self, "pact_choice", None)
+            dtype = getattr(self, "pact_damage", "") or ""
+            if what == "congedier":
+                res.update(ok=True, message=self.dismiss_pact_weapon())
+            elif pick is None or pick == "":
+                res.update(ok=False, pacte_choix=what, message="Choisissez l'arme.")
+            else:
+                msg = self.conjure_pact_weapon(pick, dtype) if what == "invoquer" else \
+                    self.bind_pact_weapon(int(pick), dtype)
+                ok = not msg.startswith(("Pas de", "Forme", "Cette arme"))
+                if ok:
+                    self.spend_economy(kind)
+                res.update(ok=ok, message=msg)
+            self.pact_choice, self.pact_damage = None, ""
+        elif tile_id.startswith("echo:"):                  # v53 : Chevalier de l'Écho
+            what = ref["echo"]
+            if what == "manifester":
+                self.spend_economy(kind)
+                res.update(ok=True, message=self.manifest_echo())
+            elif what == "echanger":
+                self.spend_economy(kind)
+                res.update(ok=True, message="Vous échangez de place avec votre écho (4,50 m de déplacement dépensés).")
+            elif what == "detruit":
+                self.destroy_echo()
+                res.update(ok=True, echo_detruit=True, message="Écho détruit.")
+            else:
+                self.spend_economy(kind)
+                self.dismiss_echo()
+                res.update(ok=True, message="Écho congédié.")
+        elif tile_id == "modele:changer":                  # v53 : Armurier — le choix se fait dans l'interface
+            res.update(ok=True, modele_changer=True, message="Modèle d'armure : choisissez Gardien ou Infiltré.")
         elif tile_id == "potion:boire":                    # le choix et l'effet de la potion se font dans l'interface
             self.spend_economy("Action bonus")
             res.update(ok=True, potion=True, message="Boire une potion : action bonus.")
@@ -628,5 +962,7 @@ class TurnMixin:
             return {"ok": False, "message": "Aucune réaction réglée sur « Automatique »."}
         if self.ch.reaction_utilisee:
             return {"ok": False, "message": "Réaction déjà utilisée ce round."}
+        if self.incapacitated():                         # v54 : neutralisé
+            return {"ok": False, "message": "{} : pas de réaction.".format(self.incapacitated())}
         self.ch.reaction_utilisee = r["cle"]
         return {"ok": True, "message": "{} : réaction du round utilisée.".format(r["nom"])}

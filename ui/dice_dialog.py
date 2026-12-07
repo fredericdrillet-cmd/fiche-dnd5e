@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLa
                              QToolButton, QVBoxLayout, QWidget)
 
 from core import dice as D
+from core import bardic as BI
 from . import theme
 from .common import make_label
 from .dialogs import BlurBackdrop
@@ -198,21 +199,77 @@ def die_icon(sides: int, size: int = 22) -> QIcon:
     return QIcon(pix)
 
 
-def d20_icon(size: int = 22) -> QIcon:
+_D20_CACHE: dict = {}
+
+
+def _d20_pixmap(size: int, color: str) -> QPixmap:
     pix = QPixmap(size, size)
     pix.fill(QColor(0, 0, 0, 0))
     p = QPainter(pix)
     try:
-        paint_d20(p, QRectF(1, 1, size - 2, size - 2), theme.current().ornament, "20" if size >= 30 else "")
+        paint_d20(p, QRectF(1, 1, size - 2, size - 2), color, "20" if size >= 30 else "")
+    finally:
+        p.end()
+    return pix
+
+
+def d20_icon(size: int = 22, hot: bool = False) -> QIcon:
+    """Petit d20 (couleur d'ornement) ; `hot` : version survolée (couleur des boutons du thème, `Theme.dice_hot` :
+    rouge en BG3). v54 : l'icône porte aussi sa version survolée (mode Active) — un bouton d20 change de couleur
+    sous la souris."""
+    t = theme.current()
+    key = (size, t.key, hot)                             # v53 : dessiné une fois par taille et par thème
+    if key in _D20_CACHE:
+        return _D20_CACHE[key]
+    try:
+        normal = _d20_pixmap(size, t.dice_hot if hot else t.ornament)
+        icon = QIcon(normal)
+        if not hot:
+            icon.addPixmap(_d20_pixmap(size, t.dice_hot), QIcon.Mode.Active)
     except TypeError:                                   # environnement de test sans Qt réel
+        return QIcon(QPixmap(size, size))
+    _D20_CACHE[key] = icon
+    return icon
+
+
+def hover_d20_column(table, column: int, enabled=lambda row: True) -> None:
+    """v54 : colonne de d20 d'un tableau — curseur main et d20 survolé (`Theme.dice_hot`) sous la souris."""
+    table.setMouseTracking(True)
+    state = {"row": -1}
+
+    def enter(row: int, col: int) -> None:
+        old = state["row"]
+        if old == row and col == column:
+            return
+        if old >= 0 and table.item(old, column) is not None and enabled(old):
+            table.item(old, column).setIcon(d20_icon(22))
+        state["row"] = -1
+        if col == column and table.item(row, column) is not None and enabled(row):
+            table.item(row, column).setIcon(d20_icon(22, hot=True))
+            state["row"] = row
+            table.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+        elif not table.property("hand_everywhere"):
+            table.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+    table.cellEntered.connect(enter)
+
+
+def refresh_d20_icons(root) -> None:
+    """v54 : après un changement de thème, redessine les boutons d20 (couleur au repos et au survol du thème)."""
+    from PyQt6.QtWidgets import QPushButton
+    try:
+        buttons = root.findChildren(QToolButton) + root.findChildren(QPushButton)
+        for b in buttons:
+            size = b.property("d20_size")
+            if size:
+                b.setIcon(d20_icon(int(size)))
+    except (TypeError, ValueError):                     # faux Qt des tests
         pass
-    p.end()
-    return QIcon(pix)
 
 
 def d20_button(tip: str = "Lancer le d20") -> QToolButton:
     b = QToolButton()
     b.setIcon(d20_icon(22))
+    b.setProperty("d20_size", 22)                    # v54 : redessiné au changement de thème (refresh_d20_icons)
     b.setIconSize(QSize(20, 20))
     b.setAutoRaise(True)
     b.setFixedSize(QSize(30, 30))                    # taille fixe : même gabarit dans toutes les lignes
@@ -370,7 +427,7 @@ class DiceRollDialog(QDialog):
             self.mode_btns[mode] = b
             modes.addWidget(b)
         # v52 : inspiration — 2024 : relancer le d20 et garder le nouveau ; 2014 : avantage à ce jet
-        eng = getattr(parent, "engine", None)
+        eng = None if getattr(spec, "entity", False) else getattr(parent, "engine", None)   # v54 : créature
         self.inspire_btn = None
         self._eng = eng
         if eng is not None and getattr(eng.ch, "inspiration", False) is True and spec.kind != "degats":
@@ -402,6 +459,43 @@ class DiceRollDialog(QDialog):
                     "lancez un d20 de plus et gardez le meilleur de tous." if old else "avantage à ce jet."))
                 self.luck_btn.clicked.connect(lambda _=False: self._luck())
                 modes.addWidget(self.luck_btn)
+        self.frag_btn = None                              # v54 : Potion de possibilités (fragments)
+        if eng is not None and hasattr(eng, "possibility_left") and spec.kind in ("test", "competence", "sauvegarde",
+                                                                                   "attaque", "sort"):
+            left = eng.possibility_left()
+            if isinstance(left, int) and left > 0:
+                self.frag_btn = QPushButton("🔮 Fragment ({})".format(left))
+                self.frag_btn.setToolTip("Dépense un fragment de possibilité : un d20 de plus, vous gardez le "
+                                         "meilleur (après l'avantage ou le désavantage du jet d'origine).")
+                self.frag_btn.clicked.connect(lambda _=False: self._fragment())
+                modes.addWidget(self.frag_btn)
+        self.favor_btn = None                             # v53 : Favori des dieux (Âme divine) — après le jet
+        if eng is not None and hasattr(eng, "favored_left") and spec.kind in ("attaque", "sauvegarde") \
+                and eng.favored_left():
+            self.favor_btn = QPushButton("✨ +2d4 Favori des dieux")
+            self.favor_btn.setToolTip("Jet raté : ajoutez 2d4 au total (une fois par repos court).")
+            self.favor_btn.clicked.connect(lambda _=False: self._favor())
+            modes.addWidget(self.favor_btn)
+        self.bardic_btn = None                            # v54 : inspiration bardique reçue — après avoir vu le d20
+        self.bardic_keep_btn = None
+        self._modes = modes
+        if eng is not None and hasattr(eng, "bardic_available_for") and eng.bardic_available_for(spec.kind):
+            held = eng.bardic_held()
+            self.bardic_btn = QPushButton("🎵 + Inspiration bardique (d{})".format(held["de"]))
+            self.bardic_btn.setToolTip("Lancez votre dé d'inspiration bardique et ajoutez-le au total ({}). {}".format(
+                "quand le jet échoue" if eng.sheet_edition == 2024 else "après avoir vu le d20, avant que le MJ "
+                "annonce le résultat", BI.COLLEGE_HELP.get(held.get("college", ""), "")))
+            self.bardic_btn.clicked.connect(lambda _=False: self._bardic())
+            modes.addWidget(self.bardic_btn)
+        self.dephase_btn = None                           # v53 : Déphasage chronal (Chronurgie)
+        if eng is not None and hasattr(eng, "dephasing_left") and spec.kind in ("test", "competence",
+                                                                                 "sauvegarde", "attaque") \
+                and eng.dephasing_left():
+            self.dephase_btn = QPushButton("⏳ Relancer (Déphasage chronal)")
+            self.dephase_btn.setToolTip("Réaction : relancez le d20 et gardez le nouveau résultat ({} restant{}).".format(
+                eng.dephasing_left(), "s" * (eng.dephasing_left() > 1)))
+            self.dephase_btn.clicked.connect(lambda _=False: self._dephase())
+            modes.addWidget(self.dephase_btn)
         modes.addStretch(1)
         lay.addLayout(modes)
         buttons = QHBoxLayout()
@@ -458,9 +552,10 @@ class DiceRollDialog(QDialog):
                 die.set_choice(kept=i == kept, dimmed=i != kept)
                 self.captions[i].setText("<b style='color:{}'>✔ Retenu</b>".format(self._accent) if i == kept
                                          else "<span style='color:gray'>✖ Écarté</span>")
-        if getattr(self.spec, "luck_dice", None):        # v52 : don Chanceux 2014
-            self.other.setText("Chanceux : {} — on garde le meilleur → <b>{}</b>".format(
-                ", ".join(str(x) for x in r.d20s), r.natural))
+        if getattr(self.spec, "luck_dice", None):        # v52 : don Chanceux 2014 ; v54 : fragment
+            self.other.setText("{} : {} — on garde le meilleur → <b>{}</b>".format(
+                html.escape(getattr(self.spec, "luck_label", "Chanceux")), ", ".join(str(x) for x in r.d20s),
+                r.natural))
         elif len(r.d20s) == 2:
             rule = "on garde le meilleur" if self.spec.mode == "avantage" else "on garde le moins bon"
             self.other.setText("{} : {} et {} — {} → <b>{}</b>".format(
@@ -528,6 +623,56 @@ class DiceRollDialog(QDialog):
         for b in self.cover_btns:
             b.setEnabled(False)
 
+    def _favor(self) -> None:
+        """Favori des dieux : +2d4 au total déjà tiré."""
+        import random as _random
+        self.finish_now()
+        bonus = _random.randint(1, 4) + _random.randint(1, 4)
+        self._eng.spend_favored()
+        self.result.total += bonus
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + \
+            "Favori des dieux +{} (2d4)".format(bonus)
+        self._done()
+        self.favor_btn.setEnabled(False)
+
+    def _bardic(self) -> None:
+        """Inspiration bardique : le dé s'ajoute au total déjà tiré (variantes de collège dans core/bardic.py)."""
+        self.finish_now()
+        use = self._eng.use_bardic(self.spec.kind)
+        if not use["text"]:
+            return
+        self.result.total += use["bonus"]
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + use["text"]
+        self._done()
+        if use["note"]:
+            self.other.setText(html.escape(use["note"], quote=False))
+        self.bardic_btn.setEnabled(False)
+        if use["eloquence"]:                              # Éloquence : échec malgré le dé -> on garde l'inspiration
+            self.bardic_keep_btn = QPushButton("↩ Raté quand même : garder le dé (Éloquence)")
+            self.bardic_keep_btn.setToolTip("Inspiration infaillible : si le jet échoue malgré le dé, "
+                                            "l'inspiration bardique n'est pas perdue.")
+            self.bardic_keep_btn.clicked.connect(lambda _=False: self._bardic_keep())
+            self._modes.insertWidget(max(0, self._modes.count() - 1), self.bardic_keep_btn)
+        self.bardic_used = use
+
+    def _bardic_keep(self) -> None:
+        msg = self._eng.keep_bardic_after_fail()
+        if msg:
+            self.other.setText(html.escape(msg, quote=False))
+        if self.bardic_keep_btn is not None:
+            self.bardic_keep_btn.setEnabled(False)
+
+    def _dephase(self) -> None:
+        self._eng.spend_dephasing()
+        self.dephased = True
+        self._reroll(self.spec.mode)
+
+    def _fragment(self) -> None:
+        if not self._eng.spend_possibility():
+            return
+        self.fragment = True
+        self._reroll(self.spec.mode)
+
     def _luck(self) -> None:
         if not self._eng.spend_luck():
             return
@@ -549,13 +694,30 @@ class DiceRollDialog(QDialog):
             self.timer.stop()
         self.done(2)
 
+    def _fit_height(self) -> None:
+        fit_dialog_height(self)
+
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
-        self.adjustSize()
+        self._fit_height()
         parent = self.parentWidget()
         if parent is not None:
             self.move(parent.frameGeometry().center() - self.rect().center())
         self.start()
+
+
+def fit_dialog_height(dialog) -> None:
+    """v54 : textes repliés (DD, réserve de PV) — hauteur calculée à la largeur réelle pour que rien ne se
+    chevauche (fenêtre des dés et fenêtre des dégâts)."""
+    dialog.adjustSize()
+    try:
+        lay = dialog.layout()
+        lay.activate()
+        need = lay.totalHeightForWidth(dialog.width()) if lay.hasHeightForWidth() else -1
+        if need > dialog.height():
+            dialog.resize(dialog.width(), need)
+    except (AttributeError, TypeError):
+        pass
 
 
 def with_mode(spec, mode: str):
@@ -577,13 +739,78 @@ def dice_blocked(win) -> bool:
     return getattr(win, "no_dice", False) is True
 
 
+class SituationDialog(QDialog):
+    """v53 : « Situation particulière ? » — avantages sous condition à cocher avant le d20 (décochés)."""
+
+    def __init__(self, parent, title: str, options: list[dict]):
+        super().__init__(parent)
+        from PyQt6.QtWidgets import QCheckBox, QVBoxLayout
+        from .common import indicator_qss, rich_tip
+        self.setWindowTitle("Situation particulière ?")
+        self.setStyleSheet(indicator_qss(theme.current()))
+        lay = QVBoxLayout(self)
+        lay.addWidget(make_label(title, "head", wrap=True))
+        lay.addWidget(make_label("Cochez ce qui s'applique à ce jet (avantage) :", "muted", wrap=True))
+        self.checks = []
+        for o in options:
+            cb = QCheckBox(o["label"])
+            cb.setToolTip(rich_tip(o["source"], "Avantage {}.".format(o.get("detail") or o["label"])))
+            lay.addWidget(cb)
+            self.checks.append((cb, o["source"]))
+        row = QHBoxLayout()
+        row.addStretch(1)
+        cancel = QPushButton("Annuler")
+        cancel.setProperty("role", "ghost")
+        cancel.clicked.connect(self.reject)
+        ok = QPushButton("🎲 Lancer")
+        ok.setDefault(True)
+        ok.clicked.connect(self.accept)
+        row.addWidget(cancel)
+        row.addWidget(ok)
+        lay.addLayout(row)
+
+    def chosen(self) -> list[str]:
+        return [src for cb, src in self.checks if cb.isChecked()]
+
+
+def ask_situation(win, spec):
+    """v53 : propose les avantages sous condition du personnage pour ce jet. Renvoie le jet (éventuellement avec
+    avantage), ou None si le joueur annule. Sans avantage possible : le jet tel quel, sans fenêtre."""
+    eng = getattr(win, "engine", None)
+    if eng is None or not hasattr(eng, "situational_options"):
+        return spec
+    try:
+        options = eng.situational_options(spec)
+    except Exception:                                    # jamais bloquant pour un lancer de dés
+        return spec
+    if not options:
+        return spec
+    dlg = SituationDialog(win, spec.title, options)
+    if not dlg.exec():
+        return None
+    return eng.apply_situational(spec, dlg.chosen())
+
+
 def roll_dice(win, spec) -> "D.RollResult | None":
     """Ouvre la fenêtre de lancer (fond flouté semi-transparent) et renvoie le résultat."""
     if spec is None or dice_blocked(win):
         return None
+    D.sync_mode(spec)                                    # v54 : désavantage ajouté après coup -> deux d20
     eng = getattr(win, "engine", None)
+    if getattr(spec, "entity", False):                   # v54 : créature — ni Chanceux, ni Présage, ni avantages
+        eng = None                                       # sous condition du personnage (Yuan-Ti sur sa monture)
     if eng is not None and hasattr(eng, "prepare_d20_spec"):
         spec = eng.prepare_d20_spec(spec)               # v52 : Chanceux du Halfelin
+    if getattr(spec, "kind", "") in ("test", "competence", "sauvegarde", "attaque") and spec.mode != "échec" \
+            and eng is not None:
+        from .niche_flows import portent_choice
+        spec = portent_choice(win, spec)                # v53 : Présage (dés gardés au repos long)
+        if spec is None:
+            return None
+        if not getattr(spec, "forced_d20", 0):
+            spec = ask_situation(win, spec)             # v53 : avantages sous condition (si le personnage en a)
+        if spec is None:
+            return None
     while True:
         backdrop = BlurBackdrop(win, tint="rgba(0, 0, 0, 90)")
         dialog = DiceRollDialog(win, spec)
@@ -593,6 +820,12 @@ def roll_dice(win, spec) -> "D.RollResult | None":
             backdrop.dispose()
         if getattr(dialog, "reroll_mode", None) is None:
             break
+        if getattr(dialog, "fragment", False) is True:   # v54 : fragment — d20 retenu + 1 d20, on garde le meilleur
+            import dataclasses
+            note = ((spec.note + " — ") if spec.note else "") + "Fragment de possibilité dépensé."
+            spec = dataclasses.replace(spec, luck_dice=[dialog.result.natural], luck_label="Fragment de possibilité",
+                                       note=note)
+            continue
         if getattr(dialog, "lucky", False) is True:      # v52 : don Chanceux
             import dataclasses
             note = ((spec.note + " — ") if spec.note else "") + "Point de chance dépensé."
@@ -600,6 +833,10 @@ def roll_dice(win, spec) -> "D.RollResult | None":
                 spec = dataclasses.replace(spec, mode=dialog.reroll_mode, note=note)
             else:                                        # 2014 : les d20 déjà lancés + 1, on garde le meilleur
                 spec = dataclasses.replace(spec, luck_dice=list(dialog.result.d20s), note=note)
+            continue
+        if getattr(dialog, "dephased", False) is True:   # v53 : Déphasage chronal — relance, nouveau résultat
+            import dataclasses
+            spec = dataclasses.replace(spec, note=((spec.note + " — ") if spec.note else "") + "Déphasage chronal : relance.")
             continue
         if getattr(dialog, "inspired", False) is True:   # v52 : relance par l'inspiration
             import dataclasses
@@ -705,6 +942,13 @@ class DamageRollDialog(QDialog):
                                                            if spec.damage_type else ""), "head",
                                         align=Qt.AlignmentFlag.AlignCenter))
         lay.addWidget(self._wrapped[1])
+        self.save_info = getattr(spec, "save", None) or {}
+        banner = D.save_banner(self.save_info)
+        if banner:                                        # v54 : DD du sort, à annoncer au MJ
+            self.dd_label = make_label("🛡  {}".format(banner), "stat", wrap=True, align=Qt.AlignmentFlag.AlignCenter)
+            self.dd_label.setStyleSheet("color: {};".format(self._accent))
+            self.dd_label.setToolTip("Annoncez ce DD au MJ : chaque cible fait son jet de sauvegarde.")
+            lay.addWidget(self.dd_label)
         # un dé animé par dé de la formule — taille adaptée au nombre de dés, 6 par ligne au plus
         n = len(self.result.dice)
         size = 120 if n <= 3 else 92 if n <= 6 else 70
@@ -733,6 +977,13 @@ class DamageRollDialog(QDialog):
         self.total = make_label("Total : …", "stat", align=Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(self.total)
         self._wrapped.append(self.total)
+        self.save_label = None                            # v54 : dégâts sur un échec / une réussite du JS
+        if banner:
+            self.save_label = make_label("Échec : … · Réussite : …", "head", wrap=True,
+                                         align=Qt.AlignmentFlag.AlignCenter)
+            lay.addWidget(self.save_label)
+        if spec.kind == "reserve":                        # v54 : Sommeil, Couleurs dansantes (2014)
+            lay.addWidget(make_label(POOL_HELP, "", wrap=True, align=Qt.AlignmentFlag.AlignCenter))
         for lab in self._wrapped:                         # v52 : textes longs à la ligne plutôt que tronqués
             lab.setWordWrap(True)
         self._card = card
@@ -740,6 +991,24 @@ class DamageRollDialog(QDialog):
             lay.addWidget(make_label(spec.note, "muted", wrap=True, align=Qt.AlignmentFlag.AlignCenter))
         buttons = QHBoxLayout()
         buttons.addStretch(1)
+        self.torrent_btn = None                           # v53 : Torrent arcanique (Magie sauvage 18)
+        if getattr(spec, "torrent", False):
+            self.torrent_btn = QPushButton("🌀 Torrent arcanique")
+            self.torrent_btn.setToolTip("Un dé a donné son maximum : relancez-en un et ajoutez le nouveau résultat "
+                                        "(une fois par tour).")
+            self.torrent_btn.setEnabled(False)
+            self.torrent_btn.clicked.connect(lambda _=False: self._torrent())
+            buttons.addWidget(self.torrent_btn)
+        self.bardic_btn = None                            # v54 : Inspiration martiale (Vaillance) reçue
+        eng = None if getattr(spec, "entity", False) else getattr(parent, "engine", None)
+        self._eng = eng
+        if eng is not None and spec.kind == "degats" and hasattr(eng, "bardic_available_for") \
+                and eng.bardic_available_for("degats"):
+            self.bardic_btn = QPushButton("🎵 + Inspiration (Vaillance, d{})".format(eng.bardic_held()["de"]))
+            self.bardic_btn.setToolTip("Inspiration martiale : ajoutez votre dé d'inspiration bardique aux dégâts "
+                                       "de cette attaque qui touche (l'inspiration est consommée).")
+            self.bardic_btn.clicked.connect(lambda _=False: self._bardic())
+            buttons.addWidget(self.bardic_btn)
         self.skip_btn = QPushButton("Passer l'animation")
         self.skip_btn.setProperty("role", "ghost")
         self.close_btn = QPushButton("Continuer")
@@ -791,12 +1060,49 @@ class DamageRollDialog(QDialog):
                             "Total : {} {}".format(r.total, word if self.spec.kind != "degats" else
                                                    "dégâts" + (" " + self.spec.damage_type if self.spec.damage_type
                                                                else ""))).rstrip())
+        self._show_save()
         self.phase = "done"
         if self.timer.isActive():
             self.timer.stop()
         self.close_btn.setEnabled(True)
         self.close_btn.setFocus()
         self.skip_btn.setEnabled(False)
+        if self.torrent_btn is not None:
+            self.torrent_btn.setEnabled(any(v == sides and sign > 0 for sides, v, sign in r.dice))
+        self._fit_text()
+
+    def _show_save(self) -> None:
+        """v54 : « Échec : 28 dégâts · Réussite : 14 dégâts (moitié, arrondie à l'inférieur) »."""
+        if self.save_label is None:
+            return
+        self.save_label.setText("<br/>".join("<b>{}</b> : {}".format(k, html.escape(v, quote=False))
+                                             for k, v in D.save_outcomes(self.save_info, self.result.total)))
+
+    def _torrent(self) -> None:
+        """Torrent arcanique : un dé au maximum est relancé, le nouveau résultat s'ajoute aux dégâts."""
+        r = self.result
+        sides = next((f for f, v, sign in r.dice if v == f and sign > 0), 0)
+        if not sides:
+            return
+        extra = random.randint(1, sides)
+        r.total += extra
+        eng = getattr(self.parent(), "engine", None)
+        if eng is not None and hasattr(eng, "mark_per_turn"):
+            eng.mark_per_turn("torrent_arcanique")
+        self.total.setText(self.total.text() + "  (+{} Torrent arcanique : d{} relancé)".format(extra, sides))
+        self._show_save()
+        self.torrent_btn.setEnabled(False)
+
+    def _bardic(self) -> None:
+        """Vaillance : le dé d'inspiration bardique s'ajoute aux dégâts."""
+        self.finish_now()
+        use = self._eng.use_bardic("degats")
+        if not use["text"]:
+            return
+        self.result.total += use["bonus"]
+        self.total.setText(self.total.text() + "  (+{} inspiration bardique)".format(use["bonus"]))
+        self._show_save()
+        self.bardic_btn.setEnabled(False)
         self._fit_text()
 
     def _fit_text(self) -> None:
@@ -806,12 +1112,15 @@ class DamageRollDialog(QDialog):
             need = max(fm.horizontalAdvance(self.total.text()), 0) + 80
             screen = self.screen().availableGeometry().width() if self.screen() is not None else 1400
             self._card.setMinimumWidth(int(min(max(420, need), screen * 0.8)))
-            self.adjustSize()
+            self._fit_height()
             parent = self.parentWidget()
             if parent is not None:
                 self.move(parent.frameGeometry().center() - self.rect().center())
         except (AttributeError, TypeError):
             pass
+
+    def _fit_height(self) -> None:
+        fit_dialog_height(self)
 
     def finish_now(self) -> None:
         if self.phase == "roll":
@@ -826,10 +1135,30 @@ class DamageRollDialog(QDialog):
         self.start()
 
 
+POOL_HELP = ("<b>Comment répartir la réserve :</b> on part de la créature qui a le <b>moins</b> de PV actuels, "
+             "puis la suivante, jusqu'à la plus élevée. Chaque créature affectée retire ses PV du total ; on "
+             "s'arrête dès que la suivante a plus de PV qu'il n'en reste.")
+
+
+def show_save_info(win, save: dict, total=None) -> None:
+    """v54 : fenêtre d'un jet de sauvegarde imposé sans dés à lancer (DD à annoncer, effets échec / réussite)."""
+    if not save or not save.get("carac"):
+        return
+    from .dialogs import ask_yes_no
+    ask_yes_no(win, "Jet de sauvegarde — DD {}".format(save.get("dd", "?")), D.save_info_text(save, total),
+               yes="OK", no="Fermer", default_no=False)
+
+
 def roll_damage_dialog(win, spec) -> "D.DamageResult | None":
     """Ouvre l'animation multi-dés (fond flouté) et renvoie le résultat ; None si la formule n'a pas de dé."""
     if spec is None or not D.has_dice(spec.formula) or dice_blocked(win):
         return None
+    eng0 = getattr(win, "engine", None)              # v53 : Torrent arcanique — dégâts d'un sort, une fois par tour
+    if eng0 is not None and spec.kind == "degats" and hasattr(eng0, "wild_sorcerer_level") \
+            and eng0.wild_sorcerer_level() >= 18 and not eng0.per_turn_used("torrent_arcanique"):
+        title = spec.title.split(" — ", 1)[-1].split(" (")[0]
+        if eng0.db.find_spell(title):
+            spec.torrent = True
     backdrop = BlurBackdrop(win, tint="rgba(0, 0, 0, 90)")
     dialog = DamageRollDialog(win, spec)
     try:

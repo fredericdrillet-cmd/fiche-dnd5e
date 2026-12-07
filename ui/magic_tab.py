@@ -23,7 +23,7 @@ from core import dice as D
 from .dice_dialog import d20_icon, roll_damage_dialog, roll_dice
 from .manifestations_panel import ManifestationsPanel
 from .orbs import OrbBar
-from .common import CENTER, BaseTab, blocked, cell, check_item, fill_combo, head, make_label, rich_tip, style_table
+from .common import CENTER, BaseTab, blocked, cell, check_item, fill_combo, head, make_label, no_truncate, rich_tip, style_table
 
 ALL_LEVELS = "Tous les niveaux"
 ALL_SCHOOLS = "Toutes les écoles"
@@ -140,6 +140,11 @@ class MagicTab(BaseTab):
         # ---------------- en-tête : classe incantatrice + statistiques
         top = QHBoxLayout()
         self.cls = QComboBox()
+        try:                                              # v53 : nom de classe entier
+            self.cls.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            self.cls.setMinimumWidth(150)
+        except (AttributeError, TypeError):
+            pass
         top.addWidget(make_label("Classe incantatrice", "title"))
         top.addWidget(self.cls)
         self.info = make_label("", wrap=True)
@@ -207,6 +212,13 @@ class MagicTab(BaseTab):
         for c, k in enumerate(["name", "orbs", "left"]):
             sl.addWidget(self.pact_row[k], 11, c)
         self.pact_row["orbs"].changed.connect(self._on_pact_used)
+        self.pact_first = QCheckBox("Dépenser d'abord le Pacte")   # v53 : multiclasse occultiste
+        self.pact_first.setToolTip(rich_tip("Emplacements de Pacte et de classe", "Ils sont séparés : ceux de Pacte "
+                                            "se récupèrent au repos court, les autres au repos long. Chacun peut lancer "
+                                            "les sorts de toutes vos classes. Cochée : à niveau égal, la fiche dépense "
+                                            "d'abord l'emplacement de Pacte ; décochée, celui de l'autre classe."))
+        self.pact_first.toggled.connect(self._on_pact_first)
+        sl.addWidget(self.pact_first, 12, 0, 1, 3)
         sl.setColumnStretch(1, 1)
         left_lay.addWidget(slots)
 
@@ -237,6 +249,7 @@ class MagicTab(BaseTab):
         top_row = QHBoxLayout()
         self.count_label = make_label("", "muted", wrap=True)
         self.prepared_only = QCheckBox("Sorts préparés seulement")
+        no_truncate(self.prepared_only)
         self.prepared_only.setToolTip(rich_tip("Filtre d'affichage", "Coché : n'affiche que les sorts préparés "
                                                "(plus les sorts mineurs et les sorts de sous-classe toujours "
                                                "préparés). Décoché : tous les sorts connus / du grimoire. "
@@ -296,9 +309,13 @@ class MagicTab(BaseTab):
         for box in self._opaque_boxes:
             box.setObjectName("opaqueBox")
             box.setAutoFillBackground(True)
-        self.racial_box.setMinimumHeight(170)
-        self.granted_box.setMinimumHeight(190)
+        self.racial_box.setMinimumHeight(150)
+        self.granted_box.setMinimumHeight(150)
+        for i, f in enumerate((1, 0, 0)):                 # v53 : la place libre va à la liste des sorts
+            mine.setStretchFactor(i, f)
         mine.setOpaqueResize(True)
+        self._mine = mine
+        self._mine_sized = False
         self.center_tabs.addTab(mine, "📖 Mes sorts")
 
         self.lib_box = lib = QGroupBox("Bibliothèque de sorts (filtrée sur la liste de la classe)")
@@ -336,6 +353,7 @@ class MagicTab(BaseTab):
             self.level_chips.append(b)
         chips.addStretch(1)
         self.unknown_only = QCheckBox("Masquer mes sorts")
+        no_truncate(self.unknown_only)
         self.unknown_only.setToolTip(rich_tip("Masquer mes sorts", "Cache les sorts déjà ajoutés à votre liste."))
         chips.addWidget(self.unknown_only)
         ll.addLayout(chips)
@@ -374,6 +392,7 @@ class MagicTab(BaseTab):
                                           "emplacement (repli sur un niveau supérieur proposé), concentration."))
         self.attack_btn = QPushButton("Jet d'attaque")
         self.attack_btn.setIcon(d20_icon(22))
+        self.attack_btn.setProperty("d20_size", 22)
         self.attack_btn.setToolTip(rich_tip("Jet d'attaque de sort", "Pour un sort qui demande un jet d'attaque "
                                             "(Trait de feu, Rayon ardent, Décharge occulte…) : lancer de d20 animé "
                                             "avec la caractéristique d'incantation, la maîtrise et les effets actifs."))
@@ -465,6 +484,10 @@ class MagicTab(BaseTab):
         total = self.slot_rows[level_idx]["orbs"].total
         self.slot_rows[level_idx]["left"].setText("{} / {}".format(total - value, total))
         self.win.light_changed()
+
+    def _on_pact_first(self, value: bool) -> None:
+        self.engine.set_pact_slots_first(value)
+        self.changed()
 
     def _on_pact_used(self, value: int):
         self.ch.pacte_utilises = value
@@ -621,6 +644,11 @@ class MagicTab(BaseTab):
         if not ok and not self.all_chk.isChecked():
             self.win.statusBar().showMessage("« {} » ({}) : {}".format(sp["nom"], sp.get("ecole", ""), why), 8000)
             return
+        src = self.engine.spell_known_elsewhere(name).get(R.spell_key(sp["nom"]))
+        if src and not self.all_chk.isChecked():          # v53 : déjà connu (espèce, don, domaine, autre classe)
+            self.win.statusBar().showMessage("« {} » est déjà connu par {} : choisissez un autre sort.".format(
+                sp["nom"], src), 8000)
+            return
         lst = self.ch.sorts.setdefault(name, [])
         if any(s["nom"] == sp["nom"] for s in lst):
             return
@@ -669,36 +697,53 @@ class MagicTab(BaseTab):
                 use_slot = use_slot or bool(row["emplacement"])
             slot_level = self._slot_level_for(table, row.get("sort") or {"nom": row["nom"], "niveau": row.get("niveau")}) \
                 if use_slot else 0
-            key = row.get("cle", "") if table is self.granted else ""
+            key = row.get("cle", "") if table in (self.granted, self.racial) else ""
+            if table is self.racial and not row.get("debloque", True):
+                self.win.statusBar().showMessage("{} : niveau insuffisant.".format(row["nom"]), 6000)
+                return
+            if key and table is self.racial and not self.engine.granted_limit_left(key):
+                rs = next((r for r in self.engine.racial_spells() if r.get("cle") == key), {})
+                if rs.get("emplacement_aussi"):           # v53 : ensuite avec un emplacement (espèces 2024)
+                    key, use_slot = "", True
+                    slot_level = self._slot_level_for(table, row.get("sort") or {"nom": row["nom"]})
             if key and not self.engine.granted_limit_left(key):
                 self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(row["nom"]), 6000)
                 return
-            if row.get("rituel_seul"):
-                self.win.statusBar().showMessage("{} : lancé comme rituel (+10 minutes, sans emplacement).".format(
-                    row["nom"]), 6000)
             cls = self.current_class() if table is self.chosen else ""
             if self.cast(row["nom"], use_slot and (row.get("niveau") or 0) > 0, slot_level, limit_key=key,
-                         self_only=row.get("cible") == "soi" and table is self.granted):
+                         self_only=row.get("cible") == "soi" and table is self.granted, cls=cls,
+                         ritual_only=bool(row.get("rituel_seul"))):
                 from .spell_flow import resolve_spell             # v39 : jets au niveau réellement dépensé
                 combat = getattr(self.win, "combat_tab", None)
                 resolve_spell(self.win, self.engine, row["nom"], self.last_cast_level or slot_level, cls,
                               getattr(combat, "_attack_flow", None))
+                from .niche_flows import run_pending_surge     # v53 : pic de magie sauvage (après le sort)
+                run_pending_surge(self.win)
 
     def cast(self, name: str, use_slot: bool = True, slot_level: int = 0, limit_key: str = "",
-             self_only: bool = False) -> bool:
+             self_only: bool = False, effect: str = "", cls: str = "", ritual_only: bool = False,
+             ritual=None) -> bool:
         """Lance un sort ; demande confirmation s'il rompt une concentration en cours.
         `limit_key` : compteur d'un sort accordé 1 fois par repos long (manifestation), dépensé si le sort part."""
         if limit_key and not self.engine.granted_limit_left(limit_key):
             self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(name), 6000)
             return False
         self.last_cast_level = 0
-        ok = self._cast(name, use_slot, slot_level, self_only)
+        if ritual is None:                               # v54 : rituel / emplacement / sort non préparé / combat
+            from .spell_flow import ask_cast_mode
+            ritual = ask_cast_mode(self.win, self.engine, name, cls, ritual_only, use_slot)
+            if ritual is None:
+                return False
+        ok = self._cast(name, use_slot and not ritual, slot_level, self_only, effect, ritual=ritual)
         if ok and limit_key:
             self.engine.spend_granted_limit(limit_key)
             self.changed()
         return ok
 
-    def _cast(self, name: str, use_slot: bool = True, slot_level: int = 0, self_only: bool = False) -> bool:
+    def _cast(self, name: str, use_slot: bool = True, slot_level: int = 0, self_only: bool = False,
+              preset: str = "", ritual: str = "", from_item: bool = False) -> bool:
+        """`from_item` (v54) : sort lu sur un parchemin ou lancé par un objet — sans emplacement ni composante ;
+        l'état du sort (Invisibilité, Hâte…), la concentration et la créature appelée s'appliquent comme d'habitude."""
         old = self.engine.concentration_conflict(name)
         if old and not ask_yes_no(
                 self.win, "Briser la concentration ?",
@@ -719,11 +764,11 @@ class MagicTab(BaseTab):
                            "maîtrisé (onglet Combat ou Inventaire) pour lancer des sorts.", yes="Compris", no="Fermer",
                            default_no=False)
             return False
-        if not check_costly_component(self.win, eng, spell.get("nom", name)):   # v52 : composante coûteuse
+        if not from_item and not check_costly_component(self.win, eng, spell.get("nom", name)):   # v52 : composante
             return False
         # Armure de mage : inefficace si une armure est portée -> avertissement avant de dépenser quoi que ce soit
         armor = eng.wears_armor()
-        if norm(spell.get("nom", name)) == "armure de mage" and armor and not ask_yes_no(
+        if R.spell_key(spell.get("nom", name)) == "armure de mage" and armor and not ask_yes_no(
                 self.win, "Armure de mage inefficace",
                 "Vous portez « {} ».\n\nArmure de mage n'a aucun effet tant qu'une armure est équipée : votre CA "
                 "ne changera pas. Retirez l'armure (onglet Combat) pour profiter du sort.\n\nLancer quand même ?"
@@ -737,7 +782,9 @@ class MagicTab(BaseTab):
         buffs = eng.buff_options(name)
         if buffs:
             effect = buffs[0]
-            if len(buffs) > 1:
+            if preset in buffs:                            # v53 : tuile de variante (En partie) : effet déjà choisi
+                effect = preset
+            elif len(buffs) > 1:
                 labels = {FX.EFFECTS[k]["nom"]: k for k in buffs}
                 picked = ask_choice(self.win, name, "Choisissez l'effet du sort :", list(labels))
                 if not picked:
@@ -767,9 +814,16 @@ class MagicTab(BaseTab):
                         level, name, "Pacte (niveau {})".format(plan["niveau"]) if plan["pacte"]
                         else "niveau {}".format(plan["niveau"])), yes="Utiliser cet emplacement", no="Annuler"):
                 return False
-        res = eng.cast_spell(name, use_slot, target, effect, slot_level)
+        res = eng.cast_spell(name, use_slot, target, effect, slot_level, **({"ritual": ritual} if ritual else {}))
         self.last_cast_level = res.get("niveau", 0) if res["ok"] else 0
         self.win.statusBar().showMessage(res["message"], 6000)
+        if res["ok"]:                                    # v54 : créature appelée -> onglet Familiers / Invocations
+            from .summon_flow import summon_flow
+            summon_flow(self.win, eng, spell.get("nom", name), res.get("niveau") or int(spell.get("niveau") or 0))
+        if res["ok"] and getattr(eng, "surge_due", False):   # v53 : excès de magie sauvage après Marée du chaos
+            eng.surge_due = False
+            from .niche_flows import surge_flow
+            surge_flow(self.win)
         if res["ok"]:
             self.changed()
         return res["ok"]
@@ -793,6 +847,8 @@ class MagicTab(BaseTab):
         if not res["ok"]:
             return False
         slot = res.get("emplacement") or ""
+        from .niche_flows import run_pending_surge         # v53 : pic de magie sauvage
+        run_pending_surge(win)
         used_level = eng.pact()[1] if slot == "pacte" else int(slot[5:]) if slot.startswith("slot:") else level
         formula = eng.temp_hp_formula(name, used_level)
         if D.has_dice(formula):
@@ -949,6 +1005,11 @@ class MagicTab(BaseTab):
                 self._detail_damage = D.DamageSpec("Dégâts — " + sp["nom"], formula, dtype,
                                                    "Emplacement de niveau {}.".format(vals["niveau"]) if vals else
                                                    "Sort mineur : dégâts à l'échelle de votre niveau.")
+                if sp.get("test", "") in SAVE_TESTS:      # v54 : DD et demi-dégâts dans la fenêtre des dés
+                    res = self.engine.spell_resolution(sp["nom"], slot_level,
+                                                       self.current_class() if table is self.chosen else "") or {}
+                    if res.get("degats") is not None:
+                        self._detail_damage.save = dict(res["degats"].save)
                 dmg = ("<p><b>Dégâts{} :</b> <a href='roll:degats' style='color:{}'>🎲 {} {}</a> "
                        "<small>(cliquez pour lancer les dés)</small></p>").format(
                     " (niveau {})".format(vals["niveau"]) if vals else "", col, html.escape(formula),
@@ -1007,8 +1068,10 @@ class MagicTab(BaseTab):
                          "niveau": sp["niveau"] if sp else 1})
         rows.sort(key=lambda r: (r["niveau"], r["nom"]))
         total_rows = len(rows)
+        wizard_book = name == "Magicien"                  # v54 : rituels du grimoire lançables sans préparation
         if self.prepared_only.isChecked():
-            rows = [r for r in rows if r["domaine"] or r["niveau"] == 0 or r["prepare"]]
+            rows = [r for r in rows if r["domaine"] or r["niveau"] == 0 or r["prepare"]
+                    or (wizard_book and (r["sort"] or {}).get("rituel"))]
         self.prepared_only.setText("Sorts préparés seulement ({} / {})".format(len(rows), total_rows)
                                    if self.prepared_only.isChecked() else "Sorts préparés seulement")
         # liste hiérarchisée : une ligne-titre par niveau (Sorts mineurs, Niveau 1, ...)
@@ -1035,7 +1098,10 @@ class MagicTab(BaseTab):
                         self.chosen.setItem(r, col, cell("", "center", selectable=False))
                     continue
                 st = spell_status(row, ch.concentration, blocked_form)
+                ritual_only = wizard_book and row["niveau"] > 0 and not row["prepare"] and not row["domaine"] \
+                    and (row["sort"] or {}).get("rituel")
                 label = row["nom"] + ("  (sous-classe)" if row["domaine"] else "") + (
+                    "  📖 rituel seulement" if ritual_only else "") + (
                     "  ✨ Nouveau" if eng.is_new("sort:" + row["nom"]) else "")              # v52 : badge
                 tip = rich_tip(row["nom"], eng.spell_description_at(row["nom"], 0, name)[0]) if row["sort"] else ""
                 color = t.muted if blocked_form else t.good if st["actif"] else t.accent_text if row["domaine"] else None
@@ -1167,7 +1233,8 @@ class MagicTab(BaseTab):
         spells = eng.racial_spells()
         slots = eng.racial_choice_slots()
         self._refresh_racial_choices(slots)
-        self._racial_rows = [{"nom": r["nom"], "sort": r["sort"]} for r in spells]
+        self._racial_rows = [{"nom": r["nom"], "sort": r["sort"], "cle": r.get("cle", "") if r["debloque"] else "",
+                              "debloque": r["debloque"]} for r in spells]
         self.racial_box.setVisible(bool(spells) or bool(slots))
         self.mark_box(self.racial_box, "✦ Magie raciale — [Sort Racial] (toutes classes, même non lanceuses de sorts)",
                       "magie", "Sorts raciaux")
@@ -1259,8 +1326,20 @@ class MagicTab(BaseTab):
         if self.center_tabs.styleSheet() != pane:
             self.center_tabs.setStyleSheet(pane)
 
+    def _size_mine(self) -> None:
+        """v53 : à la première vraie hauteur, la liste des sorts prend tout ce que les deux encarts laissent."""
+        try:
+            h = self._mine.height()
+            if self._mine_sized or h < 400:
+                return
+            self._mine_sized = True
+            self._mine.setSizes([h - 330, 180, 150])
+        except (AttributeError, TypeError):
+            pass
+
     def refresh(self):
         self._paint_opaque()
+        self._size_mine()
         self.mark_box(self.chosen_box, "Sorts du personnage pour cette classe — par niveau", "magie", "Sorts")
         eng, ch = self.engine, self.ch
         self._manif_stale = True
@@ -1279,6 +1358,10 @@ class MagicTab(BaseTab):
             self.lock_label.setToolTip("<qt><b>Armure non maîtrisée</b><br/>Un personnage qui porte une armure ou un "
                                        "bouclier qu'il ne maîtrise pas ne peut pas lancer de sorts. Vous pouvez "
                                        "toujours gérer vos sorts.</qt>")
+        if block is not None and block[0] == "rage":    # v53 : en rage — gestion possible, incantation bloquée
+            self.lock_label.setText("😡 " + block[1])
+            self.lock_label.setToolTip("<qt><b>Rage</b><br/>Pendant votre rage, vous ne pouvez ni lancer de sorts ni "
+                                       "vous concentrer.</qt>")
         if blocked_form and form:
             self.lock_label.setText("{} Magie indisponible sous cette forme ({}).{}".format(
                 form["icone"], form["libelle"],
@@ -1315,6 +1398,9 @@ class MagicTab(BaseTab):
         n, lvl = eng.pact()
         for k in self.pact_row:
             self.pact_row[k].setVisible(n > 0)
+        self.pact_first.setVisible(eng.has_mixed_slots())
+        with blocked(self.pact_first):
+            self.pact_first.setChecked(eng.pact_slots_first())
         if n:
             self.pact_row["name"].setText("Pacte (niv. {})".format(lvl))
             self.pact_row["orbs"].set_state(n, ch.pacte_utilises)

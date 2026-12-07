@@ -17,7 +17,7 @@ from PyQt6.QtCore import Qt
 from core import rules as R
 from core.rules import norm
 from . import theme
-from .common import BaseTab, cell, make_label, rich_tip, style_table
+from .common import BaseTab, cell, make_label, no_truncate, rich_tip, style_table
 from .orbs import OrbBar
 
 
@@ -75,6 +75,7 @@ class DruidTab(BaseTab):
         self.search = QLineEdit()
         self.search.setPlaceholderText("Rechercher une bête…")
         self.show_all = QCheckBox("Afficher aussi les formes interdites (grisées)")
+        no_truncate(self.show_all)
         flt.addWidget(self.search, 1)
         flt.addWidget(self.show_all)
         ll.addLayout(flt)
@@ -214,8 +215,8 @@ class DruidTab(BaseTab):
             self.rules.setText("{} niveau {} — FP maximal {} — {} — durée {} heure(s){}".format(
                 circle, druid, R.fmt_cr(ws["fp_max"]), ws["mouvements"], ws["duree"], extra))
         form = self.ch.forme_active
-        if form and form in self.db.beasts:
-            b = self.db.beasts[form]
+        b = self.engine.wild_form() if form else None    # v54 : bête ou dragon (Potion de majesté des dragons)
+        if b is not None:
             if self.engine.wild_shape_2024():
                 self.active.setText("Forme actuelle : {} — CA {} — vous gardez vos PV ; PV temporaires de forme : {} "
                                     "(2024)".format(form, self.engine.beast_ac(b), self.ch.pv_temporaires))
@@ -257,6 +258,7 @@ class BeastPickerDialog(QDialog):
         self.search = QLineEdit()
         self.search.setPlaceholderText("Rechercher une bête…")
         self.show_all = QCheckBox("Afficher aussi les formes interdites (grisées)")
+        no_truncate(self.show_all)
         flt.addWidget(self.search, 1)
         flt.addWidget(self.show_all)
         ll.addLayout(flt)

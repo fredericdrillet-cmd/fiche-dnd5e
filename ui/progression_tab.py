@@ -112,7 +112,8 @@ class ProgressionTab(BaseTab):
     def _on_gm_feat(self):
         row = self.table.currentRow()
         pre = self._cat_names[row] if 0 <= row < len(self._cat_names) else ""
-        name = ask_gm_feat(self.win, self.feat_names(), pre)
+        gm_names = sorted(self.engine.feat_options(gm=True), key=lambda n: (norm(n), n))   # v53 : + dons du MJ
+        name = ask_gm_feat(self.win, gm_names, pre)
         if name and self.engine.add_gm_feat(name):
             self.win.statusBar().showMessage("Don accordé par le MJ : {}.".format(name), 6000)
             self.changed()
@@ -179,7 +180,8 @@ class ProgressionTab(BaseTab):
     # ------------------------------------------------------------------ catalogue
     def feat_names(self) -> list[str]:
         """Dons triés par ordre alphabétique strict (accents ignorés), calculé une seule fois."""
-        key = (len(self.db.feats), self.engine.edition_mode)          # v52 : dons de l'édition du personnage
+        key = (len(self.db.feats), self.engine.edition_mode,          # v52 : dons de l'édition du personnage
+               tuple(sorted(self.engine.chosen_feats())))             # v54 : doublon / non officiel déjà pris
         if getattr(self, "_sorted_key", None) != key:
             self._sorted = sorted(self.engine.feat_options(), key=lambda n: (norm(n), n))
             self._sorted_key = key
@@ -194,12 +196,18 @@ class ProgressionTab(BaseTab):
         key = self._ctx_key()
         if key != self._tips_key:
             ctx = self.engine.formula_context("")
-            self._tips = {n: rich_tip(n, annotate("Prérequis : {} — Augmentation : {} — {}".format(
+            self._tips = {n: rich_tip(n, annotate("{}Prérequis : {} — Augmentation : {} — {}".format(
+                "Don non officiel (sans équivalent dans les livres) — " if f.get("non_officiel") else "",
                 f["prerequis"], f["asi_texte"] or "aucune", f["description"]), ctx)) for n, f in self.db.feats.items()}
             self._tips_key = key
         return self._tips
 
     def _feat_tip(self, f: dict) -> str:
+        if f["nom"] in self.engine.chosen_feats():      # v53 : don acquis — automatique / à la main
+            from .common import auto_tip
+            feat = self.db.feats.get(f["nom"]) or {}
+            return auto_tip(self.engine, f["nom"], "Prérequis : {} — Augmentation : {} — {}".format(
+                feat.get("prerequis", ""), feat.get("asi_texte") or "aucune", feat.get("description", "")), "don")
         return self._all_tips().get(f["nom"], "")
 
     def _fill_catalog(self):
@@ -216,8 +224,9 @@ class ProgressionTab(BaseTab):
         self._cat_key = key
         tips = self._all_tips()
         self._cat_names = names
+        from .common import bulk_fill                    # v53 : colonnes figées pendant le remplissage (×20 plus rapide)
         self.table.setUpdatesEnabled(False)
-        with blocked(self.table):
+        with blocked(self.table), bulk_fill(self.table):
             self.table.setRowCount(len(names))
             for r, n in enumerate(names):
                 f = self.db.feats[n]
@@ -261,7 +270,8 @@ class ProgressionTab(BaseTab):
                 w["mode"].setCurrentIndex(list(MODES.values()).index(mode))
                 w["a1"].setCurrentIndex(max(0, w["a1"].findText(c.get("a1", "Force"))))
                 w["a2"].setCurrentIndex(max(0, w["a2"].findText(c.get("a2", "Dextérité"))))
-            fill_combo(w["feat"], names, c.get("don", "") or (names[0] if names else ""), tips)
+            row_names = names + [c["don"]] if w["mj"] and c.get("don") and c["don"] not in names else names
+            fill_combo(w["feat"], row_names, c.get("don", "") or (names[0] if names else ""), tips)
             feat = db.feats.get(w["feat"].currentText(), {})
             choices = eng.feat_ability_options(feat["nom"]) if feat else []    # v52 : Résilient (2024)…
             fill_combo(w["fa"], choices or ["—"], c.get("don_carac", "") if c.get("don_carac") in choices

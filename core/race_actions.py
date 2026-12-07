@@ -19,7 +19,8 @@ from typing import Optional
 from .rules import norm
 
 _ACTIVE = re.compile(r"par une action|action bonus|votre reaction|fois par repos|nombre de fois egal|"
-                     r"revient apres un repos|utilisable \d+ fois")
+                     r"revient apres un repos|utilisable \d+ fois|une fois que vous avez utilise ce trait|"
+                     r"(?:ne pouvez plus|ne pourrez plus) (?:l'|le )?(?:utiliser|faire)[^.]{0,30}avant")
 _SKIP_NAMES = re.compile(r"^(transe|trance|sans sommeil|repos de sentinelle|nature |amphibie|savoir astral|"
                          r"changement de saison|guerison|taille|langues?|vision|amelioration)")
 _ABILITY = {"force": "Force", "dexterite": "Dextérité", "constitution": "Constitution",
@@ -27,6 +28,16 @@ _ABILITY = {"force": "Force", "dexterite": "Dextérité", "constitution": "Const
 _DAMAGE_TYPES = ("acide", "contondants", "feu", "force", "foudre", "froid", "necrotiques", "percants", "perforants",
                  "poison", "psychiques", "radiants", "tonnerre", "tranchants")
 _DMG_TYPE_FR = {"necrotiques": "nécrotiques", "percants": "perçants"}
+# v54 : traits d'espèce qui transforment le personnage — la tuile active cet effet pendant la durée (second clic : fin)
+TRAIT_EFFECTS = {"forme de geant": "forme_de_geant", "forme hybride": "forme_hybride",
+                 "protection chromatique": "protection_chromatique", "connaissance de la pierre": "connaissance_pierre",
+                 "ame radieuse": "ame_radieuse_2014", "consomption radiante": "consomption_radiante_2014",
+                 "voile necrotique": "voile_necrotique_2014",
+                 "vol draconique": "vol_draconique", "vol gemme": "vol_gemme"}          # v54 : vols temporaires
+# Révélation céleste (Aasimar 2024 et Multivers) : trait d'option → effet
+REVELATIONS = {"Ailes célestes": "revelation_ailes", "Âme radieuse": "revelation_ailes",
+               "Rayonnement intérieur": "revelation_rayonnement", "Consumation radieuse": "revelation_rayonnement",
+               "Linceul nécrotique": "revelation_linceul"}
 _ICONS = {"Action": "✋", "Action bonus": "⚡", "Réaction": "🛡", "Spécial": "✦"}
 
 
@@ -58,16 +69,20 @@ def action_type(description: str) -> str:
     return min(found)[1] if found else "Spécial"
 
 
-def uses_of(description: str, prof: int) -> Optional[int]:
-    """Nombre d'utilisations entre deux repos (None = à volonté)."""
+def uses_of(description: str, prof: int, mod=None) -> Optional[int]:
+    """Nombre d'utilisations entre deux repos (None = à volonté). `mod` : fonction caractéristique → modificateur."""
     d = norm(description)
     if "nombre de fois egal a votre bonus de maitrise" in d:
         return prof
+    m = re.search(r"nombre de fois egal a votre modificateur de (\w+)", d)
+    if m and mod is not None:                            # v53 : Crachat d'acide (Constitution, minimum 1)
+        return max(1, mod(_ABILITY.get(m.group(1), "Constitution")))
     m = re.search(r"(\d+|une|deux|trois) fois par repos", d) or re.search(r"utilisable (\d+) fois", d)
     if m:
         return {"une": 1, "deux": 2, "trois": 3}.get(m.group(1)) or int(m.group(1))
-    if "revient apres un repos" in d:
-        return 1
+    if "revient apres un repos" in d or re.search(r"(?:ne pouvez plus|ne pourrez plus|ne peut plus)[^.]{0,40}"
+                                                       r"(?:avant|jusqu'a)[^.]{0,40}repos", d):
+        return 1                                         # « Une fois utilisé, … plus avant un repos long »
     return None
 
 
@@ -77,7 +92,10 @@ def recovery_of(description: str) -> str:
 
 
 def min_level(description: str) -> int:
-    m = re.search(r"(?:a partir du niveau|^niveau) (\d+)", norm(description))
+    """Niveau de personnage requis : « À partir du niveau 3 », « Lorsque vous atteignez le niveau 3 de
+    personnage », « À partir du niveau de personnage 5 » (v53 : formulations 2024)."""
+    d = norm(description)
+    m = re.search(r"(?:a partir du niveau|^niveau|^au niveau|atteignez le niveau)(?: de personnage)? (\d+)", d)
     return int(m.group(1)) if m else 1
 
 
@@ -89,7 +107,8 @@ class RaceActionsMixin:
         out = [dict(c, _src=self.ch.race) for c in race.get("capacites", [])]
         sub = self.subrace() or {}
         out += [dict(c, _src=sub.get("nom", "")) for c in sub.get("capacites", [])]
-        return out
+        kept = self.race_choice_traits(out)              # v53 : options d'espèce choisies (Goliath, lignées…)
+        return [dict(c, _src=c.get("_src", self.ch.race)) for c in kept]
 
     def _race_formula(self, description: str) -> tuple[str, str, bool]:
         """(formule résolue, type de dégâts, soin ?) d'un trait : « 1d12 + votre modificateur de Constitution »,
@@ -116,36 +135,75 @@ class RaceActionsMixin:
             return str(self.prof if m.group(1) == "bonus de maitrise" else self.total_level), dtype, heal
         return "", dtype, heal
 
+    def _race_temp_hp(self, description: str, on_hit: bool = False) -> int:
+        """PV temporaires gagnés sans condition à l'utilisation d'un trait : « un nombre de points de vie
+        temporaires égal à votre bonus de maîtrise » (Orc), « égaux à 2 × votre bonus de maîtrise » (Féral).
+        Un gain conditionnel (« si elle touche » : Mâchoires affamées) reste à appliquer à la main."""
+        d = norm(description)
+        m = re.search(r"(?:points de vie|pv) temporaires eg(?:al|ale|aux|ales) a (?:(\d+) [x×] )?votre "
+                      r"(bonus de maitrise|niveau)", d)
+        if not m or bool(re.search(r"si (?:elle|l'attaque|vous) touche", d[:m.start()])) != on_hit:
+            return 0                                     # on_hit : seulement le gain conditionné au toucher
+        return int(m.group(1) or 1) * (self.prof if m.group(2) == "bonus de maitrise" else self.total_level)
+
     def race_actions(self) -> list[dict]:
         """Actions de race au format des actions de classe (sans l'état d'utilisation)."""
         out = []
         breath = self.breath_weapon() if hasattr(self, "breath_weapon") else None
         for c in self._race_trait_list():
             name, desc = c.get("nom", ""), c.get("description", "")
-            is_breath = breath is not None and "souffle" in norm(name) and "infini" not in norm(name)
-            if not is_breath and not is_race_action(name, desc):
+            is_breath = breath is not None and "souffle" in norm(name) and "infini" not in norm(name) and \
+                "metallique" not in norm(name)           # v53 : 2e souffle du drakéide métallique : action à part
+            second = "souffle metallique" in norm(name)  # v53 : 2e souffle (Fizban), 1 / repos long, niveau 5
+            if not is_breath and not second and not is_race_action(name, desc):
                 continue
             lvl = min_level(desc)
             kind = action_type(desc)
             if is_breath:
-                key, uses = "souffle", 1
+                key, uses = "souffle", int(breath.get("utilisations") or 1)
                 formula, dtype, heal = breath["degats"], breath["type"], False
                 desc = "{} — {}, JS de {} DD {}, {} {} (moitié en cas de réussite).".format(
                     desc, breath["zone"] or "zone selon la couleur", breath["js"], breath["dd"], breath["degats"],
                     breath["type"] or "(choisissez la couleur du dragon ancestral)")
             else:
                 key = "race:{}:{}".format(_slug(c["_src"] or self.ch.race), _slug(name))
-                uses = uses_of(desc, self.prof)
+                uses = 1 if second else uses_of(desc, self.prof, self.mod)
                 formula, dtype, heal = self._race_formula(desc)
             jet = "degats" if formula and ("d" in formula or heal) else "aucun"     # bonus fixe : affiché seulement
-            out.append({"id": key, "nom": name, "icone": "🐉" if is_breath else _ICONS[kind],
+            temp = self._race_temp_hp(desc)              # v53 : Poussée d'adrénaline, Métamorphose… PV temp. appliqués
+            temp_hit = self._race_temp_hp(desc, on_hit=True)   # v53 : « si elle touche » (Mâchoires affamées)
+            extra = {}
+            if norm(self.ch.race) == "feral" and norm(name) == "metamorphose":   # v54 : forme active (effet)
+                extra = {"effet": self.feral_effect(), "bascule": True}
+                if extra["effet"] == "peau_de_bete":     # Peau de bête : 1d6 PV temporaires de plus, lancés
+                    extra.update(pv_temp_des="1d6+{}".format(temp), pv_temp=0)
+            elif norm(name) in TRAIT_EFFECTS:
+                extra = {"effet": TRAIT_EFFECTS[norm(name)], "bascule": True}
+            elif norm(name) == "revelation celeste":
+                extra = self._revelation_extra()
+            if norm(name) == "forme de metamorphose : longues dents":
+                extra = {"requiert_effet": "longues_dents"}   # v54 : morsure seulement pendant la métamorphose
+            out.append(dict({"id": key, "nom": name, "icone": "🐉" if is_breath else _ICONS[kind],
                         "classe": "", "race": c["_src"] or self.ch.race, "niveau": lvl, "type": kind,
                         "cout": {"ressource": key, "n": 1} if uses else {}, "jet": jet, "degats": formula,
                         "type_degats": dtype, "soin": heal, "description": desc, "origine": "race",
-                        "ressource_race": key if uses else "", "utilisations": uses or 0,
-                        "recuperation": "repos court" if is_breath else recovery_of(desc)})
+                        "ressource_race": key if uses else "", "utilisations": uses or 0, "pv_temp": temp,
+                        "pv_temp_si_touche": temp_hit,
+                        "recuperation": (breath.get("recuperation") or "repos court") if is_breath else recovery_of(desc)},
+                            **extra))
         level = self.total_level
         return [a for a in out if level >= a["niveau"]]
+
+    def _revelation_extra(self) -> dict:
+        """Révélation céleste : forme choisie une fois (Multivers) ou à chaque transformation (2024)."""
+        names = [c.get("nom", "") for c in (self.db.races.get(self.ch.race) or {}).get("capacites", [])]
+        opts = [{"nom": n, "effet": REVELATIONS[n], "description": next(
+            (c.get("description", "") for c in (self.db.races.get(self.ch.race) or {}).get("capacites", [])
+             if c.get("nom") == n), "")} for n in names if n in REVELATIONS]
+        fixed = self.race_choice("revelation") if hasattr(self, "race_choice") else []
+        if fixed:                                        # Multivers : choix définitif (onglet Race)
+            return {"effet": REVELATIONS[fixed[0]], "bascule": True}
+        return {"effet": opts[0]["effet"] if opts else "", "bascule": True, "choix": "forme", "options_effet": opts}
 
     def race_action_trackers(self) -> list[dict]:
         """Compteurs à sphères des actions de race limitées (le souffle draconique garde sa clé « souffle »)."""

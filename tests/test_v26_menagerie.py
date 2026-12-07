@@ -31,11 +31,11 @@ def window():
 
 class CatalogueTests(unittest.TestCase):
     def test_entities_loaded(self):
-        self.assertEqual(len(DB.entities), 102)                    # 95 + 7 montures (v36)
+        self.assertEqual(len(DB.entities), 152)    # 95 + 7 montures (v36) + 41 SRD + 8 manuelles + Esprit draconique 2024 (v54)
         eng = make("Guerrier", 1)
-        self.assertEqual(len(eng.entities_of_type("summons")), 63)
+        self.assertEqual(len(eng.entities_of_type("summons")), 106)   # v54 : + Esprit draconique (2024)
         self.assertEqual(len(eng.entities_of_type("familiar")), 23)
-        self.assertEqual(len(eng.entities_of_type("class_companion")), 9)
+        self.assertEqual(len(eng.entities_of_type("class_companion")), 12)   # v54 : objet dansant, 2 drones
 
     def test_formula_evaluator(self):
         ctx = {"BM": 3, "class_level": 7, "spell_level": 5}
@@ -48,12 +48,13 @@ class CatalogueTests(unittest.TestCase):
 
 class DetectionTests(unittest.TestCase):
     def test_wildfire_auto_add_and_remove(self):
+        """v54 : l'esprit du feu sauvage n'est plus permanent — sa tuile le fait apparaître (1 heure)."""
         eng = make("Druide", 2, "Cercle des Fournaises")
-        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_feu_sauvage"])
-        self.assertTrue(eng.ch.menagerie[0]["auto"])
-        eng.ch.classes[0]["sous_classe"] = "Cercle de la Lune"
-        eng.normalize()
         self.assertEqual(eng.ch.menagerie, [])
+        eng.feature_creature_create("cap:esprit_feu")
+        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_feu_sauvage"])
+        eng.feature_creature_create("cap:esprit_feu")                    # nouvelle invocation : remplace
+        self.assertEqual(len(eng.ch.menagerie), 1)
 
     def test_wildfire_removed_on_class_change(self):
         eng = make("Druide", 2, "Cercle des Fournaises")
@@ -69,19 +70,26 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual([m["id"] for m in eng.ch.menagerie], ["chat"])
 
     def test_beast_master_hint(self):
+        """v54 : en 2014 le compagnon se choisit dans les options de classe (montée de niveau) ; une bête déjà
+        ajoutée à la main sur une ancienne fiche devient le compagnon choisi."""
         eng = make("Rôdeur", 3, "Maître des bêtes")
         hints = eng.companion_hints()
         self.assertEqual(hints[0]["niveau"], "warning")
-        self.assertIn("lier un compagnon spécifique", hints[0]["texte"])
-        self.assertEqual(set(hints[0]["recommandes"]), {"esprit_terre", "esprit_mer", "esprit_ciel"})
+        self.assertIn("Compagnon du rôdeur", hints[0]["texte"])
+        self.assertEqual(hints[0]["recommandes"], [])
         eng.menagerie_add("esprit_ciel")
+        eng.normalize()
+        self.assertEqual(eng.ranger_companion_2014(), "esprit_ciel")
         self.assertEqual(eng.companion_hints(), [])
+        self.assertEqual([m["id"] for m in eng.ch.menagerie], ["esprit_ciel"])
 
     def test_artificer_hints(self):
-        self.assertEqual(make("Artificier", 3, "Artilleur").companion_hints()[0]["recommandes"], ["canon_occulte"])
-        self.assertEqual(make("Artificier", 3, "Forgeur d'armes").companion_hints()[0]["recommandes"],
-                         ["defenseur_acier"])
-        self.assertEqual(make("Artificier", 2, "Artilleur").companion_hints(), [])
+        """v54 : défenseur d'acier ajouté d'office, canon occulte créé par sa tuile : plus de conseil."""
+        self.assertEqual(make("Artificier", 3, "Artilleur").companion_hints(), [])
+        smith = make("Artificier", 3, "Forgeur d'armes")
+        self.assertEqual(smith.companion_hints(), [])
+        self.assertEqual([m["id"] for m in smith.ch.menagerie], ["defenseur_acier"])
+        self.assertEqual(make("Artificier", 2, "Forgeur d'armes").ch.menagerie, [])
 
     def test_chain_pact_hint(self):
         eng = make("Occultiste", 3, "Le Fiélon")

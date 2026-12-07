@@ -26,12 +26,14 @@ LONG, SHORT = "repos long", "repos court"
 
 def T(tid, nom, icone, classe, sc, niveau, kind, desc, uses=None, recover=LONG, degats="", type_degats="",
       cout=None, effet="", js="", js_carac="", attaque_arme=False, naturelle=None, par_tour=False, requiert="",
-      soin=False, ui="", jusqua=0):
-    return {"id": "cap:" + tid, "nom": nom, "icone": icone, "classe": classe, "sc": sc, "niveau": niveau,
+      soin=False, ui="", jusqua=0, **extra):
+    """extra (v53) : pv_temp_des (formule lancée et appliquée), concentration (True), bascule (True : l'effet
+    s'active / se termine), soin_fixe, partage (id d'une autre tuile dont les utilisations sont partagées)."""
+    return dict({"id": "cap:" + tid, "nom": nom, "icone": icone, "classe": classe, "sc": sc, "niveau": niveau,
             "type": kind, "description": desc, "uses": uses, "recover": recover, "degats": degats,
             "type_degats": type_degats, "cout": cout or {}, "effet": effet, "js": js, "js_carac": js_carac,
             "attaque_arme": attaque_arme, "naturelle": naturelle, "par_tour": par_tour, "requiert_effet": requiert,
-            "soin": soin, "ui": ui, "jusqua": jusqua}
+            "soin": soin, "ui": ui, "jusqua": jusqua}, **extra)
 
 
 INSP = {"ressource": "inspiration", "n": 1}
@@ -80,9 +82,6 @@ TILES = [
       naturelle=("1d8", "perforant"), requiert="rage"),
     T("conscience_magique", "Conscience magique", "✨", "Barbare", "magie sauvage", 3, "Action",
       "Vous percevez les sorts et objets magiques à 18 m jusqu'à la fin de votre prochain tour.", uses="BM"),
-    T("magie_renforcante", "Magie renforçante", "🌟", "Barbare", "magie sauvage", 6, "Action",
-      "Une créature : +1d3 aux jets d'attaque et tests pendant 10 minutes, ou elle regagne un emplacement de niveau "
-      "1d3 au plus.", uses="BM", degats="1d3"),
     # ================================================================== BARDE
     T("contre_charme", "Contre-charme", "🎶", "Barde", "", 6, "Action",
       "Jusqu'à la fin de votre prochain tour, vous et vos alliés à 9 m avez l'avantage aux JS contre l'état charmé ou "
@@ -243,7 +242,7 @@ TILES = [
     T("bras_astral", "Bras du moi astral", "👐", "Moine", "astre", 3, "Action bonus",
       "1 point de ki : bras spectraux 10 minutes ; les créatures à 3 m font un JS de Dextérité ou subissent 2 dés "
       "d'arts martiaux de force.", cout=KI, degats="{DEUX_ARTS_MARTIAUX}", type_degats="force", js="SAG",
-      js_carac="Dextérité"),
+      js_carac="Dextérité", effet="bras_astraux"),
     T("main_guerison", "Main de guérison", "🤲", "Moine", "misericorde", 3, "Action",
       "1 point de ki (ou à la place d'une frappe du Déluge de coups) : une créature regagne dé d'arts martiaux + "
       "Sagesse PV.", cout=KI, degats="{ARTS_MARTIAUX}+{MOD_SAG}", soin=True),
@@ -268,13 +267,11 @@ TILES = [
       "Maudissez une créature à 9 m pendant 1 minute : + bonus de maîtrise aux dégâts contre elle, critique sur 19-20, "
       "et vous regagnez niveau + Charisme PV si elle meurt.", uses=1, recover=SHORT, degats="{BM}"),
     T("don_elementaire", "Don élémentaire", "🧞", "Occultiste", "genie", 6, "Action bonus",
-      "Vitesse de vol de 9 m pendant 10 minutes.", uses="BM"),
+      "Vitesse de vol de 9 m pendant 10 minutes.", uses="BM", effet="vol_genie"),
     T("tentacule_profondeurs", "Tentacule des profondeurs", "🐙", "Occultiste", "insondable", 1, "Action bonus",
       "Tentacule spectral à 18 m pendant 1 minute : attaque de sort au corps à corps, froid, vitesse −3 m.",
       uses="BM", degats={1: "1d8", 10: "2d8"}, type_degats="froid"),
     # ================================================================== PALADIN
-    T("toucher_purifiant", "Toucher purifiant", "✋", "Paladin", "", 14, "Action",
-      "Mettez fin à un sort affectant vous-même ou une créature consentante touchée.", uses="MOD:Charisme"),
     T("vengeur_implacable", "Vengeur implacable", "⚔️", "Paladin", "vengeance", 7, "Spécial",
       "Après une attaque d'opportunité qui touche : déplacez-vous de la moitié de votre vitesse sans attaque "
       "d'opportunité."),
@@ -347,9 +344,6 @@ TILES = [
     # ================================================================== MAGICIEN
     T("protection_projetee", "Protection projetée", "🛡", "Magicien", "abjuration", 6, "Réaction",
       "Une créature à 9 m subit des dégâts : votre Protection arcanique les absorbe."),
-    T("presage", "Présage", "🔮", "Magicien", "divination", 2, "Spécial",
-      "Remplacez un jet d'attaque, de sauvegarde ou un test par un des d20 tirés à l'aube.",
-      uses={2: 2, 14: 3}, degats="1d20"),
     T("regard_hypnotique", "Regard hypnotique", "😵", "Magicien", "enchantement", 2, "Action",
       "Une créature à 1,50 m : JS de Sagesse ou charmée (neutralisée, vitesse 0) jusqu'à la fin de votre prochain "
       "tour.", js="INT", js_carac="Sagesse"),
@@ -372,14 +366,19 @@ TILES = [
     T("eclair_genie", "Éclair de génie", "💡", "Artificier", "", 7, "Réaction",
       "Une créature à 9 m fait un test ou un JS : ajoutez votre mod. d'Intelligence.", uses="MOD:Intelligence",
       degats="{MOD_INT}"),
-    T("elixir", "Élixir expérimental", "🧪", "Artificier", "alchimiste", 3, "Action",
-      "Créez un élixir aléatoire (soins, rapidité, résilience, audace, vol, transformation).", uses=1,
-      degats="1d6"),
+    T("elixir", "Créer un élixir", "🧪", "Artificier", "alchimiste", 3, "Action",
+      "Dépensez un emplacement de sort (niveau 1 ou plus) : un élixir expérimental de l'effet de votre choix "
+      "(Guérison, Rapidité, Résistance, Audace, Vol, Transformation) arrive dans l'inventaire. Les élixirs gratuits "
+      "sont créés à la fin du repos long.", cout={"emplacement": True}),
     T("champ_defensif", "Champ défensif", "🛡", "Artificier", "armurier", 3, "Action bonus",
-      "Modèle Gardien : PV temporaires égaux à votre niveau d'artificier.", uses="BM", degats="{NIV}"),
+      "Modèle Gardien : PV temporaires égaux à votre niveau d'artificier (appliqués).", uses="BM"),
+    T("attraction_magnetique", "Attraction (Gardien parachevé)", "🧲", "Artificier", "armurier", 15, "Réaction",
+      "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de 9 m "
+      "vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
+      uses="MOD:Intelligence", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
-      "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 15: "3d8"},
+      "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 9: "3d8"},
       type_degats="feu ou force", js="INT", js_carac="Dextérité"),
     T("defenseur_acier", "Commander le défenseur d'acier", "🤖", "Artificier", "forgeur", 3, "Action bonus",
       "Le défenseur d'acier effectue une action (Attaquer, Foncer, Se désengager, Esquiver, Aider)."),
@@ -389,6 +388,87 @@ TILES = [
 ]
 
 from .subclass_2024 import tiles_2024  # noqa: E402
+TILES += [                                       # v53 : mécaniques de sous-classe de niche (core/niche.py)
+    T("exces_magie_sauvage", "Excès de magie sauvage", "🌀", "Ensorceleur", "sauvage", 1, "Spécial",
+      "Le MJ vous demande un jet après un sort d'ensorceleur de niveau 1+ : d20, sur un 1, d100 sur la table Excès "
+      "de magie sauvage (deux d100 au choix au niveau 14). Automatique au sort suivant après Marée du chaos."),
+    T("riposte_capricieuse", "Riposte capricieuse", "🌀", "Barbare", "magie sauvage", 10, "Réaction",
+      "En rage, quand vous subissez des dégâts ou ratez un JS : relancez le d8 d'Accès sauvage (le nouvel effet "
+      "remplace l'ancien).", requiert="rage"),
+    T("ms_teleport", "Téléportation (magie sauvage)", "✨", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : téléportez-vous jusqu'à 9 m dans un espace inoccupé que vous voyez.", requiert="rage"),
+    T("ms_esprit", "Esprit explosif (magie sauvage)", "💥", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : un esprit apparaît à 1,50 m d'une créature à 9 m et explose à la fin du tour.",
+      degats="1d6", type_degats="force", js="CON", js_carac="Dextérité", requiert="rage"),
+    T("ms_rayon", "Rayon de lumière (magie sauvage)", "☀️", "Barbare", "magie sauvage", 3, "Action bonus",
+      "Accès sauvage : une créature à 9 m subit 1d6 radiants et est aveuglée jusqu'au début de votre prochain tour.",
+      degats="1d6", type_degats="radiant", js="CON", js_carac="Constitution", requiert="rage"),
+    T("recits_outre_tombe", "Récits d'outre-tombe", "👻", "Barde", "esprits", 3, "Action bonus",
+      "Dépensez une Inspiration bardique : lancez votre dé d'inspiration sur la table Récits des esprits (deux dés "
+      "au niveau 14) ; le récit reste en tête jusqu'au repos.", cout=INSP),
+    T("refuge_bouteille", "Refuge en bouteille", "🏺", "Occultiste", "genie", 1, "Action",
+      "Vous disparaissez dans votre vaisseau (jusqu'au double de votre bonus de maîtrise en heures) ; au niveau 10, "
+      "jusqu'à cinq créatures consentantes vous accompagnent (repos court de 10 minutes, + bonus de maîtrise PV par "
+      "dé de vie dépensé).", uses=1),
+    T("foulee_crepusculaire", "Foulée crépusculaire", "🌘", "Clerc", "crepuscule", 6, "Action bonus",
+      "Dans la lumière faible ou les ténèbres : vitesse de vol égale à votre vitesse de marche pendant 1 minute.",
+      uses="BM", effet="foulee_crepusculaire"),
+    T("soins_ameliores", "Soins améliorés", "💗", "Ensorceleur", "ame divine", 6, "Spécial",
+      "1 point de sorcellerie : relancez autant de dés de soins que vous voulez (vous ou un allié à 1,50 m), une "
+      "fois par tour.", cout=SORC),
+    T("ailes_outre_monde", "Ailes d'outre-monde", "🪽", "Ensorceleur", "ame divine", 14, "Action bonus",
+      "Des ailes spectrales : vitesse de vol de 9 m jusqu'à ce que vous les congédiiez.", effet="ailes_outre_monde"),
+    T("retablissement_celeste", "Rétablissement céleste", "✨", "Ensorceleur", "ame divine", 18, "Action bonus",
+      "Sous la moitié de vos PV maximum : vous récupérez la moitié de votre maximum de PV.", uses=1),
+    T("dephasage_chronal", "Déphasage chronal", "⏳", "Magicien", "chronurgie", 2, "Réaction",
+      "Une créature à 9 m fait un jet d'attaque, un test ou un JS : elle relance le d20 et garde le nouveau résultat "
+      "(bouton « Relancer » dans votre propre fenêtre de dés).", uses=2),
+    T("stase_momentanee", "Stase momentanée", "⏸️", "Magicien", "chronurgie", 6, "Action",
+      "Une créature de taille G ou moins à 18 m : JS de Constitution ou neutralisée, vitesse 0, jusqu'à la fin de "
+      "votre prochain tour ou des dégâts.", uses="MOD:Intelligence", js="INT", js_carac="Constitution"),
+    T("suspension_arcanique", "Suspension arcanique", "🔮", "Magicien", "chronurgie", 10, "Spécial",
+      "Condensez un sort de niveau 4 ou moins dans une perle (1 heure) ; qui la tient le libère par une action.",
+      uses=1, recover=SHORT),
+    T("avenir_convergent", "Avenir convergent", "⌛", "Magicien", "chronurgie", 14, "Réaction",
+      "Une créature à 18 m : son d20 donne exactement le nombre nécessaire pour réussir ou échouer. Vous subissez "
+      "un niveau d'épuisement (appliqué)."),
+    T("ajustement_densite", "Ajustement de densité", "⚖️", "Magicien", "graviturgie", 2, "Action",
+      "Une créature ou un objet de taille G ou moins à 9 m : poids divisé par deux ou doublé pendant 1 minute "
+      "(concentration).", uses="MOD:Intelligence"),
+    T("attraction_violente", "Attraction violente", "🌑", "Magicien", "graviturgie", 10, "Réaction",
+      "Une créature à 18 m touche avec une attaque d'arme : +1d10 dégâts du type de l'arme (ou dégâts de chute "
+      "augmentés).", uses="MOD:Intelligence", degats="1d10"),
+    T("horizon_evenements", "Horizon des événements", "🕳️", "Magicien", "graviturgie", 14, "Action",
+      "1 minute (concentration) : les créatures hostiles qui commencent leur tour à 9 m font un JS de Force ou "
+      "subissent 2d10 force et vitesse 0 (moitié et −3 m par 1,50 m vers vous en cas de réussite).",
+      uses=1, degats="2d10", type_degats="force", js="INT", js_carac="Force"),
+    T("bribes_defunts", "Bribes des défunts", "💀", "Roublard", "fantome", 9, "Réaction",
+      "Une créature meurt à 9 m : une babiole d'âme apparaît dans votre main (maximum : bonus de maîtrise)."),
+    T("marche_spectrale", "Marche spectrale", "👻", "Roublard", "fantome", 13, "Action bonus",
+      "Forme spectrale 10 minutes : vol de 3 m, attaques contre vous avec désavantage, traversée des créatures et "
+      "objets.", uses=1, effet="marche_spectrale"),
+    T("visage_astral", "Visage astral", "🎭", "Moine", "astre", 6, "Action bonus",
+      "1 point de ki : visage astral 10 minutes — vision dans les ténèbres 36 m, avantage en Intuition et "
+      "Intimidation, voix portée.", cout=KI, effet="visage_astral"),
+    T("deviation_energie", "Détournement d'énergie", "🌀", "Moine", "astre", 11, "Réaction",
+      "Bras et visage invoqués : réduisez des dégâts d'acide, feu, force, foudre, froid ou tonnerre de 1d10 + mod. "
+      "de Sagesse + niveau de moine.", degats="1d10+{MOD_SAG}+{NIV}", requiert="visage_astral"),
+    T("astre_accompli", "Astre intérieur accompli", "🌟", "Moine", "astre", 17, "Action bonus",
+      "5 points de ki : bras, visage et corps astraux 10 minutes ; +2 à la CA, trois attaques avec les bras.",
+      cout={"ressource": "ki", "n": 5}, effet="astre_accompli"),
+    T("liberation_incarnation", "Attaque depuis l'écho (Libération)", "👥", "Guerrier", "echo", 3, "Spécial",
+      "Pendant l'action Attaquer : une attaque de corps à corps supplémentaire depuis la position de l'écho.",
+      uses="MOD:Constitution", attaque_arme=True, requiert="echo_actif"),
+    T("avatar_echo", "Avatar d'écho", "👁️", "Guerrier", "echo", 7, "Action",
+      "Voir et entendre par votre écho jusqu'à 10 minutes (il peut s'éloigner à 300 m) ; vous êtes aveuglé et "
+      "assourdi pendant ce temps.", requiert="echo_actif"),
+    T("martyr_ombre", "Martyr de l'ombre", "🛡️", "Guerrier", "echo", 10, "Réaction",
+      "Une attaque vise une autre créature que vous voyez : l'écho se téléporte à 1,50 m d'elle et l'attaque le "
+      "vise à la place.", uses=1, recover=SHORT, requiert="echo_actif"),
+    T("recuperation_potentiel", "Récupération du potentiel", "💠", "Guerrier", "echo", 15, "Spécial",
+      "Votre écho est détruit après avoir subi des dégâts : 2d6 + mod. de Constitution PV temporaires (sans PV "
+      "temporaires déjà).", uses="MOD:Constitution"),
+]
 TILES += tiles_2024()                            # v52 : sous-classes 2024 sans équivalent 2014
 
 
@@ -456,6 +536,13 @@ def metamagic_known(level: int) -> int:
     return 0 if level < 3 else 2 if level < 10 else 3 if level < 17 else 4
 
 
+from .class_tiles_mains import tiles as _hand_tiles  # noqa: E402
+TILES += _hand_tiles()                           # v53 : capacités actives restantes, écrites à la main
+from .class_tiles_mains import CHOICE_TAGS as _CHOICE_TAGS  # noqa: E402
+for _tile in TILES:
+    if _tile["id"] in _CHOICE_TAGS:
+        _tile["choix"] = _CHOICE_TAGS[_tile["id"]]
+
 def _tier(value, level: int):
     """Valeur par paliers {niveau: valeur} : la plus haute atteinte."""
     if isinstance(value, dict):
@@ -473,6 +560,10 @@ class ClassTilesMixin:
             return 0
         if t.get("tasha") and not self.has_tasha(t["tasha"]):      # v52 : option de Tasha (ajout) active
             return 0
+        if t.get("discipline") and t["discipline"] not in self.known_disciplines():   # v53 : Quatre Éléments
+            return 0
+        if t.get("choix") and not self.tile_choice_ok(t):    # v53 : option choisie (Chasseur…)
+            return 0
         alt = self.tile_feature_2024(t) if t.get("sc") and not t.get("ed") else {}
         if alt.get("masquer") or e["niveau"] < alt.get("niveau", t["niveau"]):   # v52 : niveau 2024 si renommée
             return 0
@@ -480,6 +571,8 @@ class ClassTilesMixin:
             if getattr(self, "sheet_edition", 2014) != t["ed"] or t["sc"] not in norm(e.get("sous_classe", "")):
                 return 0
         elif t["sc"] and t["sc"] not in sub_norm_of(e):
+            return 0
+        if not t["sc"] and self.feature_replaced(norm(t.get("capacite") or t["nom"])):   # option de Tasha choisie
             return 0
         return e["niveau"]
 
@@ -493,13 +586,17 @@ class ClassTilesMixin:
             return self.prof
         if u.startswith("MOD:"):
             return max(1, self.mod(u[4:]))
+        if u.startswith("MOD2:"):                        # v53 : 2 × modificateur (minimum 2)
+            return max(2, 2 * self.mod(u[5:]))
+        if u == "BM2":
+            return 2 * self.prof
         if u.startswith("NIV"):
             return lvl + int(u[4:] or 0) if "+" in u else lvl
         return None
 
     def class_tile_trackers(self) -> list[dict]:
         out = []
-        for t in TILES:
+        for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
             lvl = self._tile_level(t)
             total = self._uses_total(t, lvl) if lvl else None
             alt = self.tile_feature_2024(t) if lvl else {}      # v52 : sous-classe 2024 renommée
@@ -525,18 +622,27 @@ class ClassTilesMixin:
                 "DEUX_ARTS_MARTIAUX": "2d{}".format(ma), "SOINS_LUNE": "{}d8".format(
                     max(1, (self.smite_levels() or [1])[0])),
                 "MA": str(ma), "MOD_SAG_MIN": str(max(1, self.mod("Sagesse"))),     # v52 : tuiles 2024
+                "MOD_FOR": str(self.mod("Force")), "MOD_CON": str(self.mod("Constitution")),   # v53
+                "MOD_CON_MIN": str(max(1, self.mod("Constitution"))), "MOD_INT_MIN": str(max(1, self.mod("Intelligence"))),
+                "MOD_CHA_MIN": str(max(1, self.mod("Charisme"))), "DOUBLE_NIV": str(2 * lvl),
                 "RAGE_DES": str(max(1, _rage_bonus(self.class_level("Barbare")))),
                 "DE_INSP": next((tr.get("de") or "d6" for tr in self.resource_trackers() if tr["key"] == "inspiration"),
                                 "d6")}
 
     def class_tile_actions(self) -> list[dict]:
         out = []
-        for t in TILES:
+        for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
             lvl = self._tile_level(t)
             if not lvl:
                 continue
             alt = self.tile_feature_2024(t)              # v52 : texte 2024 d'une sous-classe renommée
             if alt.get("masquer") or (alt and lvl < alt["niveau"]):
+                continue
+            from .armorer import MODEL_TILES               # v53 : Armurier — tuiles propres au modèle choisi
+            if t["id"] in MODEL_TILES and self.armor_model_base() != MODEL_TILES[t["id"]]:
+                continue
+            surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
+            if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue
             ctx = self._tile_context(t, lvl)
             dmg = str(_tier(t["degats"], lvl) or "")
@@ -548,6 +654,16 @@ class ClassTilesMixin:
                 desc += " (DD {} : 8 + maîtrise + mod. de {})".format(8 + self.prof + self.mod(ab), ab)
             cost = dict(t["cout"]) if t["cout"] else ({"ressource": t["id"], "n": 1} if self._uses_total(t, lvl)
                                                        is not None else {})
+            if t.get("partage"):                         # v53 : utilisations partagées avec une autre tuile
+                cost = {"ressource": "cap:" + t["partage"], "n": 1}
+            if t["id"] in ("cap:marees_chaos", "cap:exces_magie_sauvage") and self.house_surge_active():
+                if t["id"] == "cap:exces_magie_sauvage":
+                    continue                             # règle de la table : le d20 est lancé après chaque sort
+                t = dict(t, nom="Vague de chaos", description=(
+                    "Avantage à un jet d'attaque, de caractéristique ou de sauvegarde (une fois par repos long). "
+                    "Ensuite, les pics de magie sauvage se déclenchent sur 1 à 10 au d20 (au lieu de 1) ; après un "
+                    "pic, les chances repassent à 1 et la Vague de chaos revient."))
+                desc = t["description"]
             kind = t["type"]
             if t["id"] == "cap:forme_sauvage" and ("lune" in norm((self.ch.find_class("Druide") or {}).get(
                     "sous_classe", "")) or self.sheet_edition == 2024):
@@ -557,9 +673,44 @@ class ClassTilesMixin:
                  "degats": dmg, "type_degats": t["type_degats"], "description": desc, "effet": t["effet"],
                  "soin": t["soin"], "par_tour": t["par_tour"], "attaque_arme": t["attaque_arme"],
                  "requiert_effet": t["requiert_effet"], "ui": t["ui"], "origine_cap": True}
+            if t["js"]:                                  # v54 : JS imposé (DD et effets : core/save_effects.py)
+                a["js"], a["js_carac"] = t["js"], t["js_carac"]
+            if isinstance(t.get("soin_fixe"), str):      # v53 : « {NIV} », « {TROIS_NIV}+1 »
+                a["soin_fixe"] = sum(int(x or 0) for x in re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(
+                    m.group(1), "0"), t["soin_fixe"]).split("+"))
+            for k in ("concentration", "bascule", "pv_temp", "jet", "ou_cout", "depense", "exclut",
+                      "rend", "rend_emplacement", "des_de_vie", "retire", "soin_fixe"):   # v53 : à la main
+                if t.get(k) and k not in a:
+                    a[k] = t[k]
+            if t.get("variable"):                        # v53 : coût variable {min, max, par (dés par point)}
+                v = dict(t["variable"])
+                if v["max"] in ("KI_DISC", "KI_TEMPETE"):   # ki maximal par discipline élémentaire / sort
+                    v["max"] = self.discipline_ki_max() if v["max"] == "KI_DISC" else max(
+                        2, {3: 2, 5: 3, 9: 4, 13: 5, 17: 6}[max(k for k in (3, 5, 9, 13, 17) if k <= lvl)])
+                v["max"] = int(re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "1"), str(_tier(v["max"], lvl))))
+                a["variable"] = v
+                if v.get("par") and a["jet"] == "aucun":
+                    a["jet"] = "degats"                  # dés uniquement par point dépensé (Toucher de la Longue Mort)
+            if t.get("rend_n"):
+                a["rend_n"] = int(re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "1"), str(t["rend_n"])))
+            if t.get("pv_temp_des"):
+                a["pv_temp_des"] = re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "0"), str(_tier(
+                    t["pv_temp_des"], lvl)))
             if t["naturelle"]:
                 a["naturelle"] = t["naturelle"]
                 a["attaque_arme"] = True
+            if t["id"] == "cap:champ_defensif":            # v53 : PV temporaires = niveau d'artificier, appliqués
+                a["pv_temp"] = self.class_level("Artificier")
+            if t.get("soin_moitie"):                     # v53 : moitié du maximum de PV (Vengeance ardente…)
+                a["soin_fixe"] = self.hp_max() // 2
+            if t.get("rend_pacte"):
+                a["rend_pacte"] = True
+            if t.get("rend_pacte_tout"):
+                a["rend_pacte_tout"] = True
+            if t["id"] == "cap:retablissement_celeste":    # v53 : moitié du maximum de PV
+                a["soin_fixe"] = self.hp_max() // 2
+            if t["id"] == "cap:bribes_defunts":
+                a["nom"] = "Bribes des défunts ({} / {})".format(self.soul_trinkets(), self.prof)
             if alt:
                 a.update(nom=alt["nom"], description=alt["description"] + (
                     " (DD {})".format(desc.rsplit("(DD ", 1)[1].split(" ")[0]) if "(DD " in desc else ""),
@@ -596,8 +747,16 @@ class ClassTilesMixin:
 
     def metamagic_actions(self) -> list[dict]:
         out = []
-        for name in self.chosen_metamagic():
+        names = self.chosen_metamagic()
+        if hasattr(self, "surge_metamagic_names") and self.class_level("Ensorceleur"):
+            names = self.surge_metamagic_names(names)     # v54 : pics de magie sauvage n° 95 et « accès »
+        for name in names:
             cost, desc = self.metamagic_table()[name]
+            note = ""
+            if hasattr(self, "surge_metamagic_cost"):     # v54 : pics n° 64 / 95 / 96 — coût réellement baissé
+                cost, note = self.surge_metamagic_cost(name, cost)
+            if note:
+                desc = "{} Coût : {} ({}).".format(desc, cost, note)
             out.append({"id": "meta:" + norm(name).replace(" ", "_"), "nom": "Métamagie : " + name, "icone": "🔮",
                         "classe": "Ensorceleur", "sous_classe": "", "niveau": 3, "type": "Spécial",
                         "cout": {"ressource": "sorcellerie", "n": cost}, "jet": "aucun", "degats": "",

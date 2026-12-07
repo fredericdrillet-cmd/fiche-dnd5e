@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import re
 from contextlib import contextmanager
 from typing import Callable, Iterable, Optional
 
@@ -109,6 +110,23 @@ def formula_tip(engine, title: str, text: str, class_name: str = "") -> str:
     return rich_tip(title, annotate(text, engine.formula_context(class_name)))
 
 
+def auto_report(engine, title: str, text: str, kind: str) -> dict:
+    """v53 : ce que la fiche applique d'elle-même / propose au jet / laisse à la main (core/automation.py)."""
+    try:
+        return engine.text_automation(title, text, kind)
+    except Exception:                                    # jamais bloquant pour une infobulle
+        return {}
+
+
+def auto_tip(engine, title: str, text: str, kind: str, class_name: str = "") -> str:
+    """Info-bulle à formules évaluées + rapport « appliqué automatiquement / à gérer à la main » (v53)."""
+    from core.automation import report_text
+    from core.formulas import annotate
+    rep = report_text(auto_report(engine, title, text, kind))
+    body = annotate(text, engine.formula_context(class_name))
+    return rich_tip(title, body + ("\n\n" + rep if rep else ""))
+
+
 def formula_html(engine, text: str, class_name: str = "") -> str:
     """Description HTML dont les valeurs calculées sont mises en évidence (gras, couleur d'accent)."""
     from core.formulas import annotate_html
@@ -135,8 +153,13 @@ def fill_combo(combo, items: Iterable[str], current: str = "", tips: Optional[di
         set_combo_text(combo, current)
 
 
+ENTITY_RE = re.compile(r"&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);")
+
+
 def make_label(text: str = "", role: str = "", wrap: bool = False, align=None) -> QLabel:
     lab = QLabel(text)
+    if text and "<" not in text and ENTITY_RE.search(text):   # v54 : « d&#x27;arme » (texte échappé sans balise)
+        lab.setTextFormat(Qt.TextFormat.RichText)          # Qt le prenait pour du texte brut
     if wrap and text and "<" not in text and BEGINNER() and GLOSSARY and GLOSSARY.find(text, 1):
         lab.setText(glossify(text))                       # v52 : mots du lexique soulignés + définitions
         lab.setToolTip("<qt>{}</qt>".format(glossary_html(text, limit=4)))
@@ -151,6 +174,19 @@ def make_label(text: str = "", role: str = "", wrap: bool = False, align=None) -
 def center(text: str = "", role: str = "") -> QLabel:
     """Étiquette centrée horizontalement et verticalement (colonnes numériques des grilles)."""
     return make_label(text, role, align=CENTER)
+
+
+def no_truncate(*widgets) -> None:
+    """v53 : le widget (bouton, case à cocher) ne rétrécit jamais sous la taille de son texte complet — calculée
+    par Qt avec la police du thème (politique horizontale « Minimum »)."""
+    from PyQt6.QtWidgets import QSizePolicy
+    for w in widgets:
+        try:
+            pol = w.sizePolicy()
+            pol.setHorizontalPolicy(QSizePolicy.Policy.Minimum)
+            w.setSizePolicy(pol)
+        except (AttributeError, TypeError):
+            pass
 
 
 def head(text: str) -> QLabel:

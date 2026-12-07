@@ -148,6 +148,7 @@ class SubclassFeaturesMixin:
         if bm:
             out.append(bm)
         out += self.draconic_option_sets()               # v52 : couleur du dragon (Drakéide, Ensorceleur)
+        out += self.class_tool_option_sets()             # v53 : outil au choix (Artificier, Moine)
         masteries = self.mastery_option_set()            # v52 : bottes d'arme (maîtrise des armes 2024)
         if masteries:
             out.append(masteries)
@@ -155,6 +156,16 @@ class SubclassFeaturesMixin:
             tech = self.ch.technique_manoeuvre
             out.append({"key": "technique_superieure", "label": "Technique supérieure (style de combat)", "total": 1,
                         "options": dict(self.db.maneuvers), "chosen": [tech] if tech in self.db.maneuvers else []})
+        inf = self.infusion_option_set() if hasattr(self, "infusion_option_set") else None
+        if inf:                                          # v53 : infusions connues de l'Artificier
+            out.append(inf)
+        out += self.build_option_sets()                  # v53 : choix de construction (core/build_choices.py)
+        out += self.race_option_sets()                   # v53 : choix d'espèce (core/race_choices.py)
+        out += self.background_option_sets()             # v54 : compétences au choix de l'historique
+        out += self.duplicate_option_sets()              # v54 : maîtrise de remplacement (doublon)
+        disc = self.discipline_option_set() if hasattr(self, "discipline_option_set") else None
+        if disc:                                         # v53 : disciplines élémentaires (Quatre Éléments)
+            out.append(disc)
         meta = self.metamagic_option_set()               # v39 : options de métamagie de l'Ensorceleur
         if meta:
             out.append(meta)
@@ -165,6 +176,9 @@ class SubclassFeaturesMixin:
         primal = self.primal_option_set()                # v52 : compagnon primitif (Maître des bêtes 2024)
         if primal:
             out.append(primal)
+        ranger = self.ranger_option_set()                # v54 : compagnon du rôdeur (Maître des bêtes 2014)
+        if ranger:
+            out.append(ranger)
         forms = self.known_forms_option_set()            # v52 : formes connues (Forme sauvage 2024)
         if forms:
             out.append(forms)
@@ -193,9 +207,12 @@ class SubclassFeaturesMixin:
         opts = {c: "Dégâts : {} — souffle : {} — JS de {}".format(t, z, js) for c, (t, z, js) in DRACONIC.items()}
         out = []
         if norm(self.ch.race).startswith("drakeide") and self.has_breath():
-            c = self.ch.ascendance_raciale
+            from .engine_extras import FIZBAN, fizban_kind
+            c, kind = self.ch.ascendance_raciale, fizban_kind(self.ch.race)
+            race_opts = {k: "Dégâts : {} — souffle : {} — JS de Dextérité".format(t, FIZBAN[kind][1])
+                         for k, t in FIZBAN[kind][0].items()} if kind else opts      # v53 : tables de Fizban
             out.append({"key": "ascendance_raciale", "label": "Ascendance draconique ({})".format(self.ch.race),
-                        "total": 1, "options": opts, "chosen": [c] if c in DRACONIC else []})
+                        "total": 1, "options": race_opts, "chosen": [c] if c in race_opts else []})
         if self.is_draconic_sorcerer():
             c = self.ch.ascendance_ensorceleur
             out.append({"key": "ascendance_ensorceleur", "label": "Ascendance draconique (Ensorceleur)", "total": 1,

@@ -10,19 +10,35 @@ le plus récent en tête) et jamais annulés. Deux sources :
 from __future__ import annotations
 
 import datetime as _dt
+import time as _time
 
 from . import effects as FX
 
 MAX_JOURNAL = 500
 
 
+_LAST_STAMP = [0.0]
+
+
+def stamp() -> float:
+    """Horodatage strictement croissant (v54) : ordonne journal et lancers même au sein d'un même clic."""
+    t = max(_time.time(), _LAST_STAMP[0] + 1e-6)
+    _LAST_STAMP[0] = t
+    return t
+
+
 class JournalMixin:
     """Mélangé à Engine."""
+
+    @staticmethod
+    def stamp() -> float:
+        return stamp()
 
     def log(self, text: str) -> None:
         if not text:
             return
-        entry = {"jour": self.time_text(), "heure": _dt.datetime.now().strftime("%d/%m %H:%M"), "texte": text}
+        entry = {"jour": self.time_text(), "heure": _dt.datetime.now().strftime("%d/%m %H:%M"), "texte": text,
+                 "ts": self.stamp()}                             # v54 : horodatage précis (bilan de combat)
         self.ch.journal = ([entry] + list(self.ch.journal or []))[:MAX_JOURNAL]
 
     def journal_from_diff(self, before: dict, after: dict) -> list[str]:

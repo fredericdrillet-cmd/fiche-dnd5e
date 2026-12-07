@@ -104,6 +104,7 @@ class CombatLayoutTests(unittest.TestCase):
         self.assertEqual(cases_text(9), "6 cases (9 m)")
         self.assertEqual(cases_text(1.5), "1 case (1,5 m)")
         eng = make("Guerrier", 3)
+        eng.start_combat()  # v54 : hors combat, pas de round
         win = window(eng)
         tab = win.combat_tab
         self.assertEqual(list(tab.turn_groups), ["attaques", "magie", "reactions", "generiques", "capacites", "objets"])

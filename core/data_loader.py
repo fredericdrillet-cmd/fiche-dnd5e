@@ -13,6 +13,7 @@ Il est tolérant : un JSON avec une virgule manquante entre deux objets est rép
 from __future__ import annotations
 
 import json
+import copy
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -21,7 +22,7 @@ from .rules import (ABBR_TO_FULL, ABILITIES, CLASS_SKILL_COUNT, norm, parse_spel
 
 # Noms alternatifs de classes / compétences rencontrés dans les fichiers fournis
 CLASS_ALIASES = {"sorcier": "Occultiste"}  # Classes_Depart.json utilise « Sorcier » pour l'Occultiste
-SKILL_ALIASES = {"intuition": "Perspicacité", "dresseur de betes": "Dressage", "dressage": "Dressage"}
+SKILL_ALIASES = {"duperie": "Tromperie", "intuition": "Perspicacité", "dresseur de betes": "Dressage", "dressage": "Dressage"}
 
 # Compétences de classe absentes de Classes_Depart.json (ajoutées à la liste de choix sans modifier vos fichiers).
 SKILL_FIXES = {
@@ -161,6 +162,22 @@ def read_json(path: Path) -> tuple[Any, Optional[str]]:
             return json.loads(fixed), f"{path.name} : syntaxe invalide (ligne {first.lineno}), réparé automatiquement."
         except json.JSONDecodeError:
             raise first
+
+
+# v54 : vêtements officiels (Manuel des joueurs) ajoutés au chargement s'ils manquent : (nom, prix, poids, texte)
+CLOTHING = [("Vêtements courants", "5 pa", "1,5 kg", "Vêtements ordinaires de tous les jours."),
+            ("Habits de cérémonie", "1 po", "2 kg", "Vêtements de cérémonie religieuse (habits sacerdotaux)."),
+            ("Robe", "1 po", "2 kg", "Signification professionnelle ou cérémonielle.")]
+CLOTHING_NAMES = {norm(n) for n in ("Vêtements courants", "Habits de cérémonie", "Robe", "Costume", "Beaux habits",
+                                    "Vêtements de voyageur", "Vêtements de luxe")}
+# v54 : libellés d'équipement d'historique -> objets du catalogue
+ITEM_ALIASES = {"vetements raffines": "beaux habits", "vetements fins": "beaux habits",
+                "tenue de voyage": "vetements de voyageur", "tenue de voyageur": "vetements de voyageur",
+                "habits de bonne qualite": "beaux habits", "habit de ceremonie": "habits de ceremonie",
+                "tenue de ceremonie": "habits de ceremonie", "habits de ceremonie": "habits de ceremonie"}
+# v54 : vêtements ordinaires sous un autre nom -> « Vêtements courants (précision) »
+COMMON_CLOTHES = ("vetements ordinaires", "vetements communs", "vetements courants", "habits courants",
+                  "habits communs", "habits ordinaires", "vetements")
 
 
 def split_top_level(text: str) -> list[str]:
@@ -344,6 +361,12 @@ def normalize_feat(d: dict) -> dict:
     else:
         choices = [ab for ab in ABILITIES if norm(ab) in norm(asi)] if "+1" in asi else []
     name = d.get("don") or d.get("nom", "")
+    if not choices:                                      # v54 : dons raciaux (Xanathar) : « Votre valeur de Force ou de
+        m = re.search(r"valeur (?:de |d')((?:(?:de |d')?(?:force|dexterite|constitution|intelligence|sagesse|"
+                      r"charisme)(?:, | ou )?)+) augmente de [1l]\b", norm(d.get("description", "")))
+        if m:                                            # Dextérité augmente de 1 » (« de l » : coquille des données)
+            choices = [ab for ab in ABILITIES if norm(ab) in m.group(1)]
+            asi = " ou ".join(choices) + " +1" if choices else asi
     return {"nom": name, "source": d.get("source", ""), "prerequis": d.get("prerequis", "Aucun"),
             "asi_texte": asi, "carac_choix": choices, "description": d.get("description", ""),
             "effets": d.get("effets") or FEAT_EFFECTS.get(norm(name), {})}
@@ -427,6 +450,10 @@ def normalize_spell(s: dict, classes: dict[str, list[str]]) -> dict:
 UNOFFICIAL_NOTE = "Sous-classe non officielle (création de la communauté)."
 
 
+# fichiers de data/ qui ne sont pas des données de règles (lus ailleurs)
+NOT_RULES_DATA = {"action_icons.json"}
+
+
 class Database:
     """Base de données de règles construite à partir des fichiers JSON du dossier `data_dir`."""
 
@@ -474,12 +501,16 @@ class Database:
                 self.edition_stats = merge(self)
             except (KeyError, TypeError, ValueError, AttributeError) as exc:      # données abîmées : app utilisable
                 self.warnings.append("data/editions non fusionné : {}".format(exc))
+        from .spell_fixes import fix_all                 # v53 : champs des sorts complétés depuis leur texte
+        fix_all(self.all_spells())
 
     # ------------------------------------------------------------------ lecture des fichiers
     def _scan(self) -> None:
         classes, spell_parts, raw = [], [], {}
         if self.data_dir and self.data_dir.is_dir():
             for path in sorted(self.data_dir.glob("*.json")):
+                if path.name in NOT_RULES_DATA:          # v53 : registre des icônes, lu par core/action_icons
+                    continue
                 try:
                     content, warn = read_json(path)
                 except (OSError, json.JSONDecodeError) as exc:
@@ -509,7 +540,8 @@ class Database:
                               ("equipement_aventurier_dnd_5e", "equipement"), ("listes_de_classes", "sorts_listes"),
                               ("styles_de_combat_et_armures", "styles"), ("manifestations_occultes", "manifestations"),
                               ("objets", "objets_magiques"), ("manoeuvres", "actions_classes"),
-                              ("regles_sorts", "regles_sorts"), ("lexique", "lexique"), ("manuel", "manuel")):
+                              ("regles_sorts", "regles_sorts"), ("lexique", "lexique"), ("manuel", "manuel"),
+                              ("entites_supplementaires", "entites_sup"), ("entites_manuelles", "entites_man")):
                 if key in content:
                     return kind
             if any(k.startswith("sorts_niveau") for k in content):
@@ -554,6 +586,9 @@ class Database:
         self.races = {r["nom"]: r for r in raw["races"]["especes"]}
         self.backgrounds = {h["historique"]: h for h in raw["historiques"]}
         self.tools = raw["outils"]["outils_dnd_5e"]
+        from .tools import vehicle_tools                 # v53 : véhicules terrestres / aquatiques
+        known = {t["nom"] for t in self.tools}
+        self.tools = list(self.tools) + [t for t in vehicle_tools() if t["nom"] not in known]
 
         # armes et armures
         self.weapons = {w["nom"]: normalize_weapon(w) for w in raw["armes"]["armes_dnd_5e"]}
@@ -570,6 +605,9 @@ class Database:
         self.languages = [{"nom": x["langue"], "categorie": x.get("categorie", ""),
                            "locuteurs": x.get("locuteurs_typiques", "")} for x in raw["langues"]]
         self.equipment = {e["nom"]: normalize_equipment(e) for e in raw["equipement"]["equipement_aventurier_dnd_5e"]}
+        from .tools import instrument_equipment          # v53 : instruments de musique (catalogue)
+        for name, item in instrument_equipment().items():
+            self.equipment.setdefault(name, item)
         key_class = {"paladin": "Paladin", "guerrier": "Guerrier", "rodeur": "Rôdeur", "barde_des_epees": "Barde"}
         block = raw["styles"]["styles_de_combat_et_armures"]
         self.styles_by_class = {key_class[k]: {x["nom"]: x["description"] for x in v}
@@ -583,6 +621,25 @@ class Database:
         acts = raw.get("actions_classes", {})
         self.class_actions = [a for a in acts.get("actions", []) if a.get("id") and a.get("classe")]
         self.entities = {e["id"]: e for e in raw.get("entites", []) if isinstance(e, dict) and e.get("id")}
+        # v54 : créatures des sorts de convocation ajoutées au chargement — SRD (Invocations_SRD.json) et fiches
+        # écrites à la main (Invocations_Manuelles.json) ; aucun fichier existant n'est réécrit
+        sup, man = raw.get("entites_sup") or {}, raw.get("entites_man") or {}
+        for e in list(sup.get("entites_supplementaires", [])) + list(man.get("entites_manuelles", [])):
+            if isinstance(e, dict) and e.get("id"):
+                self.entities.setdefault(e["id"], e)
+        links = {}
+        for block in (sup, man):
+            for eid, sources in (block.get("liens_sources") or {}).items():
+                links.setdefault(eid, []).extend(sources)
+        for eid, sources in links.items():
+            ent = self.entities.get(eid)
+            if ent is None:
+                continue
+            info = ent.setdefault("summon_info", {}) or {}
+            ent["summon_info"] = info
+            have = {s.get("name") for s in info.setdefault("sources", [])}
+            info["sources"] += [s for s in sources if s.get("name") not in have]
+        self._add_dragon_spirit_2024()
         self.maneuvers = {m["nom"]: m.get("description", "") for m in acts.get("manoeuvres", [])}
         self.cunning_actions = list(acts.get("ruse", []))
         self.class_passives = {k: list(v) for k, v in acts.get("passifs", {}).items()}
@@ -620,7 +677,38 @@ class Database:
                 subs.append(entry)
             if subs:
                 self.subraces[race["nom"]] = subs
+        self._add_clothing()
         self._build_catalog()
+
+    def _add_dragon_spirit_2024(self) -> None:
+        """v54 — Convocation de dragon (2024) : profil Esprit draconique (une seule forme, résistant aux cinq
+        types), tiré de l'esprit draconique du Trésor draconique de Fizban (mêmes valeurs, attaque « Déchirure »)."""
+        src = self.entities.get("esprit_draconique_chromatique")
+        if not src or "esprit_draconique_2024" in self.entities:
+            return
+        ent = copy.deepcopy(src)
+        ent.update(id="esprit_draconique_2024", name="Esprit draconique (2024)", name_en="Draconic Spirit (2024)",
+                   source="PHB 2024")
+        for a in ent.get("actions", []):
+            a["name"] = "Déchirure" if a.get("name") == "Lacération" else a.get("name")
+            a["description"] = a.get("description", "").replace("Lacération", "Déchirure")
+        ent["summon_info"]["sources"] = [{"name": "Convocation de dragon", "kind": "spell", "level_min": 5,
+                                          "edition": 2024, "book": "PHB 2024",
+                                          "notes": "Summon Dragon (2024) : une seule forme."}]
+        self.entities[ent["id"]] = ent
+
+    def _add_clothing(self) -> None:
+        """v54 : vêtements officiels absents des données (Manuel des joueurs), ajoutés au chargement — les fichiers
+        JSON ne sont pas réécrits. Catégorie « Vêtements » pour tous les vêtements connus."""
+        have = {norm(n) for n in self.equipment}
+        from .clothing_rp import CLOTHING_RP              # v54 : vêtements de jeu de rôle (sans effet)
+        for name, price, weight, desc in CLOTHING + CLOTHING_RP:
+            if norm(name) not in have:
+                self.equipment[name] = {"nom": name, "categorie": "Vêtements", "poids": weight, "prix": price,
+                                        "description": desc}
+        for n, e in self.equipment.items():
+            if norm(n) in CLOTHING_NAMES and e.get("categorie") in ("Équipement", "", None):
+                e["categorie"] = "Vêtements"
 
     def _build_catalog(self) -> None:
         """Catalogue unifié : équipement, armes, armures, boucliers, outils (pour l'inventaire)."""
@@ -820,14 +908,25 @@ class Database:
         Associe un texte libre (« 2 flasques d'huile », « sac de couchage ») à un objet du catalogue.
         Retourne (quantité, nom, trouvé_dans_le_catalogue).
         """
+        text = re.sub(r"^\s*et\s+", "", text or "", flags=re.I)   # v54 : « … et une bourse » coupé à la virgule
         t = norm(text).strip(" .;")
         qty = 1
         m = re.match(r"(\d+)\s+(.*)", t)
         if m:
             qty, t = int(m.group(1)), m.group(2)
         else:
-            t = re.sub(r"^(un|une|des|le|la|les|l')\s*", "", t)
+            t = re.sub(r"^(?:(?:une|un|des|les|le|la)\s+|l')", "", t)   # v54 : « une » entier, pas « un » + « e »
         t = re.sub(r"^(flasques?\s+d'|jours?\s+de\s+|feuilles?\s+de\s+)", "", t)
+        t = re.sub(r"^ensemble\s+d(?:e\s+|')", "", t)       # v54 : « un ensemble de vêtements de voyageur »
+        t = ITEM_ALIASES.get(t, t)
+        common = next((p for p in COMMON_CLOTHES if t == p or t.startswith(p + " ")), "")
+        if t.startswith("uniforme") or (common and t not in self._catalog_index):
+            rest = t[len(common):].strip(" ,") if common else t      # « sombres avec capuche », « uniforme… »
+            raw = re.sub(r"^\s*(?:\d+\s+)?(?:(?:une|un|des)\s+)?(?:ensemble\s+d(?:e\s+|'))?", "",
+                         text.strip(" .;"), flags=re.I)
+            detail = raw[len(raw) - len(rest):] if rest and len(raw) >= len(rest) else rest
+            if "vetements courants" in self._catalog_index:
+                return qty, "Vêtements courants" + (" ({})".format(detail) if detail else ""), True
         if t.startswith("etuis"):
             t = "etui a cartes ou a parchemins"
         index = self._catalog_index

@@ -90,6 +90,7 @@ class OptionsDialog(QDialog):
                                 "cette option.", "muted", wrap=True))
         lay.addWidget(hbox)
 
+
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         self.cancel_btn = QPushButton("Annuler")
@@ -136,5 +137,7 @@ class OptionsDialog(QDialog):
         self.win.settings["regle_survie"] = self.survival.isChecked()
         self.win.settings["mode_libre"] = self.free_mode.isChecked()
         self.win.settings["aides_debutant"] = self.beginner.isChecked()
+        if hasattr(self.win, "combat_tab"):
+            self.win.combat_tab._turn_key = None         # reconstruit les icônes du tour
         self.win.apply_appearance(self._key, self.font.value(), save=True)
         super().accept()

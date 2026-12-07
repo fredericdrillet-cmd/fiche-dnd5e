@@ -91,9 +91,51 @@ class EffectBadge(InstantTip, QWidget):
                                         " Clic droit : prolonger (durée complète)." if on_extend else ""))
         self.on_remove = on_remove
         self._hover = False
-        self.setFixedSize(self.SIZE)
+        self.lines = self.wrap(name)                     # v53 : nom entier, sur plusieurs lignes
+        w, h = self.SIZE.width(), self.SIZE.height()
+        try:
+            from PyQt6.QtGui import QFontMetrics
+            f = QFont(self.font())
+            f.setPixelSize(10)
+            f.setBold(True)
+            fm = QFontMetrics(f)
+            w = max(w, max(fm.horizontalAdvance(t) for t in self.lines) + 6)
+            h = 53 + len(self.lines) * fm.lineSpacing() + 4
+        except (AttributeError, TypeError, ValueError, ImportError):   # faux Qt des tests
+            h = 53 + len(self.lines) * 13 + 4
+        try:
+            self.setFixedSize(QSize(int(w), int(max(h, self.SIZE.height()))))
+        except (TypeError, ValueError):                  # faux Qt des tests
+            self.setFixedSize(self.SIZE)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
+
+    def _pixmap(self, color: QColor):
+        """Icône soignée de l'effet (core/art_etats), en ×2 pour les écrans haute densité ; None sans dessin."""
+        try:
+            from core.art_etats import effect_body
+            from . import icons as IC
+            body = effect_body(self.key, self.name)
+            if not body or not IC.HAS_SVG:
+                return None
+            key = "effet_" + self.category
+            if key not in theme.ICON_HUES:                   # teinte de la catégorie (vert bonus, rouge malus…)
+                import colorsys
+                h, _l, s_ = colorsys.rgb_to_hls(color.redF(), color.greenF(), color.blueF())
+                theme.ICON_HUES[key] = (h * 360, s_)
+            return IC._render(body, key, 96, theme.current().key, False)
+        except (ImportError, AttributeError, TypeError, KeyError):
+            return None
+
+    @staticmethod
+    def wrap(name: str, width: int = 12) -> list[str]:
+        lines: list[str] = []
+        for word in (name or "").split(" "):
+            if lines and len(lines[-1]) + 1 + len(word) <= width:
+                lines[-1] += " " + word
+            else:
+                lines.append(word)
+        return lines or [""]
 
     def enterEvent(self, event):  # noqa: N802
         self._hover = True
@@ -119,39 +161,46 @@ class EffectBadge(InstantTip, QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         color = QColor(CATEGORY_COLORS.get(self.category, t.ornament))
-        tile = QRectF(9, 3, 48, 48)
+        x0 = (self.width() - 48) / 2                     # tuile centrée (la largeur suit le nom)
+        tile = QRectF(x0, 3, 48, 48)
         path = QPainterPath()
-        path.addRoundedRect(tile, 10, 10)
-        grad = QLinearGradient(tile.topLeft(), tile.bottomLeft())
-        grad.setColorAt(0.0, color.lighter(135))
-        grad.setColorAt(1.0, color.darker(170))
-        p.fillPath(path, grad)
-        p.setPen(QPen(QColor(t.accent_text) if self._hover else color.lighter(160), 2.4 if self._hover else 1.6))
-        p.drawPath(path)
+        path.addRoundedRect(tile, 4.3, 4.3)
+        pix = self._pixmap(color)
+        if pix is not None:                              # v53 : dessin soigné « carré peint sombre »
+            p.drawPixmap(tile.toRect(), pix)
+        else:                                            # repli : emoji sur dégradé
+            grad = QLinearGradient(tile.topLeft(), tile.bottomLeft())
+            grad.setColorAt(0.0, color.lighter(135))
+            grad.setColorAt(1.0, color.darker(170))
+            p.fillPath(path, grad)
+            f0 = QFont(self.font())
+            f0.setPixelSize(24)
+            p.setFont(f0)
+            p.setPen(QColor("#ffffff"))
+            p.drawText(tile, int(Qt.AlignmentFlag.AlignCenter), self.icon)
+        if self._hover:
+            p.setPen(QPen(QColor(t.accent_text), 2.4))
+            p.drawPath(path)
         f = QFont(self.font())
-        f.setPixelSize(24)
-        p.setFont(f)
-        p.setPen(QColor("#ffffff"))
-        p.drawText(tile, int(Qt.AlignmentFlag.AlignCenter), self.icon)
         f.setPixelSize(10)
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(t.text))
-        label = self.name if len(self.name) <= 11 else self.name[:10] + "…"
-        p.drawText(QRectF(0, 53, self.width(), 17), int(Qt.AlignmentFlag.AlignCenter), label)
+        p.drawText(QRectF(0, 52, self.width(), self.height() - 52),
+                   int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop), "\n".join(self.lines))
         if self.permanent:                               # cadenas : trait racial / aptitude de classe permanente
             p.setBrush(QColor(t.panel))
             p.setPen(QPen(QColor(t.accent_text), 1.2))
-            p.drawEllipse(QRectF(4, 0, 16, 16))
+            p.drawEllipse(QRectF(x0 - 5, 0, 16, 16))
             f.setPixelSize(10)
             p.setFont(f)
-            p.drawText(QRectF(4, 0, 16, 16), int(Qt.AlignmentFlag.AlignCenter), "🔒")
+            p.drawText(QRectF(x0 - 5, 0, 16, 16), int(Qt.AlignmentFlag.AlignCenter), "🔒")
         if self.timer:                                   # v52 : pastille de durée restante
             f.setPixelSize(9)
             f.setBold(True)
             p.setFont(f)
             w = max(22, 7 * len(self.timer))
-            pill = QRectF(57 - w, 38, w, 13)
+            pill = QRectF(x0 + 48 - w, 38, w, 13)
             p.setBrush(QColor(t.panel))
             p.setPen(QPen(QColor(t.accent_text), 1.0))
             p.drawRoundedRect(pill, 6, 6)
@@ -160,10 +209,10 @@ class EffectBadge(InstantTip, QWidget):
         if self._hover:                                  # pastille ✕ de retrait
             p.setBrush(QColor(t.warn))
             p.setPen(QPen(QColor("#ffffff"), 1.2))
-            p.drawEllipse(QRectF(46, 0, 16, 16))
+            p.drawEllipse(QRectF(x0 + 37, 0, 16, 16))
             f.setPixelSize(11)
             p.setFont(f)
-            p.drawText(QRectF(46, 0, 16, 16), int(Qt.AlignmentFlag.AlignCenter), "✕")
+            p.drawText(QRectF(x0 + 37, 0, 16, 16), int(Qt.AlignmentFlag.AlignCenter), "✕")
         p.end()
 
 
@@ -177,13 +226,27 @@ def use_consumable(win, source: str, index: int) -> str:
     name = items[index]["nom"]
     choice = ""
     kind, _ = M.potion_action(name)
-    if kind == "resistance" and not M.damage_types_in(name):
+    stored = M.norm(items[index].get("resistance_choisie", "") or "")   # v54 : type choisi à l'ajout
+    if kind == "resistance" and stored in M.DAMAGE_TYPES:
+        choice = stored
+    elif kind == "resistance" and not M.damage_types_in(name):
         labels = {M.DAMAGE_TYPES[k][0]: k for k in M.DAMAGE_TYPES}
         picked = ask_choice(win, "Potion de résistance", "Choisissez le type de dégâts auquel la potion vous rend "
                             "résistant pendant 1 heure :", list(labels))
         if not picked:
             return ""
         choice = labels[picked]
+    elif kind == "affutage":                              # v54 : arme enduite
+        weapons = win.engine.sharpenable_weapons()
+        if len(weapons) > 1:
+            choice = ask_choice(win, "Huile d'affûtage", "Quelle arme enduisez-vous (+3 pendant 1 heure) ?", weapons)
+            if not choice:
+                return ""
+    elif kind == "dragon":                                # v54 : espèce du dragon de l'écaille
+        choice = ask_choice(win, "Potion de majesté des dragons", "De quel dragon provient l'écaille en "
+                            "suspension dans la potion ?", list(M.DRAGON_KINDS))
+        if not choice:
+            return ""
     msg = win.engine.use_consumable(source, index, choice=choice)
     win.statusBar().showMessage("🧪 " + msg, 8000)
     win.changed()

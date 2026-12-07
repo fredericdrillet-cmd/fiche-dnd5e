@@ -137,6 +137,7 @@ class TurnReminderTests(unittest.TestCase):
     def test_end_turn_unused(self):
         for ed in ("2014", "2024"):
             eng = _sheet("Guerrier", 3, ed)
+            eng.start_combat()  # v54 : hors combat, pas de round
             msgs = eng.end_turn()
             self.assertTrue(any(m.startswith("Action non utilisée") for m in msgs))
             self.assertTrue(any("Second souffle" in m for m in msgs), ed)
@@ -419,11 +420,11 @@ class MasteryFlowTests(unittest.TestCase):
         sword = {"nom": "Épée longue", "bonus": 0, "maitrise": None}
         self.assertIn("Sape", eng.mastery_on_hit(sword))
         self.assertEqual(eng.mastery_on_miss(sword), "")
-        graze = [n for n, w in eng.db.weapons.items() if w.get("botte") == "Effleurement"]
+        graze = [n for n, w in eng.db.weapons.items() if w.get("botte") == "Écorchure"]
         if graze:
             eng.ch.bottes_choisies = graze[:1]
             slot = {"nom": graze[0], "bonus": 0, "maitrise": None}
-            self.assertIn("Effleurement", eng.mastery_on_miss(slot))
+            self.assertIn("Écorchure", eng.mastery_on_miss(slot))
         topple = [n for n, w in eng.db.weapons.items() if w.get("botte") == "Renversement"]
         if topple:
             eng.ch.bottes_choisies = topple[:1]

@@ -9,6 +9,10 @@ avant / après se calcule sur la copie ; rien ne touche la vraie fiche tant que 
 """
 from __future__ import annotations
 
+import re
+
+from collections import Counter
+
 import copy
 from typing import Optional
 from . import rules as R
@@ -49,8 +53,77 @@ INLINE = {("classes", "Sous-classe"): "sous_classe", ("progression", "Emplacemen
           ("progression", "Choix des dons"): "dons"}            # v52 : sous-choix d'un don pris à ce niveau
 
 
+# v54 — annulation d'une montée de niveau : l'état d'avant est remis tel quel, sauf l'état de jeu ci-dessous (ce qui
+# s'est passé depuis en partie : inventaire, argent, PV, ressources, effets, journal) et l'identité de la fiche
+LEVEL_UNDO_KEEP = (
+    "nom", "joueur", "alignement", "experience", "histoire", "portrait", "traits", "notes", "journal",
+    "historique_jets", "equipement", "inventaire", "pieces", "objets_magiques", "objets_perso", "armure", "armes_cac",
+    "armes_distance", "instrument", "vetements", "sac_sans_fond", "pv_actuels", "pv_temporaires", "mort_reussites",
+    "mort_echecs", "stabilise", "des_vie_utilises", "effets_actifs", "effets_retires", "effets_potions",
+    "effets_rounds", "effets_rounds_max", "combat_etat", "munitions_tirees", "armes_lancees", "suffocation_niveaux",
+    "concentration", "concentration_cible", "concentration_effet", "reaction_utilisee", "tour_action", "tour_bonus",
+    "tour_attaques", "tour_utilises", "tour_deplacement", "modes_reactions", "temps_minutes", "dernier_repos_long",
+    "initiative_jet", "inspiration", "inspiration_bardique", "emplacements_utilises", "pacte_utilises",
+    "ressources_utilisees", "infusions_allies", "elixirs", "forme_active", "forme_pv", "forme_type",
+    "emplacements_rapides", "ordre_tuiles", "regles_optionnelles", "edition_mode", "dons_mj", "sorts_mj",
+    "attaque_puissante", "montees_niveau", "menagerie", "_version")
+LEVEL_UNDO_MAX = 20
+
+
 class LevelUpMixin:
     """Mélangé à Engine."""
+
+    # ------------------------------------------------------------------ annulation de la montée de niveau (v54)
+    def remember_level_up(self, before: dict, class_name: str) -> None:
+        """Mémorise l'état d'avant la montée (dictionnaire `to_dict()` de la fiche d'origine)."""
+        snap = {k: copy.deepcopy(v) for k, v in before.items() if k not in LEVEL_UNDO_KEEP}
+        snap["menagerie"] = copy.deepcopy(before.get("menagerie", []))
+        stack = list(self.ch.montees_niveau or [])
+        stack.append({"classe": class_name, "niveau": int(sum(int(e.get("niveau", 0)) for e in
+                                                               before.get("classes", [])) + 1), "avant": snap,
+                      "pv_avant": before.get("pv_actuels", -1), "pv_apres": self.ch.pv_actuels})
+        self.ch.montees_niveau = stack[-LEVEL_UNDO_MAX:]
+
+    def last_level_up(self) -> Optional[dict]:
+        """{classe, niveau} de la dernière montée annulable (None s'il n'y en a pas, ou si la fiche a changé de
+        niveau autrement depuis, en mode libre)."""
+        stack = self.ch.montees_niveau or []
+        if not stack or stack[-1].get("niveau") != self.ch.niveau_total:
+            return None
+        return {"classe": stack[-1].get("classe", ""), "niveau": stack[-1].get("niveau", 0)}
+
+    def undo_level_up(self) -> str:
+        """Remet la fiche dans l'état d'avant la dernière montée de niveau : classes, niveaux, sous-classe,
+        améliorations et dons, sorts, compétences, choix et PV maximum. L'état de jeu actuel est conservé (PV
+        ramenés au nouveau maximum). Renvoie le message à afficher (« » si rien à annuler)."""
+        info = self.last_level_up()
+        if info is None:
+            return ""
+        stack = list(self.ch.montees_niveau)
+        last = stack.pop()
+        snap = last["avant"]
+        data = self.ch.to_dict()
+        now = {c.get("uid"): c for c in data.get("menagerie", [])}
+        menagerie = []
+        for c in snap.pop("menagerie", []):          # créatures d'avant : leur état actuel (PV…) est gardé
+            menagerie.append(now.get(c.get("uid"), c))
+        data.update(copy.deepcopy(snap))
+        data["menagerie"] = menagerie
+        data["montees_niveau"] = stack
+        untouched = self.ch.pv_actuels == last.get("pv_apres")   # rien joué depuis la montée
+        fresh = Character.from_dict(data)
+        for key, value in fresh.__dict__.items():   # même objet Character (l'interface garde sa référence)
+            setattr(self.ch, key, value)
+        self.normalize()
+        ch = self.ch
+        if untouched:                                   # les PV d'avant la montée
+            ch.pv_actuels = last.get("pv_avant", ch.pv_actuels)
+        if ch.pv_actuels > self.hp_max():
+            ch.pv_actuels = self.hp_max()
+        for k, v in list((ch.des_vie_utilises or {}).items()):   # dés de vie dépensés : au plus un par niveau
+            entry = ch.find_class(k)
+            ch.des_vie_utilises[k] = min(int(v or 0), entry["niveau"] if entry else 0)
+        return "Montée de niveau annulée ({}) : retour au niveau global {}.".format(info["classe"], ch.niveau_total)
 
     # ------------------------------------------------------------------ copie de travail
     def clone(self):
@@ -124,7 +197,7 @@ class LevelUpMixin:
     # ------------------------------------------------------------------ v52 : remplacer UN choix au niveau gagné
     def level_replace_allowed(self, sim, key: str, class_name: str) -> bool:
         """Règles : manœuvres (2014 : quand on en apprend ; 2024 : à chaque niveau de Guerrier), manifestations (à
-        chaque niveau d'Occultiste), runes et Tirs arcaniques (quand on en apprend), Métamagie 2024 (quand on en
+        chaque niveau d'Occultiste), runes, Tirs arcaniques et disciplines élémentaires (quand on en apprend), Métamagie 2024 (quand on en
         gagne)."""
         if key == "manifestations":
             return class_name == "Occultiste" and bool(self.ch.manifestations)
@@ -135,7 +208,7 @@ class LevelUpMixin:
         grew = after[key]["total"] > before[key]["total"]
         if key == "manoeuvres":
             return class_name == "Guerrier" and (grew or self.sheet_edition == 2024)
-        if key in ("runes", "tirs"):
+        if key in ("runes", "tirs", "disciplines"):      # v54 : disciplines élémentaires (Quatre Éléments)
             return grew
         if key == "metamagie":
             return grew and self.sheet_edition == 2024
@@ -278,14 +351,22 @@ class LevelUpMixin:
         entry = sim.ch.find_class(class_name)
         lvl = entry["niveau"]
         gained = [f for f in sim.features(entry) if f["niveau"] == lvl and f["debloque"]]
-        before = {m["message"] for m in self.missing_choices()}
-        new = [m for m in sim.missing_choices() if m["message"] not in before]
+        before = Counter(m["message"] for m in self.missing_choices())   # comptés : deux choix de même libellé
+        new = []
+        for m in sim.missing_choices():
+            if before[m["message"]]:
+                before[m["message"]] -= 1
+            else:
+                new.append(m)
         inline = [dict(m, kind=INLINE[(m["onglet"], m["encart"])]) for m in new       # choix DE CE NIVEAU
                   if (m["onglet"], m["encart"]) in INLINE]
-        # v40 : nouveaux sorts (sorts mineurs, sorts connus, grimoire) choisis DANS l'assistant ; la préparation
-        # quotidienne reste à faire dans l'onglet Magie
-        spells = [dict(m, kind="sorts") for m in new if (m["onglet"], m["encart"]) == ("magie", "Sorts")
-                  and "a preparer" not in R.norm(m["message"])]
+        # v40 : nouveaux sorts choisis DANS l'assistant. v54 : TOUS les sorts manquants de la classe montée
+        # (mineurs, connus, grimoire ET sorts à préparer — les lanceurs 2024 et les Clercs, Druides, Paladins
+        # préparent) bloquent la confirmation, même si le même manque existait avant le niveau
+        spells = [dict(m, kind="sorts") for m in sim.missing_choices() if (m["onglet"], m["encart"]) ==
+                  ("magie", "Sorts") and m["message"].startswith(class_name + " :")
+                  and re.search(r"a (choisir|preparer)$|a inscrire", R.norm(m["message"]))]
+        new = [m for m in new if m["message"] not in {x["message"] for x in spells}]
         inline += spells
         # v43 : manifestations occultes de l'Occultiste choisies DANS l'assistant
         manifs = [dict(m, kind="manifestations") for m in new if (m["onglet"], m["encart"]) ==
@@ -300,6 +381,15 @@ class LevelUpMixin:
                  [{k: v for k, v in x.items() if k != "kind"} for x in spells]]
         return {"classe": class_name, "niveau": lvl, "aptitudes": gained, "dans_assistant": inline,
                 "ensuite": later, "recap": self.level_up_recap(sim)}
+
+    def level_spells_missing(self, sim, class_name: str) -> dict:
+        """v54 : sorts encore à faire pour une classe dans l'assistant, séparés par onglet :
+        {"mineurs": [messages], "sorts": [messages de niveau 1+ : connus, grimoire, à préparer]}."""
+        rows = [m["message"] for m in sim.missing_choices() if (m["onglet"], m["encart"]) == ("magie", "Sorts")
+                and m["message"].startswith(class_name + " :")
+                and re.search(r"a (choisir|preparer)$|a inscrire", R.norm(m["message"]))]
+        return {"mineurs": [x for x in rows if "mineur" in R.norm(x)],
+                "sorts": [x for x in rows if "mineur" not in R.norm(x)]}
 
     @staticmethod
     def _concerns_class(m: dict, class_name: str) -> bool:
@@ -469,14 +559,14 @@ class LevelUpMixin:
             return None
         cnt = sim.spell_counts(class_name)
         before = self.caster(class_name)
-        grim = (cnt["sorts"], 6 + 2 * (c["niveau"] - 1)) if class_name == "Magicien" else None
+        grim = (cnt["sorts"], 6 + 2 * (c["niveau"] - 1) + sim.erudit_bonus()) if class_name == "Magicien" else None
         connus = (cnt["sorts"], c["connus_max"]) if c["connus_max"] is not None else None
         prep = (cnt["prepares"], c["prepares_max"]) if c["prepares_max"] is not None else None
         gain_c = c["mineurs_max"] - (before["mineurs_max"] if before else 0)
         if connus:
             gain_s = c["connus_max"] - (before["connus_max"] if before and before["connus_max"] is not None else 0)
         elif grim:
-            gain_s = 2 if before else 6
+            gain_s = (2 if before else 6) + sim.erudit_bonus() - self.erudit_bonus()   # v53 : « … érudit »
         else:
             gain_s = 0
         return {"classe": class_name, "mode": c["mode"], "mineurs": (cnt["mineurs"], c["mineurs_max"]),
@@ -495,9 +585,10 @@ class LevelUpMixin:
         if plan is None:
             return []
         owned = {s["nom"] for s in sim.ch.sorts.get(class_name, [])}
+        elsewhere = sim.spell_known_elsewhere(class_name)  # v53 : déjà connu (espèce, don, domaine, autre classe)
         out = []
         for sp in sim.available_spells(class_name):
-            if sp["nom"] in owned or sp.get("hors_corpus"):
+            if sp["nom"] in owned or sp.get("hors_corpus") or R.spell_key(sp["nom"]) in elsewhere:
                 continue
             ok, _why = sim.school_check(class_name, sp)
             if not ok:

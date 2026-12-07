@@ -232,6 +232,17 @@ _e("heroisme", "Héroïsme", "🦸", "Bonus", _sort(1, "Héroïsme"), "1 minute"
 _e("faveur_divine", "Faveur divine", "✝️", "Bonus", _sort(1, "Faveur divine"), "1 minute",
    "Vos attaques avec une arme infligent 1d4 dégâts radiants supplémentaires quand elles touchent.",
    degats="+1d4 radiants")
+_e("maillet_occulte", "Maillet occulte", "🖋", "Bonus", "Tatouage de la griffe occulte", "1 minute",
+   "Vos attaques de corps à corps (arme ou mains nues) atteignent une cible jusqu'à 4,50 m et infligent 1d6 dégâts "
+   "de force supplémentaires.", degats="+1d6 force", notes=["Allonge 4,50 m au corps à corps"])
+_e("forme_fantomatique", "Forme fantomatique", "👻", "Bonus", "Tatouage de foulée spectrale",
+   "Jusqu'à la fin de votre prochain tour",
+   "Résistance aux dégâts contondants, perforants et tranchants des attaques non magiques ; vous ne pouvez pas être "
+   "empoigné ni entravé ; vous traversez créatures et objets comme un terrain difficile (1d10 force si vous y "
+   "finissez votre tour).", resistances=["contondant, perforant et tranchant (attaques non magiques)"],
+   notes=["Immunité : Empoigné, Entravé", "Traverse créatures et objets (terrain difficile)"])
+_e("arme_de_nyx", "Arme de Nyx", "🌌", "Bonus", "Bénédiction divine (Theros)", "1 minute",
+   "L'arme que vous tenez inflige 1d8 dégâts radiants supplémentaires quand elle touche.", degats="+1d8 radiants")
 _e("armure_mage", "Armure du mage", "🧥", "Bonus", _sort(1, "Armure du mage"), "8 heures",
    "Une créature consentante qui ne porte pas d'armure a une CA de base de 13 + son modificateur de "
    "Dextérité. Le sort prend fin si elle enfile une armure.",
@@ -282,6 +293,97 @@ _e("vol", "Vol", "🪽", "Bonus", _sort(3, "Vol"), "10 minutes",
    "pouvoir l'éviter.", True, notes=["Vitesse de vol 18 m"])
 _e("saut", "Saut", "🦘", "Bonus", _sort(1, "Saut"), "1 minute",
    "La distance de saut de la cible est triplée.", notes=["Distance de saut ×3"])
+# v53 : mécaniques de sous-classe (core/niche.py)
+_ALL_DMG = ["acide", "contondant", "feu", "force", "foudre", "froid", "nécrotique", "perforant", "poison",
+            "psychique", "radiant", "tonnerre", "tranchant"]
+_e("ms_regeneration", "Magie sauvage : régénération", "💚", "Bonus", "Excès de magie sauvage", "1 minute",
+   "Vous regagnez 5 PV au début de chacun de vos tours.", notes=["+5 PV au début de chaque tour"])
+_e("ms_bouclier", "Magie sauvage : bouclier spectral", "🛡️", "Bonus", "Excès de magie sauvage", "1 minute",
+   "+2 à la CA et immunité à projectile magique.", ca=2)
+_e("ms_resistance", "Magie sauvage : résistance", "✨", "Bonus", "Excès de magie sauvage", "1 minute",
+   "Résistance à tous les dégâts.", resistances=list(_ALL_DMG))
+# v53 : effets de la table de Pics de magie sauvage (règle de la table, data/tables/magie_sauvage_maison.json)
+_PIC = "Pic de magie sauvage"
+_e("pic_vision_noir", "Pic : vision des ténèbres", "🌑", "Bonus", _PIC, "10 minutes",
+   "Vous voyez dans le noir, ténèbres magiques comprises ; en lumière non magique (vive ou faible), vous êtes "
+   "aveuglé.", notes=["Aveuglé en lumière non magique"])
+_e("pic_bras", "Pic : troisième bras", "💪", "Bonus", _PIC, "1 jour par niveau de sort",
+   "Un bras de plus : avantage aux jets d'Escamotage et une seconde interaction avec un objet par tour ; "
+   "tendances cleptomanes s'il n'est pas attaché.", notes=["Avantage en Escamotage", "2e interaction d'objet"])
+_e("pic_lumiere", "Pic : lumière faible", "🕯️", "Aptitude", _PIC, "1 heure par niveau de sort",
+   "Vous émettez une lumière faible sur 12 m.")
+_e("pic_regen_aleatoire", "Pic : énergie instable", "🎲", "Bonus", _PIC, "1 minute",
+   "À la fin de chacun de vos tours, vous regagnez 1d20 − 10 PV (perte si le résultat est négatif) — appliqué au "
+   "début de votre tour par la fiche.", notes=["1d20 − 10 PV par tour"])
+_e("pic_resistance_choix", "Pic : résistance et vulnérabilités", "⚖️", "Aptitude", _PIC, "1 minute par niveau de sort",
+   "Résistance à un type de dégâts de votre choix, vulnérabilité à tous les autres.")
+_e("pic_degats_sup", "Pic : sort amplifié", "💥", "Aptitude", _PIC, "Le sort déclencheur",
+   "Chaque fois que le sort déclencheur inflige des dégâts, il en inflige 1d6 de plus par niveau de sort.")
+_e("pic_yeux_peints", "Pic : yeux peints", "👁️", "Aptitude", _PIC, "1 jour par niveau de sort",
+   "Yeux ouverts : désavantage en Perception. Yeux fermés : voir normalement, l'invisible et l'éthéré, avantage en "
+   "Perception pendant 2 rounds (6 rounds au total par repos long).", notes=["Désavantage en Perception"])
+_e("pic_degats_max", "Pic : dégâts maximaux", "🔥", "Bonus", _PIC, "Jusqu'au prochain sort de dégâts",
+   "Le prochain sort capable d'infliger des dégâts que vous lancez avant votre prochain repos long inflige le "
+   "maximum de dégâts.", notes=["Prochain sort de dégâts : dégâts maximaux"])
+_e("pic_oeil", "Pic : œil frontal", "🧿", "Bonus", _PIC, "1 minute",
+   "Avantage aux jets de Sagesse (Perception) basés sur la vue.", notes=["Avantage en Perception (vue)"])
+_e("pic_teleportation", "Pic : téléportations", "✨", "Bonus", _PIC, "1 minute",
+   "À chaque tour, par une action bonus, téléportez-vous de 6 m au plus.", notes=["Action bonus : téléportation 6 m"])
+_e("pic_intangible", "Pic : intangible", "👻", "Bonus", _PIC, "Jusqu'à la fin de votre prochain tour",
+   "Vous traversez objets, créatures et murs ; si l'effet cesse dans un obstacle : expulsé, 4d6 dégâts de force.")
+_e("pic_metamagie_acces", "Pic : toutes les métamagies", "🔮", "Bonus", _PIC, "1 heure par niveau de sort",
+   "Vous avez accès à toutes les options de Métamagie.")
+_e("pic_metamagie_un", "Pic : métamagie allégée", "🔮", "Bonus", _PIC, "Jusqu'au prochain repos long",
+   "Une métamagie choisie : utilisable et 1 point de sorcellerie de moins.")
+_e("pic_metamagie_toutes", "Pic : métamagies allégées", "🔮", "Bonus", _PIC, "Jusqu'au prochain repos long",
+   "Toutes les métamagies coûtent 1 point de sorcellerie de moins.")
+_e("pic_ombre_illithid", "Pic : ombre d'illithid", "🦑", "Aptitude", _PIC, "1 jour par niveau de sort",
+   "Une fois par repos long, par une action : décharge mentale en cône de 18 m, JS d'Intelligence DD 15 ou 4d8+4 "
+   "dégâts psychiques et étourdi 1 minute (nouveau JS à la fin de chaque tour).")
+_e("pic_flottement", "Pic : flottement", "🪶", "Bonus", _PIC, "1 jour par niveau de sort",
+   "Vitesse +1,50 m ; vous flottez à 1 cm du sol (pas d'empreintes, jamais de glissade, pas de dalles à "
+   "pression).", vitesse_bonus=1.5)
+_e("magie_galvanisante", "Magie galvanisante", "✨", "Bonus", "Barbare (Magie sauvage) niv. 6", "10 minutes",
+   "Vous ajoutez 1d3 à vos jets d'attaque et tests de caractéristique.", notes=["+1d3 aux attaques et tests"])
+_e("sanctuaire_crepuscule", "Sanctuaire du crépuscule", "🌒", "Aura", "Conduit divin (Domaine du Crépuscule)",
+   "1 minute", "Sphère de 9 m : une créature qui termine son tour dedans gagne 1d6 + niveau de clerc PV "
+   "temporaires, ou met fin à un effet qui la charme ou l'effraie.")
+_e("foulee_crepusculaire", "Foulée crépusculaire", "🌘", "Bonus", "Domaine du Crépuscule", "1 minute",
+   "Vitesse de vol égale à votre vitesse de marche (lumière faible ou ténèbres).", notes=["Vol"])
+_e("vol_genie", "Présent élémentaire : vol", "🌪️", "Bonus", "Le Génie", "10 minutes",
+   "Vitesse de vol de 9 m, vol stationnaire.", notes=["Vol 9 m"])
+_e("ailes_outre_monde", "Ailes d'outre-monde", "🪽", "Bonus", "Âme divine", "Jusqu'à congédiées",
+   "Vitesse de vol de 9 m.", notes=["Vol 9 m"])
+_e("densite_legere", "Densité allégée", "🪶", "Bonus", "Ajustement de densité (Graviturgie)", "1 minute",
+   "Poids divisé par deux : +3 m de vitesse, saut doublé, désavantage aux tests et JS de Force.", True,
+   vitesse_bonus=3.0)
+_e("densite_lourde", "Densité doublée", "🪨", "Bonus", "Ajustement de densité (Graviturgie)", "1 minute",
+   "Poids doublé : −3 m de vitesse, avantage aux tests et JS de Force.", True, vitesse_bonus=-3.0)
+_e("marche_spectrale", "Marche spectrale", "👻", "Bonus", "Fantôme", "10 minutes",
+   "Vol de 3 m (stationnaire), les attaques contre vous ont le désavantage, traversée des créatures et objets "
+   "(1d10 force si vous finissez votre tour dedans).", notes=["Attaques contre vous : désavantage", "Vol 3 m"])
+_e("bras_astraux", "Bras astraux", "🙌", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Sagesse au lieu de Force ou Dextérité pour les frappes à mains nues des bras ; allonge +1,50 m.")
+_e("visage_astral", "Visage astral", "🎭", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Vision dans les ténèbres (même magiques) à 36 m ; avantage en Intuition et Intimidation ; voix portée.")
+_e("astre_accompli", "Astre intérieur accompli", "🌟", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
+   "Bras, visage et corps astraux : +2 à la CA, trois attaques avec les bras par l'action Attaquer.", ca=0)
+_e("vol_capacite", "Vol (capacité)", "🪽", "Bonus", "Capacité de classe", "Variable",
+   "Vitesse de vol accordée par une capacité (ailes, forme…).", notes=["Vol"])
+_e("echo_actif", "Écho actif", "👥", "Bonus", "Chevalier de l'Écho", "Jusqu'à destruction",
+   "Votre écho (CA 14 + maîtrise, 1 PV) : attaquer depuis sa position, échanger de place (4,50 m de "
+   "déplacement), Martyr de l'ombre.")
+# v53 : élixirs expérimentaux de l'Alchimiste (Artificier, Chaudron de Tasha)
+_e("elixir_rapidite", "Élixir : rapidité", "🏃", "Bonus", "Élixir expérimental (Alchimiste)", "1 heure",
+   "La vitesse de marche augmente de 3 m.", vitesse_bonus=3.0)
+_e("elixir_resistance", "Élixir : résistance", "🛡️", "Bonus", "Élixir expérimental (Alchimiste)", "10 minutes",
+   "+1 à la CA.", ca=1)
+_e("elixir_audace", "Élixir : audace", "🔥", "Bonus", "Élixir expérimental (Alchimiste)", "1 minute",
+   "Ajoutez 1d4 à vos jets d'attaque et jets de sauvegarde.", attaque="+1d4", js="+1d4")
+_e("elixir_vol", "Élixir : vol", "🪽", "Bonus", "Élixir expérimental (Alchimiste)", "10 minutes",
+   "Vitesse de vol de 3 m.", notes=["Vitesse de vol 3 m"])
+_e("elixir_transformation", "Élixir : transformation", "🎭", "Bonus", "Élixir expérimental (Alchimiste)",
+   "10 minutes", "Effet du sort Modification d'apparence (sans concentration).")
 _e("grande_foulee", "Grande foulée", "👟", "Bonus", _sort(1, "Grande foulée"), "1 heure",
    "La vitesse de la cible augmente de 3 m.", vitesse_bonus=3.0)
 _e("pattes_araignee", "Pattes d'araignée", "🕷️", "Bonus", _sort(2, "Pattes d'araignée"), "1 heure",
@@ -498,6 +600,66 @@ _e("esquive", "Esquive (action)", "🤺", "Aptitude", "Action (PHB)", "Jusqu'au 
    "Les jets d'attaque contre vous ont le désavantage si vous voyez l'attaquant, et vous avez l'avantage aux "
    "JS de Dextérité. Perdu si vous êtes neutralisé ou si votre vitesse tombe à 0.",
    notes=["Attaques contre vous : désavantage", "Avantage aux JS de Dextérité"])
+_FERAL = "Espèce Féral (Métamorphose)"
+_e("metamorphose_ferale", "Métamorphose", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale (choisissez la forme dans l'onglet Race pour en appliquer l'effet).")
+_e("peau_de_bete", "Métamorphose : Peau de bête", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : +1 à la CA (et 1d6 PV temporaires de plus, à ajouter).", ca=1,
+   notes=["+1d6 PV temporaires supplémentaires à l'activation"])
+_e("longues_dents", "Métamorphose : Longues dents", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : par une action bonus à chaque tour, morsure 1d6 + Force dégâts perforants.",
+   notes=["Action bonus : morsure 1d6 + For perforants"])
+_e("pas_rapides", "Métamorphose : Pas rapides", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : +3 m de vitesse ; réaction pour s'écarter de 3 m sans attaque d'opportunité.",
+   vitesse_bonus=3.0, notes=["Réaction : 3 m sans attaque d'opportunité"])
+_e("chasse_sauvage", "Métamorphose : Chasse sauvage", "🐾", "Aptitude", _FERAL, "1 minute",
+   "Apparence bestiale : avantage aux tests de Sagesse ; aucune créature à 9 m n'a l'avantage contre vous.",
+   notes=["Avantage aux tests de Sagesse", "Pas d'avantage aux attaques contre vous à 9 m"])
+# v54 : transformations d'espèce (tuile de race → effet actif pendant la durée)
+_AAS = "Espèce Aasimar (Révélation céleste)"
+_e("revelation_ailes", "Révélation : ailes célestes", "🪽", "Aptitude", _AAS, "1 minute",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse ; une fois par tour, dégâts radiants supplémentaires "
+   "égaux à votre bonus de maîtrise.", vol="marche",
+   notes=["Une fois par tour : + bonus de maîtrise dégâts radiants"])
+_e("revelation_rayonnement", "Révélation : rayonnement", "🌟", "Aptitude", _AAS, "1 minute",
+   "Lumière vive 3 m (faible 3 m de plus) ; à la fin de chacun de vos tours, chaque créature à 3 m subit des "
+   "dégâts radiants égaux à votre bonus de maîtrise ; une fois par tour, + bonus de maîtrise dégâts radiants.",
+   notes=["Fin de votre tour : dégâts radiants (bonus de maîtrise) à 3 m",
+          "Une fois par tour : + bonus de maîtrise dégâts radiants"])
+_e("revelation_linceul", "Révélation : linceul nécrotique", "🦇", "Aptitude", _AAS, "1 minute",
+   "À l'activation, les créatures non alliées à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de "
+   "votre prochain tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre bonus de maîtrise.",
+   notes=["Une fois par tour : + bonus de maîtrise dégâts nécrotiques"])
+_e("ame_radieuse_2014", "Âme radieuse", "🪽", "Aptitude", "Aasimar protecteur", "1 minute",
+   "Vitesse de vol de 9 m ; une fois par tour, dégâts radiants supplémentaires égaux à votre niveau.", vol=9.0,
+   notes=["Une fois par tour : + niveau dégâts radiants"])
+_e("consomption_radiante_2014", "Consomption radiante", "🌟", "Aptitude", "Aasimar fléau", "1 minute",
+   "Lumière vive 3 m ; à la fin de chacun de vos tours, vous et chaque créature à 3 m subissez des dégâts radiants "
+   "égaux à la moitié de votre niveau ; une fois par tour, + niveau dégâts radiants.",
+   notes=["Fin de votre tour : dégâts radiants (moitié du niveau) à 3 m, vous compris",
+          "Une fois par tour : + niveau dégâts radiants"])
+_e("voile_necrotique_2014", "Voile nécrotique", "🦇", "Aptitude", "Aasimar déchu", "1 minute",
+   "À l'activation, les créatures à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de votre prochain "
+   "tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre niveau.",
+   notes=["Une fois par tour : + niveau dégâts nécrotiques"])
+_e("vol_draconique", "Vol draconique", "🐉", "Aptitude", "Espèce Drakéide (2024)", "10 minutes",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse ; elles disparaissent si vous êtes neutralisé.",
+   vol="marche", notes=["Prend fin si vous êtes neutralisé"])                       # v54 : vitesses spéciales
+_e("vol_gemme", "Vol gemme", "💎", "Aptitude", "Espèce Drakéide diamantin", "1 minute",
+   "Ailes spectrales : vitesse de vol égale à votre vitesse de marche, vol stationnaire possible.",
+   vol="marche", notes=["Vol stationnaire"])
+_e("forme_de_geant", "Forme de géant", "⛰️", "Aptitude", "Espèce Goliath (2024)", "10 minutes",
+   "Taille G : avantage aux tests de Force et +3 m de vitesse.", vitesse_bonus=3.0,
+   notes=["Taille G", "Avantage aux tests de Force"])
+_e("forme_hybride", "Forme hybride", "🦊", "Aptitude", "Espèce Kitsune", "1 minute",
+   "Oreilles, queues et traits de renard : avantage aux tests de Charisme (Tromperie) et (Persuasion).",
+   notes=["Avantage en Tromperie et Persuasion"])
+_e("protection_chromatique", "Protection chromatique", "🐉", "Aptitude", "Espèce Drakéide chromatique", "1 minute",
+   "Immunité au type de dégâts de votre ascendance chromatique.",
+   notes=["Immunité au type de dégâts de l'ascendance"])
+_e("connaissance_pierre", "Connaissance de la pierre", "🪨", "Aptitude", "Espèce Nain (2024)", "10 minutes",
+   "Perception des vibrations sur 18 m, tant que vous êtes sur une surface de pierre ou la touchez.",
+   notes=["Perception des vibrations 18 m (sur la pierre)"])
 _e("desengagement", "Désengagement", "↩️", "Aptitude", "Action (PHB)", "Jusqu'à la fin du tour",
    "Votre déplacement ne provoque pas d'attaque d'opportunité pour le reste du tour.",
    notes=["Pas d'attaque d'opportunité"])
@@ -655,3 +817,8 @@ def tooltip_html(key: str, accent: str = "") -> str:
     return "".join(parts)
 
 from . import mechanics as _mechanics  # noqa: E402,F401  (enregistre résistances, potions, sorts complémentaires)
+
+from .class_tiles_mains import EFFECTS as _HAND_EFFECTS  # noqa: E402  (v53 : états des tuiles écrites à la main)
+for _k, _n, _i, _c, _s, _d, _desc, _m in _HAND_EFFECTS:
+    if _k not in EFFECTS:
+        _e(_k, _n, _i, _c, _s, _d, _desc, **_m)

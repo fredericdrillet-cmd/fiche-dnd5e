@@ -29,7 +29,7 @@ def slot_choices(engine, spell: dict, class_name: str = "") -> list[tuple[int, s
         vals = engine.spell_values(spell["nom"], lvl, class_name) or {}
         what = ("dégâts {} {}".format(vals["degats"], vals.get("type_degats", "")).strip() if vals.get("degats") else
                 "soins {}".format(vals["soins"]) if vals.get("soins") else "")
-        pact = " (emplacement de Pacte)" if count and lvl == plvl else ""
+        pact = " (emplacement de Pacte)" if count and lvl == plvl and engine.lowest_free_slot(lvl) == "pacte" else ""
         label = "Niveau {}{}{}{}".format(lvl, pact, " — sort de base" if lvl == base else " — surclassé",
                                          " — " + what if what else "")
         out.append((lvl, label))
@@ -49,6 +49,46 @@ def choose_slot_level(win, engine, spell: dict, class_name: str = "") -> Optiona
                         "Choisissez le niveau de l'emplacement à dépenser (les dégâts et effets sont recalculés) :",
                         list(labels))
     return labels.get(picked) if picked else None
+
+
+def ask_cast_mode(win, engine, name: str, cls: str = "", ritual_only: bool = False,
+                  use_slot: bool = True) -> Optional[str]:
+    """v54 : mode de lancement — "" (normal / emplacement), "rituel" (+10 minutes), "rituel_rapide" (Grimoire
+    éveillé) ; None si le lancement est impossible (combat, sort non préparé…) ou annulé."""
+    spell = engine.db.find_spell(name) or {}
+    if not spell.get("niveau") and not ritual_only:
+        return ""
+    m = engine.cast_modes(name, cls, ritual_only)
+    if m["raison"]:
+        win.statusBar().showMessage(m["raison"], 8000)
+        ask_yes_no(win, "Lancement impossible", m["raison"], yes="Compris", no="Fermer", default_no=False)
+        return None
+    if not use_slot and not ritual_only:              # sort accordé lancé sans emplacement : pas de question
+        return ""
+    opts: list[tuple[str, str]] = []
+    if m["rituel"]:
+        opts.append(("📖 En rituel — +10 minutes d'incantation, sans emplacement", "rituel"))
+    if m["rituel_rapide"]:
+        opts.append(("📖 Grimoire éveillé — rituel au temps d'incantation normal, sans emplacement "
+                     "(1 fois par repos long)", "rituel_rapide"))
+    if m["emplacement"] and (not opts or engine.slot_plan(int(spell.get("niveau") or 1))["disponible"]):
+        opts.append(("✦ Avec un emplacement de sort", ""))
+    if not opts:
+        return ""
+    if len(opts) == 1:
+        label, mode = opts[0]
+        if mode == "rituel":
+            win.statusBar().showMessage("{} : lancé en rituel (+10 minutes, sans emplacement).".format(
+                spell.get("nom", name)), 6000)
+        elif m["note"]:
+            win.statusBar().showMessage(m["note"], 6000)
+        return mode
+    picked = ask_choice(win, "Lancer « {} »".format(spell.get("nom", name)),
+                        "Sort rituel : comment le lancer ?" + ("\n" + m["note"] if m["note"] else ""),
+                        [o[0] for o in opts])
+    if not picked:
+        return None
+    return dict(opts)[picked]
 
 
 def counter_flow(win, engine, name: str, level: int) -> str:
@@ -79,6 +119,9 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
     if not res:
         return ""
     mode = res["mode"]
+    maxed = engine.apply_max_damage(res) if hasattr(engine, "apply_max_damage") else ""
+    if maxed:                                             # v54 : Potion de puissance maximale / Pic de magie sauvage
+        win.statusBar().showMessage("{} : dés de dégâts au maximum pour {}.".format(maxed, res["nom"]), 10000)
     if mode == "reserve":                                 # v52 : Sommeil, Couleurs dansantes (2014)
         r = roll_damage_dialog(win, res["reserve"])
         if r is not None:
@@ -95,6 +138,8 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
                 attack_flow(spec, res["rayon_degats"])
         else:
             attack_flow(res["attaque"], res["degats"])
+        if res.get("explosion") is not None:            # v54 : Couteau de glace — explosion à JS, touché ou non
+            roll_damage_dialog(win, res["explosion"])
     elif mode == "sauvegarde":
         dd = "DD {} de sauvegarde de {}".format(res["dd"], res["carac"]) if res["dd"] else \
             "Jet de sauvegarde de {}".format(res["carac"])
@@ -106,7 +151,8 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
             if ask_yes_no(win, "Jet de sauvegarde — " + dd, text + "\n\nLes cibles font leur jet. Lancer les dégâts ?",
                           yes="Lancer les dégâts", no="Fermer", default_no=False):
                 spec = res["degats"]
-                spec.note = "Échec : dégâts complets. Réussite : {}".format(res["reussite"].lower())
+                if not getattr(spec, "save", None):      # v54 : sinon DD et demi-dégâts affichés par la fenêtre
+                    spec.note = "Échec : dégâts complets. Réussite : {}".format(res["reussite"].lower())
                 r = roll_damage_dialog(win, spec)
                 if r is not None:                         # v40 : demi-dégâts affichés pour les cibles qui réussissent
                     full = r.total

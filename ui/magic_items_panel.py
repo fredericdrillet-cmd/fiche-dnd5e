@@ -1,25 +1,24 @@
 """
-Sous-onglet « Équipement & objets magiques » de l'Inventaire.
+Sous-onglet « Objets magiques » de l'Inventaire (v53 : un chercheur).
 
-    - catalogue : objets chargés depuis data/objets_magiques.json (filtres type / rareté / harmonisation, recherche) ;
-    - équipement porté : objets ajoutés, avec case « équipé », badge interactif d'harmonisation (3 objets maximum,
-      davantage avec les aptitudes de l'Artificier), bonus et prérequis vérifiés ;
-    - les bonus automatiques (CA, jets de sauvegarde) ne s'appliquent que si l'objet est équipé ET harmonisé (si requis).
+    - catalogue : objets chargés depuis data/objets_magiques.json (filtres type / rareté / harmonisation, recherche),
+      ajout rapide et objet sur mesure, fiche de l'objet ;
+    - l'objet ajouté arrive dans l'inventaire (sous-onglet « Équipement ») : on l'y équipe ; un objet qui exige
+      l'harmonisation est harmonisé tant qu'il est équipé (jauge sous le mannequin).
 """
 from __future__ import annotations
 
 import html
+import re
 
-from PyQt6.QtCore import QStringListModel, Qt, QTimer
+from PyQt6.QtCore import QStringListModel, Qt
 from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QDoubleSpinBox, QFrame, QGroupBox,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget, QTextBrowser,
                              QVBoxLayout, QWidget)
 
 from core.rules import norm
 from . import theme
-from .common import BaseTab, bulk_fill, cell, check_item, fill_combo, make_label, rich_tip, style_table
-from .game_widgets import use_consumable
-from .orbs import OrbBar
+from .common import BaseTab, bulk_fill, cell, fill_combo, make_label, rich_tip, style_table
 
 ALL_TYPES, ALL_RARITIES = "Tous les types", "Toutes les raretés"
 RARITY_ORDER = ["commun", "peu commun", "rare", "très rare", "légendaire", "artefact", "variable", "autre"]
@@ -127,6 +126,14 @@ def _power_fields(spell_names: list[str]) -> tuple[QWidget, dict]:
     f["js"].setRange(0, 3)
     f["js"].setPrefix("Bonus aux jets de sauvegarde +")
     g.addWidget(f["js"], 2, 0, 1, 2)
+    # v53 : avantage / désavantage aux compétences, aux jets de sauvegarde et à l'initiative
+    from core.item_passives import ADVANTAGE_TARGETS
+    f["adv"] = checklist(ADVANTAGE_TARGETS)
+    f["dis"] = checklist(ADVANTAGE_TARGETS)
+    g.addWidget(QLabel("Avantage à…"), 5, 0)
+    g.addWidget(QLabel("Désavantage à…"), 5, 1)
+    g.addWidget(f["adv"], 6, 0)
+    g.addWidget(f["dis"], 6, 1)
     f["spell"] = QComboBox()
     f["spell"].setEditable(True)
     f["spell"].addItems(["— aucun sort —"] + spell_names)
@@ -157,8 +164,14 @@ def _checked(lst) -> list[str]:
             if lst.item(i).checkState() == Qt.CheckState.Checked]
 
 
+CUSTOM_CASES = [("", "Case : automatique (d'après le nom)"), ("tete", "Case : tête"), ("amulette", "Case : amulette"),
+                ("cape", "Case : cape, manteau"), ("vetements", "Case : vêtements"), ("gants", "Case : gants"),
+                ("ceinture", "Case : ceinture"), ("bottes", "Case : bottes"), ("anneau", "Case : anneau"),
+                ("tatouage", "Case : tatouage"), ("aucune", "Case : aucune (objet porté sans case)")]
+
+
 def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = None,
-                    spell_names: list[str] | None = None) -> dict | None:
+                    spell_names: list[str] | None = None, armor_names: list[str] | None = None) -> dict | None:
     """Formulaire « Objet sur mesure » en une fenêtre : nom, type, rareté (peu commun par défaut), case
     « Harmonisation requise », description courte, poids, bonus de CA. Renvoie le dictionnaire ou None."""
     from .dialogs import BlurBackdrop, ConfirmDialog
@@ -166,7 +179,10 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
     dialog = ConfirmDialog(parent, "Objet sur mesure", "Seul le nom est obligatoire ; les autres champs ont des "
                            "valeurs par défaut.", yes="Créer et ajouter", no="Annuler", default_no=False)
     w = {"nom": QLineEdit(name), "type": QComboBox(), "rarete": QComboBox(), "lien": QCheckBox("Harmonisation requise"),
-         "description": QLineEdit(), "poids": QDoubleSpinBox(), "ca": QSpinBox()}
+         "description": QLineEdit(), "poids": QDoubleSpinBox(), "ca": QSpinBox(), "case": QComboBox()}
+    w["case"].addItems([lab for _k, lab in CUSTOM_CASES])        # v54 : case du personnage (vêtement magique…)
+    w["case"].setToolTip("Emplacement occupé une fois équipé ; « automatique » le déduit du nom (robe -> vêtements, "
+                         "cape -> cape…). Un vêtement magique ne compte pas comme une armure.")
     w["nom"].setPlaceholderText("Nom de l'objet")
     w["type"].addItems(CUSTOM_TYPES)
     w["rarete"].addItems(CUSTOM_RARITIES)
@@ -187,7 +203,7 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
     if lay is not None:
         pos = max(0, lay.count() - 1)
         row = QHBoxLayout()
-        for k in ("type", "rarete"):
+        for k in ("type", "rarete", "case"):
             row.addWidget(w[k])
         row2 = QHBoxLayout()
         for k in ("poids", "ca"):
@@ -203,6 +219,19 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
         lay.insertWidget(pos + 5, wbox)
     wbox.setVisible(w["type"].currentText() == "Arme")
     w["type"].currentTextChanged.connect(lambda t: wbox.setVisible(t == "Arme"))
+    abox = QWidget()                                     # v53 : armure / bouclier sur mesure
+    al = QHBoxLayout(abox)
+    al.setContentsMargins(0, 0, 0, 0)
+    armor_base = QComboBox()
+    armor_base.addItems(armor_names or [])
+    armor_base.setToolTip("Armure (ou bouclier) de base : sa CA, sa catégorie, sa force requise et son désavantage "
+                          "en Discrétion s'appliquent ; le bonus de CA ci-dessus s'y ajoute.")
+    al.addWidget(QLabel("Armure de base :"))
+    al.addWidget(armor_base, 1)
+    if lay is not None:
+        lay.insertWidget(pos + 5, abox)
+    abox.setVisible(w["type"].currentText() == "Armure")
+    w["type"].currentTextChanged.connect(lambda t: abox.setVisible(t == "Armure"))
     pbox, pf = _power_fields(spell_names or [])                  # v52 : pouvoirs (tous types d'objets)
     if lay is not None:
         lay.insertWidget(pos + 6, QLabel("<b>Pouvoirs de l'objet</b> (facultatif)"))
@@ -215,12 +244,13 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
             backdrop.dispose()
     data = {"nom": w["nom"].text().strip(), "type_": w["type"].currentText(), "rarete": w["rarete"].currentText(),
             "lien": w["lien"].isChecked(), "description": w["description"].text(), "poids": w["poids"].value(),
-            "ca": w["ca"].value()}
+            "ca": w["ca"].value(), "case": CUSTOM_CASES[max(0, w["case"].currentIndex())][0]}
     imm = _checked(pf["imm"])
     use = SPELL_USES[pf["use"].currentIndex()][0]
     spell = pf["spell"].currentText().strip()
     data.update(resistances=_checked(pf["res"]), immunites=[k for k in imm if not k.startswith("etat:")],
                 immunites_etats=[k[5:] for k in imm if k.startswith("etat:")], js_bonus=pf["js"].value(),
+                avantages=_checked(pf["adv"]), desavantages=_checked(pf["dis"]),
                 sort=spell if spell in (spell_names or []) else "",
                 charges=pf["charges"].value() if use == "n" else 1 if use == "1" else 0)
     if data["type_"] == "Arme" and weapon_names:
@@ -231,6 +261,8 @@ def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = Non
                 extras.append({"des": d, "type": kind.currentText(), "condition": EXTRA_WHEN[when.currentIndex()][0],
                                "note": note.text().strip()})
         data.update(base=wf["base"].currentText(), bonus=wf["bonus"].currentIndex(), degats_sup=extras)
+    if data["type_"] == "Armure" and armor_names:        # v53 : armure de base + bonus de CA (+0 à +3)
+        data.update(base=armor_base.currentText(), bonus=w["ca"].value())
     return data
 
 
@@ -251,12 +283,58 @@ def ask_gear_base(win, engine, item: dict) -> str:
                       .format(what if what != "bouclier" else "pièce d'équipement", prec), options)
 
 
+def ask_evolution(win, engine) -> None:
+    """v54 : objet qui évolue tout juste ajouté — état de départ (Dormant / Endormi par défaut)."""
+    if not engine.ch.objets_magiques:
+        return
+    index = len(engine.ch.objets_magiques) - 1
+    states = engine.evolution_states(engine.ch.objets_magiques[index])
+    if not states:
+        return
+    from .dialogs import ask_choice
+    picked = ask_choice(win, engine.ch.objets_magiques[index].get("nom", ""),
+                        "Cet objet évolue au fil de la campagne. Dans quel état est-il ? (modifiable plus tard : "
+                        "clic droit sur l'objet dans l'inventaire)", states)
+    if picked:
+        engine.set_evolution_state(index, picked)
+
+
+def scroll_spells(engine, level: int) -> list[str]:
+    """Sorts de ce niveau proposés pour un parchemin (édition de la fiche)."""
+    want = engine.sheet_edition == 2024
+    return sorted((s for s, sp in engine.db.spells.items() if int(sp.get("niveau") or 0) == level
+                   and want == ("(2024)" in s or sp.get("edition") == 2024)), key=norm)
+
+
+def scroll_level(name: str) -> int | None:
+    """Niveau d'un « Parchemin de sort (niveau N) » du catalogue (0 = sort mineur) ; None sinon."""
+    n = norm(name)
+    if not n.startswith("parchemin de sort"):
+        return None
+    m = re.search(r"niveau (\d)", n)
+    return int(m.group(1)) if m else 0
+
+
+def add_scroll(win, engine, level: int) -> str:
+    """v54 : parchemin de sort — le joueur choisit le sort (comme le clic droit de l'inventaire)."""
+    from .dialogs import ask_choice
+    names = scroll_spells(engine, level)
+    spell = ask_choice(win, "Parchemin de sort", "Sort du parchemin :", names) if names else ""
+    return engine.create_spell_scroll(spell) if spell else ""
+
+
 def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
     """Ajoute un objet du catalogue ; une arme / armure / un bouclier magique demande d'abord son objet de base.
     Renvoie le nom affiché (« » si annulé)."""
+    level = scroll_level(item.get("nom", ""))
+    if level is not None:
+        return add_scroll(win, engine, level)
     if engine.magic_gear_kind(item):
         base = ask_gear_base(win, engine, item)
-        return engine.add_magic_gear(item["nom"], base, bonus) if base else ""
+        label = engine.add_magic_gear(item["nom"], base, bonus) if base else ""
+        if label:
+            ask_evolution(win, engine)
+        return label
     if not engine.add_magic_item(item["nom"], bonus):
         return ""
     from core.item_passives import needs_resistance_choice, DAMAGE_TYPES
@@ -266,6 +344,18 @@ def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
                             "hasard) ?", [t.capitalize() for t in DAMAGE_TYPES])
         if picked:
             engine.ch.objets_magiques[-1]["resistance_choisie"] = picked.lower()
+    kind = engine.tattoo_choice(item["nom"]) or ("palier" if engine.rarity_choice_needed(item) else "")   # v53
+    if kind and engine.ch.objets_magiques:
+        from .dialogs import ask_choice
+        if kind == "palier":
+            picked = ask_choice(win, item["nom"], "Rareté de l'objet (elle fixe son effet : CA du tatouage, bonus "
+                                "+1 / +2 / +3 aux sorts) :", ["Peu commun", "Rare", "Très rare"])
+        else:
+            picked = ask_choice(win, item["nom"], "Sort contenu dans le tatouage (niveau 5 au plus) :",
+                                engine.spell_tattoo_options())
+        if picked:
+            engine.set_tattoo_choice(len(engine.ch.objets_magiques) - 1, picked)
+    ask_evolution(win, engine)
     elements = engine.item_rules(item)["elements"]
     entry = engine.ch.objets_magiques[-1] if engine.ch.objets_magiques else {}
     if elements and entry.get("nom") == item["nom"]:     # v52 : nombre de perles… indiqué par le joueur
@@ -346,7 +436,7 @@ class MagicItemsPanel(BaseTab):
         self.bonus_label = make_label("Bonus :")
         self.bonus_combo = QComboBox()
         self.bonus_combo.addItems(["+1", "+2", "+3"])
-        self.add_btn = QPushButton("Ajouter à l'équipement ▶")
+        self.add_btn = QPushButton("Ajouter à l'inventaire ▶")
         add.addWidget(self.bonus_label)
         add.addWidget(self.bonus_combo)
         add.addStretch(1)
@@ -354,40 +444,19 @@ class MagicItemsPanel(BaseTab):
         ll.addLayout(add)
         root.addWidget(lib, 3)
 
-        # ---------------- droite : équipement magique porté + harmonisation
+        # ---------------- droite : fiche de l'objet (v53 : l'objet ajouté va dans l'inventaire, sous-onglet
+        # « Équipement » — c'est là qu'on l'équipe ; l'harmonisation se lit sous le mannequin)
         right = QVBoxLayout()
-        worn = QGroupBox("Équipement, objets magiques")
-        wl = QVBoxLayout(worn)
-        att = QHBoxLayout()
-        att.addWidget(make_label("Harmonisation", "head"))
-        # affichage seul : sphères pleines = emplacements libres ; on (dés)harmonise avec les badges du tableau
-        self.attune_orbs = OrbBar("harmonisation", per_row=6, interactive=False)
-        self.attune_left = make_label("", "stat")
-        att.addWidget(self.attune_orbs)
-        att.addWidget(self.attune_left)
-        att.addStretch(1)
-        wl.addLayout(att)
-        self.table = self._table(["Équipé", "Objet", "Bonus", "Harmonisation", "Condition"], stretch=1)
-        wl.addWidget(self.table)
-        self.effects = make_label("", "head", wrap=True)
-        wl.addWidget(self.effects)
-        self.remove_btn = QPushButton("Retirer l'objet sélectionné")
-        self.remove_btn.setProperty("role", "danger")
-        self.use_btn = QPushButton("🧪 Boire / utiliser")
-        self.use_btn.setToolTip(rich_tip("Utiliser un consommable", "Potions, huiles, élixirs : l'effet officiel "
-                                         "s'applique immédiatement (soins, Force de géant, Hâte, purge du poison…) "
-                                         "et l'objet est consommé."))
-        row_btns = QHBoxLayout()
-        row_btns.addWidget(self.use_btn)
-        row_btns.addWidget(self.remove_btn)
-        wl.addLayout(row_btns)
-        right.addWidget(worn, 3)
+        self.where = make_label("Les objets ajoutés arrivent dans l'inventaire (sous-onglet « 🎒 Équipement ») : "
+                                "équipez-les depuis le sac ou le mannequin. Un objet qui exige l'harmonisation "
+                                "prend un emplacement d'harmonisation dès qu'il est équipé.", "muted", wrap=True)
+        right.addWidget(self.where)
         det = QGroupBox("Détail de l'objet")
         dl = QVBoxLayout(det)
         self.detail = QTextBrowser()
         dl.addWidget(self.detail)
-        right.addWidget(det, 2)
-        root.addLayout(right, 4)
+        right.addWidget(det, 1)
+        root.addLayout(right, 2)
 
         self.type_combo.activated.connect(lambda _=0: self._fill_library())
         self.rarity_combo.activated.connect(lambda _=0: self._fill_library())
@@ -396,15 +465,11 @@ class MagicItemsPanel(BaseTab):
         self.library.currentCellChanged.connect(lambda r, c, pr, pc: self._on_library_select(r))
         self.library.cellDoubleClicked.connect(lambda r, c: self._on_add())
         self.add_btn.clicked.connect(self._on_add)
-        self.remove_btn.clicked.connect(self._on_remove)
         self.quick.textEdited.connect(self._on_quick_text)
         self.quick.returnPressed.connect(self._on_quick_add)
         self.completer.activated.connect(self._on_quick_pick)
         self.quick_add.clicked.connect(self._on_quick_add)
         self.custom_btn.clicked.connect(lambda: self._on_custom(self.quick.text()))
-        self.use_btn.clicked.connect(lambda: use_consumable(self.win, "objet", self.table.currentRow()))
-        self.table.currentCellChanged.connect(lambda r, c, pr, pc: self._show_worn(r))
-        self.table.cellClicked.connect(self._on_table_click)
         self._lib_rows: list[str] = []
         self.bonus_label.setVisible(False)
         self.bonus_combo.setVisible(False)
@@ -434,9 +499,10 @@ class MagicItemsPanel(BaseTab):
             for r, i in enumerate(items):
                 tip = "{} — {}".format(i["nom"], i["description"][:300])   # le détail complet est dans le panneau
                 kind_txt = i["type"] + (" ({})".format(i["precision"]) if i["precision"] else "")
-                self.library.setItem(r, 0, cell(i["nom"], "left", tip))
+                rc = theme.rarity_color(i["rarete"], t, theme.table_bgs(t))             # v53 : couleur de la rareté
+                self.library.setItem(r, 0, cell(i["nom"], "left", tip, rc, bold=True))
                 self.library.setItem(r, 1, cell(kind_txt, "center", tip))
-                self.library.setItem(r, 2, cell(i["rarete"], "center", tip))
+                self.library.setItem(r, 2, cell(i["rarete"], "center", tip, rc))
                 self.library.setItem(r, 3, cell("✦" if i["lien"] else "—", "center",
                                                 i["condition"] or ("Harmonisation requise" if i["lien"] else
                                                                    "Aucune harmonisation"),
@@ -521,7 +587,8 @@ class MagicItemsPanel(BaseTab):
         spells = sorted((n for n, sp in self.db.spells.items()
                          if (self.engine.sheet_edition == 2024) == ("(2024)" in n or sp.get("edition") == 2024)),
                         key=norm)
-        data = ask_custom_item(self.win, name.strip(), weapon_names=weapons, spell_names=spells)
+        armors = [n for n in self.db.armors if n != "Aucune armure"] + sorted(getattr(self.db, "shields", {}) or {})
+        data = ask_custom_item(self.win, name.strip(), weapon_names=weapons, spell_names=spells, armor_names=armors)
         if not data:
             return
         real = self.engine.add_custom_magic_item(**data)
@@ -530,41 +597,9 @@ class MagicItemsPanel(BaseTab):
             self.quick.clear()
             self.changed()
 
-    # ------------------------------------------------------------------ équipement porté
-    def _on_remove(self):
-        self.engine.remove_magic_item(self.table.currentRow())
-        self.changed()
-
-    def _toggle_equipped(self, idx: int, checked: bool):
-        msg = ""
-        if 0 <= idx < len(self.ch.objets_magiques) and self.ch.objets_magiques[idx].get("base") and checked:
-            msg = self.engine.equip_magic_gear(idx)      # v45 : arme / armure -> case du mannequin
-        else:
-            self.engine.set_equipped(idx, checked)
-        if msg:
-            self.win.statusBar().showMessage(msg, 6000)
-        self.changed()
-
-    def _on_table_click(self, row: int, col: int):
-        """Toute la cellule « Équipé » est cliquable."""
-        if col == 0 and 0 <= row < len(self.ch.objets_magiques):
-            self._toggle_equipped(row, not self.ch.objets_magiques[row].get("equipe", True))
-
-    def _toggle_attune(self, idx: int, checked: bool):
-        self.engine.set_attuned(idx, checked)     # refusé si limite atteinte : le rafraîchissement rétablit l'état
-        QTimer.singleShot(0, self.changed)
-
-    def _show_worn(self, row: int):
-        from core import mechanics as M
-        self.use_btn.setEnabled(0 <= row < len(self.ch.objets_magiques)
-                                and M.is_consumable(self.ch.objets_magiques[row]["nom"]))
-        if 0 <= row < len(self.ch.objets_magiques):
-            entry = self.ch.objets_magiques[row]
-            item = self.engine.magic_item(entry["nom"])
-            if item:
-                self._show_item(item, entry)
-
     def _show_item(self, item: dict, entry: dict | None):
+        if entry and self.engine.evolution_states(entry):   # v54 : objet qui évolue — états atteints seulement
+            item = self.engine.entry_item(entry)
         state, _ = self.engine.attune_status(item["nom"])
         if item["lien"]:
             attune = "requise" + (" — {} {}".format(html.escape(item["condition"]), STATE_ICON[state])
@@ -576,18 +611,23 @@ class MagicItemsPanel(BaseTab):
             bonus.append("bonus choisi : +{}".format(entry["bonus"]))
         if item["ca"]:
             bonus.append("+{} à la CA".format(item["ca"]) + (" et aux jets de sauvegarde" if item["js"] else ""))
+        from core.automation import report_html          # v53 : automatique / proposé au jet / à la main
+        try:
+            report = report_html(self.engine.item_automation(item["nom"], entry))
+        except Exception:
+            report = ""
         self.detail.setHtml(
-            "<h3 style='color:{}'>{}</h3><p><i>{}{} — {} — {}</i></p><p><b>Harmonisation :</b> {}</p>{}<p>{}</p>".format(
-                theme.current().accent_text, html.escape(self.engine.magic_display_name(entry) if entry else item["nom"]),
+            "<h3 style='color:{}'>{}</h3><p><i>{}{} — {} — {}</i></p><p><b>Harmonisation :</b> {}</p>{}{}<p>{}</p>".format(
+                theme.rarity_color(item["rarete"]), html.escape(self.engine.magic_display_name(entry) if entry else item["nom"]),
                 html.escape(item["type"]), " ({})".format(html.escape(item["precision"])) if item["precision"] else "",
                 html.escape(item["rarete"]), html.escape(SOURCE_FR.get(item["source"], item["source"]) or "source inconnue")
                 + (" — {:g} kg".format(item["poids"]).replace(".", ",") if item.get("poids") else ""), attune,
-                "<p><b>Bonus :</b> {}</p>".format(html.escape(" ; ".join(bonus))) if bonus else "",
+                "<p><b>Bonus :</b> {}</p>".format(html.escape(" ; ".join(bonus))) if bonus else "", report,
                 html.escape(item["description"]).replace("\n", "<br/>")))
 
     # ------------------------------------------------------------------ rafraîchissement
     def refresh(self):
-        eng, db, ch, t = self.engine, self.db, self.ch, theme.current()
+        db = self.db
         types = [ALL_TYPES] + sorted({i["type"] for i in db.magic_items.values() if i["type"]})
         rarities = [ALL_RARITIES] + [r for r in RARITY_ORDER
                                      if any(rarity_group(i["rarete"]) == r for i in db.magic_items.values())]
@@ -597,54 +637,4 @@ class MagicItemsPanel(BaseTab):
                    self.rarity_combo.currentText() if self.rarity_combo.currentText() in rarities else ALL_RARITIES)
         self._fill_library()
 
-        # jauge d'harmonisation : sphères pleines = emplacements libres, vides = occupés par un objet harmonisé
-        limit, used = eng.attunement_limit(), eng.attuned_count()
-        self.attune_orbs.set_state(limit, used)
-        self.attune_left.setText("{} / {}".format(used, limit))
-        self.attune_orbs.setToolTip(rich_tip("Harmonisation", "{} objet(s) harmonisé(s) sur {} possibles. Les aptitudes "
-                                             "de l'Artificier (niv. 10, 14, 18) augmentent ce maximum.".format(used, limit)))
 
-        full = used >= limit
-        self.table.setRowCount(len(ch.objets_magiques))
-        for r, entry in enumerate(ch.objets_magiques):
-            item = eng.magic_item(entry["nom"])
-            label = eng.magic_display_name(entry)
-            tip = rich_tip("✨ " + label, (item or {}).get("description", "Objet absent du catalogue actuel.")[:600])
-            self.table.setItem(r, 0, check_item(entry.get("equipe", True), True, "Objet porté / équipé — cliquez"))
-            self.table.setItem(r, 1, cell("✨ " + label, "left", tip, t.accent_text, bold=bool(entry.get("equipe"))))
-            tier = eng.magic_gear_tier(item, entry) if item and entry.get("base") else 0
-            kind = eng.magic_gear_kind(item) if item and entry.get("base") else ""
-            bonus = ("+{} {}".format(tier, "toucher / dégâts" if kind == "arme" else "CA") if tier else
-                     "+{}".format(entry["bonus"]) if entry.get("bonus") else
-                     "+{} CA".format(item["ca"]) if item and item["ca"] else "—")
-            self.table.setItem(r, 2, cell(bonus, "center", tip, t.accent_text if bonus != "—" else None,
-                                          bold=bonus != "—"))
-            if item and item["lien"]:
-                # badge interactif : « ◇ Harmoniser » / « ✦ Harmonisé » (bouton à bascule stylé par le thème)
-                badge = QPushButton("✦ Harmonisé" if entry.get("harmonise") else "◇ Non harmonisé")
-                badge.setProperty("role", "attune")
-                badge.setCheckable(True)
-                badge.setChecked(bool(entry.get("harmonise")))
-                badge.setEnabled(bool(entry.get("harmonise")) or not full)
-                badge.setToolTip("Clic : {} cet objet ({} / {} objets harmonisés).".format(
-                    "déharmoniser" if entry.get("harmonise") else "harmoniser", used, limit) if badge.isEnabled() else
-                    "Maximum d'objets harmonisés atteint ({} / {}) : déharmonisez d'abord un autre objet.".format(
-                        used, limit))
-                badge.clicked.connect(lambda checked, i=r: self._toggle_attune(i, checked))
-                self.table.setCellWidget(r, 3, badge)
-            else:
-                self.table.removeCellWidget(r, 3)
-                self.table.setItem(r, 3, cell("—", "center", "Aucune harmonisation requise"))
-            state, _ = eng.attune_status(entry["nom"])
-            color = t.warn if state == "ko" else (t.muted if state == "?" else t.good)
-            cond = item["condition"] if item else ""
-            self.table.setItem(r, 4, cell("{} {}".format(STATE_ICON[state], cond) if cond else "—", "left", tip,
-                                          color if cond else None))
-        b = eng.magic_item_bonuses()
-        if b["ca"] or b["js"]:
-            self.effects.setText("Bonus actifs des objets (équipés et harmonisés) : CA {:+d} — jets de sauvegarde {:+d}"
-                                 .format(b["ca"], b["js"]))
-        else:
-            self.effects.setText("Aucun bonus de CA ni de jet de sauvegarde actif : un objet doit être équipé "
-                                 "(et harmonisé s'il l'exige).")
-        self.remove_btn.setEnabled(bool(ch.objets_magiques))

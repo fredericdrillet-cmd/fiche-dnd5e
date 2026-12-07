@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLi
 
 from core import rules as R
 from . import theme
-from .common import BaseTab, blocked, fill_combo, formula_html, formula_tip, make_label, rich_tip
+from .common import BaseTab, auto_report, auto_tip, blocked, fill_combo, formula_html, make_label, rich_tip
 from .race_portrait import RaceIllustration
 
 
@@ -20,17 +20,33 @@ class RaceTab(BaseTab):
 
         # ---------------- race
         rbox = self.race_box = QGroupBox("Race")
-        rl = QVBoxLayout(rbox)
+        from PyQt6.QtWidgets import QFrame, QScrollArea, QWidget
+        race_scroll = QScrollArea()                      # v54 : petit écran — la colonne défile au lieu de se
+        race_scroll.setWidgetResizable(True)             # chevaucher (portrait sur la source et les traits)
+        race_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        race_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        race_inner = QWidget()
+        rl = self.race_lay = QVBoxLayout(race_inner)
+        rl.setContentsMargins(0, 0, 4, 0)
+        race_scroll.setWidget(race_inner)
+        QVBoxLayout(rbox).addWidget(race_scroll)
         form = QGridLayout()
         self.race = QComboBox()
         self.sub = QComboBox()
         self.sub_label = make_label("Sous-race")
-        form.addWidget(make_label("Race"), 0, 0)
+        self.race_label = make_label("Race")
+        self.cards_mode = False                          # v53 : assistant — choix par cartes, sans menus
+        form.addWidget(self.race_label, 0, 0)
         form.addWidget(self.race, 0, 1)
         form.addWidget(self.sub_label, 1, 0)
         form.addWidget(self.sub, 1, 1)
         form.setColumnStretch(1, 1)
         rl.addLayout(form)
+        from .class_options import OptionSetsPanel           # v53 : lignées 2024, héritages, options d'espèce
+        self.race_opts = OptionSetsPanel(lambda: self.engine, self.changed, keys=lambda: {
+            st["key"] for st in self.engine.option_sets() if st["key"].startswith("espece:")},
+            locked=self._race_locked, stacked=True)
+        rl.addWidget(self.race_opts)
         # illustration 8 cm × 8 cm : sous le choix de la race, au-dessus des traits, centrée
         self.portrait = RaceIllustration()
         rl.addWidget(self.portrait, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -39,8 +55,10 @@ class RaceTab(BaseTab):
         rl.addWidget(make_label("Traits et pouvoirs (survolez pour le détail)", "muted"))
         self.traits = QListWidget()
         self.traits.setMouseTracking(True)
+        self.traits.setMinimumHeight(90)
         rl.addWidget(self.traits, 2)
         self.detail = QTextBrowser()
+        self.detail.setMinimumHeight(110)
         rl.addWidget(self.detail, 2)
         root.addWidget(rbox, 1)
 
@@ -70,6 +88,8 @@ class RaceTab(BaseTab):
         ll.addWidget(self.langs)
         self.add_lang = QPushButton("Noter les langues de l'historique")
         ll.addWidget(self.add_lang)
+        self.item_langs = make_label("", "muted", wrap=True)   # v53 : langues parlées grâce à un objet porté
+        ll.addWidget(self.item_langs)
         root.addWidget(lbox, 1)
 
         self.race.activated.connect(self._on_race)
@@ -118,12 +138,15 @@ class RaceTab(BaseTab):
             return
         if 0 <= row < len(self._traits):
             t = self._traits[row]
-            self.detail.setHtml("<h3 style='color:{}'>{}</h3><p>{}</p>".format(
-                theme.current().accent_text, html.escape(t["nom"]), formula_html(self.engine, t["description"])))
+            from core.automation import report_html
+            self.detail.setHtml("<h3 style='color:{}'>{}</h3><p>{}</p>{}".format(
+                theme.current().accent_text, html.escape(t["nom"]), formula_html(self.engine, t["description"]),
+                report_html(auto_report(self.engine, t["nom"], t["description"], "race"))))
 
     def _on_add_inv(self):
-        self.engine.add_background_gear()
-        self.changed()
+        from .dialogs import add_background_gear_dialog
+        if add_background_gear_dialog(self.win, self.engine):
+            self.changed()
 
     def _on_add_lang(self):
         bg = self.db.backgrounds.get(self.ch.historique)
@@ -145,6 +168,10 @@ class RaceTab(BaseTab):
         state = "" if have == allowed else "  — {} de trop".format(have - allowed) if have > allowed else \
             "  — {} à choisir".format(allowed - have)
         self.lang_count.setText("Langues choisies : {} / {}{}".format(have, allowed, state))
+        by_items = eng.item_languages()
+        self.item_langs.setText("Grâce à vos objets : " + ", ".join("{} ({})".format(l, o) for l, o in by_items)
+                                if by_items else "")
+        self.item_langs.setVisible(bool(by_items))
         self.lang_count.setStyleSheet("color: {}; font-weight: bold;".format(color))
         lines = ["Langues fixes (espèce, historique) : {}".format(len(eng.languages_fixed()))]
         lines += ["{} : {} au choix".format(src, n) for src, n in eng.language_grants()]
@@ -190,8 +217,19 @@ class RaceTab(BaseTab):
             w.setToolTip(self.GUIDED_TIP if self.guided else "")
         self.langs.setReadOnly(self.guided and self.engine.languages_missing() <= 0)
 
+    REST_CHOICES = ("espece:saison", "espece:savoir_astral")   # changeables après un repos long
+
+    def _race_locked(self, key: str) -> set:
+        """Mode guidé : un choix d'espèce fait (lignée, héritage…) ne se change plus, sauf ceux d'après repos."""
+        if getattr(self.win, "free_mode", False) or key in self.REST_CHOICES:
+            return set()
+        return set(next((st["chosen"] for st in self.engine.option_sets() if st["key"] == key), []))
+
     def refresh(self):
         self._apply_guided_locks()
+        self.race_opts.refresh()
+        if self.cards_mode:                               # v54 : assistant — ses propres choix d'espèce (pas en double)
+            self.race_opts.setVisible(False)
         self.mark_box(self.lang_box, "Langues", "race", "Langues")
         self._refresh_lang_count()
         from .common import indicator_qss
@@ -203,8 +241,8 @@ class RaceTab(BaseTab):
         races = eng.race_options()                                   # v52 : filtrées selon l'édition
         fill_combo(self.race, races, ch.race, tips=eng.edition_tips({n: db.races[n] for n in races}))
         subs = db.subraces_of(ch.race)
-        self.sub.setVisible(bool(subs))
-        self.sub_label.setVisible(bool(subs))
+        self.sub.setVisible(bool(subs) and not self.cards_mode)
+        self.sub_label.setVisible(bool(subs) and not self.cards_mode)
         if subs:
             fill_combo(self.sub, ["— aucune —"] + [s["nom"] for s in subs], ch.sous_race or "— aucune —")
         self.portrait.set_race(ch.race, ch.sous_race)
@@ -216,22 +254,23 @@ class RaceTab(BaseTab):
             bonus = (bonus + " ; " if bonus else "") + "{} au choix (sur des caractéristiques différentes, onglet " \
                 "Caractéristiques)".format(", ".join(R.fmt_bonus(v) for v in free))
         bonus = bonus or "aucun"
-        self.race_meta.setText("Source : {} — Vitesse : {} — Bonus de caractéristiques : {}".format(
-            race.get("source", "?"), eng.speed_text(), bonus))
+        others = eng.other_speeds_text()                 # v53 : nage, vol, escalade
+        self.race_meta.setText("Source : {} — Vitesse : {}{} — Bonus de caractéristiques : {}".format(
+            race.get("source", "?"), eng.speed_text(), " (" + others + ")" if others else "", bonus))
         self._traits = eng.race_traits()
         row = self.traits.currentRow()
         with blocked(self.traits):
             self.traits.clear()
             for tr in self._traits:
                 it = QListWidgetItem(tr["nom"])
-                it.setToolTip(formula_tip(eng, tr["nom"], tr["description"]))
+                it.setToolTip(auto_tip(eng, tr["nom"], tr["description"], "race"))   # v53 : automatique / à la main
                 self.traits.addItem(it)
             if self._traits:
                 self.traits.setCurrentRow(min(max(row, 0), len(self._traits) - 1))
         self._on_trait(self.traits.currentRow())
 
         bgs = eng.background_options()
-        fill_combo(self.bg, bgs, ch.historique, tips=eng.edition_tips({n: db.backgrounds[n] for n in bgs}))
+        fill_combo(self.bg, bgs, ch.historique, tips=eng.edition_tips({n: db.backgrounds[n] for n in bgs}))   # v54 : non officiel
         bg = db.backgrounds.get(ch.historique)
         if bg:
             skills = ", ".join(ch.competences_historique) or "—"

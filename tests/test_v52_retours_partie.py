@@ -87,11 +87,12 @@ class LevelUpChoiceTests(unittest.TestCase):
         sim = eng.simulate_level_up("Guerrier")
         sim.ch.find_class("Guerrier")["sous_classe"] = "Maître de guerre"
         sim.normalize()
-        self.assertEqual(eng.level_option_keys(sim), {"manoeuvres"})
+        self.assertEqual(eng.level_option_keys(sim), {"manoeuvres", "disciple_outil"})   # v53 : outil d'artisan
         rep = eng.level_up_report(sim, "Guerrier")
         self.assertIn("options", {m["kind"] for m in rep["dans_assistant"]})     # bloque « Confirmer »
         for i, n in enumerate(list(DB.maneuvers)[:3]):
             sim.set_class_option("manoeuvres", i, n)
+        sim.set_class_option("disciple_outil", 0, "Outils de forgeron")
         self.assertNotIn("options", {m["kind"] for m in eng.level_up_report(sim, "Guerrier")["dans_assistant"]})
 
     def test_more_maneuvers_at_level_7(self):

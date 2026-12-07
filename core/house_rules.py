@@ -35,8 +35,8 @@ RULES: tuple[HouseRule, ...] = (
         "Règle maison courante, inspirée de 2024", "Combat", False, True),
     HouseRule(
         "maitrises_armes_2014", "Maîtrises d'armes (bottes) sur l'arsenal 2014",
-        "Les propriétés de maîtrise de 2024 (Coup double, Entaille, Poussée, Ralentissement, Renversement, Sape, "
-        "Vexation, Effleurement) s'appliquent aux armes 2014 que le personnage maîtrise.",
+        "Les propriétés de maîtrise de 2024 (Coup double, Enchaînement, Écorchure, Ouverture, Poussée, Ralentissement, "
+        "Renversement, Sape) s'appliquent aux armes 2014 que le personnage maîtrise.",
         "Manuel des joueurs 2024", "Combat", False, True),
     HouseRule(
         "inspiration_heroique", "Inspiration héroïque (2024)",
@@ -56,6 +56,21 @@ RULES: tuple[HouseRule, ...] = (
         "supplémentaires des listes… Celles qui remplacent une aptitude (Ennemi favori, Explorateur expert, "
         "Conscience primordiale, Voile de la nature, Frappes bénies) ne s'appliquent pas. Fiches 2014 seulement.",
         "Chaudron des merveilles de Tasha (2020)", "Classes", True, False),
+    HouseRule(
+        "magie_sauvage_maison", "Pics de magie sauvage systématiques (table maison d100)",
+        "Ensorceleur de Magie sauvage : après chaque sort d'ensorceleur de niveau 1 ou plus, la fiche lance un d20 ; "
+        "sur un 1 (1 à 10 après Vague de chaos), elle lance le d100 sur la table maison de 100 effets (21-30 : table "
+        "du MD) et applique le résultat. Un pic par tour au plus ; un sort produit est lancé au niveau du sort "
+        "déclencheur (ou à son niveau minimal), sans concentration ni métamagie ; DD des autres effets : 10 + niveau "
+        "du sort. Désactivée : table du Manuel des joueurs, excès déclenchés par le MJ ou par Marée du chaos.",
+        "Règle maison de la table", "Classes", True, True),
+    HouseRule(
+        "encombrement_variante", "Encombrement détaillé (variante)",
+        "Au-delà de Force × 2,5 kg portés, le personnage est encombré (vitesse -3 m) ; au-delà de Force × 5 kg, il "
+        "est lourdement encombré (vitesse -6 m, désavantage aux tests de caractéristique, jets d'attaque et jets de "
+        "sauvegarde de Force, Dextérité et Constitution). Désactivée : seule la capacité de charge compte (au-delà, "
+        "vitesse réduite à 1,50 m).",
+        "Manuel des joueurs 2014 (règle optionnelle)", "Exploration", False, False),
 )
 BY_KEY: dict[str, HouseRule] = {r.cle: r for r in RULES}
 

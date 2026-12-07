@@ -31,12 +31,17 @@ class AbilitiesTab(BaseTab):
         self.reset_btn = QPushButton("Réinitialiser (8 partout)")
         self.reset_btn.setToolTip(rich_tip("Réinitialiser", "Remet toutes les valeurs à leur minimum et rend "
                                            "les 27 points."))
-        for b in (self.roll_btn, self.auto_btn, self.reset_btn):
-            top.addWidget(b)
-        top.addStretch(1)
-        self.points_label = make_label("", "stat")
-        top.addWidget(self.points_label)
+        self.points_label = make_label("", "head")       # v54 : sur la ligne des boutons — à côté du menu, il
+        top.addStretch(1)                                # élargissait la page de l'assistant (cartes coupées)
         root.addLayout(top)
+        btns = QHBoxLayout()                             # v53 : boutons sur leur ligne (rien ne sort à droite)
+        for b in (self.roll_btn, self.auto_btn, self.reset_btn):
+            btns.addWidget(b)
+        btns.addSpacing(12)
+        btns.addWidget(self.points_label)
+        btns.addStretch(1)
+        root.addLayout(btns)
+        self._top_row = top
         self.rolls_label = make_label("", "muted", wrap=True)
         root.addWidget(self.rolls_label)
 
@@ -44,6 +49,7 @@ class AbilitiesTab(BaseTab):
         box = QGroupBox("Caractéristiques")
         cards = QGridLayout(box)
         cards.setHorizontalSpacing(10)
+        self._cards_grid = cards
         self.rows: dict[str, dict] = {}
         for col, ab in enumerate(ABILITIES):
             w = {"buy": QWidget(), "minus": QPushButton("−"), "plus": QPushButton("+"), "value": center("8", "stat"),
@@ -58,8 +64,23 @@ class AbilitiesTab(BaseTab):
             cl.setSpacing(2)
             # en-tête : abréviation + dé de test (taille fixe, toujours au même endroit)
             top_row = QHBoxLayout()
-            top_row.addWidget(make_label(R.ABBR.get(ab, ab[:3].upper()), "abbr"))
-            top_row.addStretch(1)
+            top_row.setSpacing(6)
+            from .ability_icons import icon_button, icon_label   # v53 : symbole (plus grand), cliquable = test
+            if getattr(self.win, "no_dice", False) is True:
+                top_row.addWidget(icon_label(ab, 44))
+            else:
+                top_row.addWidget(icon_button(ab, 44, self._roll_check))
+            names = QVBoxLayout()                         # v53 : abréviation + badge, puis nom, sur l'en-tête
+            names.setSpacing(0)
+            abbr_row = QHBoxLayout()
+            abbr_row.setSpacing(6)
+            abbr_row.addWidget(make_label(R.ABBR.get(ab, ab[:3].upper()), "abbr"))
+            # v49 : badge de recommandation selon la classe / la sous-classe visée (infobulle : pourquoi)
+            w["badge"] = make_label("", "head")
+            abbr_row.addStretch(1)
+            names.addLayout(abbr_row)
+            names.addWidget(make_label(ab, "muted"))
+            top_row.addLayout(names, 1)
             w["d20"] = d20_button("Test de " + ab)
             w["d20"].clicked.connect(lambda _=False, a=ab: roll_dice(self.win, self.engine.ability_check_spec(a)))
             top_row.addWidget(w["d20"])
@@ -67,14 +88,12 @@ class AbilitiesTab(BaseTab):
                 retain_when_hidden(w["d20"], True)
                 w["d20"].setVisible(False)
             cl.addLayout(top_row)
-            cl.addWidget(make_label(ab, "muted"))
-            # v49 : badge de recommandation selon la classe / la sous-classe visée (infobulle : pourquoi)
-            w["badge"] = make_label("", "head", align=CENTER)
-            cl.addWidget(w["badge"])
-            # valeur finale + modificateur
-            cl.addWidget(w["total"])
+            cl.addWidget(w["badge"])                      # v54 : toute la largeur — l'abréviation n'est plus rognée
+            # valeur finale + modificateur, sur la même ligne (v53 : carte moins haute)
             mod_row = QHBoxLayout()
             mod_row.addStretch(1)
+            mod_row.addWidget(w["total"])
+            mod_row.addSpacing(8)
             mod_row.addWidget(w["mod"])
             mod_row.addStretch(1)
             cl.addLayout(mod_row)
@@ -96,22 +115,23 @@ class AbilitiesTab(BaseTab):
             gen_lay.setContentsMargins(0, 0, 0, 0)
             for key in ("buy", "roll", "manual"):
                 gen_lay.addWidget(w[key])
-            gen_lay.addWidget(w["cost"])
             cl.addWidget(gen)
             # bonus : race | améliorations / dons | divers — compacts, côte à côte
             parts = QGridLayout()
             parts.setHorizontalSpacing(6)
             parts.setVerticalSpacing(2)
-            for c, (h, tip) in enumerate((("Race", "Bonus racial (race, sous-race, bonus libres)"),
+            for c, (h, tip) in enumerate((("Coût", "Points dépensés pour cette valeur (achat de points)"),
+                                          ("Race", "Bonus racial (race, sous-race, bonus libres)"),
                                           ("Amél.", "Améliorations de caractéristiques et dons"),
                                           ("Divers", "Ajustement manuel (objet, bénédiction du MJ…)"))):
                 lab = make_label(h, "abpart", align=CENTER)
                 lab.setToolTip(tip)
                 parts.addWidget(lab, 0, c)
-            parts.addWidget(w["race"], 1, 0)
-            parts.addWidget(w["asi"], 1, 1)
-            parts.addWidget(w["misc"], 1, 2)
-            for c in range(3):
+            parts.addWidget(w["cost"], 1, 0)              # v53 : coût dans la ligne des bonus
+            parts.addWidget(w["race"], 1, 1)
+            parts.addWidget(w["asi"], 1, 2)
+            parts.addWidget(w["misc"], 1, 3)
+            for c in range(4):
                 parts.setColumnStretch(c, 1)
             cl.addLayout(parts)
             cards.addWidget(card, 0, col)
@@ -125,6 +145,16 @@ class AbilitiesTab(BaseTab):
         root.addWidget(box)
 
         # ---------------- bonus raciaux
+        # v53 : onglet Caractéristiques en Mode libre — encart replié quand rien n'est à choisir (page sans défilement)
+        self.compact_racial = False
+        self._racial_open = False
+        self.racial_toggle = QPushButton("▸ Bonus raciaux de caractéristiques")
+        self.racial_toggle.setProperty("role", "ghost")
+        self.racial_toggle.setToolTip(rich_tip("Bonus raciaux", "Afficher l'encart des bonus raciaux (règle libre "
+                                               "« +2 / +1 », variante +1 / +1 / +1)."))
+        self.racial_toggle.clicked.connect(self._open_racial)
+        self.racial_toggle.setVisible(False)
+        btns.insertWidget(btns.count() - 1, self.racial_toggle)
         rbox = self.racial_bonus_box = QGroupBox("Bonus raciaux de caractéristiques")
         rl = QVBoxLayout(rbox)
         self.race_info = make_label("", wrap=True)
@@ -136,11 +166,19 @@ class AbilitiesTab(BaseTab):
         self.free_labels = [make_label("+2"), make_label("+1"), make_label("+1")]
         free.addWidget(self.free_chk)
         free.addWidget(self.alt_chk)
-        for lab, cb in zip(self.free_labels, self.free_combos):
-            free.addWidget(lab)
-            free.addWidget(cb)
         free.addStretch(1)
         rl.addLayout(free)
+        picks = QHBoxLayout()                            # v53 : listes sur leur propre ligne, noms entiers
+        for lab, cb in zip(self.free_labels, self.free_combos):
+            try:
+                cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+                cb.setMinimumWidth(160)
+            except (AttributeError, TypeError):
+                pass
+            picks.addWidget(lab)
+            picks.addWidget(cb)
+        picks.addStretch(1)
+        rl.addLayout(picks)
         root.addWidget(rbox)
 
         self.warn = make_label("", "warn", wrap=True)
@@ -156,6 +194,18 @@ class AbilitiesTab(BaseTab):
         self.alt_chk.toggled.connect(self._on_alt_rule)
         for i, cb in enumerate(self.free_combos):
             cb.activated.connect(lambda _=0, k=i: self._on_free_pick(k))
+
+    def _roll_check(self, ab: str) -> None:
+        roll_dice(self.win, self.engine.ability_check_spec(ab))
+
+    def set_columns(self, n: int) -> None:
+        """v53 : cartes sur n colonnes (assistant de création : 3 × 2, sans défilement horizontal)."""
+        for i, ab in enumerate(ABILITIES):
+            card = self.rows[ab]["card"]
+            self._cards_grid.removeWidget(card)
+            self._cards_grid.addWidget(card, i // n, i % n)
+        for c in range(6):
+            self._cards_grid.setColumnStretch(c, 1 if c < n else 0)
 
     def _apply_guided_locks(self) -> None:
         """v52 : Mode guidé — valeurs de base et bonus raciaux fixés à la création ; seul un choix manquant
@@ -255,10 +305,31 @@ class AbilitiesTab(BaseTab):
         self.changed()
 
     # ------------------------------------------------------------------ rafraîchissement
+    def set_compact_layout(self) -> None:
+        """v53 : onglet Caractéristiques (Mode libre) — bonus raciaux repliés, boutons sur la ligne de la méthode,
+        pour tenir sans défilement en 16:9. L'assistant de création garde sa mise en page."""
+        self.compact_racial = True
+        top = self._top_row
+        for b in (self.points_label, self.roll_btn, self.auto_btn, self.reset_btn, self.racial_toggle):
+            top.insertWidget(top.count() - 1, b)         # v54 : le compteur de points revient sur cette ligne
+
+    def _open_racial(self) -> None:
+        self._racial_open = not self._racial_open
+        self.refresh()
+
     def refresh(self):
-        self.mark_box(self.racial_bonus_box, "Bonus raciaux de caractéristiques", "caracteristiques",
-                      "Bonus raciaux de caractéristiques")
+        pending = self.mark_box(self.racial_bonus_box, "Bonus raciaux de caractéristiques", "caracteristiques",
+                                "Bonus raciaux de caractéristiques")
         ch, eng = self.ch, self.engine
+        if self.compact_racial:                          # v53 : replié s'il n'y a rien à choisir (Mode libre)
+            self.layout().setSpacing(4)
+            show = bool(pending) or self._racial_open
+            self.racial_bonus_box.setVisible(show)
+            self.racial_toggle.setVisible(not pending)
+            self.racial_toggle.setText(("▾ " if show else "▸ ") + "Bonus raciaux de caractéristiques")
+        else:
+            self.racial_bonus_box.setVisible(True)
+            self.racial_toggle.setVisible(False)
         with blocked(self.method):
             self.method.setCurrentIndex(list(METHODS.values()).index(ch.methode))
         m = ch.methode
@@ -310,9 +381,8 @@ class AbilitiesTab(BaseTab):
             w["buy"].setVisible(m == "achat")
             w["roll"].setVisible(m == "des")
             w["manual"].setVisible(m == "manuel")
-            w["cost"].setText("Coût : {} pt{}".format(R.POINT_BUY_COST[score], "s" if R.POINT_BUY_COST[score] > 1
-                                                       else "") if m == "achat" else "")
-            w["cost"].setVisible(m == "achat")
+            w["cost"].setText("{} pt{}".format(R.POINT_BUY_COST[score], "s" if R.POINT_BUY_COST[score] > 1
+                                               else "") if m == "achat" else "—")
             w["race"].setText(R.fmt_bonus(race[ab]) if race[ab] else "—")
             w["asi"].setText(R.fmt_bonus(asi[ab]) if asi[ab] else "—")
             boosted = parts.get("effets", 0)
@@ -344,8 +414,8 @@ class AbilitiesTab(BaseTab):
         self.free_chk.setEnabled((not rule["libre_regle"] or ch.regle_libre) and rule.get("origine") != "historique")
         sub = eng.subrace()
         if rule.get("origine") == "historique":            # v52 : règle 2024
-            txt = "Historique {} (2024) : +2 et +1 (ou +1, +1, +1) parmi {}.".format(
-                ch.historique, ", ".join(rule["choix"]))
+            bg = ch.historique if ch.historique.endswith("(2024)") else ch.historique + " (2024)"   # v54 : pas en double
+            txt = "Historique {} : +2 et +1 (ou +1, +1, +1) parmi {}.".format(bg, ", ".join(rule["choix"]))
         elif rule["libre_regle"]:
             txt = "{} : aucun bonus fixe dans la base — répartissez +2 et +1 librement.".format(ch.race or "Race")
         else:
@@ -378,3 +448,4 @@ class AbilitiesTab(BaseTab):
         warns = [w for w in eng.warnings() if any(k in w for k in ("Budget", "valeurs", "bonus raciaux", "Multiclassage",
                                                                    "doit être"))]
         self.warn.setText("\n".join("⚠ " + w for w in warns))
+        self.warn.setVisible(bool(warns))                # v53 : pas de ligne vide sous les cartes

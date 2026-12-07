@@ -8,8 +8,8 @@ from PyQt6.QtWidgets import QAbstractItemView, QGroupBox, QHBoxLayout, QTableWid
 from core import rules as R
 from core.rules import ABILITIES
 from . import theme
-from .dice_dialog import d20_icon, roll_dice
-from .common import BaseTab, adv_badge, calc_tip, cell, check_item, make_label, rich_tip, style_table
+from .dice_dialog import d20_icon, hover_d20_column, roll_dice
+from .common import BaseTab, adv_badge, blocked, calc_tip, cell, check_item, make_label, rich_tip, style_table
 
 
 def fit_table_height(table) -> None:
@@ -33,6 +33,10 @@ class SkillsTab(BaseTab):
         ll = QVBoxLayout(left)
         self.status = make_label("", "muted", wrap=True)
         ll.addWidget(self.status)
+        from .class_options import OptionSetsPanel           # v54 : maîtrise de remplacement (doublons)
+        self.dup_panel = OptionSetsPanel(lambda: self.engine, lambda: self.changed(), keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"].startswith("doublon:")})
+        ll.addWidget(self.dup_panel)
         self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(["Maîtrise", "Expertise", "Compétence", "Carac.", "Bonus", "Source",
                                               "Av. / Désav.", "Jet"])
@@ -41,6 +45,36 @@ class SkillsTab(BaseTab):
         self.table.setCursor(Qt.CursorShape.PointingHandCursor)
         self.table.cellClicked.connect(self._on_skill_click)      # clic n'importe où sur la ligne
         ll.addWidget(self.table)
+        # v53 : outils et véhicules maîtrisés — bonus, expertise (outils de voleur du Roublard), jet
+        self.tools_box = QGroupBox("Outils et véhicules")
+        tl = QVBoxLayout(self.tools_box)
+        # v54 : maîtrises d'outils au choix (classe, historique, espèce) — nombre limité, indiqué
+        self.tool_panel = OptionSetsPanel(lambda: self.engine, lambda: self.changed(), keys=lambda: {
+            s["key"] for s in self.engine.option_sets() if s["key"].startswith("outil:")})
+        tl.addWidget(self.tool_panel)
+        self.tools_table = QTableWidget(0, 6)
+        self.tools_table.setHorizontalHeaderLabels(["Outil / véhicule", "Carac.", "Bonus", "Expertise", "Source",
+                                                    "Jet"])
+        self.tools_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        style_table(self.tools_table, stretch_col=0, row_h=26 if compact else 30)
+        self.tools_table.cellClicked.connect(self._on_tool_click)
+        self.tools_table.setCursor(Qt.CursorShape.PointingHandCursor)   # v54 : comme les compétences
+        tl.addWidget(self.tools_table)
+        from PyQt6.QtWidgets import QComboBox, QPushButton, QWidget
+        self.tool_free_note = make_label("", "muted", wrap=True)
+        tl.addWidget(self.tool_free_note)
+        self.tool_add_w = QWidget()
+        add_row = QHBoxLayout(self.tool_add_w)
+        add_row.setContentsMargins(0, 0, 0, 0)
+        self.tool_add_combo = QComboBox()
+        self.tool_add_btn = QPushButton("Maîtriser")
+        self.tool_add_btn.clicked.connect(self._on_tool_add)
+        self.tool_del_btn = QPushButton("Retirer")
+        self.tool_del_btn.clicked.connect(self._on_tool_del)
+        add_row.addWidget(self.tool_add_combo, 1)
+        add_row.addWidget(self.tool_add_btn)
+        add_row.addWidget(self.tool_del_btn)
+        tl.addWidget(self.tool_add_w)
         root.addWidget(left, 3)
 
         right = QVBoxLayout()
@@ -53,7 +87,18 @@ class SkillsTab(BaseTab):
         self.saves.setCursor(Qt.CursorShape.PointingHandCursor)
         self.saves.cellClicked.connect(self._on_save_click)
         sl.addWidget(self.saves)
-        right.addWidget(sbox, 3)
+        for table, col in ((self.table, self.ROLL_COL), (self.tools_table, 5), (self.saves, self.SAVE_ROLL_COL)):
+            table.setProperty("hand_everywhere", True)
+            hover_d20_column(table, col)                 # v54 : d20 éclairé sous la souris
+        if compact:
+            fit_table_height(self.saves)
+        right.addWidget(sbox)
+        right.addWidget(self.tools_box)                # v54 : sous les jets de sauvegarde (plus de défilement)
+        if getattr(win, "no_dice", False) is True:       # v53 : assistant — colonnes utiles seulement, sans coupure
+            for c in (5, 6, 7):
+                self.table.setColumnHidden(c, True)
+            for c in (3, 4):
+                self.saves.setColumnHidden(c, True)
         pbox = QGroupBox("Valeurs passives")
         pl = QVBoxLayout(pbox)
         self.passive = make_label("", "stat")
@@ -63,15 +108,101 @@ class SkillsTab(BaseTab):
             "bonus de maîtrise doublé.\nLes compétences de l'historique sont cochées automatiquement ; les lignes "
             "surlignées sont celles proposées par votre classe de départ.", "muted", wrap=True)
         pl.addWidget(self.passive)
-        pl.addWidget(self.legend)
         if compact:                                       # v51 : légende réduite à l'essentiel (gain de hauteur)
             self.legend.setText("Clic sur une ligne : maîtrise · colonne « Expertise » : expertise · « Jet » : d20.")
-        right.addWidget(pbox, 2)
+            pl.setContentsMargins(12, 4, 12, 4)
+            right.addWidget(self.legend)                  # v54 : sous les outils (place libre à droite)
+        else:
+            pl.addWidget(self.legend)
+        ll.addWidget(pbox)                                # v54 : sous les compétences (colonne de droite moins haute)
+        ll.addStretch(1)                                  # la hauteur libre va en bas, pas au texte des maîtrises
+        right.addStretch(1)
         root.addLayout(right, 2)
         if getattr(win, "no_dice", False) is True:        # v52 : assistant de création — pas de jet de dés
             self.table.setColumnHidden(self.ROLL_COL, True)
+            for c in (1, 5):                             # v54 : pas de d20 pour les outils ; nom lisible
+                self.tools_table.setColumnHidden(c, True)
             self.saves.setColumnHidden(self.SAVE_ROLL_COL, True)
             self.legend.setText("Clic sur une ligne : maîtrise · colonne « Expertise » : expertise.")
+
+    # ------------------------------------------------------------------ v53 : outils
+    def _on_tool_click(self, row: int, col: int) -> None:
+        rows = getattr(self, "_tool_rows", [])
+        if not 0 <= row < len(rows):
+            return
+        r = rows[row]
+        if col == 5:
+            roll_dice(self.win, self.engine.tool_check_spec(r["nom"]))
+            return
+        if col == 3:
+            if not r["expertise_possible"]:
+                self.win.statusBar().showMessage("Expertise d'outil : seulement les outils de voleur du Roublard "
+                                                 "(2014) ; l'Artificier 6 double la maîtrise de tous ses outils.", 8000)
+                return
+            msg = self.engine.set_tool_expertise(r["nom"], not r["expertise"])
+            if msg:
+                self.win.statusBar().showMessage(msg, 6000)
+            self.changed()
+
+    def _free_tools(self) -> bool:
+        """v54 : ajout libre d'outils réservé au Mode libre (hors assistant de création)."""
+        if getattr(self.win, "no_dice", False) is True:
+            return False
+        return not self.guided
+
+    def _on_tool_add(self) -> None:
+        if not self._free_tools():
+            return
+        name = self.tool_add_combo.currentText()
+        if name and name not in self.ch.outils:
+            self.ch.outils.append(name)
+            self.changed()
+
+    def _on_tool_del(self) -> None:
+        rows = [r for r in getattr(self, "_tool_rows", []) if r["retirable"]]
+        name = self.tool_add_combo.currentText()
+        target = next((r["nom"] for r in rows if r["nom"] == name), rows[-1]["nom"] if rows else "")
+        if target:
+            self.ch.outils = [x for x in self.ch.outils if x != target]
+            self.ch.outils_expertise = [x for x in (self.ch.outils_expertise or []) if x != target]
+            self.changed()
+
+    def _refresh_tools(self) -> None:
+        from core.tools import GAMES, INSTRUMENTS
+        eng = self.engine
+        rows = self._tool_rows = eng.tool_rows()
+        t = self.tools_table
+        t.setRowCount(len(rows))
+        for i, r in enumerate(rows):
+            t.setItem(i, 0, cell(r["nom"]))
+            t.setItem(i, 1, cell(r["carac"], "center"))
+            t.setItem(i, 2, cell(r["texte"], "center", bold=True))
+            t.setItem(i, 3, cell("✔" if r["expertise"] else ("○" if r["expertise_possible"] else "—"), "center"))
+            t.setItem(i, 4, cell(r["source"], "center"))
+            t.setItem(i, 5, self._roll_cell("Test de {} ({})".format(r["nom"], r["carac"])))
+        self.tool_panel.refresh()
+        free = self._free_tools()
+        self.tool_add_w.setVisible(free)
+        missing = eng.tool_choices_missing()
+        note = "Maîtrises d'outils au choix : {} restante{}. ".format(missing, "s" * (missing > 1)) if missing else ""
+        if not free and getattr(self.win, "no_dice", False) is not True:
+            note += "Les autres maîtrises viennent de la classe, de l'historique, de l'espèce et des dons ; " \
+                    "ajout libre en Mode libre (Options)."
+        self.tool_free_note.setText(note.strip())
+        self.tool_free_note.setVisible(bool(note))
+        names = [x["nom"] for x in self.db.tools] + list(INSTRUMENTS) + list(GAMES)
+        owned = {r["nom"] for r in rows}
+        with blocked(self.tool_add_combo):
+            cur = self.tool_add_combo.currentText()
+            self.tool_add_combo.clear()
+            self.tool_add_combo.addItems([n for n in names if n not in owned] + [r["nom"] for r in rows
+                                                                                 if r["retirable"]])
+            if cur:
+                idx = self.tool_add_combo.findText(cur)
+                if idx >= 0:
+                    self.tool_add_combo.setCurrentIndex(idx)
+        if self.compact:
+            fit_table_height(t)
 
     # ------------------------------------------------------------------ handlers
     def _on_skill_click(self, row: int, col: int):
@@ -101,6 +232,13 @@ class SkillsTab(BaseTab):
             st["expertise"] = not st.get("expertise")
         else:
             name = names[row]
+            if not st.get("maitrise") and name in self.engine.other_skill_grants():   # v54 : déjà maîtrisée
+                try:
+                    self.win.statusBar().showMessage("{} est déjà maîtrisée (don, espèce ou aptitude) : cochez une "
+                                                     "autre compétence.".format(name), 8000)
+                except (AttributeError, TypeError):
+                    pass
+                return
             if st.get("maitrise") and name in self.ch.competences_historique:   # v52 : confirmation
                 from .dialogs import ask_yes_no
                 parent = getattr(self.win, "dialog", self.win)     # assistant : fenêtre de l'assistant
@@ -158,7 +296,20 @@ class SkillsTab(BaseTab):
         return calc_tip(title, row.get("detail", []), total, notes)
 
     def refresh(self):
-        self.mark_box(self.skills_box, "Compétences", "caracteristiques", "Compétences")
+        self._refresh_tools()                             # v53 : outils et véhicules
+        self.dup_panel.refresh()
+        n = self.engine.missing_in("caracteristiques", "Compétences")
+        exp = self.engine.expertise_missing()             # v53 : maîtrises et expertises comptées à part
+        parts = []
+        if n - exp > 0:
+            pg = self.engine.skill_pick_progress()      # v53 : dont les choix libres de l'espèce
+            left_race = pg["espece_total"] - pg["espece"]
+            parts.append("○ {} maîtrise{} à choisir{}".format(n - exp, "s" * (n - exp > 1),
+                                                             " (dont {} de l'espèce)".format(left_race)
+                                                             if left_race else ""))
+        if exp:
+            parts.append("○ {} expertise{} à choisir".format(exp, "s" * (exp > 1)))
+        self.skills_box.setTitle("Compétences" + ("  — " + " · ".join(parts) if parts else ""))
         for w in (self.table, self.saves):               # v52 : Mode guidé
             w.setToolTip(self.GUIDED_TIP if self.guided else "")
         if getattr(self.win, "no_dice", False) is True:   # assistant de création : sauvegardes de la classe
@@ -211,11 +362,24 @@ class SkillsTab(BaseTab):
         if self.compact:
             fit_table_height(self.table)
             fit_table_height(self.saves)
-        n_ok = len(st["choisies"])
-        warn = "  ⚠ trop de compétences cochées" if n_ok > st["nombre"] else ""
+        # v53 : maîtrises de classe et choix libres de l'espèce (Polyvalence du demi-elfe…) comptés à part
+        pg = eng.skill_pick_progress()
+        n_cls, n_race, race_n, extra = pg["classe"], pg["espece"], pg["espece_total"], pg["trop"]
+        warn = "  ⚠ {} compétence{} de trop".format(extra, "s" * (extra > 1)) if extra > 0 else ""
         off = eng.off_list_skills()                      # v52 : hors liste de classe (avertissement, sans blocage)
         if off:
             warn += "  ⚠ hors des compétences de {} : {}".format(eng.first_class(), ", ".join(off))
-        self.status.setText("Compétences de classe ({}) : {}/{} choisies parmi {}.{}".format(
-            eng.first_class(), n_ok, st["nombre"], ", ".join(st["options"]) or "—", warn))
-        self.passive.setText("Perception passive : {}".format(eng.passive_perception()))
+        allowed = eng.expertise_allowed()
+        have = allowed - eng.expertise_missing()
+        race_txt = "\nChoix libres de l'espèce ({}) : {}/{} — n'importe quelle compétence.".format(
+            eng.ch.race, n_race, race_n) if race_n else ""
+        if pg.get("multi_total"):                       # v53 : compétence des classes ajoutées en multiclassage
+            race_txt += "\nMulticlassage ({}) : {}/{}.".format(", ".join(
+                "{} : {}".format(c, "toutes" if len(o) >= len(self.db.skill_names) else ", ".join(o))
+                for c, _n, o in eng.multiclass_skill_picks()), pg["multi"], pg["multi_total"])
+        self.status.setText("Maîtrises de classe ({}) : {}/{} choisies parmi {}.{}{}{}".format(
+            eng.first_class(), n_cls, st["nombre"], ", ".join(st["options"]) or "—", race_txt, warn,
+            "\nExpertises : {}/{} — colonne « Expertise », parmi les compétences que vous maîtrisez.".format(
+                have, allowed) if allowed else ""))
+        self.passive.setText("Perception {}   ·   Investigation {}   ·   Perspicacité {}".format(   # v54 : une ligne
+            eng.passive_perception(), eng.passive_skill("Investigation"), eng.passive_skill("Perspicacité")))

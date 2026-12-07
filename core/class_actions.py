@@ -73,7 +73,8 @@ def clean_formula(text: str) -> str:
     return text.strip("+")
 
 
-CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie"}
+CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie",
+                   "sanctuaire du crepuscule": "sanctuaire_crepuscule"}          # v53 : Domaine du Crépuscule
 _ACTIVE_RX = re.compile(r"par une action|action bonus|(votre|sa|une) reaction|depens|utilisations?\s*:|une fois par "
                         r"(repos|jour)|recuperee?s? (apres|au)|vous apprenez|vous connaissez|choisissez|incantation|"
                         r"emplacements? de sort|sorts? de|maitrise d")
@@ -92,7 +93,8 @@ def short_text(text: str, limit: int = 140) -> str:
 
 
 # sorts qui donnent des PV temporaires : (formule de base, PV supplémentaires par niveau d'emplacement au-delà du sort)
-TEMP_HP_SPELLS = {"simulacre de vie": ("1d4+4", 5), "armure d'agathys": ("5", 5)}
+TEMP_HP_SPELLS = {"simulacre de vie": ("1d4+4", 5), "armure d'agathys": ("5", 5),
+                  "simulacre de vie (2024)": ("2d4+4", 5), "armure d'agathys (2024)": ("5", 5)}   # v53
 
 
 class ClassActionsMixin:
@@ -146,6 +148,8 @@ class ClassActionsMixin:
         out += self.feat_trackers()                      # v52 : dons (points de chance, Faveurs épiques…)
         out += self.class_flag_trackers()                # v52 : Rage persistante, Restauration d'ensorceleur
         out += self.tasha_trackers()                     # v52 : Conscience primordiale (Tasha)
+        out += self.build_trackers()                     # v53 : Arcanum mystique, Sorts de prédilection
+        out += self.racial_spell_trackers()              # v53 : sorts raciaux 1 fois / repos
         out += self.class_tile_trackers()                # v39 : aptitudes limitées des classes et sous-classes
         if self.class_level("Paladin"):
             pool = 5 * self.class_level("Paladin")
@@ -283,12 +287,34 @@ class ClassActionsMixin:
                          "contondants, perforants ou tranchants) : réduisez les dégâts de 1d10 + mod. de Dextérité + "
                          "niveau de moine. S'ils tombent à 0, dépensez 1 point de concentration pour renvoyer l'attaque "
                          "(2 dés d'arts martiaux + Dextérité, JS de Dextérité).")
+            elif aid == "renvoi":                         # v54 : Renvoi 2024 ; Brûlure des morts-vivants (niveau 5)
+                a["nom"] = "Conduit divin : Renvoi des morts-vivants"
+                a["description"] = ("Chaque mort-vivant à 9 m fait un JS de Sagesse (DD de sorts) ou est effrayé et "
+                                    "neutralisé 1 minute (ou jusqu'à des dégâts).")
+                if self.class_level("Clerc") >= 5:
+                    n = max(1, self.mod("Sagesse"))
+                    a.update(jet="degats", degats="{}d8".format(n), type_degats="radiants",
+                             description=a["description"] + " Brûlure des morts-vivants : chaque mort-vivant qui "
+                             "rate le JS subit {}d8 dégâts radiants.".format(n))
             elif aid == "coup_etourdissant":
                 a["description"] = ("1 point de concentration, une fois par tour, quand vous touchez : JS de "
                                     "Constitution, sinon la cible est étourdie jusqu'au début de votre prochain tour ; "
                                     "réussite : sa vitesse est réduite de moitié et la prochaine attaque contre elle a "
                                     "l'avantage.")
             out.append(a)
+        cleric = self.class_level("Clerc")
+        if cleric >= 2:                                  # v54 : Étincelle divine (Conduit divin 2024)
+            n = 1 if cleric < 7 else 2 if cleric < 13 else 3 if cleric < 18 else 4
+            formula = clean_formula("{}d8+{}".format(n, self.mod("Sagesse")))
+            base = {"icone": "✨", "classe": "Clerc", "sous_classe": "", "niveau": 2, "type": "Action",
+                    "cout": {"ressource": "conduit", "n": 1}, "jet": "degats", "degats": formula, "effet": ""}
+            out.append(dict(base, id="etincelle_divine", nom="Étincelle divine (dégâts)", type_degats="radiants ou "
+                            "nécrotiques", description="Conduit divin : une créature à 9 m fait un JS de Constitution "
+                            "(DD de sorts) : {} dégâts nécrotiques ou radiants (au choix), moitié en cas de "
+                            "réussite.".format(formula)))
+            out.append(dict(base, id="etincelle_divine_soin", nom="Étincelle divine (soins)", type_degats="",
+                            soin=True, description="Conduit divin : une créature à 9 m (vous compris) regagne {} "
+                            "points de vie.".format(formula)))
         if rogue >= 5:
             out += self.cunning_strike_actions(rogue)
         sorc = self.class_level("Ensorceleur")
@@ -328,8 +354,41 @@ class ClassActionsMixin:
     def _tracker_by_key(self) -> dict:
         return {t["key"]: t for t in self.resource_trackers()}
 
+    def variable_cost(self, tile_id: str) -> Optional[dict]:
+        """v53 : {nom, min, max, unite} d'une tuile de classe à coût variable (max borné par la ressource)."""
+        a = next((x for x in self.class_actions() if "classe:" + x["id"] == tile_id), None)
+        if not a or not a.get("variable"):
+            return None
+        v = a["variable"]
+        key = (a.get("cout") or {}).get("ressource")
+        tr = self._tracker_by_key().get(key) if key else None
+        left = (tr["total"] or 0) - self.resource_used(key) if tr else v["max"]
+        unit = {"ki": "points de ki", "sorcellerie": "points de sorcellerie"}.get(key, "points")
+        return {"nom": a["nom"], "min": v.get("min", 1), "max": max(v.get("min", 1), min(v["max"], left)),
+                "unite": unit}
+
+    def _variable_apply(self, a: dict) -> dict:
+        """Tuile à coût variable : coût et dés multipliés par le nombre choisi (variable_n)."""
+        v = a.get("variable")
+        if not v:
+            return a
+        n = getattr(self, "variable_n", None)
+        n = max(v.get("min", 1), min(v["max"], n if n is not None else v.get("min", 1)))
+        a = dict(a)
+        if a.get("cout", {}).get("ressource"):
+            a["cout"] = dict(a["cout"], n=max(n, 0) or 0)
+        if v.get("par"):
+            m = re.match(r"(\d+)d(\d+)(.*)", v["par"])
+            k = n - int(v.get("offset", 0))              # points au-delà du coût de base
+            extra = "{}d{}{}".format(int(m.group(1)) * k, m.group(2), m.group(3)) if m and k > 0 else ""
+            base = a.get("degats", "")
+            a["degats"] = "+".join(x for x in (base, extra) if x)
+        a["nom_variable"] = "{} ({} {})".format(a["nom"], n, "pt" + "s" * (n > 1))
+        return a
+
     def class_action_state(self, a: dict, slot_level: int = 0) -> dict:
         """{disponible, raison, cout_txt, formule} : verrouillage si la ressource nécessaire est épuisée."""
+        a = self._variable_apply(a)
         cost = a.get("cout") or {}
         ok, why, cost_txt = True, "", ""
         if a.get("des_de_vie") and not self._hit_die_left():
@@ -371,17 +430,38 @@ class ClassActionsMixin:
             cost_txt = "1 emplacement de Pacte (niveau {})".format(plvl) if count else "emplacement de Pacte"
             if not count or self.ch.pacte_utilises >= count:
                 ok, why = False, "Plus d'emplacement de Pacte — récupération au repos court."
+        backup = False
+        if not ok and a.get("ou_cout") and cost.get("ressource") == a["id"]:   # v53 : « ou en dépensant X »
+            alt = self.class_action_state(dict(a, cout=a["ou_cout"], ou_cout=None, requiert_effet="",
+                                               par_tour=False, bascule=False), slot_level)
+            if alt["disponible"]:
+                ok, why, cost_txt, backup = True, "", alt["cout_txt"] + " (utilisations épuisées)", True
         if ok and a.get("requiert_effet") and a["requiert_effet"] not in self.active_effect_keys():
             ok, why = False, "Uniquement {}.".format("en rage" if a["requiert_effet"] == "rage" else
-                                                     "sous l'effet requis")
+                                                     "pendant la Métamorphose" if a["requiert_effet"] ==
+                                                     "longues_dents" else "sous l'effet requis")
         if ok and a.get("par_tour") and self.per_turn_used(a["id"]):
             ok, why = False, "Déjà utilisée ce tour (une fois par tour)."
         if ok and a.get("attaque_arme") and not a.get("naturelle") and self.action_weapon_slot(a) is None:
             ok, why = False, ("Arme de finesse ou à distance requise (cases Main principale / Distance)."
                               if a["id"] == "sournoise" else "Arme de lancer requise en main principale.")
+        extra = a.get("depense") or {}                   # v53 : dépense annexe (Supernova : 5 points en plus)
+        if ok and extra.get("ressource"):
+            tr = self._tracker_by_key().get(extra["ressource"])
+            if tr is None or (tr["total"] or 0) - self.resource_used(extra["ressource"]) < int(extra.get("n", 1)):
+                ok, why = False, "Il faut aussi {} {} disponible(s).".format(extra.get("n", 1), tr["label"] if tr
+                                                                           else extra["ressource"])
+            else:
+                cost_txt = (cost_txt + " + " if cost_txt else "") + "{} {}".format(
+                    extra.get("n", 1), tr["label"].lower())
+        if ok and a.get("rend_emplacement"):
+            lvl = int(a["rend_emplacement"]) - 1
+            if lvl >= len(self.spell_slots()) or self.ch.emplacements_utilises[lvl] <= 0:
+                ok, why = False, "Aucun emplacement de niveau {} dépensé.".format(lvl + 1)
         if ok and a.get("rend") and self.resource_used(a["rend"]) <= 0:
-            ok, why = False, "Réserve de dés psioniques déjà pleine."
-        active = bool(a.get("bascule") and a.get("effet") in self.ch.effets_actifs)
+            ok, why = False, ("Réserve de dés psioniques déjà pleine." if "psi" in a["rend"] else
+                              "Rien à récupérer : réserve déjà pleine.")
+        active = bool(a.get("bascule") and any(k in self.ch.effets_actifs for k in self._action_effect_keys(a)))
         if active:                                       # capacité en cours : y mettre fin est gratuit
             ok, why, cost_txt = True, "", "—"
         if ok and not active and a.get("effet") == "rage" and self.ch.forme_type == "metamorphose":
@@ -392,7 +472,7 @@ class ClassActionsMixin:
                 ok, why = False, "Impossible avec une armure intermédiaire ou lourde, ou un bouclier."
         if ok and not active and self.action_needs_reaction(a) and self.ch.reaction_utilisee:
             ok, why = False, "Réaction déjà utilisée ce round (nouveau round : encart Réactions)."
-        return {"disponible": ok, "raison": why, "cout_txt": cost_txt, "actif": active,
+        return {"disponible": ok, "raison": why, "cout_txt": cost_txt, "actif": active, "secours": backup,
                 "formule": self.class_action_formula(a, slot_level)}
 
     # ------------------------------------------------------------------ réactions liées aux capacités
@@ -428,6 +508,12 @@ class ClassActionsMixin:
                 continue
             names = [x.strip() for x in f["nom"].split(":", 1)[-1].split("&") if x.strip()]
             desc = f["description"]
+            if norm(f["nom"]) == "conduit divin":        # v54 : options listées dans le texte (Parjure, Couronne)
+                from .save_effects import CHANNEL_SPLIT
+                split = next((v for k, v in CHANNEL_SPLIT.items() if k in norm(sub.get("nom", ""))), None)
+                if split:
+                    names = list(split)
+                    desc = re.sub(r"({})\.".format("|".join(re.escape(n) for n in split)), r"\1 :", desc)
             for i, name in enumerate(names):
                 start = desc.find(name + " :")
                 if start < 0 or len(names) == 1:
@@ -521,6 +607,10 @@ class ClassActionsMixin:
         return D.spec_from_detail(title, "attaque", detail + fx["detail"], fx["avantage"], fx["desavantage"],
                                   fx["echec"])
 
+    @staticmethod
+    def _action_effect_keys(a: dict) -> list[str]:
+        return [k for k in [a.get("effet", "")] + [o["effet"] for o in a.get("options_effet", []) or []] if k]
+
     def use_class_action(self, action_id: str, slot_level: int = 0, choice: str = "") -> dict:
         """
         Déclenche une action : dépense la ressource (ou l'emplacement), applique l'état associé et renvoie
@@ -530,6 +620,7 @@ class ClassActionsMixin:
         if a is None:
             return {"ok": False, "message": "Action indisponible.", "attaque": None, "degats": None, "soin": False}
         self.clear_new("act:" + action_id)               # v52 : badge « Nouveau » retiré à la première utilisation
+        a = self._variable_apply(a)                      # v53 : coût variable choisi dans l'interface
         if action_id == "don_puissance":                 # v52 : bascule −5 / +10
             self.ch.attaque_puissante = not self.ch.attaque_puissante
             return {"ok": True, "message": "Attaque puissante (−5 / +10) {}.".format(
@@ -540,7 +631,9 @@ class ClassActionsMixin:
             return {"ok": False, "message": "{} : {}".format(a["nom"], state["raison"]), "attaque": None,
                     "degats": None, "soin": False}
         if state.get("actif"):                           # capacité active : on y met fin, sans coût
-            self.remove_effect(a["effet"])
+            for k in self._action_effect_keys(a):        # v54 : forme choisie à l'activation (Révélation céleste)
+                if k in self.ch.effets_actifs:
+                    self.remove_effect(k)
             if a["effet"] == "rage" and "frenesie" in self.ch.effets_actifs and self.sheet_edition == 2014:
                 self.remove_effect("frenesie")           # v52 : Frénésie 2014 — un niveau d'épuisement
                 return {"ok": True, "message": "{} : fin de l'effet. {}".format(a["nom"], self.gain_exhaustion(
@@ -554,6 +647,8 @@ class ClassActionsMixin:
             return {"ok": False, "message": "Réaction déjà utilisée ce round.", "attaque": None, "degats": None,
                     "soin": False}
         cost = a.get("cout") or {}
+        if state.get("secours"):                         # v53 : utilisations épuisées, coût de secours
+            cost = a["ou_cout"]
         spent = ""
         if cost.get("gratuit") and self._free_left(cost["gratuit"]):
             self.set_resource_used(cost["gratuit"], self.resource_used(cost["gratuit"]) + 1)
@@ -567,7 +662,9 @@ class ClassActionsMixin:
             lvl = slot_level if slot_level in levels else levels[0]
             count, plvl = self.pact()
             slots = self.spell_slots()
-            if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]:
+            regular = lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]
+            pact_ok = bool(count) and plvl == lvl and self.ch.pacte_utilises < count
+            if regular and not (pact_ok and self.pact_slots_first()):   # v53 : réglage « Pacte d'abord »
                 self.ch.emplacements_utilises[lvl - 1] += 1
             else:
                 self.ch.pacte_utilises += 1
@@ -584,6 +681,9 @@ class ClassActionsMixin:
         if a["id"] == "rage":                            # v52 : Vitalité de l'arbre (Arbre-Monde 2024)
             extra = self.on_rage_start()
             spent = "{} — {}".format(spent, extra) if extra and spent else (extra or spent)
+            if self.ch.concentration:                    # v53 : la rage met fin à la concentration
+                old = self.break_concentration()
+                spent = (spent + " — " if spent else "") + "concentration sur {} rompue (rage)".format(old)
         harness = a["id"] in ("cap:exploitation_divine", "cap:canalisation_divine") or (
             a.get("choix") == "conduit" and norm(choice).startswith("canalisation de puissance divine"))
         if a["id"] == "cap:ennemi_jure":                 # v52 : Ennemi favori (Tasha) — concentration
@@ -607,15 +707,73 @@ class ClassActionsMixin:
         if harness:                                      # v52 : pouvoir divin (Tasha) — un emplacement revient
             extra = self.harness_divine_power()
             spent = "{} — {}".format(spent, extra) if spent else extra
-        if a.get("pv_temp"):                             # Tombe de Levistus : PV temporaires
+        if a["id"] == "cap:marees_chaos" and hasattr(self, "on_tides_used"):   # v53 : excès au sort suivant
+            self.on_tides_used()
+        if a["id"] == "cap:avenir_convergent":           # v53 : Chronurgie — un niveau d'épuisement
+            msg_exh = self.gain_exhaustion("Avenir convergent")
+            spent = "{} — {}".format(spent, msg_exh) if spent else msg_exh
+        if a["id"] == "cap:bribes_defunts":              # v53 : Fantôme — babiole d'âme
+            spent = self.add_soul_trinket()
+        if a.get("pv_temp_des"):                         # v53 : PV temporaires lancés (tuiles à la main)
+            import random as _random
+            dice, flat = D.parse_damage(a["pv_temp_des"])
+            n = max(1, flat + sum(sg * sum(_random.randint(1, f) for _ in range(k)) for sg, k, f in dice))
+            self.apply_temp_hp(n)
+            spent = "{} — {} PV temporaires ({})".format(spent, n, a["pv_temp_des"]) if spent else \
+                "{} PV temporaires ({})".format(n, a["pv_temp_des"])
+        if a.get("concentration"):                       # v53 : capacité à concentration
+            old = self.break_concentration() if self.ch.concentration not in ("", a["nom"]) else ""
+            self.ch.concentration = a["nom"]
+            if a.get("effet"):
+                self.ch.concentration_effet = a["effet"]
+            if old:
+                spent = (spent + " — " if spent else "") + "concentration sur {} rompue".format(old)
+        if a.get("pv_temp"):                             # Tombe de Levistus, Poussée d'adrénaline : PV temporaires
             self.apply_temp_hp(int(a["pv_temp"]))
+            spent = "{} — {} PV temporaires".format(spent, a["pv_temp"]) if spent else \
+                "{} PV temporaires".format(a["pv_temp"])
+        if a.get("soin_fixe"):                           # v53 : Faveur de récupération (2014) — moitié des PV max
+            gained = self.heal(int(a["soin_fixe"]))
+            spent = "{} — +{} PV".format(spent, gained) if spent else "+{} PV".format(gained)
         if a.get("rend"):                                # Récupération psionique : un dé revient dans la réserve
-            self.set_resource_used(a["rend"], max(0, self.resource_used(a["rend"]) - 1))
+            back = min(self.resource_used(a["rend"]), int(a.get("rend_n") or 1))
+            self.set_resource_used(a["rend"], self.resource_used(a["rend"]) - back)
+            if a.get("rend_n"):
+                spent = (spent + " — " if spent else "") + "{} récupéré(s)".format(back)
+        extra = a.get("depense") or {}
+        if extra.get("ressource"):                       # v53 : dépense annexe
+            self.set_resource_used(extra["ressource"], self.resource_used(extra["ressource"]) + int(extra.get("n", 1)))
+        if a.get("rend_emplacement"):                    # v53 : un emplacement dépensé revient
+            lvl = int(a["rend_emplacement"]) - 1
+            self.ch.emplacements_utilises[lvl] = max(0, self.ch.emplacements_utilises[lvl] - 1)
+            spent = (spent + " — " if spent else "") + "emplacement de niveau {} récupéré".format(lvl + 1)
+        if a.get("rend_pacte_tout"):                     # v53 : Maître de l'occulte — tous les emplacements de pacte
+            self.ch.pacte_utilises = 0
+            spent = (spent + " — " if spent else "") + "emplacements de pacte récupérés"
+        if a.get("rend_pacte"):                          # v53 : Moisson d'âmes — emplacement de pacte, sinon PV temp.
+            if self.ch.pacte_utilises > 0:
+                self.ch.pacte_utilises -= 1
+                spent = (spent + " — " if spent else "") + "emplacement de pacte récupéré"
+            else:
+                n = self.class_level("Occultiste")
+                self.apply_temp_hp(n)
+                spent = (spent + " — " if spent else "") + "{} PV temporaires".format(n)
+        gone = [k for k in a.get("retire", []) or [] if k in self.ch.effets_actifs]
+        for k in gone:                                   # v53 : Sérénité… — états retirés
+            self.remove_effect(k)
+        if a.get("retire"):
+            spent = (spent + " — " if spent else "") + ("fin de : " + ", ".join(gone) if gone else "aucun état à retirer")
+        for k in a.get("exclut", []) or []:             # v53 : phases / formes exclusives
+            if k in self.ch.effets_actifs and k != a.get("effet"):
+                self.remove_effect(k)
         effect = a.get("effet", "")
         if a["id"] == "ruse" and choice:                 # Action astucieuse : Foncer / Se désengager / Se cacher
             effect = {"foncer": "foncer", "se desengager": "desengagement", "se cacher": "cache"}.get(norm(choice), effect)
+        if a.get("choix") == "forme" and choice:        # v54 : forme de transformation choisie à l'activation
+            effect = next((o["effet"] for o in a.get("options_effet", []) if o["nom"] == choice), effect)
         if a.get("choix") == "conduit" and choice:      # Conduit divin : effets connus (Arme sacrée, Vœu…)
-            effect = CHANNEL_EFFECTS.get(norm(choice), effect)
+            effect = CHANNEL_EFFECTS.get(norm(choice), next((v for k, v in CHANNEL_EFFECTS.items()
+                                                             if k in norm(choice)), effect))
         if effect and effect != "rage":
             self.add_effect(effect)
         reaction = ""
@@ -633,8 +791,11 @@ class ClassActionsMixin:
                 self.ch.tour_action = True
             msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else "",
                                    " — réaction du round consommée" if reaction else "")
+            save = self.action_save(a, choice)           # v54 : JS de la cible après le coup (tir arcanique…)
+            if save and dmg is not None:
+                dmg.save = save
             return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": False,
-                    "lancer_maintenant": False}
+                    "lancer_maintenant": False, "save": save}
         attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
         dmg = None
         if state["formule"] and a.get("jet") in ("degats", "attaque_mains_nues"):
@@ -644,10 +805,18 @@ class ClassActionsMixin:
             note = (self.maneuvers_note(choice) if a["id"] == "manoeuvre" else
                     self.maneuvers_note(a["manoeuvre"]) if a["id"] == "manoeuvre_style" or a.get("flux") else "")
             dmg = D.DamageSpec(title, state["formule"], a.get("type_degats", ""), note, kind)
+        save = self.action_save(a, choice)               # v54 : JS imposé (DD, effets d'un échec / d'une réussite)
+        if save and save.get("des") and dmg is None:     # dés propres à l'option (Radiance de l'aube)
+            formula = save["des"].replace("{NIV}", str(self.class_level(a.get("classe", ""))))
+            dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
+        if save and dmg is not None and dmg.kind not in ("soins",):
+            dmg.save = save
         msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
-                "lancer_maintenant": a.get("jet") != "attaque_mains_nues"}
+                "save": save,
+                "lancer_maintenant": a.get("jet") != "attaque_mains_nues",
+                "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0)}    # v53 : Mâchoires affamées
 
     def class_action_preview(self, action_id: str) -> Optional["D.DamageSpec"]:
         """Dé d'une action « dépensé seulement en cas de réussite » (Savoir-faire renforcé, Frappes autoguidées) :
@@ -755,6 +924,7 @@ class ClassActionsMixin:
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "inconscient"]
         if self.ch.pv_actuels > 0:
             self.ch.mort_reussites = self.ch.mort_echecs = 0
+            self.ch.stabilise = False                    # v54
         return woke
 
     def rest_from_zero(self) -> str:

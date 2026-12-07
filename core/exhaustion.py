@@ -43,6 +43,7 @@ class ExhaustionMixin:
             self.ch.pv_actuels = 0
             self.ch.pv_temporaires = 0
             self.ch.mort_echecs = 3
+            self.pact_on_death()                         # v54 : l'arme de pacte invoquée disparaît
         elif was_dead:                                   # correction (niveau 6 retiré) : la mort est annulée,
             self.ch.mort_echecs = self.ch.mort_reussites = 0   # les PV restent à 0 (soins nécessaires)
         return self.exhaustion_text()

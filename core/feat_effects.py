@@ -27,11 +27,16 @@ MENTAL = ["Intelligence", "Sagesse", "Charisme"]
 
 
 def feat_base(name: str) -> str:
-    return norm(re.sub(r"\s*\(2024\)\s*$", "", name or ""))
+    return norm(re.sub(r"\s*\((?:2024|2014)\)\s*$", "", name or ""))
 
 
 def _skills(*names):
     return {"kind": "competence", "options": list(names)}
+
+
+def _power(uses, recover: str, kind: str, description: str, **extra) -> dict:
+    """Pouvoir à usage limité d'un don (tuile + compteur) ; uses : nombre, « prof » ou « mod:<carac> »."""
+    return dict({"uses": uses, "recover": recover, "type": kind, "description": description}, **extra)
 
 
 # ------------------------------------------------------------------ registre
@@ -57,6 +62,7 @@ REG: dict[tuple, dict] = {
     ("doue", None): {"choix": [{"id": "maitrises", "label": "compétences ou outils", "n": 3, "kind": "comp_outil"}]},
     ("initie a la magie", 2014): {"init_magie": 2014},
     ("initie a la magie", 2024): {"init_magie": 2024},
+    ("bagarreur de tavernes", 2014): {"mains_nues": 4},         # v54 : frappe à mains nues d4
     ("bagarreur de tavernes", 2024): {"mains_nues": 4},
     ("faconneur", 2024): {"choix": [{"id": "outils", "label": "outils d'artisan", "n": 3, "kind": "outil_artisan"}]},
     ("musicien", 2024): {"choix": [{"id": "instruments", "label": "instruments de musique", "n": 3,
@@ -121,12 +127,130 @@ REG: dict[tuple, dict] = {
     ("faveur de resistance aux energies", 2024): {"choix": [{"id": "resistances", "label": "résistances", "n": 2,
                                                              "kind": "liste", "options": DAMAGE_TYPES_BOON}]},
     ("faveur de vigueur", 2024): {"pv_max": 40},
+    ("faveur de haute magie", 2014): {"emplacement_9": True},
+    ("arme de nyx", 2014): {"pouvoir": {"uses": 1, "recover": "repos long", "type": "Action bonus", "effet": "arme_de_nyx",
+                                        "description": "Pendant 1 minute, l'arme que vous tenez inflige 1d8 dégâts "
+                                        "radiants supplémentaires quand elle touche (nécrotiques pour Érébos, foudre "
+                                        "pour Kéranos, feu pour Purphoros). Une fois par repos long."}},
     ("faveur de memoire des sorts", 2024): {"memoire_sorts": True},
     ("faveur de vitesse", 2024): {"vitesse": 9},
     ("faveur de vision veritable", 2024): {"vision_veritable": 18},
     ("faveur du destin", 2024): {"actions": ["destin"], "tracker": (
         "faveur_destin", "Faveur du destin", 1, "repos court", "2d4 en bonus ou en malus à un test de d20 — revient à "
         "l'initiative ou au repos court ou long")},
+    # --- v54 : dons officiels 2014 sans effet calculé jusque-là (textes officiels, RAPPORT_v54 §14)
+    ("trapu mais agile", 2014): {"vitesse": 1.5, "choix": [dict(_skills("Acrobaties", "Athlétisme"), id="competence",
+                                                                 label="compétence maîtrisée", n=1)]},
+    ("constitution infernale", 2014): {"mods": {"resistances": ["froid", "poison"]},
+                                       "note_js": "Avantage aux JS contre le poison"},
+    ("prodige", 2014): {"choix": [{"id": "competence", "label": "compétence maîtrisée", "n": 1, "kind": "competence"},
+                                  {"id": "outil", "label": "outil maîtrisé", "n": 1, "kind": "outil"},
+                                  {"id": "expertise", "label": "expertise (compétence maîtrisée)", "n": 1,
+                                   "kind": "competence", "mode": "pe"}]},
+    ("deuxieme chance", 2014): {"pouvoir": _power(1, "repos court", "Réaction", "Quand une créature que vous voyez "
+                                                  "vous touche : elle refait son jet d'attaque. Revient à l'initiative "
+                                                  "ou au repos court ou long.")},
+    ("effacement", 2014): {"pouvoir": _power(1, "repos court", "Réaction", "Juste après avoir subi des dégâts : "
+                                             "invisible jusqu'à la fin de votre prochain tour (ou jusqu'à ce que vous "
+                                             "attaquiez, infligiez des dégâts ou imposiez un JS).")},
+    ("fureur orc", 2014): {"pouvoir": _power(1, "repos court", "Spécial", "Quand une attaque d'arme courante ou de "
+                                             "guerre touche : relancez un dé de dégâts de l'arme et ajoutez-le. Après "
+                                             "Acharnement : attaque d'arme par une réaction.")},
+    ("magie des elfes sylvestres", 2014): {"sorts": [("Grande foulée", "libre"), ("Passage sans trace", "libre")],
+                                           "carac_sorts": "Sagesse",
+                                           "choix": [{"id": "mineur", "label": "tour de magie de druide", "n": 1,
+                                                      "kind": "sort", "niveau": 0, "liste": "Druide"}]},
+    ("magie svirfneblin", 2014): {"sorts": [("Antidétection", "À volonté"), ("Cécité/Surdité", "libre"),
+                                            ("Flou", "libre"), ("Déguisement", "libre")],
+                                  "carac_sorts": "Intelligence"},
+    ("don des dragons metalliques", 2014): {
+        "sorts": [("Soins", "libre")], "carac_sorts": "choix",
+        "choix": [{"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste", "options": MENTAL}],
+        "pouvoir": _power("prof", "repos long", "Réaction", "Ailes protectrices : vous ou une créature à 1,50 m êtes "
+                          "touché par une attaque — bonus à la CA égal à votre bonus de maîtrise contre ce jet.")},
+    ("don des dragons chromatiques", 2014): {"pouvoirs": [
+        _power(1, "repos long", "Action bonus", "Imprégnation chromatique : pendant 1 minute, une arme courante ou de "
+               "guerre inflige 1d4 dégâts supplémentaires (acide, froid, feu, foudre ou poison)."),
+        _power("prof", "repos long", "Réaction", "Résistance réactive : résistance contre une occurrence de dégâts "
+               "d'acide, de froid, de feu, de foudre ou de poison.", nom="Résistance réactive")]},
+    ("don des dragons diamantins", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Réaction", "Représailles télékinésiques : la créature à 3 m qui vous a blessé fait un JS "
+        "de Force — 2d8 dégâts de force et repoussée de 3 m (moitié et pas repoussée sur une réussite).", js=True)},
+    ("adresse du geant des pierres", 2014): {"vision_noir_plus": 18, "pouvoir": _power(
+        "prof", "repos long", "Action bonus", "Lancer de pierre : attaque de sort à distance (18 m), 1d10 dégâts de "
+        "force, puis JS de Force ou la cible tombe à terre.", jet="degats", degats="1d10")},
+    ("braises du geant du feu", 2014): {"mods": {"resistances": ["feu"]}, "pouvoir": _power(
+        "prof", "repos long", "Spécial", "Ignition incandescente : à la place d'une attaque, sphère de 4,50 m — JS de "
+        "Dextérité, 1d8 + maîtrise dégâts de feu et aveuglé (moitié sur une réussite). Une fois par tour.", js=True)},
+    ("fureur du geant du givre", 2014): {"mods": {"resistances": ["froid"]}, "pouvoir": _power(
+        "prof", "repos long", "Réaction", "Riposte glaciale : la créature à 9 m qui vous a touché fait un JS de "
+        "Constitution — 1d8 + maîtrise dégâts de froid et vitesse 0 jusqu'à la fin de son prochain tour.", js=True)},
+    ("ame du geant des tempetes", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Action bonus", "Aura de maelström (3 m, jusqu'au début de votre prochain tour) : "
+        "résistance foudre et tonnerre, désavantage aux attaques contre vous, JS de Force ou vitesse réduite de "
+        "moitié pour qui commence son tour dans l'aura.", js=True)},
+    ("ruse du geant des nuages", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Réaction", "Fuite nuageuse : touché par une attaque, résistance à ses dégâts puis "
+        "téléportation jusqu'à 9 m.")},
+    ("chevalier de l'epee", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Spécial", "Frappe démoralisante (une fois par tour, en touchant avec une arme) : JS de "
+        "Sagesse ou effrayée jusqu'à la fin de votre prochain tour ; désavantage à sa prochaine attaque sinon.",
+        js=True)},
+    ("chevalier de la couronne", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Action bonus", "Ralliement autoritaire : un allié à 9 m fait une attaque d'arme par sa "
+        "réaction, +1d8 aux dégâts s'il touche.")},
+    ("chevalier de la rose", 2014): {"pouvoir": _power(
+        "prof", "repos long", "Action bonus", "Ralliement stimulant : une créature à 9 m (vous compris) gagne 1d8 + "
+        "maîtrise + mod. de la caractéristique augmentée PV temporaires.", jet="degats", degats="1d8")},
+    ("initie de strixhaven", 2014): {
+        "carac_sorts": "choix",
+        "table": {"id": "college", "label": "collège de Strixhaven", "options": {
+            "Lorehold": {"mineurs": ["Lumière", "Flamme sacrée", "Thaumaturgie"],
+                         "sort1": ["Compréhension des langues", "Identification"]},
+            "Prismari": {"mineurs": ["Trait de feu", "Prestidigitation", "Poigne électrique"],
+                         "sort1": ["Orbe chromatique", "Vague tonnante"]},
+            "Quandrix": {"mineurs": ["Druidisme", "Assistance", "Main de mage"],
+                         "sort1": ["Enchevêtrement", "Éclair traçant"]},
+            "Silverquill": {"mineurs": ["Flamme sacrée", "Thaumaturgie", "Moquerie cruelle"],
+                            "sort1": ["Murmures dissonants", "Barbes argentées"]},
+            "Witherbloom": {"mineurs": ["Contact glacial", "Druidisme", "Stabilisation"],
+                            "sort1": ["Soins", "Blessure"]}}},
+        "table_choix": [{"id": "mineurs", "label": "tours de magie", "n": 2, "kind": "sort", "niveau": 0},
+                        {"id": "sort1", "label": "sort de niveau 1", "n": 1, "kind": "sort", "niveau": 1}],
+        "choix": [{"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste", "options": MENTAL}]},
+    ("initie de la haute sorcellerie", 2014): {
+        "carac_sorts": "choix",
+        "table": {"id": "lune", "label": "lune de Krynn", "options": {
+            "Nuitari": {"sort1": ["Murmures dissonants", "Simulacre de vie", "Maléfice", "Rayon empoisonné"]},
+            "Lunitari": {"sort1": ["Couleurs dansantes", "Déguisement", "Feuille morte", "Grande foulée"]},
+            "Solinari": {"sort1": ["Compréhension des langues", "Détection du mal et du bien",
+                                   "Protection contre le mal et le bien", "Bouclier"]}}},
+        "table_choix": [{"id": "sort1", "label": "sorts de niveau 1", "n": 2, "kind": "sort", "niveau": 1}],
+        "choix": [{"id": "mineur", "label": "tour de magie de magicien", "n": 1, "kind": "sort", "niveau": 0,
+                   "liste": "Magicien"},
+                  {"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste", "options": MENTAL}]},
+    ("adepte des robes blanches", 2014): {"carac_sorts": "don:initie de la haute sorcellerie", "choix": [
+        {"id": "sort2", "label": "sort de niveau 2 (abjuration ou divination)", "n": 1, "kind": "sort", "niveau": 2,
+         "ecoles": ["Abjuration", "Divination"]}]},
+    ("adepte des robes noires", 2014): {"carac_sorts": "don:initie de la haute sorcellerie", "choix": [
+        {"id": "sort2", "label": "sort de niveau 2 (enchantement ou nécromancie)", "n": 1, "kind": "sort",
+         "niveau": 2, "ecoles": ["Enchantement", "Nécromancie"]}]},
+    ("adepte des robes rouges", 2014): {"carac_sorts": "don:initie de la haute sorcellerie", "choix": [
+        {"id": "sort2", "label": "sort de niveau 2 (illusion ou transmutation)", "n": 1, "kind": "sort", "niveau": 2,
+         "ecoles": ["Illusion", "Transmutation"]}],
+        "pouvoir": _power("prof", "repos long", "Spécial", "Équilibre magique : un 9 ou moins au d20 d'une attaque ou "
+                          "d'un test de caractéristique devient un 10.")},
+    ("favorise des dieux", 2014): {"sorts": [("Augure", "libre")], "choix": [
+        {"id": "mineur", "label": "tour de magie de clerc", "n": 1, "kind": "sort", "niveau": 0, "liste": "Clerc"},
+        {"id": "liste", "label": "liste selon l'alignement (mauvais : occultiste, bon : clerc, neutre : druide)",
+         "n": 1, "kind": "liste", "options": ["Clerc", "Druide", "Occultiste"]},
+        {"id": "sort1", "label": "sort de niveau 1 de cette liste", "n": 1, "kind": "sort", "niveau": 1,
+         "liste_de": "liste"}]},
+    ("magie rituelle", 2024): {"choix": [{"id": "rituels", "label": "sorts de rituel de niveau 1 (toujours préparés)",
+                                          "n": "prof", "kind": "sort", "niveau": 1, "rituel": True,
+                                          "usage": "Toujours préparé"}],
+                               "pouvoir": _power(1, "repos long", "Spécial", "Rituel rapide : lancez un sort de "
+                                                 "rituel préparé avec son temps normal, sans emplacement.")},
 }
 
 
@@ -151,10 +275,33 @@ class FeatEffectsMixin:
             seen.add(name)
             f = self.db.feats.get(name) or {}
             spec = dict(spec_for(name, self._feat_edition(name)))
+            if not spec and f.get("mj_seulement"):        # v53 : don du MJ — effets lus dans son texte
+                spec = self._gm_spec(name, f)
             if f.get("categorie") == "Faveur épique":
                 spec["cap30"] = True
             out.append((name, spec))
         return out
+
+    def _gm_spec(self, name: str, feat: dict) -> dict:
+        cache = self.db.__dict__.setdefault("_gm_feat_specs", {})
+        if name not in cache:
+            spells = {norm(n): n for n in self.db.spells if "(2024)" not in n}
+            cache[name] = gm_feat_spec(feat, spells, [s["nom"] for s in self.db.skills])
+        return cache[name]
+
+    def _gm_uses(self, value) -> int:
+        if value == "prof":                              # v54 : « un nombre de fois égal à votre bonus de maîtrise »
+            return self.prof
+        if isinstance(value, str) and value.startswith("mod:"):
+            return max(1, self.mod(value[4:]))
+        return int(value or 1)
+
+    def feat_ability_cap(self, ab: str) -> int:
+        """v53 : plafond relevé par un don (Bénédiction de santé : Constitution jusqu'à 22)."""
+        caps = [int(spec.get("plafond", {}).get(ab, 0)) for _, spec in self.feat_specs()]
+        caps += [22 for name, spec in self.feat_specs() if spec.get("champion") and
+                 self.feat_choice(name, "carac")[:1] == [ab]]
+        return max(caps or [0])
 
     def feat_passive(self, key: str) -> int:
         total = 0
@@ -186,11 +333,17 @@ class FeatEffectsMixin:
 
     def _choice_options(self, feat: str, c: dict) -> dict[str, str]:
         kind = c.get("kind")
+        # v54 : une nouvelle maîtrise ne peut pas être une compétence déjà maîtrisée (historique, classe…) — sauf
+        # ce que ce choix a déjà retenu ; les choix d'expertise (« mode ») gardent toutes les compétences
+        owned = set() if c.get("mode") else self._base_skill_profs()   # les choix du don ne sont pas des cases
         if kind == "competence":
             names = c.get("options") or [s["nom"] for s in self.db.skills]
-            return {n: "" for n in names}
+            return {n: "" for n in names if n not in owned}
         if kind == "comp_outil":
-            return {**{s["nom"]: "Compétence" for s in self.db.skills}, **{t["nom"]: "Outil" for t in self.db.tools}}
+            return {**{s["nom"]: "Compétence" for s in self.db.skills if s["nom"] not in owned},
+                    **{t["nom"]: "Outil" for t in self.db.tools}}
+        if kind == "outil":
+            return {t["nom"]: t.get("categorie", "") for t in self.db.tools}
         if kind == "outil_artisan":
             return {t["nom"]: "" for t in self.db.tools if norm(t.get("categorie", "")).startswith("outils d'artisan")}
         if kind == "instrument":
@@ -208,6 +361,10 @@ class FeatEffectsMixin:
                     continue
                 if c.get("liste") and c["liste"] not in s.get("classes", []):
                     continue
+                if c.get("noms") is not None and norm(s["nom"]) not in c["noms"]:
+                    continue
+                if c.get("rituel") and not s.get("rituel"):
+                    continue
                 if not self._spell_allowed(s):
                     continue
                 out[s["nom"]] = "{} — {}".format(s.get("ecole", ""), (s.get("description") or "")[:200])
@@ -220,15 +377,39 @@ class FeatEffectsMixin:
 
     def _feat_choices(self, name: str, spec: dict) -> list[dict]:
         """Choix du don, y compris ceux d'Initié à la magie (liste, caractéristique, tours de magie, sort)."""
-        choices = list(spec.get("choix", []))
+        choices = []
+        for c in spec.get("choix", []):
+            c = dict(c)
+            if c["n"] == "prof":                         # Magie rituelle : autant que le bonus de maîtrise
+                c["n"] = self.prof
+            if c.get("liste_de"):                        # Favorisé des dieux : liste choisie dans un autre choix
+                picked = self.feat_choice(name, c["liste_de"])
+                if not picked:
+                    continue
+                c["liste"] = picked[0]
+                c["label"] += " ({})".format(picked[0])
+            choices.append(c)
+        table = spec.get("table")
+        if table:                                        # v54 : collège de Strixhaven, lune de Krynn
+            choices.insert(0, {"id": table["id"], "label": table["label"], "n": 1, "kind": "liste",
+                               "options": list(table["options"])})
+            picked = self.feat_choice(name, table["id"])
+            row = table["options"].get(picked[0]) if picked else None
+            if row:
+                for c in spec.get("table_choix", []):
+                    if c["id"] in row:
+                        choices.append(dict(c, label="{} ({})".format(c["label"], picked[0]),
+                                            noms=[norm(n) for n in row[c["id"]]]))
         mode = spec.get("init_magie")
         if mode:
             lists = INIT_LISTS_2024 if mode == 2024 else list(INIT_LISTS_2014)
-            choices.append({"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": lists})
+            fixed = self.origin_feat_list(name) if hasattr(self, "origin_feat_list") else ""
+            if not fixed:                                # v54 : sinon liste imposée par l'historique (Acolyte…)
+                choices.append({"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": lists})
             if mode == 2024:
                 choices.append({"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste",
                                 "options": MENTAL})
-            picked = self.feat_choice(name, "liste")
+            picked = [fixed] if fixed else self.feat_choice(name, "liste")
             if picked:
                 choices.append({"id": "mineurs", "label": "tours de magie ({})".format(picked[0]), "n": 2,
                                 "kind": "sort", "niveau": 0, "liste": picked[0]})
@@ -278,13 +459,17 @@ class FeatEffectsMixin:
         for name, spec in self.feat_specs():
             out += spec.get("outils", [])
             for c in self._feat_choices(name, spec):
-                if c.get("kind") in ("comp_outil", "outil_artisan", "instrument"):
+                if c.get("kind") in ("comp_outil", "outil", "outil_artisan", "instrument"):
                     out += [p for p in self.feat_choice(name, c["id"]) if p not in skills]
         return list(dict.fromkeys(out))
 
     def granted_tools(self) -> list[str]:
         """Outils accordés par les dons et la sous-classe (Assassin 2024)."""
-        return list(dict.fromkeys(self.feat_tools() + self.subclass24_tools()))
+        from .rules import MULTICLASS_TOOLS
+        multi = [t for e in self.ch.classes[1:] for t in MULTICLASS_TOOLS.get(e["nom"], [])]   # v53 : multiclasse
+        dup = self.duplicate_choice("outils") if hasattr(self, "duplicate_choice") else []   # v54 : doublon
+        return list(dict.fromkeys(self.feat_tools() + self.subclass24_tools() + self.build_tool_grants()
+                                   + self.class_passive_tools() + multi + dup))
 
     def power_attack_feat(self, weapon: dict) -> str:
         """Don qui permet −5 / +10 avec cette arme (2014) : Tireur d'élite (à distance), Briseur d'armes lourdes
@@ -332,6 +517,12 @@ class FeatEffectsMixin:
             m = {}
             if spec.get("pv_max"):
                 m["pv_max"] = spec["pv_max"]
+            for k, v in (spec.get("mods") or {}).items():  # v53 : dons du MJ (CA, JS, carac., résistances…)
+                m[k] = v
+            if spec.get("champion"):                     # Champions de Theros : +2 à la caractéristique choisie
+                picked = self.feat_choice(name, "carac")
+                if picked:
+                    m.setdefault("carac", {})[picked[0]] = 2
             for c in self._feat_choices(name, spec):
                 if c["id"] == "resistances":
                     m["resistances"] = self.feat_choice(name, "resistances")
@@ -360,8 +551,13 @@ class FeatEffectsMixin:
         if mode == 2024:
             ab = self.feat_choice(name, "carac")
             return ab[0] if ab else "Intelligence"
-        if spec.get("carac_sorts"):
-            return spec["carac_sorts"]
+        src = spec.get("carac_sorts") or ""
+        if src == "choix" or src.startswith("don:"):     # v54 : caractéristique choisie (ici ou dans un autre don)
+            owner = name if src == "choix" else next((f for f in self.chosen_feats() if feat_base(f) == src[4:]), "")
+            ab = self.feat_choice(owner, "carac") if owner else []
+            return ab[0] if ab else max(MENTAL, key=self.mod)
+        if src:
+            return src
         for c in self.ch.ameliorations.values():          # caractéristique augmentée par le don
             if c.get("mode") == "don" and c.get("don") == name:
                 ab = self.feat_choice_ability(c)
@@ -377,8 +573,8 @@ class FeatEffectsMixin:
             grants = list(spec.get("sorts", []))
             for c in self._feat_choices(name, spec):
                 if c.get("kind") == "sort":
-                    for pick in self.feat_choice(name, c["id"]):
-                        grants.append((pick, "À volonté" if c["niveau"] == 0 else "libre"))
+                    for pick in self.feat_choice(name, c["id"])[:c["n"]]:
+                        grants.append((pick, c.get("usage") or ("À volonté" if c["niveau"] == 0 else "libre")))
             if not grants:
                 continue
             ab = self._feat_spell_ability(name, spec)
@@ -389,6 +585,16 @@ class FeatEffectsMixin:
                     continue
                 key = ""
                 text = usage
+                if usage == "libre jamais":                  # v53 : charme — utilisations comptées en tout
+                    key = "don_mj_" + self.feat_slug(name)
+                    total = self._gm_uses(spec.get("sorts_utilisations") or 1)
+                    left = max(0, total - self.resource_used(key))
+                    out.append({"nom": spell["nom"], "niveau": spell["niveau"], "usage": "{} / {} restant(s)"
+                                .format(left, total), "source": "Don : " + name, "sort": spell, "categorie": "Dons",
+                                "emplacement": True, "limite": "1", "cle": "", "cible": "", "carac": ab,
+                                "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m),
+                                "recover": spec.get("sorts_recup") or "jamais", "cle_charme": key})
+                    continue
                 if usage.startswith("libre"):
                     key = "don:{}:{}".format(self.feat_slug(name), self.feat_slug(spell["nom"]))
                     period = "repos court" if usage.endswith("court") else "repos long"
@@ -424,6 +630,17 @@ class FeatEffectsMixin:
                 out.append({"key": "don_" + key, "label": label, "total": total, "kind": "sursaut",
                             "recover": recover, "where": "combat", "de": "d10" if key == "vitalite" else "",
                             "info": "{} — {} (don {})".format(info, recover, name)})
+            for key, label, pw in self._feat_powers(name, spec):   # v53 : pouvoir d'un don (1 / repos, charme…)
+                out.append({"key": key, "label": label, "total": self._gm_uses(pw["uses"]),
+                            "kind": "sursaut", "recover": pw["recover"], "where": "combat", "de": "",
+                            "info": "{} — {}".format(pw["description"][:200], "ne revient pas" if pw["recover"] ==
+                                                     "jamais" else pw["recover"])})
+            if spec.get("sorts_utilisations"):           # charme / dévot : N lancers
+                rec = spec.get("sorts_recup") or "jamais"
+                out.append({"key": "don_mj_" + self.feat_slug(name), "label": name,
+                            "total": self._gm_uses(spec["sorts_utilisations"]), "kind": "sursaut", "recover": rec,
+                            "where": "combat", "de": "", "info": "Lancers du sort accordé ({})".format(
+                                "ne reviennent pas" if rec == "jamais" else rec)})
             if spec.get("dernier_rempart"):
                 out.append({"key": "don_dernier_rempart", "label": "Dernier rempart", "total": 1, "kind": "sursaut",
                             "recover": "repos long", "where": "combat", "de": "",
@@ -435,6 +652,24 @@ class FeatEffectsMixin:
                             "kind": "sursaut", "recover": s["recover"], "where": "interne", "de": "",
                             "info": s["usage"]})
         return out
+
+    def _feat_powers(self, name: str, spec: dict) -> list[tuple[str, str, dict]]:
+        """[(clé du compteur, libellé, pouvoir)] : « pouvoir » (un seul) ou « pouvoirs » (plusieurs, v54)."""
+        slug = "don_mj_" + self.feat_slug(name)
+        out = [(slug, name, spec["pouvoir"])] if spec.get("pouvoir") else []
+        for i, pw in enumerate(spec.get("pouvoirs", [])):
+            out.append((slug if i == 0 and not out else "{}_{}".format(slug, i + 1),
+                        "{} : {}".format(name, pw["nom"]) if pw.get("nom") else name, pw))
+        return out
+
+    def feat_raised_ability(self, name: str) -> str:
+        """Caractéristique augmentée par le don (emplacement d'amélioration), "" sinon."""
+        for c in self.ch.ameliorations.values():
+            if c.get("mode") == "don" and c.get("don") == name:
+                ab = self.feat_choice_ability(c)
+                if ab in ABILITIES:
+                    return ab
+        return ""
 
     def feat_short_rest_keys(self) -> list[str]:
         return [t["key"] for t in self.feat_trackers() if t["recover"] == "repos court"]
@@ -477,6 +712,22 @@ class FeatEffectsMixin:
                             "quand vous touchez au corps à corps : JS de Force DD {} ou la cible est repoussée de "
                             "1,50 m ou tombe à terre.".format(8 + self.prof + self.mod("Force"))))
         for name, spec in self.feat_specs():
+            for key, label, pw in self._feat_powers(name, spec):    # v53 : tuile du pouvoir d'un don
+                extra = {}
+                if pw.get("soin_moitie"):
+                    extra = {"soin_fixe": self.hp_max() // 2, "soin": True}
+                if pw.get("pv_temp"):
+                    extra["pv_temp"] = pw["pv_temp"]
+                if pw.get("effet"):
+                    extra["effet"] = pw["effet"]
+                desc = pw["description"]
+                if pw.get("js"):                             # v54 : DD = 8 + maîtrise + carac. augmentée par le don
+                    ab = self.feat_raised_ability(name) or max(self.feat_ability_options(name) or MENTAL,
+                                                               key=self.mod)
+                    desc += " DD {} ({}).".format(8 + self.prof + self.mod(ab), ab)
+                out.append(dict(base, id=key, nom=label, icone="✨", type=pw["type"],
+                                cout={"ressource": key, "n": 1}, jet=pw.get("jet", "aucun"),
+                                degats=pw.get("degats", ""), description=desc, **extra))
             for aid in spec.get("actions", []):
                 if aid == "vitalite":
                     out.append(dict(base, id="don_vitalite", nom="Récupérer la vitalité", icone="💗",
@@ -511,3 +762,119 @@ class FeatEffectsMixin:
     def _hit_die_formula(self) -> str:
         die = self._hit_die_left()
         return "1" + die if die else ""
+
+
+# ---------------------------------------------------------------------------------------------- dons du MJ (v53)
+_NUM = {"une": 1, "un": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "dix": 10}
+_ABILITY_WORDS = {"force": "Force", "dexterite": "Dextérité", "constitution": "Constitution",
+                  "intelligence": "Intelligence", "sagesse": "Sagesse", "charisme": "Charisme"}
+
+
+def gm_feat_spec(feat: dict, spell_names: dict, skill_names: list[str]) -> dict:
+    """v53 — effets d'un don accordé par le MJ (faveurs épiques 2014, bénédictions, charmes, dons de Theros et de
+    Ravenloft) lus dans son texte : caractéristiques (+N, plafond), PV maximum, vitesse, CA et JS, résistances et
+    immunités, avantages, vision véritable, maîtrise de toutes les compétences, sorts accordés, et un « pouvoir »
+    (tuile + compteur) pour ce qui s'utilise une fois par repos, par aube ou un nombre fixe de fois."""
+    desc = (feat or {}).get("description", "") or ""
+    n = norm(desc)
+    spec: dict = {}
+    mods: dict = {}
+    from .item_passives import damage_types_in
+    for w, ab in _ABILITY_WORDS.items():
+        m = re.search(r"valeur de " + w + r" augmente de (\d+)(?:, jusqu'a un maximum de (\d+))?", n)
+        if m:
+            mods.setdefault("carac", {})[ab] = int(m.group(1))
+            if m.group(2):
+                spec.setdefault("plafond", {})[ab] = int(m.group(2))
+    m = re.search(r"maximum de points de vie augmente de (\d+)", n)
+    if m:
+        spec["pv_max"] = int(m.group(1))
+    m = re.search(r"vitesse de marche augmente de (\d+(?:[.,]\d+)?) m", n)
+    if m:
+        spec["vitesse"] = float(m.group(1).replace(",", "."))
+    m = re.search(r"vision (?:lucide|veritable) jusqu'a une portee de (\d+)", n)
+    if m:
+        spec["vision_veritable"] = int(m.group(1))
+    if "maitrise de toutes les competences" in n:
+        spec["competences_toutes"] = True
+    m = re.search(r"^vous gagnez un bonus de \+(\d) a la ca et aux jets de sauvegarde", n)
+    if m:
+        mods["ca"] = int(m.group(1))
+        mods["js"] = {"*": [int(m.group(1))]}
+    if re.search(r"^vous avez l'avantage aux jets de sauvegarde contre les sorts", n):
+        mods.setdefault("js", {})["sorts"] = ["avantage"]
+        spec["note_js"] = "Avantage aux JS contre les sorts et effets magiques"
+    m = re.search(r"avantage aux jets de sauvegarde de (\w+)", n)
+    if m and m.group(1) in _ABILITY_WORDS:
+        mods.setdefault("js", {})[_ABILITY_WORDS[m.group(1)]] = ["avantage"]
+    for mt in re.finditer(r"(?:bonus de \+(\d+)|l'avantage) aux jets de \w+ \(([^)]+)\)", desc, re.I):
+        skill = next((s for s in skill_names if norm(s) == norm(mt.group(2))), "")
+        if skill and not re.search(r"qui reposent|lorsque|quand", norm(desc[mt.end():mt.end() + 40])):
+            mods.setdefault("competences", {})[skill] = [int(mt.group(1)) if mt.group(1) else "avantage"]
+    for mt in re.finditer(r"immunise contre (?:les )?degats (?:de |d')([^.]+)", n):
+        mods.setdefault("immunites", []).extend(damage_types_in(mt.group(1)))
+    if "immunise contre toutes les maladies et tous les poisons" in n:
+        mods.setdefault("immunites", []).append("poison")
+        mods.setdefault("etats_immunises", []).append("empoisonne")
+    if re.search(r"^vous avez la resistance aux degats contondants, perforants et tranchants", n):
+        mods.setdefault("resistances", []).append("contondant, perforant et tranchant (armes non magiques)")
+    else:
+        for mt in re.finditer(r"vous avez (?:aussi |egalement )?la resistance aux degats ([^.;]{0,40})", n):
+            before = n[max(0, mt.start() - 60):mt.start()]
+            if not re.search(r"pendant|lorsque|quand|jusqu'a", before):    # passif (pas l'effet d'un pouvoir)
+                mods.setdefault("resistances", []).extend(damage_types_in(mt.group(1)))
+    # Champions de Theros : +2 à une caractéristique au choix, maximum relevé de 2
+    m = re.search(r"augmenter votre valeur de (\w+) ou de (\w+) de 2 et augmenter egalement votre maximum", n)
+    if m and m.group(1) in _ABILITY_WORDS and m.group(2) in _ABILITY_WORDS:
+        opts = [_ABILITY_WORDS[m.group(1)], _ABILITY_WORDS[m.group(2)]]
+        spec["choix"] = [{"id": "carac", "label": "caractéristique (+2, maximum 22)", "n": 1, "kind": "liste",
+                          "options": opts}]
+        spec["champion"] = True
+    m = re.search(r"(?:la |le )?(force|dexterite|constitution|intelligence|sagesse|charisme) est votre caracteristique "
+                  r"d'incantation", n)
+    if m:
+        spec["carac_sorts"] = _ABILITY_WORDS[m.group(1)]
+    if mods:
+        spec["mods"] = mods
+    # sorts : « lancer le sort X … à volonté » ; « une fois … repos court / long »
+    for mt in re.finditer(r"(?:lancer|lancez)(?: le sort)? ([a-zà-ÿœ'’ -]{3,40}?)(?: \(|,|\.| a volonte| à volonté| par une"
+                          r"| sans| en vous| grâce| grace)", desc, re.I):
+        key = norm(mt.group(1).replace("’", "'")).strip()
+        sp = spell_names.get(key) or spell_names.get(re.sub(r"^frappe ", "chatiment ", key))   # « frappe courroucée »
+        if sp and sp not in [s for s, _u in spec.get("sorts", [])]:
+            usage = "À volonté" if "volonte" in norm(desc[mt.end() - 12:mt.end() + 30]) else \
+                "libre court" if "repos court" in n else "libre"
+            spec.setdefault("sorts", []).append((sp, usage))
+    # pouvoir à usage limité (tuile + compteur)
+    uses, recover = 0, ""
+    m = re.search(r"ne pouvez plus (?:l'|la |le )?(?:utiliser|refaire|faire)[^.]*?avant (?:d'avoir termine un |la fin d'un |"
+                  r"de terminer un )?(repos court|repos long|l'aube|que 7 jours|le prochain coucher|le prochain "
+                  r"crepuscule)", n)
+    if m:
+        uses, recover = 1, {"repos court": "repos court"}.get(m.group(1), "repos long")
+    m = re.search(r"nombre de fois egal a votre modificateur de (\w+)", n)
+    if m and m.group(1) in _ABILITY_WORDS:              # « autant de fois que votre modificateur de Sagesse »
+        uses, recover = "mod:" + _ABILITY_WORDS[m.group(1)], "repos long"
+    m2 = re.search(r"une fois utilise (\w+) fois", n) or re.search(r"possede (\d+) charges", n)
+    if m2:
+        uses, recover = (int(m2.group(1)) if m2.group(1).isdigit() else _NUM.get(m2.group(1), 1)), "jamais"
+    elif "le charme vous quitte" in n and not uses:
+        uses, recover = 1, "jamais"
+    if uses and not spec.get("sorts"):
+        kind = "Réaction" if "votre reaction" in n else "Action bonus" if "action bonus" in n else \
+            "Action" if re.search(r"par une action|utiliser une action|une action pour", n) else "Spécial"
+        power = {"uses": uses, "recover": recover, "type": kind, "description": desc[:400]}
+        if "d10" in n and ("ajouter" in n or "bonus ou malus" in n):
+            power.update(jet="degats", degats="1d10")
+        if "+20" in n:
+            power["note"] = "+20 au jet d'attaque à distance"
+        if "moitie de votre maximum de points de vie" in n:
+            power["soin_moitie"] = True
+        if "potion d'heroisme" in n:
+            power["pv_temp"] = 10
+        spec["pouvoir"] = power
+    elif uses and spec.get("sorts"):                     # sorts à utilisations comptées (charme, dévot…)
+        spec["sorts"] = [(s, "libre jamais") for s, _u in spec["sorts"]]
+        spec["sorts_utilisations"] = uses
+        spec["sorts_recup"] = recover
+    return spec

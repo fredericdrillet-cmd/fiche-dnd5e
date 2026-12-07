@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QGroupBox, QHBoxLayout, QList
 
 from core import rules as R
 from . import theme
-from .common import BaseTab, blocked, fill_combo, formula_html, formula_tip, make_label, rich_tip
+from .common import BaseTab, auto_tip, blocked, fill_combo, formula_html, formula_tip, make_label, rich_tip
 from .dialogs import ask_yes_no
 
 
@@ -24,6 +24,17 @@ def text_width(widget, text: str, bold: bool = False) -> int:
     except (TypeError, AttributeError, ValueError, ImportError):
         return 240
 
+
+def scrolled(label):
+    """v54 : étiquette dans une zone défilante verticale, sans cadre : en 1366 × 768, le texte d'un encart du résumé
+    (PV, ressources, incantation, maîtrises) défile au lieu d'être coupé."""
+    from PyQt6.QtWidgets import QFrame, QScrollArea
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    area.setWidget(label)
+    return area
 
 
 class RoadmapStrip(QWidget):
@@ -126,20 +137,23 @@ class ClassPanel(QWidget):
         row = QHBoxLayout()
         self.hp_box = QGroupBox("Points de vie")
         self.hp_label = make_label("", wrap=True)
-        QVBoxLayout(self.hp_box).addWidget(self.hp_label)
+        QVBoxLayout(self.hp_box).addWidget(scrolled(self.hp_label))   # v54 : défile
         self.res_box = QGroupBox("Ressources de classe")
         self.res_label = make_label("", wrap=True)
-        QVBoxLayout(self.res_box).addWidget(self.res_label)
+        QVBoxLayout(self.res_box).addWidget(scrolled(self.res_label))
         self.cast_box = QGroupBox("Incantation")
         cl = QVBoxLayout(self.cast_box)
         self.cast_label = make_label("", wrap=True)
         self.cast_btn = QPushButton("Gérer les sorts →")
-        cl.addWidget(self.cast_label)
+        cl.addWidget(scrolled(self.cast_label))
         cl.addWidget(self.cast_btn)
+        for lab in (self.hp_label, self.res_label, self.cast_label):   # v53 : texte en haut, sans vide au-dessus
+            lab.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.prof_box = QGroupBox("Maîtrises — armes et armures")   # v43 : multiclassage compris
         self.prof_label = make_label("", "muted", wrap=True)
         self.prof_label.setTextFormat(Qt.TextFormat.RichText)
-        QVBoxLayout(self.prof_box).addWidget(self.prof_label)
+        self.prof_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        QVBoxLayout(self.prof_box).addWidget(scrolled(self.prof_label))   # v54 : multiclassage — défile
         row.addWidget(self.hp_box, 1)
         row.addWidget(self.res_box, 1)
         row.addWidget(self.cast_box, 1)
@@ -177,9 +191,9 @@ class ClassPanel(QWidget):
         self.spell_list = QListWidget()
         sl.addWidget(self.spell_list)
         rl.addWidget(det_box, 3)
-        rl.addWidget(spell_box, 2)
+        rl.addWidget(spell_box, 1)
         split.addWidget(right)
-        split.setSizes([700, 500])
+        split.setSizes([560, 640])                       # v53 : détail lisible sans défiler
         lay.addWidget(split, 1)
 
         # --- connexions (signaux « utilisateur » uniquement)
@@ -267,6 +281,15 @@ class ClassPanel(QWidget):
         tips = {t: rich_tip("Terrain : " + t, "Sorts de cercle (niveaux de druide 3 / 5 / 7 / 9) : " + " ; ".join(
             ", ".join(spells[i:i + 2]) for i in range(0, len(spells), 2))) for t, spells in terrains.items()}
         fill_combo(self.terrain_combo, list(terrains), current, tips)
+        # v53 : 2014 — terrain choisi une fois pour toutes au niveau 2 (assistant « Niveau supérieur ») ;
+        # 2024 — changeable après chaque repos long. Le Mode libre garde la main.
+        fixed = eng.land_terrain_fixed(e) and not getattr(self.tab.win, "free_mode", False)
+        self.terrain_fixed = fixed
+        self.terrain_combo.setEnabled(not fixed)
+        self.terrain_combo.setToolTip(rich_tip("Terrain du Cercle de la Terre", (
+            "Choisi au niveau 2, dans l'assistant « Niveau supérieur » : il ne change plus ensuite (règles 2014)."
+            if fixed else "Changeable après chaque repos long (règles 2024)." if eng.sheet_edition == 2024 else
+            "Mode libre : modification permise.")))
         spells = terrains[current]
         tiers = [3, 5, 7, 9]
         parts = []
@@ -398,7 +421,9 @@ class ClassPanel(QWidget):
                 tag = "★ " if f["sous_classe"] else ""
                 item = QListWidgetItem("Niv. {:>2} — {}{}{}".format(f["niveau"], tag, f["nom"], "  ✨ Nouveau" if
                                                                       eng.is_new("apt:" + f["nom"]) else ""))
-                item.setToolTip(formula_tip(eng, "{} (niveau {})".format(f["nom"], f["niveau"]), f["description"], e["nom"]))
+                item.setToolTip(auto_tip(eng, f["nom"], f["description"], "classe", e["nom"]) if f.get("debloque")
+                                else formula_tip(eng, "{} (niveau {})".format(f["nom"], f["niveau"]), f["description"],
+                                                 e["nom"]))      # v53 : automatique / à la main (capacités acquises)
                 if not f["debloque"]:
                     item.setForeground(QBrush(QColor(theme.current().locked)))
                 self.feat_list.addItem(item)

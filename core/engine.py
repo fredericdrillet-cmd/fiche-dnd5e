@@ -75,7 +75,8 @@ def memo(fn):
 
 
 GRANT_TRAIT = re.compile(r"sort|magie|incantation|heritage infernal|langue du diable|feu astral|changement de saison")
-GRANT_START = ("sort", "tour de magie", "connait", "lancement", "acces", "donne acces")
+GRANT_START = ("sort", "tour de magie", "tours de magie", "connait", "lancement", "acces", "donne acces",
+               "vous connaissez")
 GRANT_EXCLUDE = ("fonctionnent sur vous", "immunite", "avantage aux js")
 
 
@@ -93,9 +94,17 @@ from .subclass_features import SubclassFeaturesMixin  # noqa: E402
 from .invocations import InvocationsMixin  # noqa: E402
 from .combat_flow import CombatFlowMixin, MasteryFlowMixin, OnHitMixin  # noqa: E402
 from .class_tiles import ClassTilesMixin  # noqa: E402
+from .save_effects import SaveEffectsMixin  # noqa: E402
 from .proficiencies import ProficiencyMixin  # noqa: E402
 from .spell_swap import SpellSwapMixin  # noqa: E402
 from .magic_gear import MagicGearMixin  # noqa: E402
+from .pact_weapon import PactWeaponMixin, PACT_ITEM, PACT_ITEM_DATA  # noqa: E402
+from .bardic import BardicInspirationMixin  # noqa: E402
+from .evolving import EvolvingItemsMixin  # noqa: E402
+from .tools import ToolsMixin  # noqa: E402
+from .sorcery import SorceryMixin  # noqa: E402
+from .slot_recovery import SlotRecoveryMixin  # noqa: E402
+from .ranged import RangedMixin  # noqa: E402
 from .initiative import InitiativeMixin  # noqa: E402
 from .creation import CreationMixin  # noqa: E402
 from .class_guide import ClassGuideMixin  # noqa: E402
@@ -111,6 +120,9 @@ from .durations import DurationsMixin  # noqa: E402
 from .conditions import ConditionsMixin  # noqa: E402
 from .luck import LuckMixin  # noqa: E402
 from .combat_end import CombatEndMixin  # noqa: E402
+from .rituals import RitualsMixin  # noqa: E402
+from .thrown import ThrownMixin  # noqa: E402
+from .improvised import ImprovisedMixin  # noqa: E402
 from .environment import EnvironmentMixin  # noqa: E402
 from .components import ComponentsMixin  # noqa: E402
 from .search import SearchMixin  # noqa: E402
@@ -118,6 +130,19 @@ from .counterspell import CounterspellMixin  # noqa: E402
 from .light import LightMixin  # noqa: E402
 from .journal import JournalMixin  # noqa: E402
 from .item_passives import ItemPassivesMixin  # noqa: E402
+from .situational import SituationalMixin  # noqa: E402
+from .automation import AutomationMixin  # noqa: E402
+from .passives import PassivesMixin  # noqa: E402
+from .armorer import ArmorerMixin  # noqa: E402
+from .infusions import InfusionsMixin  # noqa: E402
+from .elixirs import ElixirsMixin  # noqa: E402
+from .niche import NicheMixin  # noqa: E402
+from .wild_surge import WildSurgeMixin  # noqa: E402
+from .feature_tiles import FeatureTilesMixin  # noqa: E402
+from .disciplines import DisciplinesMixin  # noqa: E402
+from .build_choices import BuildChoicesMixin  # noqa: E402
+from .race_choices import RaceChoicesMixin  # noqa: E402
+from .class_passives import ClassPassivesMixin  # noqa: E402
 from .features_2024 import FeatPrereq2024Mixin, Features2024Mixin, is_prereq_2024  # noqa: E402
 
 
@@ -135,16 +160,30 @@ def damage_calc(die: str, terms: list, result: str) -> str:
     return "{}{} = {}".format(pretty_formula(die), parts, pretty_formula(result))
 
 
+from .quick_slots import QuickSlotsMixin  # noqa: E402
+from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
+
+def _m(v) -> str:
+    return R.fmt_meters(float(v)) + " m"
+
+
+def _m_plus(v) -> str:
+    return ("+" if float(v) >= 0 else "−") + R.fmt_meters(abs(float(v))) + " m"
+
+
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
-             MagicGearMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
+             MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
-             RememberMixin, MasteryFlowMixin, ExhaustionMixin,
-             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin,
+             RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
+             SpellItemBonusMixin,
+             DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin, ImprovisedMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
-             LightMixin, JournalMixin, ItemPassivesMixin):
+             LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
+             AutomationMixin, PassivesMixin, ArmorerMixin,
+             InfusionsMixin, ElixirsMixin, NicheMixin, WildSurgeMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin, SaveEffectsMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
         self.db = db
@@ -196,6 +235,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         sheet = {E.MODE_2024: 2024, E.MODE_2014: 2014}.get(ch.edition_mode)   # une édition par fiche (hors libre)
         for entry in ch.classes:
             entry["edition"] = sheet or E.item_edition(entry)
+        self._migrate_background_choice()                # v54 : Hanté — compétences fixes devenues au choix
         if "Halphen" in ch.langues_liste:                 # coquille corrigée (v34) : langue des halfelins
             ch.langues_liste = ["Halfelin" if x == "Halphen" else x for x in ch.langues_liste]
         if ch.race in RACE_RENAMED and ch.race not in self.db.races:      # espèce retirée (doublon) -> remplaçante
@@ -214,7 +254,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ch.langues_liste = [NAME_MIGRATIONS.get(x, x) for x in ch.langues_liste]
         if ch.forme_active and not ch.forme_type:
             ch.forme_type = "sauvage"
-        if ch.forme_active and ch.forme_active in self.db.beasts and ch.forme_pv <= 0 and not self.wild_shape_2024():
+        if ch.forme_active and self.form_creature(ch.forme_active) and ch.forme_pv <= 0 and not self.wild_shape_2024():
             ch.forme_pv = self.beast_hp_max(ch.forme_active)       # anciennes sauvegardes
         for name in self.db.skill_names:
             ch.competences.setdefault(name, {"maitrise": False, "expertise": False})
@@ -241,9 +281,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ch.technique_manoeuvre = ""
         # ressources de classe : jamais plus de dépenses que le total (rage, ki, sorcellerie)
         totals = {t["key"]: t["total"] for t in self.resource_trackers()}
-        if self.has_breath():
-            totals["souffle"] = 1                                       # souffle draconique : 1 / repos court
+        if self.has_breath():                                           # souffle : 1 / repos court (Fizban :
+            totals["souffle"] = int((self.breath_weapon() or {}).get("utilisations") or 1)   # bonus de maîtrise)
         for key in list(ch.ressources_utilisees):
+            if key.startswith("wa:"):                                   # v53 : action d'arme utilisée (1 / repos)
+                ch.ressources_utilisees[key] = min(1, int(ch.ressources_utilisees[key]))
+                continue
             if key not in totals:
                 del ch.ressources_utilisees[key]
             elif totals[key] is None:
@@ -256,10 +299,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 tier = entry["nom"].replace("+1, +2 ou +3", "+{}".format(entry.get("bonus") or 1))
                 if tier in self.db.magic_items:
                     entry["nom"], entry["bonus"] = tier, 0
-        if ch.forme_active and (ch.forme_active not in self.db.beasts or
+        if ch.forme_active and (not self.form_creature(ch.forme_active) or
                                 (ch.forme_type == "sauvage" and self.class_level("Druide") < 2)):
             ch.forme_active, ch.forme_type, ch.forme_pv = "", "", 0
         # objets magiques : structure, harmonisation limitée aux objets qui l'exigent et au maximum autorisé
+        from .edition_import import REMOVED_MAGIC_ITEMS     # v54 : objets retirés du catalogue
+        ch.objets_magiques = [e for e in ch.objets_magiques if e.get("nom") not in REMOVED_MAGIC_ITEMS]
         for entry in ch.objets_magiques:
             entry.setdefault("bonus", 0)
             entry.setdefault("equipe", True)
@@ -270,6 +315,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         self.purge_natural_attacks()                     # v41 : « Mains nues » n'est pas un objet d'inventaire
         self.sync_equipment_slots()                      # v31 : une case du mannequin par objet porté
         self.sync_magic_gear()                           # v45 : armes / armures magiques liées aux cases
+        if self.sync_attunement():                       # v53 : objet lié équipé = harmonisé
+            self.sync_magic_gear()
+        self.sync_quick_slots()                          # v53 : emplacements rapides (potions, parchemins)
         over = self.attuned_count() - self.attunement_limit()
         for entry in reversed(ch.objets_magiques):
             if over <= 0:
@@ -299,6 +347,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if not isinstance(ch.menagerie, list):
             ch.menagerie = []
         self.menagerie_sync()                            # Esprit du feu sauvage d'office, entrées caduques retirées
+        self.sync_game_item()                            # v53 : jeu choisi (Boîte de jeux) dans le sac
         for m in ch.menagerie:                           # PV des entités : bornés par leur maximum (mise à l'échelle)
             top = self.entity_sheet(m)["pv_max"]
             m["pv"] = top if m.get("pv") is None else max(0, min(int(m["pv"]), top))
@@ -729,6 +778,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         race = self.race_bonus()[ab]
         asi = self.asi_bonus()[ab]
         champion, cap = self.class_score_bonus(ab)       # Champion primitif, Corps et esprit (2024)
+        cap = max(cap, self.feat_ability_cap(ab))         # v53 : Bénédiction de santé / compréhension (22)
         boon = self.epic_boon_bonus()[ab]                 # v52 : Faveur épique, +1 jusqu'à 30
         raw = min(base + race + asi - boon + champion, cap)
         if boon:
@@ -792,20 +842,34 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def first_class(self) -> str:
         return self.ch.classes[0]["nom"] if self.ch.classes else ""
 
+    def _mc_profs(self, entry: dict) -> tuple[list, list]:
+        """Maîtrises gagnées en ajoutant cette classe (multiclassage), selon l'édition de la classe (v53 : 2024)."""
+        if self.class_edition(entry) == 2024 and entry["nom"] in R.MULTICLASS_PROFS_2024:
+            return R.MULTICLASS_PROFS_2024[entry["nom"]]
+        return R.MULTICLASS_PROFS.get(entry["nom"], ([], []))
+
     def armor_proficiencies(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
-            out += self.db.start_info(e["nom"])["armures"] if i == 0 else R.MULTICLASS_PROFS.get(e["nom"], ([], []))[0]
+            out += self.db.start_info(e["nom"])["armures"] if i == 0 else self._mc_profs(e)[0]
         sub = self.subrace()
         if sub and "montagnes" in norm(sub["nom"]):
             out += ["Armures légères", "Armures intermédiaires"]
-        return out + self.extra_armor_profs()             # v43 : sous-classes (Domaine de la Guerre…)
+        return self._clean_profs(out + self.extra_armor_profs())   # v43 : sous-classes (Domaine de la Guerre…)
+
+    @staticmethod
+    def _clean_profs(items: list[str]) -> list[str]:
+        """v54 : maîtrises sans doublon (multiclassage) et sans « Aucune » dès qu'une autre classe en apporte."""
+        out = list(dict.fromkeys(x for x in items if x))
+        rest = [x for x in out if norm(x) not in ("aucune", "aucun", "-")]
+        return rest if rest else out
 
     def weapon_proficiencies(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
-            out += self.db.start_info(e["nom"])["armes"] if i == 0 else R.MULTICLASS_PROFS.get(e["nom"], ([], []))[1]
-        return out + self.racial_weapon_proficiencies() + self.extra_weapon_profs()
+            out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
+        return self._clean_profs(out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() +
+                                 self.kensei_weapons())   # v53 : armes de kensei maîtrisées
 
     # ==================================================================================
     # Compétences et sauvegardes
@@ -825,6 +889,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         res = self.resilient_saves() | self.auto_save_profs() | self.subclass_save_profs()   # v52 : Esprit fuyant…
         items = self.magic_item_bonuses()["js"]
         polymorph = self.ch.forme_type == "metamorphose" and bool(self.ch.forme_active)
+        form_saves = self.form_saves() if polymorph else {}   # v54 : JS maîtrisés du dragon (statblock)
         for ab in ABILITIES:
             prof = (self.ch.sauvegardes.get(ab, False) or ab in res) and not polymorph
             fx = self.save_mods(ab)
@@ -832,6 +897,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab)))]
             if prof:
                 detail.append(("Maîtrise", "{:+d}".format(self.prof)))
+            if ab in form_saves and form_saves[ab] > self.mod(ab):
+                prof = True
+                value += form_saves[ab] - self.mod(ab)
+                detail.append(("Maîtrise ({})".format(self.ch.forme_active), "{:+d}".format(
+                    form_saves[ab] - self.mod(ab))))
             if aura:
                 detail.append(("Aura de protection", "{:+d}".format(aura)))
             if items:
@@ -849,7 +919,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         remarkable = self.has_feature("athlete remarquable")
         beast_skills = self.beast_skills()
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
-        granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants()
+        granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
+            self.build_skill_grants() | self.race_skill_grants() | \
+            self.class_passive_skills()                  # v53 : choix de sous-classe, d'espèce ; passifs
         rows = []
         for s in self.db.skills:
             name, ab = s["nom"], s["carac"]
@@ -887,22 +959,43 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def passive_perception(self) -> int:
         """10 + Perception (+5 avec avantage, -5 avec désavantage — PHB)."""
-        row = next((r for r in self.skill_rows() if r["nom"] == "Perception"), {"bonus": 0, "etat": ""})
+        return self.passive_skill("Perception") + self.feat_effect("perception_passive")
+
+    def passive_skill(self, skill: str) -> int:
+        """v53 : valeur passive d'une compétence (Perception, Investigation, Perspicacité) — 10 + bonus ± 5."""
+        row = next((r for r in self.skill_rows() if r["nom"] == skill), {"bonus": 0, "etat": ""})
         adv = 5 if row["etat"] == "avantage" else -5 if row["etat"] in ("désavantage", "échec") else 0
-        return 10 + row["bonus"] + adv + self.feat_effect("perception_passive")
+        return 10 + row["bonus"] + adv
+
+    def jump_distances(self) -> dict:
+        """v53 : saut en longueur (Force en × 30 cm, moitié sans élan) et en hauteur (90 cm + mod. de Force × 30 cm)."""
+        force, mod = self.score("Force"), self.mod("Force")
+        long_ = force * 0.3
+        high = max(0.0, 0.9 + mod * 0.3)
+        return {"longueur": long_, "longueur_sur_place": long_ / 2, "hauteur": high, "hauteur_sur_place": high / 2}
 
     def class_skill_status(self) -> dict:
         """Compétences de classe : liste de choix, nombre autorisé, nombre coché (hors historique)."""
         info = self.db.start_info(self.first_class()) if self.ch.classes else {"competences": [], "nb_competences": 0}
-        picked = [n for n, st in self.ch.competences.items()
-                  if st.get("maitrise") and n not in self.ch.competences_historique]
+        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", [])) | \
+            self.other_skill_grants()                    # v53 : espèce ; v54 : dons, choix d'espèce, aptitudes
+        picked = [n for n, st in self.ch.competences.items() if st.get("maitrise") and n not in fixed]
         return {"options": info["competences"], "nombre": info["nb_competences"], "choisies": picked}
+
+    def other_skill_grants(self) -> set[str]:
+        """v54 : compétences maîtrisées par une autre source que les cases cochées (dons, choix d'espèce ou
+        d'historique, aptitudes de classe, manifestations) : les recocher ne compte pas comme un choix."""
+        return self.feat_skill_grants()[0] | self.race_skill_grants() | self.class_skill_grants() | \
+            self.subclass_skill_grants() | self.build_skill_grants() | self.invocation_skills()
 
     def off_list_skills(self) -> list[str]:
         """v52 : compétences maîtrisées hors de la liste de la classe (l'historique ne compte pas ; les choix libres
         de l'espèce — Demi-elfe, Humain variant… — en autorisent autant)."""
         st = self.class_skill_status()
         off = [n for n in st["choisies"] if n not in st["options"]]
+        for _cls, n, opts in self.multiclass_skill_picks():   # v53 : compétence de la classe ajoutée
+            for sk in [x for x in off if x in opts][:n]:
+                off.remove(sk)
         free = int(self.race_skill_picks() or 0)
         return off[free:] if len(off) > free else []
 
@@ -913,10 +1006,27 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for n in self.off_list_skills():
             out.append("{} ne fait pas partie des compétences de {}.".format(n, cls))
         extra = len(st["choisies"]) - st["nombre"] - (int(self.race_skill_picks() or 0)
-                                                      if hasattr(self, "race_skill_picks") else 0)
+                                                      if hasattr(self, "race_skill_picks") else 0) - \
+            sum(n for _, n, _o in self.multiclass_skill_picks())
         if extra > 0:
             out.append("Trop de compétences cochées : {} de trop.".format(extra))
         return out
+
+    def _migrate_background_choice(self) -> None:
+        """Ancienne fiche dont l'historique donnait des compétences fixes devenues au choix (Hanté : Arcanes et
+        Survie) : ces compétences deviennent le choix, rien n'est perdu."""
+        ch = self.ch
+        bg = self.db.backgrounds.get(ch.historique) or {}
+        c, key = bg.get("competences_choix"), "historique:competences"
+        if not c or (ch.options_classe or {}).get(key):
+            return
+        fixed = {bg.get("competence_1"), bg.get("competence_2")}
+        old = [s for s in ch.competences_historique if s in c["options"] and s not in fixed][:c["n"]]
+        if old:
+            ch.options_classe = dict(ch.options_classe or {}, **{key: old})
+            ch.competences_historique = [s for s in ch.competences_historique if s not in old]
+            for s in old:                                # accordées par le choix, plus par une case cochée
+                ch.competences[s] = {"maitrise": False, "expertise": bool(ch.competences.get(s, {}).get("expertise"))}
 
     def apply_background(self) -> None:
         """Applique les compétences de l'historique (et retire celles de l'ancien historique)."""
@@ -951,7 +1061,32 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Traits bruts de l'espèce + ceux de la sous-espèce choisie (sorts, effets innés, maîtrises)."""
         race = self.db.races.get(self.ch.race) or {}
         sub = self.subrace() or {}
-        return list(race.get("capacites", [])) + list(sub.get("capacites", []))
+        caps = self.race_choice_traits(list(race.get("capacites", [])) + list(sub.get("capacites", [])))
+        return [self._italic_cantrips(c) for c in caps]   # v53 : lignées 2024, sorts mineurs sans italique
+
+    def _italic_cantrips(self, cap: dict) -> dict:
+        """« Vous connaissez le tour de magie Lumière » (sans italique) : le sort est repéré et mis en italique pour
+        être lu comme un sort racial."""
+        desc = cap.get("description", "") or ""
+        alias = {"vision de l'invisible": "Voir l'invisible"}
+        late = re.search(r"(?:pouvez aussi|pouvez egalement) lancer (?:une fois )?(?:le sort )?([^*.;]+?) "
+                         r"(?:grace a|avec ce trait|avec lui)", norm(desc))
+        if late and "*" not in late.group(1):            # « À partir du niveau 3, vous pouvez aussi lancer X »
+            raw = late.group(1).strip()
+            spell = self.db.find_spell_fuzzy(alias.get(raw, raw))
+            if spell:
+                i = norm(desc).find(raw)
+                desc = desc[:i] + "*{}*".format(spell["nom"]) + desc[i + len(raw):]
+                cap = dict(cap, description=desc)
+        m = re.search(r"[Vv]ous connaissez (?:le|les) (?:tours? de magie|sorts? mineurs?) ([^.;(]+)", desc)
+        if not m or "*" in m.group(1):
+            return cap
+        names = [x.strip() for x in re.split(r",| et ", m.group(1)) if x.strip()]
+        found = [n for n in names if self.db.find_spell_fuzzy(n)]
+        if not found:
+            return cap
+        text = desc[:m.start(1)] + " et ".join("*{}*".format(n) for n in found) + desc[m.end(1):]
+        return dict(cap, description=text)
 
     def racial_weapon_proficiencies(self) -> list[str]:
         """Maîtrises d'armes raciales (« Entraînement aux armes elfiques / drow », « Maîtrise d'armes ») :
@@ -959,7 +1094,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         out = []
         for c in self.race_capacities():
             n = norm(c.get("nom", ""))
-            if "armes" in n and ("entrainement" in n or "maitrise" in n):
+            if ("armes" in n or "combat" in n) and ("entrainement" in n or "maitrise" in n):
                 text = re.sub(r"^.*?(maitrise|maitrisez)\s+", "", norm(c["description"]))
                 for item in re.split(r",|;|\bet\b", text):
                     item = re.sub(r"^\s*((de|des|du|la|le|les)\s+|[ld]')+", "", item).strip(" .")
@@ -993,27 +1128,67 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def speed(self) -> float:
         """Vitesse de marche en mètres."""
+        return self.speed_terms()[0]
+
+    def speed_terms(self) -> tuple[float, list[tuple[str, str]]]:
+        """v53 — vitesse de marche et son détail : (total, [(source, « +3 m » / « 9 m » / « ×2 »)])."""
+        terms: list[tuple[str, str]] = []
         base = float(self.db.speeds.get(self.ch.race, 9))
+        terms.append(("Espèce : " + (self.ch.race or "—"), _m(base)))
         sub = self.subrace()
         if sub and "vitesse" in sub:
             base = float(sub["vitesse"])
-        base += self.feat_effect("vitesse")
+            terms.append(("Sous-espèce : " + sub.get("nom", ""), _m(base)))
+        specs = dict(self.feat_specs())
+        for f in dict.fromkeys(self.chosen_feats()):     # même calcul que feat_effect("vitesse"), don par don
+            v = self.db.feats[f].get("effets", {}).get("vitesse", 0) or \
+                specs.get(f, {}).get(self.FEAT_KEYS.get("vitesse", "vitesse"), 0)
+            v = self.prof if v == "prof" else float(v or 0)
+            if v:
+                base += v
+                terms.append(("Don : " + f, _m_plus(v)))
         armor = self.db.armors.get(self.ch.armure.get("nom", ""), {})
         heavy = armor.get("categorie") == "lourde"
         if self.class_level("Barbare") >= 5 and not heavy:
             base += 3
-        base += self.class_speed_bonus(armor.get("categorie", "aucune"))      # v52 : Nomade (Rôdeur 2024)
-        if norm(self.armor_model()[0]).startswith("infiltre"):
-            base += 1.5                                      # armure d'exocombat « Infiltré »
+            terms.append(("Barbare : Déplacement rapide", "+3 m"))
+        cls = self.class_speed_bonus(armor.get("categorie", "aucune"))      # v52 : Nomade (Rôdeur 2024)
+        if cls:
+            base += cls
+            terms.append(("Capacité de classe (Nomade / Vagabond)", _m_plus(cls)))
+        if self.armor_model_base() == "Infiltré" and self.arcane_armor_active():
+            base += 1.5                                      # Pas motorisés (armure arcanique « Infiltré »)
+            terms.append(("Armure arcanique : Pas motorisés", "+1,5 m"))
         monk = self.class_level("Moine")
         if monk >= 2 and armor.get("categorie", "aucune") == "aucune" and not self.ch.armure.get("bouclier"):
-            base += 3 if monk < 6 else 4.5 if monk < 10 else 6 if monk < 14 else 7.5 if monk < 18 else 9
+            v = 3 if monk < 6 else 4.5 if monk < 10 else 6 if monk < 14 else 7.5 if monk < 18 else 9
+            base += v
+            terms.append(("Moine : Mouvement sans armure", _m_plus(v)))
+        floor = self.passive_speed_min()                     # v53 : Bottes de sept lieues (9 m au moins)
+        if floor > base:
+            base = floor
+            src = next((lab for lab, sp in self.passive_entries() if sp.get("vitesse_min", 0) == floor), "")
+            terms.append((src.split(" : ", 1)[-1] + " (minimum)", _m(floor)))
         beast = self.wild_form()
         if beast is not None:                                # Forme sauvage : vitesse de marche de la bête
             m = re.match(r"\s*([\d,\.]+)", beast["vitesse"])
             base = float(m.group(1).replace(",", ".")) if m else base
+            terms.append(("Forme sauvage : " + beast.get("nom", ""), _m(base)))
         fx = self.effect_mods()                              # effets actifs (Hâte ×2, Entravé 0, Grande foulée +3 m...)
-        return max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"])
+        for label, m in self.modifier_sources():
+            if m.get("vitesse_bonus"):
+                terms.append((label, _m_plus(float(m["vitesse_bonus"]))))
+            if "vitesse_mult" in m and float(m["vitesse_mult"]) != 1:
+                terms.append((label, "×{:g}".format(float(m["vitesse_mult"]))))
+        total = max(0.0, (base + fx["vitesse_bonus"]) * fx["vitesse_mult"])
+        enc = self.encumbrance()                             # v54 : surcharge (toujours appliquée)
+        if enc["etat"] == "surcharge":
+            cap = 0.0 if enc["poids"] > 2 * enc["capacite"] else 1.5
+            if total > cap:
+                total = cap
+                terms.append(("Surcharge ({} kg pour {} kg de capacité)".format(
+                    R.fmt_meters(round(enc["poids"], 1)), R.fmt_meters(enc["capacite"])), _m(cap)))
+        return total, terms
 
     def speed_text(self) -> str:
         """Vitesse en mètres ET en cases de 1,50 m : « 9 m (6 cases) »."""
@@ -1127,8 +1302,28 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         beast = self.wild_form()
         if beast is not None:                                         # Forme sauvage : CA de la bête
             ca = self.beast_ac(beast)
-            return {"valeur": ca, "formule": "CA de la bête ({})".format(beast["nom"]),
-                    "chiffres": "{} = {}".format(ca, ca), "note": "Forme sauvage", "variable": False}
+            # v53 : les effets actifs s'appliquent à la bête (Bouclier de la foi, Bouclier, Hâte, Chant de la lame,
+            # Peau d'écorce : CA 16 au moins) ; l'équipement fondu dans la forme ne compte pas
+            terms = [("CA de la bête ({})".format(beast["nom"]), ca)]
+            fx = {"ca": 0, "ca_min": 0}
+            for k in self.active_effect_keys():                       # effets actifs seulement (pas les objets
+                m = self.condition_mech(k) or {}                       # fondus, ni les traits de l'espèce)
+                fx["ca"] += int(m.get("ca", 0))
+                fx["ca_min"] = max(fx["ca_min"], int(m.get("ca_min", 0)))
+            if fx["ca"]:
+                terms.append(("{} (effets actifs)".format(fx["ca"]), fx["ca"]))
+            if self.bladesong_active():
+                bonus = max(1, self.mod("Intelligence"))
+                terms.append(("{} (Chant de la lame, Int)".format(bonus), bonus))
+            values = [v for _, v in terms]
+            note = self.form_label()                     # v54 : Forme sauvage, Métamorphose, Majesté des dragons
+            if fx["ca_min"] and sum(values) < fx["ca_min"]:
+                terms, values = [(str(fx["ca_min"]), fx["ca_min"])], [fx["ca_min"]]
+                note = note + " — CA minimale {} (effet actif)".format(fx["ca_min"])
+            total = sum(values)
+            return {"valeur": total, "formule": " + ".join(t for t, _ in terms),
+                    "chiffres": "{} = {}".format(self._signed_sum(values), total), "note": note,
+                    "variable": len(terms) > 1, "termes": list(terms)}
         a = self.ch.armure
         armor = self.db.armors.get(a.get("nom", "Aucune armure"))
         dex = self.mod("Dextérité")
@@ -1148,19 +1343,29 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 terms = [(str(base), base), (f"Dex (max {dm})", min(dex, dm))]
         else:
             options = {"": [("10", 10), ("Dex", dex)]}
-            if self.class_level("Barbare"):
+            # v53 : Défense sans armure ne s'obtient qu'une fois — celle de la première classe qui la donne
+            ud = next((e["nom"] for e in self.ch.classes if e["nom"] in ("Barbare", "Moine")), "")
+            if self.class_level("Barbare") and ud == "Barbare":
                 options["Défense sans armure (barbare)"] = [("10", 10), ("Dex", dex), ("Con", self.mod("Constitution"))]
             options.update(self.subclass_unarmored())    # v52 : Pirouettes éblouissantes (Collège de la Danse)
-            if self.class_level("Moine") and not a.get("bouclier"):
+            options.update(self.tattoo_unarmored())      # v53 : Tatouage barrière (bouclier permis)
+            options.update(self.natural_armor_options())  # v53 : armure naturelle (Homme-lézard, Tortle…)
+            if self.class_level("Moine") and ud == "Moine" and not a.get("bouclier"):
                 options["Défense sans armure (moine)"] = [("10", 10), ("Dex", dex), ("Sag", self.mod("Sagesse"))]
             for e in self.ch.classes:
                 if e["nom"] == "Ensorceleur" and "draconique" in norm(self.active_subclass(e)):
-                    options["Résilience draconique"] = [("13", 13), ("Dex", dex)]
+                    if self.class_edition(e) >= 2024:     # v54 : 2024 « Résistance draconique » : 10 + Dex + Cha
+                        options["Résistance draconique"] = [("10", 10), ("Dex", dex), ("Cha", self.mod("Charisme"))]
+                    else:
+                        options["Résilience draconique"] = [("13", 13), ("Dex", dex)]
                 if (e["nom"] == "Guerrier" and e["niveau"] >= 10 and "pancratiaste" in norm(self.active_subclass(e))
                         and not a.get("bouclier")):
                     options["Garde de pugiliste"] = [("10", 10), ("Dex", dex), ("Con", self.mod("Constitution"))]
             if "armure_mage" in self.active_effect_keys():             # effet actif « Armure du mage »
                 options["Armure du mage"] = [("13", 13), ("Dex", dex)]
+                pic = int((self.ch.etat_classe or {}).get("armure_mage_pic", 0) or 0)
+                if pic:                                   # v53 : Pic de magie sauvage n° 75 (+1, +1 / 3 niveaux)
+                    options["Armure du mage"].append(("{} (Pic de magie sauvage)".format(pic), pic))
             note, terms = max(options.items(), key=lambda kv: sum(v for _, v in kv[1]))
         shield = self.shield_bonus()
         if shield:
@@ -1195,7 +1400,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         terms = d.get("termes") or []
         if not terms:
             return "{} = {}".format(d["formule"], d["valeur"])
-        names = {"Dex": "Dextérité", "Con": "Constitution", "Sag": "Sagesse", "Int": "Intelligence"}
+        names = {"Dex": "Dextérité", "Con": "Constitution", "Sag": "Sagesse", "Int": "Intelligence", "Cha": "Charisme"}
         armor = self.ch.armure.get("nom", "")
         worn = armor and armor != "Aucune armure" and self.db.armors.get(armor, {}).get("categorie") != "aucune"
         parts = []
@@ -1346,6 +1551,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                             "limite": g.get("limite", ""), "cle": key, "cible": g.get("cible", "")})
         out += self.feat_spells()                        # v52 : sorts des dons (Initié à la magie, Affinité féérique…)
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
+        out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
         for g in self.ch.sorts_mj:                       # sorts accordés par le MJ (roleplay)
             spell = self.db.find_spell(g["nom"])
@@ -1377,14 +1583,31 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if self.style_active("Combat à mains nues"):
             notes.append("Combat à mains nues : d6 (d8 si aucune arme ni bouclier)")
             best = max(best, 6)
+        nat = self.natural_weapon()                       # v53 : arme naturelle de la race (Serres, Griffes…)
+        if nat[0]:
+            notes.append("{} : d{} {}".format(nat[2], nat[0], nat[1]))
+            best = max(best, nat[0])
         dance = self.subclass24_unarmed_die()             # v52 : Collège de la Danse (dé d'inspiration)
         if dance:
             notes.append("Dégâts bardiques : d{}".format(dance))
             best = max(best, dance)
-        for f in self.feat_flag("mains_nues"):            # v52 : Bagarreur de tavernes (2024)
-            notes.append("{} : d4 (relancez les 1)".format(f))
+        for f in self.feat_flag("mains_nues"):            # v52 : Bagarreur de tavernes (2024 ; v54 : 2014)
+            notes.append("{} : d4{}".format(f, " (relancez les 1)" if "2024" in f else ""))
             best = max(best, 4)
         return best, notes
+
+    def hex_warrior_weapon(self, w: dict, props: list, pact: Optional[dict] = None) -> bool:
+        """v53 — l'arme peut utiliser le Charisme : Guerrier des maléfices (La Lame maudite, 2014 : arme maîtrisée
+        sans la propriété « deux mains », liée au repos long) ou Pacte de la lame 2024 (arme de pacte au corps à
+        corps). Le joueur choisit : le Charisme n'est retenu que s'il est meilleur."""
+        hex_blade = any(e["nom"] == "Occultiste" and "lame maudite" in norm(self.active_subclass(e))
+                        for e in self.ch.classes)
+        if hex_blade and pact is not None:               # « s'applique aussi à votre arme de pacte » (toute forme)
+            return True
+        if hex_blade and "deux mains" not in props and R.weapon_proficient(
+                w["nom"], w.get("categorie", ""), self.weapon_proficiencies()):
+            return True
+        return self.sheet_edition == 2024 and pact is not None   # Pacte de la lame 2024 : arme liée
 
     def _best_physical(self) -> str:
         return "Force" if self.mod("Force") >= self.mod("Dextérité") else "Dextérité"
@@ -1393,7 +1616,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Statistiques d'une arme équipée. `offhand` (v39) : attaque en main secondaire (combat à deux armes) —
         le modificateur de caractéristique n'est PAS ajouté aux dégâts, sauf s'il est négatif ou avec le style
         « Combat à deux armes » ; le style Duel ne s'applique pas."""
-        w = self.db.weapons.get(slot.get("nom", ""))
+        w = self.db.weapons.get(slot.get("nom", "")) or self.model_weapon(slot.get("nom", "")) \
+            or self.improvised_weapon(slot.get("nom", ""))   # v53 : armurier ; v54 : arme improvisée
         if not w:
             return None
         props = [norm(p) for p in w.get("proprietes", [])]
@@ -1402,29 +1626,75 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         pancrace = unarmed and any(e["nom"] == "Guerrier" and "pancratiaste" in norm(self.active_subclass(e))
                                    for e in self.ch.classes)
         monk_weapon = (bool(monk) or pancrace) and (unarmed or w["nom"] == "Épée courte" or
-                                                    w["nom"] == self.dedicated_weapon() or (
-            w["categorie"] == "courante" and w["type"] == "cac" and not {"lourde", "deux mains"} & set(props)))
+                                                    w["nom"] == self.dedicated_weapon() or
+                                                    w["nom"] in self.kensei_weapons() or (
+            w["categorie"] == "courante" and w["type"] == "cac" and not {"lourde", "deux mains"} & set(props)) or (
+            monk and self.class_edition(self.ch.find_class("Moine")) >= 2024 and w["type"] == "cac"
+            and "legere" in props))                        # v54 : 2024, armes de guerre légères de corps à corps
         if "finesse" in props or monk_weapon:
             ab = self._best_physical()
         elif w["type"] == "distance":
             ab = "Dextérité"
         else:
             ab = "Force"
-        auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed
+        if w.get("modele") and self.mod("Intelligence") > self.mod(ab):
+            ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
+        if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
+            ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
+        pact = None if unarmed else self.pact_entry_for_slot(slot)   # v53 : arme de pacte
+        if not unarmed and self.hex_warrior_weapon(w, props, pact) and self.mod("Charisme") > self.mod(ab):
+            ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
+        model_notes = []
+        if w.get("modele") == "Gardien":
+            model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "
+                               "cibles que vous jusqu'au début de votre prochain tour")
+        elif w.get("modele") == "Infiltré" and self.armorer_level() >= 15:
+            model_notes.append("Armure parachevée : la cible scintille — prochaine attaque contre elle avec avantage, "
+                               "+1d6 foudre si elle touche")
+        bow_prof, bow_dmg, bow_src = self.bow_item_bonus(w["nom"])   # v53 : Bracelets d'archer
+        auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed or bow_prof \
+            or bool(w.get("modele")) or pact is not None \
+            or (w.get("categorie") == "improvisee" and self.improvised_proficient())   # v54 : Bagarreur de tavernes
         prof = auto if slot.get("maitrise") is None else bool(slot["maitrise"])
         magic = int(slot.get("bonus", 0))
+        if pact is not None and not magic and self.sheet_edition != 2024 and \
+                "arme_pacte:+1" in self.invocation_effects():
+            magic = 1                                    # Arme de pacte améliorée (2014)
+            slot = dict(slot, affichage=(slot.get("affichage") or w["nom"]) + " (Arme de pacte améliorée)")
         mod = self.mod(ab)
-        attack = mod + (self.prof if prof else 0) + magic
-        notes: list[str] = []
+        sharp = self.sharpening_bonus(w["nom"])          # v54 : Huile d'affûtage (+3 à l'arme enduite)
+        attack = mod + (self.prof if prof else 0) + magic + sharp
+        notes: list[str] = list(model_notes)
+        if sharp:
+            notes.append("Huile d'affûtage : +3 au toucher et aux dégâts (arme magique)")
         if w["type"] == "distance" and self.style_active("Archerie"):
             attack += 2
             notes.append("Archerie : +2 au toucher")
         die = w["degats"]
+        dtype = w["type_degats"]
+        if pact is not None:
+            notes.append("Arme de pacte : maîtrisée, magique" + (" — dégâts {}".format(pact["type_degats_pacte"])
+                                                                if pact.get("type_degats_pacte") else ""))
+            dtype = pact.get("type_degats_pacte") or dtype
+        ma_die = self.martial_arts_die(monk) if monk and monk_weapon and not unarmed else 0
+        if ma_die:                                       # v54 : dé d'arts martiaux à la place d'un dé d'arme plus petit
+            m_die = re.fullmatch(r"1d(\d+)", str(die).strip())
+            if m_die and int(m_die.group(1)) < ma_die:
+                notes.append("Arts martiaux : d{} au lieu de {}".format(ma_die, die))
+                die = "1d{}".format(ma_die)
         if unarmed:
             sides, sources = self.unarmed_die()
             if sides:
                 die = f"1d{sides}"
                 notes += sources
+                nat = self.natural_weapon()               # v53 : type de dégâts de l'arme naturelle
+                if nat[0] and nat[0] == sides and nat[1]:
+                    dtype = nat[1]
+        if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 8:
+            dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
+            notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
+        if unarmed and "bras_astraux" in self.ch.effets_actifs:
+            notes.append("Bras astraux : allonge +1,50 m")
         twf = self.style_active("Combat à deux armes")
         mod_used = mod if (not offhand or mod < 0 or twf) else 0
         flat = mod_used + magic
@@ -1433,6 +1703,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if magic:
             terms.append(("Objet magique : {}".format(slot["affichage"]) if slot.get("affichage")
                           else "Arme magique", magic))
+        if bow_dmg:
+            flat += bow_dmg
+            terms.append(("Objet : " + bow_src, bow_dmg))
+        if sharp:
+            flat += sharp
+            terms.append(("Huile d'affûtage", sharp))
         if offhand:
             notes.append("Main secondaire : modificateur {} aux dégâts{}".format(
                 "ajouté (style Combat à deux armes)" if twf and mod > 0 else
@@ -1445,6 +1721,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         two_handed_grip = versatile_ok
         if two_handed_grip:
             die = w["polyvalent"]
+            m_die = re.fullmatch(r"1d(\d+)", str(die).strip())
+            if ma_die and m_die and int(m_die.group(1)) < ma_die:     # v54 : arts martiaux plus grands
+                die = "1d{}".format(ma_die)
             notes.append("Maniée à deux mains : {}".format(w["polyvalent"]))
         one_hand = (w["type"] == "cac" and not {"deux mains", "lourde"} & set(props) and not unarmed
                     and not two_handed_grip)
@@ -1463,7 +1742,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if "legere" in props and self.style_active("Combat à deux armes"):
             notes.append("Combat à deux armes : ajoutez le modificateur aux dégâts de la 2e arme")
         if "lancer" in props and self.style_active("Arme de lancer"):
-            notes.append("Arme de lancer : +2 dégâts")
+            notes.append("Arme de lancer : +2 dégâts quand l'arme est lancée (ajouté au jet)")
         fx_atk = self.attack_mods()                       # effets actifs : bonus, dés, avantage / désavantage
         attack += fx_atk["bonus"]
         for label, val in fx_atk["detail"]:
@@ -1487,7 +1766,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             notes.append("Munition {} : +{} attaque et dégâts".format(ammo["nom"], ammo["bonus"]))
         elif ammo:
             notes.append("Munition : " + ammo["nom"])
-        text = R.add_flat(die, flat) if "d" in die else str(max(0, int(die) + flat)) if flat else die
+        if "d" in die:
+            text = R.add_flat(die, flat)
+        elif flat and die.strip().isdigit():
+            text = str(max(0, int(die) + flat))
+        else:                                            # v53 : filet (« — ») : pas de dégâts, même magique
+            text = die
         if unarmed and "d" not in die:
             text = str(max(1, 1 + mod))
         calc = damage_calc(die, terms, text)
@@ -1496,15 +1780,19 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                              and not self.dual_wielding()) else 0
             base = [t for t in terms if not t[0].startswith("Style de combat : Duel")]
             one_terms = base + ([("Style de combat : Duel", duel_one)] if duel_one else [])
-            one_txt = R.add_flat(w["degats"], sum(v for _, v in one_terms))
-            two_txt = R.add_flat(w["polyvalent"], sum(v for _, v in base))
-            calc_1m, calc_2m = damage_calc(w["degats"], one_terms, one_txt), damage_calc(w["polyvalent"], base, two_txt)
+            def _ma(d):                                   # v54 : dé d'arts martiaux s'il est plus grand
+                m_d = re.fullmatch(r"1d(\d+)", str(d).strip())
+                return "1d{}".format(ma_die) if ma_die and m_d and int(m_d.group(1)) < ma_die else d
+            d1, d2 = _ma(w["degats"]), _ma(w["polyvalent"])
+            one_txt = R.add_flat(d1, sum(v for _, v in one_terms))
+            two_txt = R.add_flat(d2, sum(v for _, v in base))
+            calc_1m, calc_2m = damage_calc(d1, one_terms, one_txt), damage_calc(d2, base, two_txt)
         else:
             one_txt, two_txt = text, ""
             calc_1m, calc_2m = calc, ""
         versatile = (one_txt if two_handed_grip else two_txt) if w.get("polyvalent") else ""
         return {"nom": w["nom"], "affichage": slot.get("affichage") or w["nom"], "carac": ab, "maitrise": bool(prof), "auto_maitrise": bool(auto),
-                "attaque": attack, "degats": text, "polyvalent": versatile, "type_degats": w["type_degats"],
+                "attaque": attack, "degats": text, "polyvalent": versatile, "type_degats": dtype,
                 "polyvalente": bool(w.get("polyvalent")), "deux_mains": two_handed_grip,
                 "deux_mains_possible": versatile_ok, "degats_1m": one_txt, "degats_2m": two_txt,
                 "prise": ("à deux mains" if two_handed_grip else "à une main") if w.get("polyvalent") else "",
@@ -1536,7 +1824,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             d = {"classe": e["nom"], "niveau": lvl, "carac": ab, "mod": m, "kind": cfg["kind"], "mode": cfg["mode"],
                  "edition": self.class_edition(e), "liste": spell_list, "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m),
                  "mineurs_max": R.cantrips_known(e["nom"], lvl, cfg["kind"]), "connus_max": None, "prepares_max": None,
-                 "niveau_max": R.max_spell_level(cfg["kind"], lvl)}
+                 "niveau_max": self._max_spell_level(cfg["kind"], lvl, self.class_edition(e))}
             row = self.table_row(e["nom"], lvl)
             if row.get("sorts_prepares") is not None:         # 2024 : sorts préparés et mineurs lus dans la table
                 d.update(mode="prepared", connus_max=None, prepares_max=int(row["sorts_prepares"]),
@@ -1547,8 +1835,20 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 d["prepares_max"] = R.spells_prepared(e["nom"], lvl, m)
             if e["nom"] == "Ensorceleur" and self.innate_sorcery_active():      # v52 : Sorcellerie innée, DD +1
                 d["dc"] += 1
+            ib = self.item_spell_bonuses(e["nom"])       # v53 : Grimoire des arcanes, Amulette des dévots…
+            d["dc"] += ib["dd"]
+            d["attaque"] += ib["attaque"]
             out.append(d)
         return out
+
+    @staticmethod
+    def _max_spell_level(kind: str, level: int, edition) -> int:
+        """v54 : niveau de sort maximal selon l'édition de la classe (2024 : Paladin et Rôdeur lancent dès le
+        niveau 1 — la table 2014 des demi-lanceurs n'en donnait aucun)."""
+        if kind == "pact":
+            return R.max_spell_level(kind, level)
+        slots = E.spell_slots([(kind, level, edition)])
+        return max((i + 1 for i, n in enumerate(slots) if n), default=0)
 
     def caster(self, class_name: str) -> Optional[dict]:
         return next((c for c in self.casters() if c["classe"] == class_name), None)
@@ -1556,7 +1856,14 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     @memo
     def spell_slots(self) -> list[int]:
         """Emplacements de sorts ; en multiclassage, chaque classe compte selon son édition (core/editions.py)."""
-        return E.spell_slots([(c["kind"], c["niveau"], c.get("edition", E.DEFAULT_EDITION)) for c in self.casters()])
+        slots = E.spell_slots([(c["kind"], c["niveau"], c.get("edition", E.DEFAULT_EDITION)) for c in self.casters()])
+        extra = (self.ch.etat_classe or {}).get("emplacements_crees") if isinstance(self.ch.etat_classe, dict) else None
+        if extra:                                        # v53 : Source de magie — emplacements créés en plus
+            slots = [a + int(b) for a, b in zip(list(slots) + [0] * 9, (list(extra) + [0] * 9)[:9])][:9]
+        if len(slots) > 8 and slots[8] and self.feat_flag("emplacement_9"):   # v53 : Faveur de haute magie
+            slots = list(slots)
+            slots[8] += 1
+        return slots
 
     # ------------------------------------------------------------------ v52 : éditions et règles de la table
     @property
@@ -1659,6 +1966,14 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 return name
         return ""
 
+    def origin_feat_list(self, feat: str) -> str:
+        """v54 : liste de sorts imposée par l'historique (« Initié à la magie (clerc) » → Clerc), "" sinon."""
+        if not feat or feat != self.origin_feat():
+            return ""
+        text = norm((self.db.backgrounds.get(self.ch.historique) or {}).get("don_origine", ""))
+        m = re.search(r"\((clerc|druide|magicien)\)", text)
+        return m.group(1).capitalize() if m else ""
+
     # ---- v52 : bottes d'arme (maîtrise des armes 2024) ----------------------------------------
     MASTERY_FEATURES = ("bottes d'arme", "maitrise des armes")
 
@@ -1725,15 +2040,22 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         return [n for n in self.db.background_names()
                 if self.allowed(self.db.backgrounds[n]) or n == self.ch.historique]
 
-    def feat_options(self) -> list[str]:
-        return [n for n, f in self.db.feats.items() if self.allowed(f)]
+    def feat_options(self, gm: bool = False) -> list[str]:
+        """Dons proposés ; les dons réservés au MJ (faveurs, charmes, bénédictions…) seulement avec `gm`."""
+        chosen = set(self.chosen_feats())                # v54 : doublon d'un don officiel proposé seulement s'il est déjà pris
+        libre = self.edition_mode == E.MODE_LIBRE         # v54 : dons non officiels seulement en mode libre
+        return [n for n, f in self.db.feats.items() if self.allowed(f) and (gm or not f.get("mj_seulement"))
+                and (not f.get("doublon_de") or n in chosen) and (libre or not f.get("non_officiel") or n in chosen)]
 
     def edition_tips(self, items: dict) -> dict[str, str]:
         """Badge discret (info-bulle) « Édition 2014 / 2024 » des éléments en mode libre."""
-        if self.edition_mode != E.MODE_LIBRE:
-            return {}
-        return {n: "Édition {} — {}".format(E.item_edition(it), it.get("source", "")).rstrip(" —")
-                for n, it in items.items()}
+        tips = {} if self.edition_mode != E.MODE_LIBRE else {
+            n: "Édition {} — {}".format(E.item_edition(it), it.get("source", "")).rstrip(" —")
+            for n, it in items.items()}
+        for n, it in items.items():                      # v54 : historiques sans équivalent dans les livres
+            if isinstance(it, dict) and it.get("non_officiel"):
+                tips[n] = (tips[n] + " — " if n in tips else "") + "Non officiel (sans équivalent dans les livres)"
+        return tips
 
     def pact(self) -> tuple[int, int]:
         """(nombre d'emplacements, niveau) de Magie des pactes (0, 0 si aucun occultiste)."""
@@ -1793,18 +2115,26 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         terrains = self.land_terrains(entry)
         if not terrains:
             return ""
-        chosen = entry.get("terrain", "")
+        picked = (self.ch.options_classe or {}).get("terrain_cercle", [])   # v53 : choix de l'assistant / Options
+        chosen = picked[0] if picked and picked[0] in terrains else entry.get("terrain", "")
         if chosen in terrains:
             return chosen
         sub = self.db.subclass(entry["nom"], self.active_subclass(entry))
         default = sub.get("terrain_defaut", "")
         return default if default in terrains else next(iter(terrains))
 
+    def land_terrain_fixed(self, entry: dict) -> bool:
+        """v53 : terrain définitif (2014 : choisi au niveau 2, dans l'assistant) ; changeable au repos en 2024."""
+        sub = self.db.subclass(entry["nom"], self.active_subclass(entry))
+        return bool(self.land_terrains(entry)) and str((sub or {}).get("edition", "")) != "2024"
+
     def set_land_terrain(self, index: int, terrain: str) -> bool:
         entry = self.ch.classes[index]
         if terrain not in self.land_terrains(entry):
             return False
         entry["terrain"] = terrain
+        if self.ch.options_classe is not None and "terrain_cercle" in self.ch.options_classe:
+            self.ch.options_classe["terrain_cercle"] = [terrain]
         return True
 
     def available_spells(self, class_name: str, include_all: bool = False) -> list[dict]:
@@ -1820,6 +2150,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             return [s for s in self.db.all_spells() if self.allowed(s)]
         pool = self.db.spells_for_class(c["liste"])
         pool += [s for s in self.tasha_extra_spells(class_name) if s not in pool]   # v52 : options de Tasha
+        for lst in self.build_extra_lists(class_name):   # v53 : Secrets magiques 2024 (barde 10)
+            pool += [s for s in self.db.spells_for_class(lst) if s not in pool]
+        for name in (self.db.races.get(self.ch.race) or {}).get("sorts_marque") or []:   # v53 : Sorts de la Marque
+            sp = self.db.find_spell(name)
+            if sp and sp not in pool:
+                pool.append(sp)
         return [s for s in pool if (s["niveau"] == 0 or s["niveau"] <= c["niveau_max"]) and self.allowed(s)]
 
     def can_learn(self, class_name: str, spell_name: str) -> bool:
@@ -1856,7 +2192,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         caster = caster or (casters[0] if casters else None)
         mult = R.cantrip_multiplier(self.total_level)
         dmg = spell.get("degats", "")
-        eb = norm(spell["nom"]) == norm(self.ELDRITCH_BLAST)
+        key = R.spell_key(spell["nom"])                   # v53 : versions 2024 comprises
+        eb = key == norm(self.ELDRITCH_BLAST)
         blast = self.eldritch_blast_bonus() if eb else {"plat": 0, "portee": "", "notes": [], "effets": []}
         bonus = self.spell_damage_bonus(spell)              # règle du sort / Incantation puissante (une fois)
         flat = sum(v for _, v in bonus)
@@ -1865,12 +2202,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             dmg = f"{mult} × {R.add_flat(dmg, blast['plat'])}"
             if flat:
                 dmg += " {:+d}".format(flat)
-        elif norm(spell["nom"]) == "lame retentissante":     # Tasha : dégâts au toucher + si la cible se déplace
+        elif key == "lame retentissante":     # Tasha : dégâts au toucher + si la cible se déplace
             dmg = "{}d8".format(mult)
             extra_lines.append("Au toucher : {} tonnerre en plus des dégâts de l'arme ; si la cible se déplace avant "
                                "le début de votre prochain tour : {}d8 tonnerre.".format(
                                    "{}d8".format(mult - 1) if mult > 1 else "aucun dé", mult))
-        elif norm(spell["nom"]) == "lame aux flammes vertes":
+        elif key == "lame aux flammes vertes":
             m = self.casters()[0]["mod"] if self.casters() else 0
             dmg = R.add_flat("{}d8".format(mult - 1), m) if mult > 1 else str(m)
             extra_lines.append("Au toucher : {} feu en plus des dégâts de l'arme ; seconde créature à 1,50 m : {} feu "
@@ -1882,7 +2219,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 dmg = R.scale_dice(dmg, mult)
             if flat:
                 dmg = R.add_flat(dmg, flat)
-        if norm(spell["nom"]) == "glas" and dmg:
+        if key == "glas" and dmg:
             extra_lines.append("{} si la cible a déjà perdu des points de vie.".format(R.scale_dice("1d12", mult)))
         test = spell.get("test", "")
         if test in ("A", "AC"):
@@ -1919,9 +2256,51 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     # ==================================================================================
     # Sorts raciaux (Races.json)
     # ==================================================================================
+    def spell_known_elsewhere(self, class_name: str) -> dict[str, str]:
+        """v53 : sorts déjà connus autrement que par la liste de `class_name` : {clé du sort : source} — espèce,
+        dons, manifestations, sorts accordés, sorts de domaine / de serment. Les apprendre de
+        nouveau par la classe ne servirait à rien (règle : on choisit un autre sort)."""
+        out: dict[str, str] = {}
+        for r in self.racial_spells():
+            if r["debloque"]:
+                out.setdefault(R.spell_key(r["nom"]), "espèce ({})".format(r["source"] or self.ch.race))
+        for g in self.granted_spells():
+            out.setdefault(R.spell_key(g["nom"]), g.get("source", "sort accordé"))
+        for e in self.ch.classes:
+            if e["nom"] != class_name:                   # v54 : sort de domaine d'une AUTRE classe — autorisé
+                continue
+            for n in self.domain_spells(e):
+                out.setdefault(R.spell_key(n), "sous-classe ({})".format(e["nom"]))
+        return out                                       # (deux classes peuvent connaître le même sort : autorisé)
+
+    def spell_duplicates(self) -> list[tuple[str, str, str]]:
+        """[(classe, sort, source)] : sorts appris par une classe alors qu'une autre source les donne déjà."""
+        out = []
+        for cls, lst in self.ch.sorts.items():
+            elsewhere = self.spell_known_elsewhere(cls)
+            for sp in lst:
+                src = elsewhere.get(R.spell_key(sp.get("nom", "")))
+                if src and not sp.get("accorde"):
+                    out.append((cls, sp["nom"], src))
+        return out
+
+    def racial_spell_trackers(self) -> list[dict]:
+        """v53 : compteurs des sorts raciaux gratuits limités (1 fois / repos long, ou bonus de maîtrise)."""
+        out, seen = [], set()
+        for r in self.racial_spells():
+            if not r.get("cle") or not r["debloque"] or r["cle"] in seen:
+                continue                                 # une utilisation commune : un seul compteur
+            seen.add(r["cle"])
+            out.append({"key": r["cle"], "label": r["nom"] + " (sort racial)", "total": r["total"], "kind": "sursaut",
+                        "recover": r["recover"], "where": "interne", "de": "", "race": True, "info": r["usage"]})
+        return out
+
     def racial_spell_ability(self) -> tuple[str, bool]:
         """(caractéristique d'incantation des sorts raciaux, au_choix). Au choix : meilleure de Int / Sag / Cha."""
         race = self.db.races.get(self.ch.race) or {}
+        picked = self.race_spell_ability_choice()        # v53 : caractéristique choisie avec la lignée
+        if picked:
+            return picked, False
         fixed = R.RACE_SPELL_ABILITY.get(self.ch.race)
         if "multivers" in norm(race.get("source", "")):     # Monstres du Multivers : Int, Sag ou Cha au choix
             fixed = None
@@ -1945,7 +2324,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for cap in self.race_capacities():
             desc = cap.get("description", "")
             dn = norm(desc)
-            if not (GRANT_TRAIT.search(norm(cap.get("nom", ""))) or dn.startswith(GRANT_START)):
+            imported = "sous_race_de" in race and "*" in desc     # v53 : races importées (sorts marqués)
+            if not (GRANT_TRAIT.search(norm(cap.get("nom", ""))) or dn.startswith(GRANT_START) or imported):
                 continue
             if any(x in dn for x in GRANT_EXCLUDE):
                 continue
@@ -1959,18 +2339,37 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                 before = desc[clause_start:mt.start()]
                 after = re.match(r"\s*\(([^)]*)\)", desc[mt.end():])
                 paren = after.group(1) if after else ""
-                lvl = re.search(r"niv(?:eau|\.)?\s*(\d+)", paren, re.I) or re.search(r"niveau\s*(\d+)\s*:", before, re.I)
+                lvl = re.search(r"niv(?:eau|\.)?\s*(\d+)", paren, re.I) or re.search(r"niveau\s*(\d+)\s*:", before, re.I) \
+                    or re.search(r"(?:partir du|au) niveau\s*(\d+)", before, re.I)      # v53 : « À partir du niveau 3 »
                 req = int(lvl.group(1)) if lvl else 1
-                if spell["niveau"] == 0:
+                key, total, recover, with_slot = "", 0, "repos long", False
+                clause_end = min([i for i in (desc.find(";", mt.end()), desc.find(".", mt.end())) if i >= 0]
+                                 or [len(desc)])
+                at_will = "a volonte" in norm(desc[mt.end():clause_end] + paren)   # v53 : « … à volonté »
+                if spell["niveau"] == 0 or at_will:
                     usage = "À volonté"
-                elif "emplacement" in norm(paren + before):
+                elif "emplacement" in norm(paren + before) and not re.search(r"sans (?:depenser d')?emplacement",
+                                                                             norm(paren + before)):
                     usage = "Avec vos emplacements de sort"
-                else:
-                    usage = "1 fois / repos long"
+                else:                                    # v53 : utilisation gratuite limitée, avec compteur
+                    total = self.prof if "bonus de maitrise" in dn and "nombre de fois" in dn else 1
+                    end = desc.find(".", mt.end())               # recharge lue dans la phrase du sort
+                    own = norm(desc[mt.start(): end if end >= 0 else len(desc)])
+                    scope = own if "repos" in own else dn
+                    recover = "repos court" if "repos court" in scope else "repos long"
+                    with_slot = bool(re.search(r"(?:aussi|egalement)[^.]{0,60}emplacements? de sort", dn))
+                    key = "racesort:" + norm(spell["nom"]).replace(" ", "_")
+                    if re.search(r"l'un de ces sorts", dn):       # utilisation commune aux sorts du trait
+                        key = "racesort:" + norm(cap.get("nom", "")).replace(" ", "_")
+                    left = max(0, total - self.resource_used(key))
+                    usage = "{} fois / {} — {} / {} restant{}{}".format(
+                        total, recover, left, total, "s" * (left > 1),
+                        " ; ensuite avec vos emplacements" if with_slot else "")
                 out.append({"nom": spell["nom"], "sort": spell, "niveau": spell["niveau"], "niveau_requis": req,
                             "debloque": self.total_level >= req, "usage": usage, "carac": ab, "carac_choix": ab_choice,
                             "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m),
-                            "source": cap.get("nom", ""), "au_choix": choice})
+                            "source": cap.get("nom", ""), "au_choix": choice, "cle": key, "total": total,
+                            "recover": recover, "emplacement_aussi": with_slot})
         for r in self.chosen_racial_spells():            # v48 : sort mineur racial choisi (Haut-elfe…)
             if r["nom"] not in seen:
                 seen.add(r["nom"])
@@ -2063,10 +2462,15 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Fin de la forme (manuelle, repos, PV de la bête à 0) : les statistiques du druide sont restaurées ;
         les dégâts excédentaires (`overflow`) sont retirés de ses PV normaux."""
         polymorph = self.ch.forme_type == "metamorphose"
+        dragon = self.dragon_form()
         self.ch.forme_active = ""
         self.ch.forme_pv = 0
         self.ch.forme_type = ""
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in ("forme_sauvage", "metamorphose")]
+        if dragon:                                       # v54 : fin de la forme de dragon = fin de la potion
+            gone = ("potion_majeste_dragons", self.ch.etat_classe.pop("majeste_immunite", ""))
+            self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in gone]
+            self.ch.effets_potions = [k for k in self.ch.effets_potions if k not in gone]
         if polymorph and norm(self.ch.concentration) == "metamorphose":
             self.break_concentration()                   # fin de la transformation = fin du sort
         if overflow > 0:
@@ -2161,11 +2565,6 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             result.append({"key": "chatiment_gratuit", "label": "Châtiment divin gratuit", "total": 1,
                            "kind": "conduit", "recover": "repos long", "where": "combat", "de": "",
                            "info": "Lancer Châtiment divin sans emplacement — repos long"})
-        marks = cell("Rôdeur", "ennemi_favori")
-        if marks:                                         # 2024 : Marque du chasseur sans emplacement
-            result.append({"key": "ennemi_favori", "label": "Ennemi juré (Marque du chasseur)", "total": int(marks),
-                           "kind": "conduit", "recover": "repos long", "where": "combat",
-                           "info": "Lancer Marque du chasseur sans dépenser d'emplacement — repos long", "de": ""})
         return result
 
     def resource_used(self, key: str) -> int:
@@ -2198,9 +2597,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         for e in self.ch.classes:
             for f in self.features(e):
                 if f["debloque"]:
-                    m = re.search(r"harmonisation avec (\d+)", norm(f["description"]))
-                    if m:
-                        best = max(best, int(m.group(1)))
+                    m = re.search(r"harmoni(?:sation avec|ser avec jusqu'a) (\d+|quatre|cinq|six)",
+                                  norm(f["description"]))
+                    if m:                                # v54 : texte 2024 « jusqu'à quatre objets »
+                        n = m.group(1)
+                        best = max(best, int(n) if n.isdigit() else {"quatre": 4, "cinq": 5, "six": 6}[n])
         return best
 
     def attuned_count(self) -> int:
@@ -2208,6 +2609,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def magic_item(self, name: str) -> Optional[dict]:
         """Fiche d'un objet magique : catalogue officiel, sinon objet sur mesure du personnage (v33)."""
+        if name == PACT_ITEM:                            # v53 : arme invoquée par le Pacte de la lame
+            return PACT_ITEM_DATA
         return self.db.magic_items.get(name) or (self.ch.objets_perso or {}).get(name)
 
     def all_magic_item_names(self) -> list[str]:
@@ -2218,7 +2621,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                               base: str = "", bonus: int = 0, degats_sup: Optional[list] = None,
                               resistances: Optional[list] = None, immunites: Optional[list] = None,
                               immunites_etats: Optional[list] = None, js_bonus: int = 0, sort: str = "",
-                              charges: int = 0) -> str:
+                              charges: int = 0, avantages: Optional[list] = None,
+                              desavantages: Optional[list] = None, case: str = "") -> str:
         """Objet sur mesure : fiche enregistrée avec le personnage puis ajoutée à l'équipement. Renvoie son nom
         (suffixé « (sur mesure) » s'il porte le nom d'un objet officiel), ou « » si le nom est vide."""
         nom = (nom or "").strip()
@@ -2235,7 +2639,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             # v52 : pouvoirs passifs et sort de l'objet sur mesure
             "resistances": list(resistances or []), "immunites": list(immunites or []),
             "immunites_etats": list(immunites_etats or []), "js_bonus": max(0, int(js_bonus or 0)),
-            "sort_perso": sort or "", "charges": max(0, int(charges or 0))}
+            "sort_perso": sort or "", "charges": max(0, int(charges or 0)),
+            "avantages": list(avantages or []), "desavantages": list(desavantages or [])}   # v53
+        if case:                                           # v54 : case du paperdoll choisie (« aucune » possible)
+            self.ch.objets_perso[nom]["case"] = case
         powers = []
         if resistances:
             powers.append("résistance : " + ", ".join(resistances))
@@ -2244,20 +2651,55 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                                                                immunites_etats or []]))
         if js_bonus:
             powers.append("+{} aux jets de sauvegarde".format(js_bonus))
+        from .item_passives import ADVANTAGE_TARGETS
+        labels = dict(ADVANTAGE_TARGETS)
+        if avantages:
+            powers.append("avantage : " + ", ".join(labels.get(k, k) for k in avantages))
+        if desavantages:
+            powers.append("désavantage : " + ", ".join(labels.get(k, k) for k in desavantages))
         if sort:
             powers.append("lancer le sort {} ({})".format(sort, "{} charge(s), regagnées à l'aube".format(charges)
                                                           if charges else "à volonté"))
-        if powers and not (description or "").strip():
-            self.ch.objets_perso[nom]["description"] = "Objet sur mesure : " + " ; ".join(powers) + "."
-        if type_ == "Arme" and base in self.db.weapons:   # v52 : arme sur mesure (arme de base, bonus, dégâts en plus)
+        user_text = (description or "").strip()
+        head = ""                                        # v53 : l'objet de base et son bonus en tête de description
+        is_weapon = type_ == "Arme" and base in self.db.weapons
+        shields = getattr(self.db, "shields", {}) or {}
+        is_armor = type_ == "Armure" and (base in self.db.armors or base in shields) and base != "Aucune armure"
+        if is_weapon:
             extras = [d for d in (degats_sup or []) if d.get("des")]
-            self.ch.objets_perso[nom].update(bonus_fixe=max(0, min(3, int(bonus or 0))), degats_sup=extras)
-            if not (description or "").strip():          # description lisible par défaut
-                self.ch.objets_perso[nom]["description"] = "{}{}{}.".format(
-                    base, " +{}".format(bonus) if bonus else "", "".join(
-                        " ; +{} {}{}".format(d["des"], d.get("type", ""), "" if d.get("condition", "toujours") ==
-                                             "toujours" else " ({})".format(d.get("note") or d["condition"]))
-                        for d in extras))
+            tier = max(0, min(3, int(bonus or 0)))
+            self.ch.objets_perso[nom].update(bonus_fixe=tier, degats_sup=extras)
+            w = self.db.weapons[base]
+            head = "{}{} ({}{} {})".format(base, " +{}".format(tier) if tier else "", w.get("degats", ""),
+                                          "+{}".format(tier) if tier and w.get("degats") else "",
+                                          w.get("type_degats", "")).replace(" ()", "")
+            powers = ["+{} {}{}".format(d["des"], d.get("type", ""), "" if d.get("condition", "toujours") == "toujours"
+                                        else " ({})".format(d.get("note") or d["condition"])) for d in extras] + powers
+        elif is_armor:
+            tier = max(0, min(3, int(bonus or ca or 0)))
+            self.ch.objets_perso[nom].update(bonus_fixe=tier, ca=tier, precision="bouclier" if base in shields else "")
+            if base in shields:
+                head = "{}{} (CA +{})".format(base, " +{}".format(tier) if tier else "",
+                                             int(shields[base].get("bonus_ca", 2)) + tier)
+            else:
+                arm = self.db.armors[base]
+                dex = "" if arm.get("dex_max") == 0 else " + Dex" + (" (max {})".format(arm["dex_max"])
+                                                                    if arm.get("dex_max") else "")
+                head = "{}{} (CA {}{})".format(base, " +{}".format(tier) if tier else "",
+                                              int(arm.get("ca_base", 10)) + tier, dex)
+        elif ca:
+            head = "+{} à la CA".format(ca)
+        auto_text = " — ".join(x for x in (head, " ; ".join(powers)) if x)
+        if auto_text:
+            auto_text = auto_text[:1].upper() + auto_text[1:] + "."
+        if user_text and auto_text:                       # le texte du joueur d'abord, le résumé en dessous
+            desc = user_text + "\n\n" + auto_text
+        else:
+            desc = user_text or (auto_text if auto_text else "Objet sur mesure.")
+        if not user_text and auto_text and not head:
+            desc = "Objet sur mesure : " + auto_text[:1].lower() + auto_text[1:]
+        self.ch.objets_perso[nom]["description"] = desc
+        if is_weapon or is_armor:
             self.add_magic_gear(nom, base)
             return nom
         self.add_magic_item(nom)
@@ -2275,8 +2717,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             else:
                 self.ch.equipement.append({"nom": name, "qte": 10})
             return True
-        entry = {"nom": name, "bonus": max(1, min(3, bonus)) if item["variable"] else 0, "equipe": True,
-                 "harmonise": False}
+        # v53 : un objet à harmoniser arrive dans le sac (l'équiper prend un emplacement d'harmonisation)
+        from . import mechanics as M                    # un consommable se range dans le sac, il ne se porte pas
+        entry = {"nom": name, "bonus": max(1, min(3, bonus)) if item["variable"] else 0,
+                 "equipe": not item["lien"] and not (M.is_consumable(name) or norm(item.get("type", "")) in
+                                                     ("potion", "parchemin")), "harmonise": False}
         elements = self.item_rules(item)["elements"]
         if elements:                                    # v52 : perles… tirées à l'ajout (l'interface fait confirmer)
             from . import dice as D
@@ -2289,7 +2734,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     @staticmethod
     def is_ammo_item(item: dict) -> bool:
         n = norm(item.get("nom", "")) + " " + norm(item.get("type", ""))
-        return bool(re.search(r"\b(munition|fleche|carreau|bille)", n))
+        return bool(re.search(r"\b(munition|fleche(?!tte)|carreau|bille)", n))
 
     def remove_magic_item(self, idx: int) -> None:
         if 0 <= idx < len(self.ch.objets_magiques):
@@ -2297,22 +2742,75 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             self.ch.objets_magiques.pop(idx)
 
     def set_attuned(self, idx: int, value: bool) -> bool:
-        """(Dés)harmonise l'objet n° idx. Refusé si l'objet n'en a pas besoin ou si le maximum est atteint."""
+        """v53 : l'harmonisation suit l'équipement — harmoniser = équiper l'objet (refusé si l'objet n'en a pas
+        besoin ou si tous les emplacements d'harmonisation sont pris), déharmoniser = le ranger."""
         if not 0 <= idx < len(self.ch.objets_magiques):
             return False
         entry = self.ch.objets_magiques[idx]
         item = self.magic_item(entry["nom"])
         if not value:
+            self.set_equipped(idx, False)
             entry["harmonise"] = False
             return True
-        if not item or not item["lien"] or self.attuned_count() >= self.attunement_limit():
+        if not item or not item["lien"]:
             return False
-        entry["harmonise"] = True
-        return True
+        if not entry.get("equipe"):
+            if self.attune_blocked(idx):
+                return False
+            self.set_equipped(idx, True)
+        elif not entry.get("harmonise") and self.attuned_count() < self.attunement_limit():
+            entry["harmonise"] = True
+        return bool(entry.get("harmonise"))
+
+    def needs_attunement(self, entry: dict) -> bool:
+        return bool((self.magic_item(entry.get("nom", "")) or {}).get("lien"))
+
+    def attune_blocked(self, idx: int, slot: str = "") -> str:
+        """v53 : message si équiper l'objet n° idx dépasserait la limite d'harmonisation (« » sinon). `slot` : case
+        visée — l'objet harmonisé qui l'occupe est rangé, son emplacement se libère."""
+        if not 0 <= idx < len(self.ch.objets_magiques):
+            return ""
+        entry = self.ch.objets_magiques[idx]
+        if entry.get("equipe") or not self.needs_attunement(entry):
+            return ""
+        if self.in_combat():                             # v54 : l'harmonisation demande un repos court (1 heure)
+            return ("Harmonisation impossible en combat : s'harmoniser avec « {} » demande un repos court "
+                    "(1 heure) concentré sur l'objet.".format(self.magic_display_name(entry)))
+        used, limit = self.attuned_count(), self.attunement_limit()
+        if slot and used >= limit:
+            uids = {h.get(self._uid_key(s)) for s, h in self._gear_slots() if s.startswith(slot)} - {None}
+            if any(e.get("harmonise") and (e.get("emplacement") == slot or e.get("uid") in uids)
+                   for e in self.ch.objets_magiques if e is not entry):
+                used -= 1
+        if used < limit:
+            return ""
+        return ("Harmonisation : {} / {} emplacements occupés — rangez un objet harmonisé avant d'équiper « {} »."
+                .format(used, limit, self.magic_display_name(entry)))
+
+    def sync_attunement(self) -> bool:
+        """v53 : un objet qui exige l'harmonisation est harmonisé tant qu'il est équipé, et seulement alors ; au-delà
+        de la limite (ancienne sauvegarde), les derniers objets équipés sont rangés. Renvoie True si changement."""
+        changed, used, limit = False, 0, self.attunement_limit()
+        for i, entry in enumerate(self.ch.objets_magiques):
+            want = bool(entry.get("equipe")) and self.needs_attunement(entry)
+            if want and used >= limit:
+                self.set_equipped(i, False)
+                want, changed = False, True
+            used += want
+            if bool(entry.get("harmonise")) != want:
+                entry["harmonise"] = want
+                changed = True
+        return changed
+
+    def _attune_now(self, entry: dict) -> None:
+        """Harmonisé dès l'équipement (le bonus de la case est calculé aussitôt)."""
+        entry["harmonise"] = self.needs_attunement(entry)
 
     def set_equipped(self, idx: int, value: bool) -> None:
         """Équiper un objet porté (anneau, bottes…) occupe sa case du mannequin et retire l'occupant précédent."""
         if 0 <= idx < len(self.ch.objets_magiques):
+            if value and self.attune_blocked(idx):         # v53 : plus d'emplacement d'harmonisation
+                return
             if self.ch.objets_magiques[idx].get("base"):   # v45 : arme / armure magique -> case du mannequin
                 if value:
                     self.equip_magic_gear(idx)
@@ -2324,6 +2822,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             else:
                 self.ch.objets_magiques[idx]["equipe"] = False
                 self.ch.objets_magiques[idx]["emplacement"] = ""
+                self.ch.objets_magiques[idx]["harmonise"] = False
 
     def attune_status(self, name: str) -> tuple[str, str]:
         """
@@ -2365,7 +2864,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         """Objets dont les effets s'appliquent : équipés et, si l'harmonisation est requise, harmonisés."""
         out = []
         for entry in self.ch.objets_magiques:
-            item = self.magic_item(entry["nom"])
+            item = self.entry_item(entry) or None        # v54 : état d'évolution appliqué
             if item and entry.get("equipe") and (not item["lien"] or entry.get("harmonise")):
                 out.append({"entry": entry, "item": item})
         return out
@@ -2414,25 +2913,50 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         bg = self.db.backgrounds.get(self.ch.historique)
         if not bg:
             return 0
-        items = self.db.parse_item_list(bg.get("inventaire_historique", ""))
-        for qty, name, _ in items:
+        items = self.background_items()                   # v54 : bourse et pièces lues comme à la création
+        for qty, name in items:
             self.add_item(name, qty)
-        self.ch.pieces["po"] = self.ch.pieces.get("po", 0) + int(bg.get("or", 0))
+        self.ch.pieces["po"] = self.ch.pieces.get("po", 0) + self.background_gold()
         return len(items)
 
     def carried_weight(self) -> float:
         total = 0.0
         for it in self.ch.equipement:
-            total += self.db.catalog.get(it["nom"], {}).get("poids", 0.0) * it["qte"]
-        for e in self.ch.objets_magiques:                 # objets sur mesure : poids saisi par le joueur
-            total += float((self.ch.objets_perso or {}).get(e.get("nom", ""), {}).get("poids", 0.0) or 0.0)
-        return total
+            item = self.db.catalog.get(it["nom"]) or self.db.catalog.get(re.sub(r"\s*\([^)]*\)$", "", it["nom"])) or {}
+            total += item.get("poids", 0.0) * it["qte"]          # v54 : « Livre (prières) » pèse comme un livre
+        for e in self.ch.objets_magiques:                 # v54 : objets magiques (sur mesure : poids saisi)
+            if not e.get("detruit"):
+                total += self.magic_item_weight(e) * max(1, int(e.get("qte", 1) or 1))
+        return total + self.coins_weight()
+
+    # v54 : poids des objets magiques (Guide du maître ; 1 livre = 0,5 kg) — mot de tête du nom -> kg
+    MAGIC_WEIGHTS = (("sac sans fond", 7.5), ("havresac", 2.5), ("baton", 2.0), ("baguette", 0.5),
+                     ("sceptre", 1.0), ("potion", 0.25), ("philtre", 0.25), ("huile", 0.5), ("robe", 2.0),
+                     ("bottes", 0.5), ("chaussons", 0.5), ("cape", 0.5), ("manteau", 1.0), ("lanterne", 1.0),
+                     ("corne", 1.0), ("cor", 1.0), ("livre", 2.5), ("manuel", 2.5), ("tome", 2.5))
+
+    def magic_item_weight(self, entry: dict) -> float:
+        """Poids d'un objet magique : saisi (sur mesure), celui de l'objet de base (arme, armure, bouclier), sinon
+        le poids connu de son genre (Sac sans fond 7,5 kg, bâton 2 kg, baguette 0,5 kg…), 0 par défaut."""
+        name = entry.get("nom", "")
+        perso = (self.ch.objets_perso or {}).get(name)
+        if perso is not None:
+            return float(perso.get("poids", 0.0) or 0.0)
+        base = entry.get("base", "")
+        if base:
+            return float((self.db.catalog.get(base) or {}).get("poids", 0.0) or 0.0)
+        n = norm(name)
+        return next((kg for word, kg in self.MAGIC_WEIGHTS if n == word or n.startswith(word + " ")), 0.0)
+
+    def coins_weight(self) -> float:
+        """v53 : poids des pièces — 50 pièces pèsent 500 g (10 g la pièce)."""
+        return sum(int(v or 0) for v in (self.ch.pieces or {}).values()) * 0.01
 
     def carry_multiplier(self) -> int:
         """×2 pour les races dotées de « Puissante carrure » (Goliath, Firbolg, Centaure...)."""
         race = self.db.races.get(self.ch.race, {})
         strong = any(norm(c.get("nom", "")).startswith("puissante carrure") for c in race.get("capacites", []))
-        return 2 if strong else 1
+        return 2 if strong or self.passive_carry_x2() else 1      # v53 : « compte comme une taille de plus »
 
     def carry_capacity(self) -> float:
         """Capacité de charge (Manuel des Joueurs) : Force × 7,5 kg (× 2 avec Puissante carrure)."""
@@ -2457,10 +2981,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         elif weight > cap:
             out.update(etat="surcharge", message="Surcharge : vitesse réduite à 1,50 m (pousser, tirer ou "
                                                  "soulever seulement).")
-        elif weight > heavy:
+        elif weight > heavy and self.rule_active("encombrement_variante"):
             out.update(etat="lourd", message="Lourdement encombré (règle optionnelle) : vitesse -6 m, désavantage "
                                              "aux tests et jets d'attaque / de sauvegarde de For, Dex et Con.")
-        elif weight > enc:
+        elif weight > enc and self.rule_active("encombrement_variante"):
             out.update(etat="encombre", message="Encombré (règle optionnelle) : vitesse -3 m.")
         else:
             out.update(etat="ok", message="Charge normale.")
@@ -2490,8 +3014,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if len(set(picks)) < len(picks):
                 out.append("Les bonus raciaux libres doivent viser des caractéristiques différentes.")
         st = self.class_skill_status()
-        if len(st["choisies"]) > st["nombre"] and ch.classes:
-            out.append(f"Compétences de classe : {len(st['choisies'])} cochées pour {st['nombre']} autorisées.")
+        allowed = st["nombre"] + int(self.race_skill_picks() or 0) + \
+            sum(n for _, n, _o in self.multiclass_skill_picks())   # v54 : multiclassage (Rôdeur, Roublard, Barde)
+        if len(st["choisies"]) > allowed and ch.classes:
+            out.append(f"Compétences de classe : {len(st['choisies'])} cochées pour {allowed} autorisées.")
         for c in self.casters():
             cnt = self.spell_counts(c["classe"])
             if cnt["mineurs"] > c["mineurs_max"]:
@@ -2543,6 +3069,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def short_rest(self) -> None:
         """Repos court : emplacements de Pacte et points de ki récupérés ; Restauration de sorcellerie (niv. 20) : 4 points."""
         self.ch.pacte_utilises = 0
+        self.niche_short_rest()                          # v53 : récit d'outre-tombe oublié
         partial = self.SHORT_REST_PARTIAL_2024 if self.sheet_edition == 2024 else ()
         for key in SHORT_REST_KEYS:                      # ki, formes, supériorité, second souffle, sursaut, conduit
             if key not in partial:
@@ -2560,16 +3087,28 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         self.short_rest_class_recovery()                 # v52 : Restauration d'ensorceleur (2024)
         for key in self.feat_short_rest_keys():          # v52 : dons (Faveur du destin, Figure de proue…)
             self.ch.ressources_utilisees.pop(key, None)
-        for tr in self.race_action_trackers():           # capacités de race rechargées au repos court
-            if tr["recover"] == "repos court":
+        for tr in self.race_action_trackers() + self.racial_spell_trackers() + self.build_trackers():
+            if tr["recover"] == "repos court":           # capacités et sorts de race, Sorts de prédilection (v53)
                 self.ch.ressources_utilisees.pop(tr["key"], None)
+        for key in [k for k in self.ch.ressources_utilisees if k.startswith("wa:")]:   # v53 : actions d'arme
+            self.ch.ressources_utilisees.pop(key, None)
         if self.class_level("Barde") >= 5:               # Source d'inspiration : inspiration au repos court
             self.ch.ressources_utilisees.pop("inspiration", None)
         if self.class_level("Ensorceleur") >= 20:
             self.ch.ressources_utilisees["sorcellerie"] = max(0, self.ch.ressources_utilisees.get("sorcellerie", 0) - 4)
 
     def long_rest(self) -> None:
+        if isinstance(self.ch.etat_classe, dict):
+            self.ch.etat_classe.pop("emplacements_crees", None)   # v53 : emplacements créés (Source de magie)
+            self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : Armure de mage du pic (8 heures)
+            self.ch.etat_classe.pop("pic_metamagie_gratuite", None)   # v54 : pics n° 64 / 95 (jusqu'au repos long)
+            self.ch.etat_classe.pop("pic_metamagie_un", None)
         ch = self.ch
+        for key in list(ch.effets_actifs):               # v54 : effets « jusqu'au prochain repos long » terminés
+            if "prochain repos long" in norm(FX.EFFECTS.get(key, {}).get("duree", "")):
+                self.remove_effect(key)
+        self.niche_long_rest()                           # v53 : égide, souhait limité, récit, écho…
+        self.menagerie_long_rest()                       # v54 : créatures temporaires désinvoquées
         ch.nouveautes = []                                 # v52 : badges « Nouveau » retirés au repos long
         ch.munitions_tirees, ch.combat_etat = {}, {}       # v52 : combat terminé
         ch.pv_actuels = self.hp_max()
@@ -2578,10 +3117,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         ch.pacte_utilises = 0
         ch.ressources_utilisees = {}                       # rages, ki, points de sorcellerie : tout est récupéré
         ch.mort_reussites = ch.mort_echecs = 0
+        ch.stabilise = False
+        if self.ch.race == "Humain (2024)":               # v53 : Ingénieux — Inspiration héroïque
+            ch.inspiration = True
         self.last_recharges = self.recharge_magic_items(getattr(self, "_recharge_rolls", None))   # v52 : formules
-        for die, total in self.hit_dice().items():          # 2014 : la moitié des dés de vie ; 2024 : tous
-            back = total if self.sheet_edition == 2024 else max(1, total // 2)
-            ch.des_vie_utilises[die] = max(0, ch.des_vie_utilises.get(die, 0) - back)
+        # 2024 : tous les dés de vie ; 2014 : la moitié du NOMBRE TOTAL de dés (minimum 1), les plus gros d'abord
+        budget = None if self.sheet_edition == 2024 else max(1, sum(self.hit_dice().values()) // 2)
+        for die, total in sorted(self.hit_dice().items(), key=lambda kv: -R.die_sides(kv[0])):
+            used = min(total, int(ch.des_vie_utilises.get(die, 0)))
+            back = used if budget is None else min(used, budget)
+            ch.des_vie_utilises[die] = used - back
+            if budget is not None:
+                budget -= back
 
     # ==================================================================================
     # Résumé texte (tests / débogage)

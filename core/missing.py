@@ -31,6 +31,21 @@ def _count_word(text: str) -> int:
     return 1
 
 
+def background_language_picks(text: str) -> int:
+    """Langues au choix d'un historique : « Deux de votre choix », « Commun, +2 » (v54), « Deux langues, dont une
+    exotique », « celle de la tribu de captivité »."""
+    t = norm(text)
+    if "choix" in t:
+        return _count_word(t)
+    m = re.search(r"\+\s*(\d+)", t)
+    if m:
+        return int(m.group(1))
+    m = re.match(r"(une|deux|trois|quatre) langues?\b", t)
+    if m:
+        return NUMBERS.get(m.group(1), 1)
+    return 1 if "celle de" in t else 0
+
+
 def race_skill_rule(description: str, skill_names) -> tuple[int, list[str]]:
     """v52 — compétences d'un trait d'espèce : (nombre à choisir, compétences acquises d'office).
     « deux compétences au choix / parmi… », « maîtrise au choix de A, B ou C », « A, B ou C » : un choix ;
@@ -68,14 +83,42 @@ class MissingChoicesMixin:
         return sum(race_skill_rule(c.get("description", ""), self.db.skill_names)[0]
                    for c in self.race_capacities())
 
+    def multiclass_skill_picks(self) -> list[tuple[str, int, list]]:
+        """v53 — compétences à choisir en ajoutant une classe (multiclassage) : Barde 1 (toutes), Rôdeur et
+        Roublard 1 (dans leur liste) — [(classe, nombre, options)]."""
+        from .rules import MULTICLASS_SKILLS
+        out = []
+        for e in self.ch.classes[1:]:
+            rule = MULTICLASS_SKILLS.get(e["nom"])
+            if rule:
+                opts = list(self.db.skill_names) if rule[1] is None else \
+                    list(self.db.start_info(e["nom"]).get("competences") or [])
+                out.append((e["nom"], rule[0], opts))
+        return out
+
+    def skill_pick_progress(self) -> dict:
+        """v53 — avancement des maîtrises à cocher : classe (dans sa liste) et choix libres de l'espèce
+        (Polyvalence du demi-elfe…) séparés : {classe, classe_total, espece, espece_total, trop}."""
+        st = self.class_skill_status()
+        race_n = int(self.race_skill_picks() or 0)
+        multi_n = sum(n for _, n, _o in self.multiclass_skill_picks())
+        in_list = [n for n in st["choisies"] if n in st["options"]]
+        n_cls = min(len(in_list), st["nombre"])
+        n_multi = min(len(st["choisies"]) - n_cls, multi_n)
+        n_race = min(len(st["choisies"]) - n_cls - n_multi, race_n)
+        return {"classe": n_cls, "classe_total": st["nombre"], "espece": n_race, "espece_total": race_n,
+                "multi": n_multi, "multi_total": multi_n,
+                "trop": max(0, len(st["choisies"]) - st["nombre"] - race_n - multi_n)}
+
     def skills_missing(self) -> int:
         """Maîtrises de compétences encore à cocher : classe + choix de l'espèce, hors historique et race fixes."""
         if not self.ch.classes:
             return 0
         st = self.class_skill_status()
-        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", []))
+        fixed = set(self.ch.competences_historique) | set(self._acquis().get("competences", [])) | \
+            self.other_skill_grants()                    # v54 : accordée ailleurs = pas un choix
         have = [n for n, s in self.ch.competences.items() if s.get("maitrise") and n not in fixed]
-        expected = st["nombre"] + self.race_skill_picks()
+        expected = st["nombre"] + self.race_skill_picks() + sum(n for _, n, _o in self.multiclass_skill_picks())
         return max(0, expected - len(have))
 
     def expertise_allowed(self) -> int:
@@ -89,6 +132,7 @@ class MissingChoicesMixin:
 
     def expertise_missing(self) -> int:
         have = sum(1 for s in self.ch.competences.values() if s.get("maitrise") and s.get("expertise"))
+        have += len(getattr(self.ch, "outils_expertise", None) or [])   # v53 : outils de voleur (Roublard 2014)
         return max(0, self.expertise_allowed() - have)
 
     # ------------------------------------------------------------------ langues
@@ -98,22 +142,35 @@ class MissingChoicesMixin:
         out = []
         langs = list(self.db.race_languages(self.ch.race)) + list((self.subrace() or {}).get("langues", []))
         n = sum(_count_word(x) for x in langs if "choix" in norm(x))
+        if n and getattr(self, "sheet_edition", 2014) == 2024:
+            n = 2                                        # v54 : 2024 — Commun + deux langues de la table standard
         if n:
             out.append(("Espèce ({})".format(self.ch.race), n))
         bg = self.db.backgrounds.get(self.ch.historique) or {}
-        text = bg.get("langues", "") or ""
-        if "choix" in norm(text):
-            out.append(("Historique ({})".format(self.ch.historique), _count_word(text)))
+        n = background_language_picks(bg.get("langues", "") or "")
+        if n:
+            out.append(("Historique ({})".format(self.ch.historique), n))
         rx = re.compile(r"(\d+|une|un|deux|trois|quatre) langues? (?:de votre choix|au choix)")
         for feat in self.chosen_feats():
             m = rx.search(norm(str(self.db.feats.get(feat, {}).get("description", ""))))
             if m:
                 out.append(("Don : " + feat, _count_word(m.group(1))))
+        other = re.compile(r"(?:lire et ecrire le \w+|le \w+),? ou une autre langue de votre choix")
+        skills = set(self.db.skill_names)
+        skill_taken = any(c in skills for s in self.build_option_sets() if s["key"] in ("cavalier_comp", "samourai_comp")
+                          for c in s["chosen"])
         for e in self.ch.classes:
             for f in self.features(e):
-                m = rx.search(norm(f["description"])) if f["debloque"] and self.feature_allowed(f["nom"]) else None
+                if not (f["debloque"] and self.feature_allowed(f["nom"])):
+                    continue
+                d = norm(f["description"])
+                if "ou apprenez une langue" in d and skill_taken:
+                    continue                             # v53 : Cavalier / Samouraï — compétence choisie, pas langue
+                m = rx.search(d)
                 if m:
                     out.append(("{} : {}".format(e["nom"], f["nom"]), _count_word(m.group(1))))
+                elif other.search(d):                    # v53 : Géant / Draconique, ou une autre langue
+                    out.append(("{} : {}".format(e["nom"], f["nom"]), 1))
         return out
 
     def language_picks(self) -> int:
@@ -192,11 +249,20 @@ class MissingChoicesMixin:
             n = st["total"] - len(st["chosen"])
             if st["key"] == "ascendance_raciale":       # v52 : choix de l'espèce (étape Race de l'assistant)
                 add("race", "Ascendance draconique", n, "Couleur du dragon ancestral à choisir")
+            elif st["key"].startswith("espece:"):        # v53 : lignées, héritages et options d'espèce
+                add("race", "Choix de l'espèce", n, "{} : {} à choisir".format(st["label"], n))
+            elif st["key"].startswith("outil:"):         # v54 : outils au choix (encart des outils, Compétences)
+                add("caracteristiques", "Compétences", n, "Outils — {} : {} à choisir".format(st["label"], n))
+            elif st["key"].startswith("doublon:"):       # v54 : maîtrise de remplacement (onglet Compétences)
+                add("caracteristiques", "Compétences", n, "{} : {} à choisir".format(st["label"], n))
             elif st["key"].startswith("don:"):
                 add("progression", "Choix des dons", n, "{} : {} à choisir".format(st["label"], n))
             else:
                 add("classes", "Options de classe", n, "{} : {} à choisir".format(st["label"], n))   # v52
         # magie
+        for cls, name, src in self.spell_duplicates():   # v53 : sort déjà connu autrement (Poigne électrique…)
+            add("magie", "Sorts", 1, "{} : « {} » est déjà connu par {} — remplacez-le par un autre sort".format(
+                cls, name, src))
         for c in self.casters():
             cnt = self.spell_counts(c["classe"])
             n = c["mineurs_max"] - cnt["mineurs"]

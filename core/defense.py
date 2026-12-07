@@ -42,7 +42,11 @@ class DefenseMixin:
     def defense_options(self, stage: str, total: int = 0, melee: Optional[bool] = None) -> list[dict]:
         """Réactions possibles à ce stade (« attaque » avant les dégâts, « degats » après) ; [] si réaction prise."""
         luck = self.luck_defense_option() if stage == "attaque" else []   # v52 : Chanceux 2024 (sans réaction)
-        if self.ch.reaction_utilisee:
+        if stage == "attaque" and self.possibility_left():   # v54 : fragment de possibilité (sans réaction)
+            luck = luck + [{"key": "fragment", "label": "Fragment de possibilité ({}) : votre d20 contre celui de "
+                            "l'attaquant, le moins bon".format(self.possibility_left()), "effet": "desavantage",
+                            "valeur": 0, "cout": "1 fragment", "fragment": True}]
+        if self.ch.reaction_utilisee or self.incapacitated():   # v54 : neutralisé — pas de réaction
             return luck
         acts = {a["id"]: a for a in self.class_actions()}
         out = list(luck)
@@ -95,6 +99,11 @@ class DefenseMixin:
                 return dict(res, ok=False, message="Plus de point de chance.")
             return dict(res, desavantage=True, message="Chanceux : désavantage imposé à l'attaquant (point de chance "
                                                          "dépensé).")
+        if option.get("fragment"):                       # v54 : fragment de possibilité, pas de réaction
+            if not self.spend_possibility():
+                return dict(res, ok=False, message="Plus de fragment de possibilité.")
+            return dict(res, desavantage=True, message="Fragment de possibilité : lancez un d20, l'attaquant garde "
+                                                         "le moins bon des deux (fragment dépensé).")
         if option.get("spell"):
             cast = self.cast_spell(option["spell"], slot_level=1, effect="bouclier")   # +5 CA jusqu'à votre tour
             if not cast["ok"]:

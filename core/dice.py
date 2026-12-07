@@ -43,6 +43,11 @@ class RollSpec:
     floor_label: str = ""                                # source du plancher (affichée)
     reroll_ones: str = ""                                # v52 : Chanceux du Halfelin (relance des 1 naturels)
     luck_dice: list[int] = field(default_factory=list)   # v52 : don Chanceux 2014 (d20 déjà lancés, + 1)
+    luck_label: str = "Chanceux"                       # v54 : ou « Fragment de possibilité »
+    ability: str = ""                                    # v53 : caractéristique du jet (avantages sous condition)
+    skill: str = ""                                      # v53 : compétence du jet
+    forced_d20: int = 0                                  # v53 : Présage (dé gardé à la place du d20)
+    entity: bool = False                                 # v54 : jet d'une créature (monture, familier…), pas du héros
 
     @property
     def flat(self) -> int:
@@ -87,14 +92,17 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
     mode = spec.mode
     count = 2 if mode in ("avantage", "désavantage") else 1
     luck = list(getattr(spec, "luck_dice", []) or [])
-    if luck:                                         # don Chanceux 2014 : un d20 de plus, on garde le meilleur
+    forced = int(getattr(spec, "forced_d20", 0) or 0)
+    if forced:                                       # v53 : Présage — le d20 est remplacé par un dé gardé
+        d20s, natural, luck = [forced], forced, []
+    elif luck:                                         # don Chanceux 2014 : un d20 de plus, on garde le meilleur
         d20s = luck + [rng.randint(1, 20)]
         natural = max(d20s)
     else:
         d20s = [rng.randint(1, 20) for _ in range(count)]
         natural = max(d20s) if mode == "avantage" else min(d20s) if mode == "désavantage" else d20s[0]
     lucky_note = ""
-    if getattr(spec, "reroll_ones", "") and natural == 1 and not luck:   # Chanceux (halfelin) : on relance le 1
+    if getattr(spec, "reroll_ones", "") and natural == 1 and not luck and not forced:   # Chanceux (halfelin)
         i = d20s.index(1) if mode != "avantage" else len(d20s) - 1 - d20s[::-1].index(1)
         d20s[i] = rng.randint(1, 20)
         natural = max(d20s) if mode == "avantage" else min(d20s) if mode == "désavantage" else d20s[0]
@@ -113,6 +121,15 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
     if lucky_note:
         adjust = lucky_note + (" ; " + adjust if adjust else "")
     return RollResult(d20s, natural, values, total, crit, auto_fail=mode == "échec", adjust=adjust)
+
+
+def sync_mode(spec: "RollSpec") -> "RollSpec":
+    """v54 : mode recalculé d'après les sources (avantage / désavantage / échec) ajoutées après la création du jet
+    (distance de la cible, instrument maîtrisé…) — sans cela le texte annonçait un désavantage et un seul d20
+    était lancé. Un mode posé sans source (relance décidée par le MJ) est gardé."""
+    if spec.avantage or spec.desavantage or spec.echec:
+        spec.mode = mode_of(list(spec.avantage), list(spec.desavantage), list(spec.echec))
+    return spec
 
 
 def mode_of(avantage: list, desavantage: list, echec: list) -> str:
@@ -159,6 +176,75 @@ class DamageSpec:
     options: list[tuple[str, str]] = field(default_factory=list)       # v39 : bonus conditionnels (source, dés)
     parts: list[tuple[str, str]] = field(default_factory=list)         # v52 : [(morceau de formule, type)] dans l'ordre
     calcul: str = ""                          # v46 : détail lisible « 1d8 - 1 (Mod. FOR) + 3 (…) = 1d8 + 2 »
+    save: dict = field(default_factory=dict)  # v54 : sort à JS de la cible {dd, carac, succes: moitie|aucun|toujours|texte}
+    type_choices: list = field(default_factory=list)   # v54 : types au choix (arme improvisée), demandés aux dégâts
+    maximise: bool = False                    # v54 : chaque dé au maximum (Potion de puissance maximale, Pic)
+
+
+def save_banner(save: dict) -> str:
+    """v54 : « DD 15 — jet de sauvegarde de Dextérité » (à annoncer au MJ), vide si pas de JS."""
+    if not save or not save.get("carac"):
+        return ""
+    txt = ("DD {} — jet de sauvegarde de {}".format(save["dd"], save["carac"]) if save.get("dd") else
+           "Jet de sauvegarde de {}".format(save["carac"]))
+    if save.get("calcul"):                               # capacité de classe : d'où vient le DD
+        txt += " (DD : {})".format(save["calcul"])
+    if save.get("source") and save.get("calcul"):
+        txt = "{} : {}".format(save["source"], txt)
+    return txt
+
+
+def save_info_text(save: dict, total: Optional[int] = None) -> str:
+    """v54 : texte de la fenêtre d'un JS imposé sans dés à lancer (DD, effets d'un échec / d'une réussite)."""
+    lines = [save_banner(save), ""]
+    lines += ["{} : {}".format(k, v) for k, v in save_outcomes(save, total)]
+    return "\n".join(lines).strip()
+
+
+def _adds(text: str) -> bool:
+    """Texte d'effet qui apporte quelque chose au nombre de dégâts (pas « dégâts de feu complets »…)."""
+    n = text.lower()
+    if not n:
+        return False
+    plain = n.startswith(("dégâts", "moitié des dégâts", "aucun dégât")) and not any(
+        w in n for w in (" et ", ",", ";", " : ", "vous ", "elle ", "doubl"))
+    return not plain
+
+
+def save_outcomes(save: dict, total: Optional[int] = None) -> list[tuple[str, str]]:
+    """v54 : dégâts et effets selon le JS de la cible : [("Échec", "28 dégâts — à terre"), ("Réussite", ...)].
+    Réussite « moitié » : arrondie à l'inférieur (28 -> 14, 27 -> 13). Sans total (capacité sans dés), seulement
+    les effets. Règles : moitie, aucun, toujours, reussite (dégâts seulement sur une réussite), double, "" (les
+    dés ne dépendent pas du jet), ou un texte libre."""
+    if not save or not save.get("carac"):
+        return []
+    fail_fx, ok_fx = save.get("echec", ""), save.get("reussite", "")
+    rule = save.get("succes", "moitie")
+    if total is None or rule == "":
+        if not fail_fx:
+            return []
+        return [("Échec", fail_fx), ("Réussite", ok_fx or "aucun effet")]
+    word = "dégâts"
+    full = "{} {}".format(total, word)
+    fail = full
+    if rule == "moitie":
+        ok = "{} {} (moitié, arrondie à l'inférieur)".format(total // 2, word)
+    elif rule == "aucun":
+        ok = "aucun dégât"
+    elif rule == "toujours":
+        ok = "{} (dégâts complets ; le jet n'évite que l'effet)".format(full)
+    elif rule == "reussite":
+        fail, ok = "", full
+    elif rule == "double":
+        fail, ok = "{} {} (doublés)".format(2 * total, word), full
+    else:
+        ok = str(rule)
+
+    def join(num: str, fx: str) -> str:
+        if not _adds(fx) or (fx.lower() == "aucun effet" and num):
+            return num or fx
+        return "{} — {}".format(num, fx) if num else fx
+    return [("Échec", join(fail, fail_fx)), ("Réussite", join(ok, ok_fx))]
 
 
 def flat_breakdown(labels: list, total: int) -> str:
@@ -271,6 +357,6 @@ def roll_damage(spec: DamageSpec, rng=None) -> DamageResult:
     dice = []
     for sign, count, sides in groups:
         for _ in range(count):
-            dice.append((sides, rng.randint(1, sides), sign))
+            dice.append((sides, sides if spec.maximise else rng.randint(1, sides), sign))
     total = sum(sign * v for _, v, sign in dice) + flat
     return DamageResult(dice, flat, max(0, total) if spec.kind != "de" else total)

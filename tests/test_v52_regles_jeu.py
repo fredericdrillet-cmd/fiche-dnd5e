@@ -239,8 +239,15 @@ class CombatEndTests(unittest.TestCase):
         from ui.main_window import MainWindow
         win = MainWindow(DB)
         win.engine.record_initiative(12)
-        win.combat_tab._on_end_combat()
-        self.assertIn("Fin du combat", win.combat_tab.turn_banner_text.text())
+        import ui.combat_report as CR                    # v54 : bilan dans une fenêtre (déroulé du combat)
+        shown = []
+        old, CR.show_combat_report = CR.show_combat_report, lambda w, rep, lines: shown.append((rep, lines))
+        try:
+            win.combat_tab._on_end_combat()
+        finally:
+            CR.show_combat_report = old
+        self.assertEqual(len(shown), 1)
+        self.assertIn("Initiative : 12", shown[0][0]["deroule"])
         self.assertFalse(win.engine.in_combat())
 
 

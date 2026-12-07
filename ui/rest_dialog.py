@@ -75,6 +75,19 @@ class RestDialog(QDialog):
             self.log_label = make_label("", "muted", wrap=True)
             lay.addWidget(self.log_label)
             recharges = eng.short_rest_recharges()
+            self.recovery_checks = {}                      # v53 : Récupération arcanique / naturelle
+            from core.slot_recovery import RECOVERIES
+            for kind in RECOVERIES:
+                if eng.recovery_available(kind):
+                    box = QCheckBox("✨ Utiliser la {} à la fin du repos (pas encore utilisée)".format(
+                        RECOVERIES[kind][3]))
+                    box.setChecked(bool(eng.recovery_spent_levels()))
+                    lay.addWidget(box)
+                    self.recovery_checks[kind] = box
+            if eng.song_of_rest_die():                     # v53 : Chant reposant (Barde 2014)
+                lay.addWidget(make_label("🎶 Chant reposant : à la fin du repos, 1d{} de plus pour vous (si vous "
+                                         "dépensez des dés de vie) et pour chaque allié qui en dépense.".format(
+                                             eng.song_of_rest_die()), "muted", wrap=True))
         else:
             recharges = eng.long_rest_recharges()
         lay.addWidget(make_label("Rechargé à la fin du repos :", "head"))
@@ -100,12 +113,40 @@ class RestDialog(QDialog):
             self._build_spell_section(lay)
             self._build_swap_section(lay)
 
+        self.elixir_count = eng.free_elixir_count() if long_rest else 0
+        if long_rest and (self.elixir_count or eng.own_elixirs()):   # v53 : élixirs expérimentaux (Alchimiste)
+            lay.addWidget(make_label("🧪 Élixirs expérimentaux", "head"))
+            gone = [e["effet"] for e in eng.own_elixirs()]
+            lines = []
+            if self.elixir_count:
+                lines.append("À la fin du repos : {} élixir{} créé{}, effet tiré au d6 (outils d'alchimiste en main)."
+                             .format(self.elixir_count, "s" * (self.elixir_count > 1), "s" * (self.elixir_count > 1)))
+            if gone:
+                lines.append("Disparaîtront (non bus depuis le dernier repos long) : " + ", ".join(gone) + ".")
+            lay.addWidget(make_label("<br/>".join(html.escape(x) for x in lines), "muted", wrap=True))
+        self.model_combo = None                          # v53 : Armurier — changer de modèle à la fin du repos
+        if eng.armorer_level():
+            from PyQt6.QtWidgets import QComboBox
+            from core.armorer import MODELS
+            row = QHBoxLayout()
+            row.addWidget(make_label("🔧 Modèle d'armure (outils de forgeron en main) :", "head"))
+            self.model_combo = QComboBox()
+            self.model_combo.addItems(list(MODELS))
+            cur = eng.armor_model_base()
+            if cur in MODELS:
+                self.model_combo.setCurrentIndex(list(MODELS).index(cur))
+            row.addWidget(self.model_combo, 1)
+            lay.addLayout(row)
+
         self.ration = None
         self.starving = None
         if long_rest:
             warn = eng.long_rest_warning()
             if warn:
                 lay.addWidget(make_label("⚠ " + warn, "warn", wrap=True))
+            if eng.ch.pv_actuels == 0:                    # v54 : il faut au moins 1 PV au début du repos long
+                lay.addWidget(make_label("⚠ À 0 PV, le repos long ne commence qu'au réveil : 1d4 heures plus tard, "
+                                         "vous reprenez 1 PV, puis le repos de 8 heures s'applique.", "warn", wrap=True))
             if win.settings.get("regle_survie"):
                 n = eng.rations_available()
                 self.ration = QCheckBox("Consommer 1 ration (rations dans l'inventaire : {})".format(n))
@@ -285,6 +326,8 @@ class RestDialog(QDialog):
 
     def apply(self):
         eng = self.win.engine
+        if self.model_combo is not None:                 # v53 : modèle d'armure choisi pendant le repos
+            eng.set_armor_model(self.model_combo.currentText())
         if self.kind == "long":
             rolls = {}                                     # v52 : recharge des objets magiques (formule, dés animés)
             from core import dice as D
@@ -293,7 +336,25 @@ class RestDialog(QDialog):
                 r = roll_damage_dialog(self.win, D.DamageSpec("Recharge — " + name, formula, kind="de"))
                 if r is not None:
                     rolls[idx] = r.total
-            eng.do_long_rest(eat_ration=bool(self.ration and self.ration.isChecked()), recharge_rolls=rolls)
+            elixir_rolls = []                              # v53 : 1d6 animé par élixir expérimental
+            for k in range(self.elixir_count):
+                r = roll_damage_dialog(self.win, D.DamageSpec("Élixir expérimental {} / {} — 1 Guérison, 2 Rapidité, "
+                                                               "3 Résistance, 4 Audace, 5 Vol, 6 Transformation".format(
+                                                                   k + 1, self.elixir_count), "1d6", kind="de"))
+                if r is not None:
+                    elixir_rolls.append(r.total)
+            fed = self.ration is None or self.ration.isChecked()   # v54 : règle de survie — a-t-il mangé ?
+            eng.do_long_rest(eat_ration=bool(self.ration and self.ration.isChecked()), recharge_rolls=rolls,
+                             elixir_rolls=elixir_rolls, fed=fed)
+            if eng.portent_count():                        # v53 : Présage — d20 tirés et gardés
+                portents = []
+                for k in range(eng.portent_count()):
+                    r = roll_damage_dialog(self.win, D.DamageSpec("Présage {} / {} — d20 gardé".format(
+                        k + 1, eng.portent_count()), "1d20", kind="de"))
+                    if r is not None:
+                        portents.append(r.total)
+                eng.set_portents(portents)
+                self.portent_message = "Dés de présage : " + " · ".join(str(p) for p in portents)
             if self.starving is not None and self.starving.isChecked():     # v52 : après la récupération du repos
                 eng.gain_exhaustion("Privation de nourriture")
             self.spell_messages = self._apply_spell_changes()
@@ -314,6 +375,19 @@ class RestDialog(QDialog):
 
 def run_rest(win, kind: str) -> bool:
     """Ouvre la fenêtre de repos ; applique le repos si validé, sinon annule les dés de vie dépensés."""
+    if win.engine.in_combat():                           # v54 : on ne se repose pas en combat
+        from .dialogs import ask_yes_no
+        rnd = win.engine.combat_round()
+        if not ask_yes_no(win, "Le combat est-il terminé ?",
+                          "Vous êtes encore en combat{}. On ne peut pas se reposer pendant un combat.".format(
+                              " (round {})".format(rnd) if rnd else ""),
+                          yes="Terminer le combat et me reposer", no="Annuler"):
+            return False
+        tab = getattr(win, "combat_tab", None)
+        if tab is not None and hasattr(tab, "_on_end_combat"):
+            tab._on_end_combat()                         # bilan et déroulé du combat
+        else:
+            win.engine.end_combat()
     backdrop = BlurBackdrop(win)
     dialog = RestDialog(win, kind)
     try:
@@ -322,9 +396,37 @@ def run_rest(win, kind: str) -> bool:
         backdrop.dispose()
     if ok:
         dialog.apply()
+        if kind != "long":                                # v53 : après le repos court
+            from . import niche_flows as NF
+            if win.engine.song_of_rest_die():
+                win.engine._rest_hd_spent = dialog._snapshot[1] != dict(win.engine.ch.des_vie_utilises)
+                NF.song_of_rest_flow(win)
+            for k, box in getattr(dialog, "recovery_checks", {}).items():
+                if box.isChecked():
+                    NF.slot_recovery_flow(win, k, spend_tile=True)
+        from .creature_bar import offer_dismiss, show_long_rest_creatures   # v54 : créatures temporaires
+        if kind == "long":
+            show_long_rest_creatures(win)
+        else:
+            offer_dismiss(win, "Repos court — créatures")
         msgs = getattr(dialog, "spell_messages", None)
         if kind == "long" and isinstance(msgs, list) and msgs:
             win.statusBar().showMessage(" ".join(msgs), 10000)
+        if kind == "long" and getattr(dialog, "portent_message", ""):   # v53 : Présage
+            win.statusBar().showMessage(dialog.portent_message, 10000)
+        notes = getattr(win.engine, "last_rest_notes", None) if kind == "long" else None
+        if isinstance(notes, list) and notes:             # v54 : réveil à 0 PV, épuisement sans nourriture
+            from .dialogs import ask_yes_no
+            ask_yes_no(win, "Repos long", "\n\n".join(notes), yes="OK", no="Fermer", default_no=False)
+        elix = getattr(win.engine, "last_elixirs", None)  # v53 : élixirs apparus / disparus
+        if kind == "long" and isinstance(elix, dict) and (elix.get("crees") or elix.get("disparus")):
+            from .dialogs import ask_yes_no
+            parts = []
+            if elix.get("crees"):
+                parts.append("Élixirs créés (ajoutés à l'inventaire) : " + ", ".join(elix["crees"]) + ".")
+            if elix.get("disparus"):
+                parts.append("Élixirs disparus (non bus) : " + ", ".join(elix["disparus"]) + ".")
+            ask_yes_no(win, "🧪 Élixirs expérimentaux", "\n".join(parts), yes="OK", no="Fermer", default_no=False)
         # v44 : la préparation se fait désormais DANS la fenêtre de repos (bouton « Changer les sorts préparés ») ;
         # offer_preparation() reste disponible pour l'onglet Magie
     else:

@@ -30,7 +30,7 @@ class EnvironmentMixin:
     def slow_fall_reduction(self) -> int:
         """Chute ralentie (Moine 4) : 5 × niveau de moine, si la réaction est disponible."""
         lvl = self.class_level("Moine")
-        return 5 * lvl if lvl >= 4 and not self.ch.reaction_utilisee else 0
+        return 5 * lvl if lvl >= 4 and not self.ch.reaction_utilisee and not self.incapacitated() else 0
 
     def apply_fall(self, total: int, height_m: float, slow_fall: bool = False, feather: bool = False) -> str:
         if feather:

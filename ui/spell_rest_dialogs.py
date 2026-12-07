@@ -268,8 +268,8 @@ class CantripSwapDialog(QDialog):
         return (self.old, self.new) if self.old and self.new else None
 
     def _update(self) -> None:
-        self.old_text.setText(html.escape((self.known.get(self.old) or {}).get("description", ""))[:600])
-        self.new_text.setText(html.escape((self.options.get(self.new) or {}).get("description", ""))[:600])
+        self.old_text.setText(html.escape((self.known.get(self.old) or {}).get("description", ""), quote=False)[:600])
+        self.new_text.setText(html.escape((self.options.get(self.new) or {}).get("description", ""), quote=False)[:600])
         self.summary.setText("🔁 {} → {}".format(self.old, self.new) if self.choice() else
                              "Choisissez le tour de magie à oublier et son remplaçant.")
         self.ok_btn.setEnabled(self.choice() is not None)

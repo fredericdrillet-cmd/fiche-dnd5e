@@ -110,6 +110,9 @@ class ClassAutoMixin:
             out |= set(ABILITIES)
         if self._feat_on("esprit fuyant"):
             out |= {"Sagesse", "Charisme"} if self._ed24 else {"Sagesse"}
+        if self._feat_on("courtisan elegant"):               # v53 : Samouraï 7 — Sagesse, sinon Int. ou Cha.
+            alt = self.build_choice("courtisan_js") if hasattr(self, "build_choice") else []
+            out |= set(alt) if alt else {"Sagesse"}
         return out
 
     def class_modifiers(self) -> list[tuple[str, dict]]:
@@ -283,6 +286,8 @@ class ClassAutoMixin:
             used["rage"] = 0
             used["rage_persistante"] = 1
             msgs.append("Rage persistante : rages récupérées")
+        if hasattr(self, "echo_level") and self.echo_level() >= 18:   # v53 : Légion à soi seul
+            refill_to("cap:liberation_incarnation", 1, "Légion à soi seul : 1 utilisation de Libération de l'incarnation")
         return msgs
 
     def short_rest_class_recovery(self) -> list[str]:
@@ -408,7 +413,7 @@ class ClassAutoMixin:
     # ================================================================== v52 : immunités aux états
     def condition_immunities(self) -> dict[str, str]:
         """États qui ne peuvent pas vous affecter : {clé d'effet: source} (2014 et 2024)."""
-        out = {}
+        out = dict(self.class_passive_conditions())       # v53 : Corps fongique, Charmantes défenses, Santé divine
         if self._has("aura de devotion"):
             out["charme"] = "Aura de dévotion"
         if self._has("aura de courage"):
@@ -422,6 +427,9 @@ class ClassAutoMixin:
         if self._has("rage aveugle") and "rage" in self.active_effect_keys():
             out.setdefault("charme", "Rage aveugle (en rage)")
             out.setdefault("effraye", "Rage aveugle (en rage)")
+        if "petrifie" in self.ch.effets_actifs:          # v54 : Pétrifié — immunisé contre Empoisonné (et maladie)
+            out.setdefault("empoisonne", "Pétrifié")
+            out.setdefault("malade", "Pétrifié")
         for k, v in self.item_condition_immunities().items():   # v52 : objets magiques portés
             out.setdefault(k, v)
         return out

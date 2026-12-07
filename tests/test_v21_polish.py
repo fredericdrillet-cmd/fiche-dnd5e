@@ -89,15 +89,18 @@ class ResourcesAndPassives(unittest.TestCase):
     def test_passives(self):
         eng = make("Barbare", 11, "")
         names = [p["nom"] for p in eng.class_passives()]
-        self.assertIn("Rage implacable", names)
+        self.assertIn("Critique brutal", names)
         self.assertNotIn("Attaque téméraire", names)            # déjà une action
+        self.assertNotIn("Rage implacable", names)              # v53 : tuile dédiée (rester à 1 PV)
+        self.assertIn("classe:cap:rage_implacable", [t["id"] for t in eng.turn_actions()])
         win = window("Barbare", 11, "")
-        self.assertIn("Rage implacable", win.combat_tab._pass_key)
+        self.assertIn("Critique brutal", win.combat_tab._pass_key)
 
 
 class ReactionAndWeaponTests(unittest.TestCase):
     def test_reaction_sync(self):
         win = window("Roublard", 5)
+        win.engine.start_combat()  # v54 : hors combat, pas de round
         ct = win.combat_tab
         ct._on_action("esquive_instinctive")
         self.assertTrue(win.ch.reaction_utilisee)

@@ -65,6 +65,10 @@ class Character:
     competences_historique: list[str] = field(default_factory=list)  # compétences accordées par l'historique
     sauvegardes: dict[str, bool] = field(default_factory=lambda: {ab: False for ab in ABILITIES})
     outils: list[str] = field(default_factory=list)
+    instrument: str = ""                                 # v53 : instrument de musique équipé (case du mannequin)
+    vetements: str = ""                                  # v54 : vêtements ordinaires portés (case du mannequin)
+    montees_niveau: list = field(default_factory=list)   # v54 : états d'avant chaque montée de niveau (annulation)
+    outils_expertise: list[str] = field(default_factory=list)   # v53 : expertise d'outil (outils de voleur)
     langues: str = ""                                               # autres langues (texte libre)
     langues_liste: list[str] = field(default_factory=lambda: ["Commun"])  # langues de Langues.json
 
@@ -75,6 +79,7 @@ class Character:
     pv_temporaires: int = 0
     mort_reussites: int = 0
     mort_echecs: int = 0
+    stabilise: bool = False                 # v54 : stabilisé à 0 PV (plus de jets contre la mort)
     des_vie_utilises: dict[str, int] = field(default_factory=dict)
     armure: dict = field(default_factory=lambda: {"nom": "Aucune armure", "bonus": 0, "bouclier": False,
                                                   "bouclier_nom": "", "bonus_bouclier": 0})
@@ -98,6 +103,7 @@ class Character:
     effets_potions: list[str] = field(default_factory=list)     # effets venus d'un consommable (expirent au repos)
     combat_etat: dict = field(default_factory=dict)              # v52 : instantané du début du combat
     munitions_tirees: dict = field(default_factory=dict)         # v52 : munitions tirées pendant le combat
+    armes_lancees: list = field(default_factory=list)            # v54 : armes lancées restées au sol (à ramasser)
     suffocation_niveaux: int = 0            # v52 : niveaux d'épuisement dus à la suffocation (2024)
     effets_rounds: dict = field(default_factory=dict)            # v52 : rounds restants par effet (1 minute = 10)
     effets_rounds_max: dict = field(default_factory=dict)        # v52 : durée complète (« Prolonger »)
@@ -115,18 +121,24 @@ class Character:
     tour_deplacement: float = 0.0           # mètres parcourus ce tour
     modes_reactions: dict[str, str] = field(default_factory=dict)   # clé de réaction -> "auto" | "off"
     options_classe: dict[str, list] = field(default_factory=dict)   # v36 — runes, options de Tir arcanique…
+    infusions_allies: list[dict] = field(default_factory=list)   # v53 : infusions posées chez un allié (texte libre)
+    elixirs: list[dict] = field(default_factory=list)            # v53 : élixirs expérimentaux de l'Alchimiste
+    etat_classe: dict = field(default_factory=dict)              # v53 : état des mécaniques de sous-classe (niche)
     technique_manoeuvre: str = ""           # v35 — style « Technique supérieure » : manœuvre apprise
     jeu_armes: str = "melee"                # v31, sans effet depuis v34 (gardé pour les anciennes sauvegardes)
     temps_minutes: int = 0                  # temps de jeu écoulé depuis le jour 1, 8 h 00
     dernier_repos_long: int = -1            # instant (minutes) du dernier repos long, -1 = jamais
     initiative_jet: int = 0                 # v45 : dernier jet d'initiative (0 = aucun)
     inspiration: bool = False               # v52 : inspiration (règle 2014 ou inspiration héroïque 2024)
+    inspiration_bardique: dict = field(default_factory=dict)   # v54 : dé reçu {"de", "college", "cha"} (core/bardic.py)
     bottes_choisies: list[str] = field(default_factory=list)   # v52 : armes dont la botte est maîtrisée (2024)
     journal: list[dict] = field(default_factory=list)            # v52 : journal de session (500 derniers événements)
     historique_jets: list[dict] = field(default_factory=list)  # v52 : 50 derniers lancers (Ctrl+H)
     tasha_remplacements: list[str] = field(default_factory=list)   # v52 : options de Tasha qui remplacent (choisies)
     attaque_puissante: bool = False          # v52 : −5 / +10 (Tireur d'élite, Briseur d'armes lourdes, 2014)
     nouveautes: list[str] = field(default_factory=list)       # v52 : badge « Nouveau » (act:, reac:, sort:, apt:)
+    ordre_tuiles: list[str] = field(default_factory=list)     # v53 : ordre des tuiles « En partie » choisi par le joueur
+    emplacements_rapides: list[str] = field(default_factory=lambda: [""] * 4)   # v53 : potions / parchemins (noms)
 
     # ---- Éditions et règles de la table (v52, core/editions.py et core/house_rules.py) -----------
     edition_mode: str = "2014"              # "2014" | "2024" | "libre"

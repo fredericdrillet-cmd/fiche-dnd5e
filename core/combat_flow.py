@@ -59,19 +59,20 @@ class CombatFlowMixin:
     # ------------------------------------------------------------------ armes équipées (mannequin)
     def main_hand_slot(self) -> Optional[dict]:
         slot = self.ch.armes_cac[0] if self.ch.armes_cac else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
     def off_hand_slot(self) -> Optional[dict]:
         slot = self.ch.armes_cac[1] if len(self.ch.armes_cac) > 1 else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
     def ranged_slot(self) -> Optional[dict]:
         slot = self.ch.armes_distance[0] if self.ch.armes_distance else None
-        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons else None
+        return slot if slot and slot.get("nom") and slot["nom"] in self.db.weapons and not slot.get("lancee") else None
 
-    @staticmethod
-    def unarmed_slot() -> dict:
-        return {"nom": "Mains nues", "bonus": 0, "maitrise": None}
+    def unarmed_slot(self) -> dict:
+        """Mains nues ; +1 au toucher et aux dégâts avec le Tatouage de la griffe occulte (v53)."""
+        bonus = self.tattoo_unarmed_bonus() if hasattr(self, "tattoo_unarmed_bonus") else 0
+        return {"nom": "Mains nues", "bonus": bonus, "maitrise": None}
 
     def off_hand_free(self, slot: Optional[dict] = None) -> bool:
         """v46 : main secondaire libre (ni bouclier, ni seconde arme) — une arme polyvalente se tient alors à deux
@@ -82,7 +83,7 @@ class CombatFlowMixin:
         off = ch.armes_cac[1] if len(ch.armes_cac) > 1 else {}
         if slot is not None and off is slot:
             return False
-        return not (off.get("nom") and off["nom"] in self.db.weapons)
+        return not (off.get("nom") and off["nom"] in self.db.weapons and not off.get("lancee"))
 
     def dual_wielding(self) -> bool:
         return self.main_hand_slot() is not None and self.off_hand_slot() is not None
@@ -143,7 +144,7 @@ class CombatFlowMixin:
         wtype = st.get("type_degats", "")
         parts = [(st["degats"], wtype)]
         formula = st["degats"]
-        notes = []
+        notes = [n for n in st.get("styles", []) if n.startswith(("Gantelets tonnants", "Armure parachevée"))]   # v53
         for label, dice in always:
             formula += "+" + dice
             notes.append("{} : +{}".format(label, dice))
@@ -175,6 +176,38 @@ class CombatFlowMixin:
         spec.options = list(conditional)
         spec.parts = parts                                # v52 : total par type de dégâts après le jet
         return spec
+
+    def thrown_damage_terms(self, slot: dict) -> list[tuple[str, int]]:
+        """v54 : ajustements des dégâts d'une arme de corps à corps LANCÉE : style Arme de lancer (+2) ; en 2014,
+        la rage ne s'applique qu'aux attaques au corps à corps (2024 : toute attaque utilisant la Force)."""
+        st = self.weapon_stats(slot) or {}
+        out = []
+        if self.style_active("Arme de lancer") and not self.is_improvised(slot):   # arme dotée de « lancer » seulement
+            out.append(("Style de combat : Arme de lancer", 2))
+        rage = next((v for label, v in st.get("bonus_degats", []) if label == "Rage"), 0)
+        if rage and self.sheet_edition != 2024:
+            out.append(("Rage (attaque à distance : sans effet en 2014)", -rage))
+        return out
+
+    def apply_thrown(self, spec, slot: dict) -> None:
+        """v54 : applique `thrown_damage_terms` à la fiche de dégâts d'une arme lancée."""
+        terms = self.thrown_damage_terms(slot)
+        delta = sum(v for _, v in terms)
+        if spec is None or not terms:
+            return
+        if delta and spec.parts and spec.formula.startswith(spec.parts[0][0]):
+            first = spec.parts[0][0]
+            new = R.add_flat(first, delta)
+            spec.formula = new + spec.formula[len(first):]
+            spec.parts = [(new, spec.parts[0][1])] + list(spec.parts[1:])
+        elif delta:
+            spec.formula = R.add_flat(spec.formula, delta)
+        spec.flat_labels = list(spec.flat_labels) + list(terms)
+        spec.note = " ; ".join(x for x in [spec.note] + ["{} : {:+d}".format(l, v) for l, v in terms] if x)
+        if spec.calcul:
+            head, _, _tail = spec.calcul.partition(" = ")
+            spec.calcul = "{}{} = {}".format(head, "".join(" {} {} ({})".format("+" if v >= 0 else "−", abs(v), l)
+                                                            for l, v in terms), spec.formula)
 
     # ------------------------------------------------------------------ Maître de guerre : manœuvres
     def battle_master_level(self) -> int:
@@ -309,6 +342,8 @@ class CombatFlowMixin:
         racial = next((r for r in self.racial_spells() if r["nom"] == spell["nom"]), None) or \
             self.feat_spell(spell["nom"])                # v52 : sort accordé par un don
         dc = caster["dc"] if caster else (racial["dc"] if racial else None)
+        if getattr(self, "item_spell_override", None):   # v53 : sort lancé par un objet à DD fixe (tatouage)
+            dc = self.item_spell_override["dd"]
         test = spell.get("test", "")
         rays = 0
         if lvl == 0:
@@ -332,6 +367,16 @@ class CombatFlowMixin:
         if test in ("A", "AC"):
             out["mode"] = "attaque"
             out["attaque"] = self.spell_attack_spec(spell["nom"], class_name, slot_level)
+            out["attaque"].spell_name = spell["nom"]     # v54 : distance de la cible (attaque de sort à distance)
+            blast = self.SAVE_AFTER_ATTACK.get(norm(spell["nom"]).replace(" (2024)", ""))
+            if blast is not None:                         # v54 : Couteau de glace — explosion, touché ou non
+                dice, faces, btype, ab, rule = blast
+                up = max(0, int(level or lvl) - lvl)
+                spec = D.DamageSpec("Explosion — " + title, "{}d{}".format(dice + up, faces), btype,
+                                    "L'éclat explose, que l'attaque ait touché ou non : la cible et chaque créature "
+                                    "à 1,50 m ou moins d'elle font un jet de sauvegarde.")
+                spec.save = {"dd": dc, "carac": ab, "succes": rule}
+                out["explosion"] = spec
         elif test in ("For", "Dex", "Con", "Int", "Sag", "Cha"):
             out["mode"] = "sauvegarde"
             out["carac"] = R.ABBR_TO_FULL.get(norm(test)[:3], test)
@@ -352,6 +397,8 @@ class CombatFlowMixin:
                 out["reussite"] = rule[:1].upper() + rule[1:] + "."
             out["ligne_js"] = "Jet de sauvegarde de {} : DD {}".format(out["carac"], dc) if dc else \
                 "Jet de sauvegarde de {}".format(out["carac"])
+            if dmg is not None:                                    # v54 : DD et demi-dégâts dans la fenêtre des dés
+                dmg.save = {"dd": dc, "carac": out["carac"], "succes": rule}
         elif heal_spec is not None:
             out["mode"] = "soins"
         elif dmg is not None:
@@ -360,6 +407,9 @@ class CombatFlowMixin:
         if pool is not None:                              # v52 : Sommeil, Couleurs dansantes (2014)
             out.update(mode="reserve", reserve=pool)
         return out
+
+    # v54 : sorts à attaque suivie d'un JS : (dés, faces, type, caractéristique du JS, réussite) — +1 dé par niveau sup.
+    SAVE_AFTER_ATTACK = {"couteau de glace": (2, 6, "froid", "Dextérité", "aucun")}
 
     # v52 : sorts 2014 qui affectent une réserve de PV (créatures par PV actuels croissants) : (dés, dés par niveau sup.)
     HP_POOL_SPELLS = {"sommeil": ("5d8", 2), "couleurs dansantes": ("6d10", 2)}
@@ -375,9 +425,11 @@ class CombatFlowMixin:
         up = max(0, int(slot_level or lvl) - lvl)
         formula = "{}d{}".format(int(n) + per * up, faces)
         title = "{} — PV de créatures affectés{}".format(spell["nom"], " (niveau {})".format(slot_level) if up else "")
-        return D.DamageSpec(title, formula, "", "Les créatures sont affectées par ordre croissant de PV actuels, "
-                            "tant que le total le permet (une créature n'est affectée que si ses PV n'excèdent pas "
-                            "ce qui reste).", "reserve")
+        return D.DamageSpec(title, formula, "", self.HP_POOL_IGNORED.get(norm(spell["nom"]), ""), "reserve")
+
+    # v54 : créatures ignorées par la réserve (Manuel des joueurs 2014) — l'ordre croissant est expliqué par la fenêtre
+    HP_POOL_IGNORED = {"sommeil": "Non affectés : morts-vivants et créatures immunisées contre le charme.",
+                       "couleurs dansantes": "Non affectées : créatures inconscientes et créatures qui ne voient pas."}
 
 
 class OnHitMixin:
@@ -386,10 +438,37 @@ class OnHitMixin:
 
     _HIT_WORDS = ("quand vous touchez", "lorsque vous touchez", "si l'attaque touche", "quand l'attaque touche")
 
-    def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None) -> list[dict]:
-        """[{key, label, dice, cout, action, niveau}] proposés après un coup réussi."""
+    def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None,
+                       crit: bool = False) -> list[dict]:
+        """[{key, label, dice, cout, action, niveau}] proposés après un coup réussi (crit : effets d'un 20 naturel
+        de l'arme magique, cochés d'office — v53)."""
         out = [{"key": "rider:{}".format(i), "label": label, "dice": dice, "cout": "", "action": "", "niveau": 0}
                for i, (label, dice) in enumerate(riders or [])]
+        if crit and slot is not None:
+            out += self.item_crit_options(slot)
+        monk = self.class_level("Moine")
+        ki = next((t for t in self.resource_trackers() if t["key"] == "ki"), None)
+        if monk >= 5 and self.sheet_edition == 2014 and slot is not None and ki and (ki.get("total") or 0) - self.resource_used("ki") > 0:
+            dd = 8 + self.prof + self.mod("Sagesse")     # v53 : Frappe étourdissante (attaque d'arme de corps à corps)
+            w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
+            if slot.get("nom") == "Mains nues" or w.get("type") == "cac":
+                out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 ki : JS de Constitution "
+                            "DD {} ou étourdie jusqu'à la fin de votre prochain tour".format(dd), "dice": "",
+                            "cout": "1 point de ki", "action": "", "niveau": 0, "ressource": "ki",
+                            "save": self.on_hit_save("frappe_etourdissante", "Moine")})
+        out += self._save_on_hit(slot, monk, ki)         # v54 : effets au toucher qui imposent un JS
+        plural, single, glvl = self.genie_kind() if hasattr(self, "genie_kind") else ("", "", 0)
+        if glvl and single and not self.per_turn_used("courroux_genie"):   # v53 : Courroux du génie
+            out.append({"key": "courroux_genie", "label": "Courroux du génie — dégâts de {} (une fois par tour)".format(
+                plural), "dice": str(self.prof), "cout": "1 fois par tour", "action": "", "niveau": 0,
+                "tour": "courroux_genie", "coche": True})
+        if slot is not None and slot.get("nom") == "Mains nues" and getattr(self, "astral_level", lambda: 0)() >= 11 \
+                and {"bras_astraux", "visage_astral"} <= set(self.ch.effets_actifs) \
+                and not self.per_turn_used("bras_renforces"):   # v53 : Corps de l'astre intérieur
+            die = self.martial_arts_die(self.class_level("Moine"))
+            out.append({"key": "bras_renforces", "label": "Bras renforcés — dégâts de force (une fois par tour)",
+                        "dice": "1d{}".format(die), "cout": "1 fois par tour", "action": "", "niveau": 0,
+                        "tour": "bras_renforces", "coche": True})
         w = self.db.weapons.get((slot or {}).get("nom", ""), {}) if slot else {}
         props = self._props(slot) if slot else []
         acts = {a["id"]: a for a in self.class_actions()}
@@ -411,8 +490,13 @@ class OnHitMixin:
                                 "dice": self.class_action_formula(a, lvl), "cout": "gratuit" if aid ==
                                 "chatiment_gratuit" else "emplacement de niveau {}".format(lvl),
                                 "action": aid, "niveau": lvl, "groupe": "chatiment"})
-        seen = {"sournoise", "chatiment", "chatiment_gratuit"}
+        out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
+        out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
+        seen = {"sournoise", "chatiment", "chatiment_gratuit", "manoeuvre", "manoeuvre_style", "psi_frappe",
+                "cap:tueur_colosses"}
         for a in acts.values():
+            if a["id"].startswith("manoeuvre:"):
+                continue
             if a["id"] in seen or not a.get("disponible") or a.get("attaque_arme") or not a.get("formule"):
                 continue
             if any(x in norm(a.get("description", "")) for x in self._HIT_WORDS) and D.has_dice(a["formule"]):
@@ -420,49 +504,209 @@ class OnHitMixin:
                             "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0})
         return out
 
+    def _save_on_hit(self, slot: Optional[dict], monk: int, ki: Optional[dict]) -> list[dict]:
+        """v54 — effets au toucher à JS : Frappe étourdissante 2024, Technique de la paume, Coup meurtrier /
+        Frappe mortelle (Assassin)."""
+        out = []
+        if slot is None:
+            return out
+        w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
+        unarmed = slot.get("nom") == "Mains nues"
+        ki_left = bool(ki) and (ki.get("total") or 0) - self.resource_used("ki") > 0
+        if monk >= 5 and self.sheet_edition == 2024 and ki_left and (unarmed or w.get("type") == "cac") \
+                and not self.per_turn_used("frappe_etourdissante"):
+            sv = self.on_hit_save("frappe_etourdissante", "Moine")
+            out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 point de concentration, "
+                        "une fois par tour : JS de Constitution DD {}".format(sv["dd"]), "dice": "",
+                        "cout": "1 point de concentration", "action": "", "niveau": 0, "ressource": "ki",
+                        "tour": "frappe_etourdissante", "save": sv})
+        entry = self.ch.find_class("Moine")
+        if monk >= 3 and unarmed and entry and "paume" in norm(entry.get("sous_classe", "")):
+            label = "Technique de la paume (frappe du Déluge de coups)"
+            for key, what in (("paume_renverser", "à terre"), ("paume_repousser", "repoussée de 4,50 m")):
+                sv = self.on_hit_save(key, "Moine")
+                out.append({"key": key, "label": "{} — JS de {} DD {}, sinon {}".format(label, sv["carac"], sv["dd"],
+                                                                                        what),
+                            "dice": "", "cout": "", "action": "", "niveau": 0, "groupe": "paume", "save": sv})
+            out.append({"key": "paume_reactions", "label": label + (" — Déconcerter : pas d'attaque d'opportunité "
+                        "jusqu'au début de son prochain tour" if self.sheet_edition == 2024 else
+                        " — pas de réaction jusqu'à la fin de votre prochain tour"), "dice": "", "cout": "",
+                        "action": "", "niveau": 0, "groupe": "paume"})
+        rogue = self.ch.find_class("Roublard")
+        props = self._props(slot)
+        if rogue and rogue["niveau"] >= 17 and "assassin" in norm(rogue.get("sous_classe", "")) and \
+                ("finesse" in props or w.get("type") == "distance"):
+            sv = self.on_hit_save("coup_meurtrier", "Roublard")
+            name = "Frappe mortelle (premier round, Attaque sournoise)" if self.sheet_edition == 2024 else \
+                "Coup meurtrier (créature surprise)"
+            out.append({"key": "coup_meurtrier", "label": "{} — JS de Constitution DD {}, sinon dégâts doublés".format(
+                name, sv["dd"]), "dice": "", "cout": "", "action": "", "niveau": 0, "save": sv})
+        return out
+
+    def _extra_on_hit(self, slot: Optional[dict], acts: dict) -> list[dict]:
+        """v53 — bonus de dégâts au toucher absents jusque-là : manœuvres qui ajoutent le dé aux dégâts (une par
+        coup, un dé de supériorité), Frappe psionique (un dé psi, une fois par tour), Tueur de colosses, Frappe
+        divine (2014) / Frappes bénies (2024), Fureur divine (Zélote en rage), Marque du chasseur et Maléfice."""
+        out = []
+        if not slot:
+            return out
+        if slot.get("nom") == "Lance-foudre" and not self.per_turn_used("lance_foudre"):   # v53 : Infiltré
+            out.append({"key": "lance_foudre", "label": "Lance-foudre — dégâts de foudre (une fois par tour)",
+                        "dice": "1d6", "cout": "1 fois par tour", "action": "", "niveau": 0, "tour": "lance_foudre"})
+        sup = next((t for t in self.resource_trackers() if t["key"] == "superiorite"), None)
+        sup_left = sup is not None and (sup.get("total") or 0) - self.resource_used("superiorite") > 0
+        for a in acts.values():                          # une action « manoeuvre:<nom> » par manœuvre choisie
+            if not a["id"].startswith("manoeuvre:") or not sup_left or not a.get("formule"):
+                continue
+            desc = norm(self.db.maneuvers.get(a["nom"], a.get("description", "")))
+            if "aux degats" in desc and "subit" not in desc.split("aux degats")[0][-40:]:
+                out.append({"key": "man:" + a["nom"], "label": "Manœuvre : " + a["nom"], "dice": a["formule"],
+                            "cout": "1 dé de supériorité", "action": a["id"], "niveau": 0, "groupe": "manoeuvre"})
+        tech = acts.get("manoeuvre_style")
+        if tech and tech.get("disponible") and "aux degats" in norm(self.db.maneuvers.get(self.ch.technique_manoeuvre, "")):
+            out.append({"key": "man_style", "label": "Manœuvre : " + self.ch.technique_manoeuvre, "dice": "1d6",
+                        "cout": "dé de Technique supérieure", "action": "manoeuvre_style", "niveau": 0,
+                        "groupe": "manoeuvre"})
+        psi = acts.get("psi_frappe")
+        if psi and psi.get("disponible") and psi.get("formule") and not self.per_turn_used("psi_frappe"):
+            out.append({"key": "psi_frappe", "label": "Frappe psionique", "dice": psi["formule"],
+                        "cout": "1 dé psi, une fois par tour", "action": "psi_frappe", "niveau": 0, "tour": "psi_frappe"})
+        col = acts.get("cap:tueur_colosses")
+        if col and col.get("formule") and not self.per_turn_used("tueur_colosses"):
+            out.append({"key": "tueur_colosses", "label": "Tueur de colosses (cible déjà blessée)", "dice": col["formule"],
+                        "cout": "une fois par tour", "action": "", "niveau": 0, "tour": "tueur_colosses"})
+        clerc = self.class_level("Clerc")
+        passives = {norm(p["nom"]) for p in self.class_passives()}
+        blessed = "Frappe divine" in ((self.ch.options_classe or {}).get("frappes_benies") or [])
+        if clerc >= 8 and ("frappe divine" in passives or blessed) and not self.per_turn_used("frappe_divine"):
+            out.append({"key": "frappe_divine", "label": "Frappe divine", "dice": "2d8" if clerc >= 14 else "1d8",
+                        "cout": "une fois par tour", "action": "", "niveau": 0, "tour": "frappe_divine"})
+        if "fureur divine" in passives and "rage" in self.ch.effets_actifs and not self.per_turn_used("fureur_divine"):
+            out.append({"key": "fureur_divine", "label": "Fureur divine (radiants ou nécrotiques)",
+                        "dice": "1d6+{}".format(self.class_level("Barbare") // 2), "cout": "premier coup du tour en rage",
+                        "action": "", "niveau": 0, "tour": "fureur_divine"})
+        conc = norm(re.sub(r"\s*\(2024\)$", "", self.ch.concentration or ""))
+        if conc in ("marque du chasseur", "malefice"):
+            out.append({"key": "conc:" + conc, "label": ("Marque du chasseur" if conc.startswith("marque") else
+                                                         "Maléfice (nécrotiques)"), "dice": "1d6",
+                        "cout": "sort de concentration actif", "action": "", "niveau": 0})
+        return out
+
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
-        out, smite_done = [], False
+        out, smite_done, man_done, palm_done = [], False, False, False
+        self.last_on_hit_temp = 0
+        self.last_on_hit_saves = []                       # v54 : JS imposés par les effets choisis
         for o in options:
             if o["key"] not in chosen:
                 continue
+            if o.get("groupe") == "paume":                # v54 : un seul effet de Technique de la paume
+                if palm_done:
+                    continue
+                palm_done = True
+            if o.get("save"):
+                self.last_on_hit_saves.append(dict(o["save"], source=o["label"].split(" — ")[0].split(" (")[0]))
             if o.get("groupe") == "chatiment":
                 if smite_done:                            # un seul Châtiment par coup
                     continue
                 smite_done = True
+            if o.get("groupe") == "manoeuvre":            # v53 : une seule manœuvre par coup
+                if man_done:
+                    continue
+                man_done = True
+            if o.get("charge_objet") is not None and not self.spend_item_charge(o["charge_objet"], 10):
+                continue                                  # v53 : charge de l'objet (Fureur sanglante)
+            if o.get("tour"):
+                self.mark_per_turn(o["tour"])
+            if o.get("pv_temp"):                          # v53 : Épée voleuse de vie, Cri du faucheur
+                self.apply_temp_hp(int(o["pv_temp"]))
+                self.last_on_hit_temp = int(o["pv_temp"])
+            if o.get("ressource"):                        # v53 : Frappe étourdissante — 1 point de ki
+                self.set_resource_used(o["ressource"], self.resource_used(o["ressource"]) + 1)
+            if not o.get("dice"):
+                continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
                 self.mark_per_turn("sournoise")
             elif o["action"]:
                 res = self.use_class_action(o["action"], o.get("niveau") or 0)
                 if not res.get("ok"):
                     continue
+                if res.get("save"):                       # v54 : manœuvre au toucher (Croc-en-jambe…)
+                    self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" (")[0]))
                 if o.get("groupe") == "chatiment" and self.sheet_edition == 2024:
                     self.ch.tour_bonus = True                # Châtiment divin 2024 : action bonus
             out.append((o["label"].split(" (")[0], o["dice"]))
+        if smite_done and SMITE_UNDEAD in chosen:          # v53 : +1d8 contre un fiélon ou un mort-vivant
+            out.append(("Châtiment divin — fiélon ou mort-vivant", "1d8"))
         return out
 
+
+SMITE_UNDEAD = "chatiment:fielon_mort_vivant"            # case de la fenêtre « touche ? » (Châtiment divin)
 
 MASTERY_EFFECTS = {
     "Coup double": "Coup double : l'attaque supplémentaire de l'arme légère fait partie de l'action Attaquer (pas "
                    "d'action bonus), une fois par tour.",
-    "Entaille": "Entaille : attaquez une seconde créature à 1,50 m de la première (dégâts sans le modificateur), "
-                "une fois par tour.",
+    "Enchaînement": "Enchaînement : attaque de corps à corps contre une seconde créature à 1,50 m de la première "
+                    "et à votre allonge (dégâts sans le modificateur, sauf s'il est négatif), une fois par tour.",
     "Ouverture": "Ouverture : vous avez l'avantage à votre prochaine attaque contre cette créature avant la fin de "
                  "votre prochain tour.",
     "Poussée": "Poussée : repoussez la cible (taille G ou moins) de 3 m en ligne droite.",
-    "Ralentissement": "Ralentissement : la vitesse de la cible baisse de 3 m jusqu'au début de votre prochain tour.",
+    "Ralentissement": "Ralentissement : la vitesse de la cible baisse de 3 m jusqu'au début de votre prochain tour (pas plus "
+                      "de 3 m au total, même touchée plusieurs fois).",
     "Renversement": "Renversement : JS de Constitution DD {dd} ou la cible tombe à terre.",
     "Sape": "Sape : la cible a le désavantage à son prochain jet d'attaque avant le début de votre prochain tour.",
 }
 
 
 class MasteryFlowMixin:
-    """v52 — bottes d'arme appliquées dans le déroulé d'attaque (rappel au toucher, Effleurement sur un raté)."""
+    """v52 — bottes d'arme appliquées dans le déroulé d'attaque (rappel au toucher, Écorchure sur un raté)."""
+
+    def nick_available(self, slot: Optional[dict]) -> bool:
+        """v54 — botte Coup double de l'arme de la main secondaire : l'attaque supplémentaire (propriété Légère) se
+        fait dans l'action Attaquer au lieu d'une action bonus, une fois par tour."""
+        st = self.weapon_stats(slot, offhand=True) if slot else None
+        return (st or {}).get("botte") == "Coup double" and not self.per_turn_used("main_secondaire")
+
+    def offhand_extra_status(self) -> tuple[bool, str]:
+        """v54 — une seule attaque supplémentaire (propriété Légère) par tour ; après un Coup double, le don
+        Combattant à deux armes permet encore une attaque en action bonus."""
+        if not self.per_turn_used("main_secondaire"):
+            return True, ""
+        if self.per_turn_used("coup_double") and not self.per_turn_used("main_secondaire_bonus") and \
+                self.has_dual_wielder():
+            return True, ""
+        return False, "Attaque supplémentaire de la main secondaire déjà faite ce tour."
+
+    def cleave_available(self, slot: Optional[dict], thrown: bool = False) -> bool:
+        """v54 — botte Enchaînement : après un coup réussi au corps à corps, une attaque contre une seconde créature
+        à 1,50 m de la première et à votre allonge, une fois par tour."""
+        if not slot or thrown or self.per_turn_used("enchainement"):
+            return False
+        st = self.weapon_stats(slot)
+        w = self.db.weapons.get(slot.get("nom", "")) or {}
+        return (st or {}).get("botte") == "Enchaînement" and w.get("type") == "cac"
+
+    def cleave_attack(self, slot: dict) -> tuple[Optional["D.RollSpec"], Optional["D.DamageSpec"]]:
+        """Jet de toucher et dégâts de l'attaque d'Enchaînement (dés de l'arme et bonus magique, sans le
+        modificateur de caractéristique sauf s'il est négatif). Marque la botte comme utilisée ce tour."""
+        self.mark_per_turn("enchainement")
+        st = self.weapon_stats(slot)
+        spec = self.weapon_attack_spec(slot)
+        if spec is not None:
+            spec.title = "Enchaînement — " + spec.title
+        m = re.match(r"\s*(\d*d\d+)", (st or {}).get("degats", ""))
+        if not st or not m:
+            return spec, None
+        bonus = int(slot.get("bonus") or 0) + min(0, self.mod(st["carac"]))
+        formula = m.group(1) + ("{:+d}".format(bonus) if bonus else "")
+        dmg = D.DamageSpec("Enchaînement — " + st.get("affichage", st["nom"]), formula, st.get("type_degats", ""),
+                           "Seconde créature : dégâts de l'arme sans le modificateur de caractéristique.")
+        return spec, dmg
 
     def mastery_on_hit(self, slot: Optional[dict]) -> str:
         st = self.weapon_stats(slot) if slot else None
         botte = (st or {}).get("botte", "")
-        if not botte or botte == "Effleurement":
+        if not botte or botte == "Écorchure":
             return ""
         text = MASTERY_EFFECTS.get(botte, "")
         if "{dd}" in text:
@@ -471,8 +715,8 @@ class MasteryFlowMixin:
 
     def mastery_on_miss(self, slot: Optional[dict]) -> str:
         st = self.weapon_stats(slot) if slot else None
-        if (st or {}).get("botte") != "Effleurement":
+        if (st or {}).get("botte") != "Écorchure":
             return ""
         dmg = max(0, self.mod(st["carac"]))
-        return ("Botte d'arme — Effleurement : la cible subit quand même {} dégâts {} (modificateur de {})."
+        return ("Botte d'arme — Écorchure : la cible subit quand même {} dégâts {} (modificateur de {})."
                 .format(dmg, st.get("type_degats", ""), st["carac"])) if dmg else ""

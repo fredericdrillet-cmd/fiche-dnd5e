@@ -101,6 +101,21 @@ DRACONIC = {
     "Vert": ("poison", "cône de 4,50 m", "Constitution"), "Rouge": ("feu", "cône de 4,50 m", "Dextérité"),
     "Argent": ("froid", "cône de 4,50 m", "Constitution"), "Blanc": ("froid", "cône de 4,50 m", "Constitution"),
 }
+# v53 : drakéides du Trésor draconique de Fizban — ascendance et souffle propres (1d10 par palier, Dextérité,
+# utilisations = bonus de maîtrise par repos long)
+FIZBAN = {"chromatique": ({"Noir": "acide", "Bleu": "foudre", "Vert": "poison", "Rouge": "feu", "Blanc": "froid"},
+                          "ligne de 1,50 × 9 m"),
+          "metallique": ({"Airain": "feu", "Bronze": "foudre", "Cuivre": "acide", "Or": "feu", "Argent": "froid"},
+                         "cône de 4,50 m"),
+          "diamantin": ({"Améthyste": "force", "Cristal": "radiant", "Émeraude": "psychique", "Saphir": "tonnerre",
+                         "Topaze": "nécrotique"}, "cône de 4,50 m")}
+
+
+def fizban_kind(race: str) -> str:
+    n = norm(race or "")
+    return next((k for k in FIZBAN if n.startswith("drakeide") and k in n), "")
+
+
 GM_USAGES = ["À volonté", "1 fois par repos long", "1 fois par repos court", "Avec vos emplacements de sort",
              "Usage unique", "Autre (voir note)"]
 
@@ -126,6 +141,33 @@ class ExtrasMixin:
                     "rage", "forme")
 
     @_batch_memo
+    def imported_race_modifiers(self) -> list[tuple[str, dict]]:
+        """v53 — traits des races importées de data/editions (marques draconiques, Wildemount…) lus dans le texte :
+        « vous pouvez lancer un d4 et ajouter le résultat » aux jets de Comp. (X) -> +1d4 ; « avantage aux tests de
+        Carac. (X) et de Carac. (Y) » -> avantage. Les races de Races.json ont leurs propres règles."""
+        race = self.db.races.get(self.ch.race) or {}
+        if "sous_race_de" not in race:
+            return []
+        skills = {norm(s["nom"]): s["nom"] for s in self.db.skills}
+        out = []
+        for c in race.get("capacites", []):
+            d = c.get("description", "")
+            comp = {}
+            for sentence in re.split(r"(?<=[.])\s+", d):
+                n = norm(sentence)
+                named = [skills[norm(x)] for x in re.findall(r"\(([^)]+)\)", sentence) if norm(x) in skills]
+                if not named:
+                    continue
+                if "un d4 et ajouter" in n:
+                    for s in named:
+                        comp.setdefault(s, []).append("+1d4")
+                elif re.match(r"vous avez l'avantage aux (?:tests|jets)", n) and not re.search(r"lorsque|quand|si ", n):
+                    for s in named:
+                        comp.setdefault(s, []).append(M.ADV)
+            if comp:
+                out.append(("Trait racial : " + c.get("nom", ""), {"competences": comp}))
+        return out
+
     def innate_effects(self) -> dict[str, str]:
         """
         Effets permanents conférés par la race et les aptitudes de classe débloquées : {clé: source}.
@@ -150,8 +192,9 @@ class ExtrasMixin:
                             out.setdefault(key, "Aptitude de classe : {} ({} niv. {})".format(
                                 f["nom"], e["nom"], f["niveau"]))
         color = self.ch.ascendance_raciale
-        if color in DRACONIC and self.has_breath():      # Résistance draconique selon l'ascendance choisie
-            out.setdefault("resist_" + DRACONIC[color][0], "Trait racial : Résistance draconique ({}, dragon {})".format(
+        dtype = self.draconic_damage_type()
+        if dtype and self.has_breath():                  # Résistance draconique selon l'ascendance choisie
+            out.setdefault("resist_" + norm(dtype), "Trait racial : Résistance draconique ({}, dragon {})".format(
                 self.ch.race, color.lower()))
         # (Affinité élémentaire de l'ensorceleur : résistance activable en dépensant 1 point -> non permanente)
         for cls, lvl, key in self.CLASS_INNATE:
@@ -181,7 +224,9 @@ class ExtrasMixin:
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if not k.startswith("epuisement_")]
         self.ch.effets_actifs.append(key)
         self.start_effect_timer(key)                     # v52 : « 1 minute » = 10 rounds
-        self.last_effect_message = self.incapacitation_breaks(key)   # v52 : neutralisé -> concentration rompue
+        msg = self.incapacitation_breaks(key)            # v52 : neutralisé -> concentration rompue
+        self.condition_implied(key)                      # v54 : Inconscient -> À terre, Pétrifié -> immunités
+        self.last_effect_message = msg
         return True
 
     def remove_effect(self, key: str) -> None:
@@ -191,11 +236,15 @@ class ExtrasMixin:
         if key == "concentration":                        # retirer l'icône rompt la concentration
             self.break_concentration()
             return
+        if key == "inspiration_bardique":                 # v54 : retirer l'icône = perdre le dé reçu
+            self.on_bardic_effect_removed()
         if key == "suffoque" and self.ch.suffocation_niveaux:   # v52 : on respire, épuisement de suffocation retiré
             self.breathe_again()
         if self.innate_source(key) and key not in self.ch.effets_retires:
             self.ch.effets_retires.append(key)
         if key in ("forme_sauvage", "metamorphose") and self.ch.forme_active:   # retirer l'état = fin de la forme
+            self.end_form()
+        if key == "potion_majeste_dragons" and self.ch.forme_active and self.dragon_form():   # v54
             self.end_form()
 
     def clear_temporary_effects(self) -> int:
@@ -235,11 +284,13 @@ class ExtrasMixin:
         self.ch.effets_potions = [k for k in self.ch.effets_potions if k not in gone]
         if "forme_sauvage" in gone:
             self.ch.forme_active = ""
+        if "potion_majeste_dragons" in gone and self.ch.forme_active and self.dragon_form():   # v54 : 1 heure
+            self.end_form()
         return gone
 
     def rage_damage_bonus(self) -> int:
         """Bonus de dégâts de rage si l'état « Rage » est actif (selon le niveau de barbare, +2 si aucun)."""
-        if "rage" not in self.active_effect_keys():
+        if "rage" not in self.active_effect_keys() or self.rage_heavy_armor():   # v53 : armure lourde
             return 0
         return R.rage_damage(self.class_level("Barbare")) or 2
 
@@ -264,11 +315,23 @@ class ExtrasMixin:
         out += self.order_modifiers()                    # v52 : Thaumaturge / Magicien (2024)
         out += self.feat_modifiers()                     # v52 : dons (PV max, résistances…)
         out += self.class_modifiers()                    # v52 : Sens du danger
+        out += self.race_choice_modifiers()              # v53 : choix d'espèce (Carapace, Elfe des bois)
+        out += self.class_passive_modifiers()            # v53 : passifs de classe (core/class_passives.py)
         out += self.subclass_modifiers()                 # v52 : résistances et auras de sous-classe
         out += self.subclass24_modifiers()               # v52 : Ours, Protégé de dame Nature, Avatar de bataille…
+        out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…
+        out += self.passive_modifiers()                  # v53 : passifs lus (Forgelier, Bracelets de défense…)
+        out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)
+        out += self.niche_modifiers()                    # v53 : magie sauvage, génie, crépuscule, fantôme, astre…
+        if "densite_legere" in self.ch.effets_actifs:
+            out.append(("Densité allégée", {"tests": {"Force": ["désavantage"]}, "js": {"Force": ["désavantage"]}}))
+        if "densite_lourde" in self.ch.effets_actifs:
+            out.append(("Densité doublée", {"tests": {"Force": ["avantage"]}, "js": {"Force": ["avantage"]}}))
         for entry in self.ch.objets_magiques:              # objets magiques équipés (et harmonisés si requis)
-            item = (self.magic_item(entry.get("nom", "")) or {})
-            m = dict(M.item_mech(entry.get("nom", "")))
+            item = self.entry_item(entry)
+            m = dict(M.item_mech(entry.get("nom", "")) or M.item_mech(item.get("comme", "") or "-"))
+            from .tattoos import tattoo_key
+            m.update(self.tattoo_mech(tattoo_key(entry.get("nom", ""))))   # v53 : Gisombre, Fontaine de vie
             for k, v in self.item_passive_mech(entry, item).items():   # v52 : résistances, immunités, JS lus
                 if k not in m and k != "etats_immunises":
                     m[k] = v
@@ -290,10 +353,27 @@ class ExtrasMixin:
                     out.append(("Armure non maîtrisée : " + armor["nom"],
                                 {"tests": {"Force": [M.DIS], "Dextérité": [M.DIS]},
                                  "js": {"Force": [M.DIS], "Dextérité": [M.DIS]}, "attaque": [M.DIS]}))
-                if armor.get("force_min") and self.score("Force") < armor["force_min"]:
+                if armor.get("force_min") and self.score("Force") < armor["force_min"] and \
+                        not self.heavy_armor_no_slow() and not self.arcane_armor_active():
+                    # v53 : nains — vitesse non réduite en armure lourde ; armure arcanique : plus de Force requise
                     out.append(("Armure trop lourde (Force {} requise)".format(armor["force_min"]),
                                 {"vitesse_bonus": -3.0}))
+            out += self.encumbrance_modifiers()          # v54 : encombrement détaillé (règle de table)
         return out
+
+    def encumbrance_modifiers(self) -> list[tuple[str, dict]]:
+        """v54 — Encombrement détaillé (règle de table « encombrement_variante ») : -3 m encombré ; -6 m et
+        désavantages (For, Dex, Con, attaques) lourdement encombré. La surcharge est appliquée par speed_terms()."""
+        if not self.rule_active("encombrement_variante"):
+            return []
+        state = self.encumbrance()["etat"]
+        if state == "encombre":
+            return [("Encombré", {"vitesse_bonus": -3.0})]
+        if state == "lourd":
+            abil = {a: [M.DIS] for a in ("Force", "Dextérité", "Constitution")}
+            return [("Lourdement encombré", {"vitesse_bonus": -6.0, "tests": dict(abil), "js": dict(abil),
+                                             "attaque": [M.DIS]})]
+        return []
 
     def ability_effects(self, ab: str) -> tuple[int, int, list[str]]:
         """(bonus de score, score minimum imposé, sources) dus aux effets actifs (potions de force de géant...)."""
@@ -394,6 +474,79 @@ class ExtrasMixin:
                 out.append({"nom": it["nom"], "source": "objet", "index": i, "qte": 1})
         return out
 
+    LONG_POTION_EFFECTS = ("fragments_possibilite",)     # v54 : 8 heures, survivent à un repos court
+
+    def sharpenable_weapons(self) -> list[str]:
+        """v54 : armes équipées tranchantes ou perforantes (cibles de l'huile d'affûtage)."""
+        out = []
+        for slot in list(self.ch.armes_cac) + list(self.ch.armes_distance):
+            w = self.db.weapons.get((slot or {}).get("nom", ""))
+            if w and norm(w.get("type_degats", "")) in ("tranchant", "perforant") and w["nom"] not in out:
+                out.append(w["nom"])
+        return out
+
+    def sharpening_bonus(self, weapon_name: str) -> int:
+        """v54 : +3 de l'huile d'affûtage sur l'arme enduite (tant que l'état est actif)."""
+        if "huile_affutage" in self.ch.effets_actifs and self.ch.etat_classe.get("huile_affutage") == weapon_name:
+            return 3
+        return 0
+
+    def possibility_left(self) -> int:
+        """v54 : fragments de possibilité restants (Potion de possibilités)."""
+        if "fragments_possibilite" not in self.ch.effets_actifs:
+            return 0
+        return max(0, int(self.ch.etat_classe.get("fragments_possibilite", 0) or 0))
+
+    def spend_possibility(self) -> bool:
+        left = self.possibility_left()
+        if not left:
+            return False
+        self.ch.etat_classe["fragments_possibilite"] = left - 1
+        if left == 1:
+            self.remove_effect("fragments_possibilite")
+        return True
+
+    def max_damage_source(self, level: int) -> str:
+        """v54 : état qui met au maximum les dés du prochain sort de dégâts ('' si aucun)."""
+        if "potion_puissance_max" in self.ch.effets_actifs and int(level or 0) <= 4:
+            return "potion_puissance_max"
+        if "pic_degats_max" in self.ch.effets_actifs:
+            return "pic_degats_max"
+        return ""
+
+    def apply_max_damage(self, res: dict) -> str:
+        """v54 : dés au maximum sur les dégâts d'un sort (Potion de puissance maximale, Pic de magie sauvage).
+        L'état est consommé par le premier sort qui inflige des dégâts. Renvoie le nom de l'état utilisé."""
+        specs = [res.get(k) for k in ("degats", "rayon_degats", "explosion") if res and res.get(k) is not None]
+        key = self.max_damage_source(res.get("niveau", 0)) if specs else ""
+        if not key:
+            return ""
+        label = FX.EFFECTS[key]["nom"]
+        for spec in specs:
+            spec.maximise = True
+            spec.note = ((spec.note + " — ") if spec.note else "") + label + " : chaque dé au maximum."
+        self.remove_effect(key)
+        return label
+
+    def drink_youth_elixir(self, rng=None, roll: Optional[int] = None) -> str:
+        """v54 : Élixir de jouvence — 1d6+6 ans de moins (minimum 13) ; chaque nouvelle dose a 10 % de chance
+        cumulative de faire vieillir d'autant. Le résultat est noté dans les notes de campagne."""
+        rng = rng or random
+        drunk = int(self.ch.etat_classe.get("elixirs_jouvence", 0) or 0)
+        self.ch.etat_classe["elixirs_jouvence"] = drunk + 1
+        years = roll if roll is not None else rng.randint(1, 6) + 6
+        older = drunk > 0 and rng.randint(1, 100) <= 10 * drunk
+        total = int(self.ch.etat_classe.get("jouvence_ans", 0) or 0) + (years if older else -years)
+        self.ch.etat_classe["jouvence_ans"] = total
+        text = "{} de {} ans (1d6 + 6){} — bilan des élixirs : {:+d} ans d'âge physique (minimum 13 ans)".format(
+            "vieillissement" if older else "rajeunissement", years,
+            " — malchance ({} % de risque)".format(10 * drunk) if older else
+            " (risque de {} % évité)".format(10 * drunk) if drunk else "", total)
+        line = "Élixir de jouvence : " + text + "."
+        notes = self.ch.notes or ""                       # ajout en fin : le texte existant reste intact
+        self.ch.notes = notes + ("" if not notes or notes.endswith("\n") else "\n") + line
+        return text
+
     def use_consumable(self, source: str, index: int, rng=None, roll: Optional[int] = None,
                        choice: str = "") -> str:
         """
@@ -404,6 +557,12 @@ class ExtrasMixin:
         if not 0 <= index < len(items):
             return ""
         name = items[index]["nom"]
+        if norm(name).startswith("elixir experimental"):   # v53 : élixir de l'Alchimiste
+            msg = self.drink_elixir(name, rng)
+            items[index]["qte"] = int(items[index].get("qte", 1)) - 1
+            if items[index]["qte"] <= 0:
+                items.pop(index)
+            return msg
         kind, arg = M.potion_action(name)
         rng = rng or random
         before_keys = set(self.ch.effets_actifs)
@@ -449,10 +608,51 @@ class ExtrasMixin:
         elif kind == "poison":
             self.add_effect("empoisonne")
             msg += "empoisonné ! (3d6 dégâts de poison, JS Con DD 13 pour réduire)"
+        elif kind == "affutage":                           # v54 : +3 à l'arme tranchante / perforante enduite
+            weapons = self.sharpenable_weapons()
+            target = choice if choice in weapons else (weapons[0] if weapons else "")
+            if not target:
+                return name + " : aucune arme tranchante ou perforante équipée — l'huile n'est pas utilisée"
+            self.ch.etat_classe["huile_affutage"] = target
+            self.add_effect("huile_affutage")
+            msg += "{} : +3 aux jets d'attaque et de dégâts (1 heure)".format(target)
+        elif kind == "possibilites":                       # v54 : deux fragments, un d20 de plus au choix
+            if self.possibility_left():
+                msg += "vous possédez déjà des fragments : la potion est sans effet"
+            else:
+                self.ch.etat_classe["fragments_possibilite"] = 2
+                self.add_effect("fragments_possibilite")
+                msg += "2 fragments de possibilité (8 heures) — bouton « Fragment » dans la fenêtre des jets"
+        elif kind == "dragon":                             # v54 : forme de dragon adulte de l'espèce de l'écaille
+            from .dragons import BY_COLOUR, DRAGONS
+            colour = choice if choice in M.DRAGON_KINDS else ""
+            profile = BY_COLOUR.get(colour, "")
+            if profile and self.ch.forme_active:
+                return name + " : vous êtes déjà transformé — mettez fin à la forme actuelle d'abord"
+            self.add_effect("potion_majeste_dragons")
+            dtype = M.DRAGON_KINDS.get(colour, "")
+            if dtype and "immun_" + dtype not in self.ch.effets_actifs:
+                self.add_effect("immun_" + dtype)
+                if profile:                                # retirée avec la forme (fin anticipée, 0 PV)
+                    self.ch.etat_classe["majeste_immunite"] = "immun_" + dtype
+            self.ch.etat_classe["majeste_dragons"] = colour
+            if profile:                                    # statblock du dragon : transformation complète
+                self.ch.forme_active = profile
+                self.ch.forme_type = "metamorphose"        # 6 caractéristiques et PV du dragon, comme Métamorphose
+                self.ch.forme_pv = self.beast_hp_max(profile)
+                d = DRAGONS[profile]
+                msg += "vous devenez un {} pendant 1 heure — CA {}, {} PV, {}".format(
+                    profile.lower(), d["ca"], self.ch.forme_pv, d["vitesse"])
+            else:
+                msg += "transformé en dragon adulte{} pendant 1 heure — statistiques du dragon (MJ){}".format(
+                    " " + colour.lower() if colour else "",
+                    ", immunité aux dégâts {}".format(M.DAMAGE_TYPES[dtype][0]) if dtype else "")
+        elif kind == "jouvence":                           # v54 : -(1d6+6) ans, risque cumulatif de vieillir
+            msg += self.drink_youth_elixir(rng, roll)
         else:
             msg += "effet narratif — voir la description de l'objet"
         for k in self.ch.effets_actifs:                    # effets apportés par le consommable : temporaires
-            if k not in before_keys and k not in self.ch.effets_potions:
+            if k not in before_keys and k not in self.ch.effets_potions and k not in self.LONG_POTION_EFFECTS:
                 self.ch.effets_potions.append(k)
         if source == "equipement":
             items[index]["qte"] = int(items[index].get("qte", 1)) - 1
@@ -557,7 +757,9 @@ class ExtrasMixin:
                 n = norm(f["nom"])
                 curated = next((c for c in REACTION_FEATURES if c[0] in n), None)
                 generic = ("votre reaction" in norm(f["description"]) or "par une reaction" in norm(f["description"])) \
-                    and not n.startswith("style de combat")    # Protection / Interception : voir plus bas
+                    and not n.startswith("style de combat") and n not in ("armure parachevee",
+                                                                           "manifestation d'un echo")
+                # (Protection / Interception : voir plus bas ; Armure parachevée : tuile « Attraction » du Gardien)
                 if (curated or generic) and f["nom"] not in seen:
                     seen.add(f["nom"])
                     out.append({"cle": "apt:" + f["nom"], "nom": f["nom"], "icone": curated[1] if curated else "⚡",
@@ -591,6 +793,7 @@ class ExtrasMixin:
         renvoie les effets appliqués automatiquement (v52)."""
         self.ch.reaction_utilisee = ""
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
+        applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table
         self.ch.tour_action = self.ch.tour_bonus = False
         self.ch.tour_attaques = 0
         self.ch.tour_deplacement = 0.0
@@ -629,18 +832,33 @@ class ExtrasMixin:
         self.ch.concentration_effet = ""
         if old and norm(old) == "metamorphose" and self.ch.forme_type == "metamorphose" and self.ch.forme_active:
             self.end_form()                               # concentration rompue : la Métamorphose prend fin
+        if old and hasattr(self, "dismiss_concentration_summons"):
+            self.dismiss_concentration_summons(old)       # v54 : les créatures convoquées disparaissent
         return old
 
+    def pact_slots_first(self) -> bool:
+        """v53 — multiclasse avec l'occultiste : à niveau égal, dépenser d'abord l'emplacement de Pacte (récupéré au
+        repos court) plutôt que celui de l'autre classe (réglage de la fiche, onglet Magie)."""
+        return bool((self.ch.etat_classe or {}).get("pacte_d_abord"))
+
+    def set_pact_slots_first(self, value: bool) -> None:
+        self.ch.etat_classe = dict(self.ch.etat_classe or {}, pacte_d_abord=bool(value))
+
+    def has_mixed_slots(self) -> bool:
+        """Emplacements de Pacte ET emplacements d'une autre classe (Occultiste / Paladin…)."""
+        return bool(self.pact()[0]) and any(self.spell_slots())
+
     def lowest_free_slot(self, level: int) -> Optional[str]:
-        """« slot:N » (emplacement de niveau N) ou « pacte » : le plus bas disponible de niveau ≥ level."""
+        """« slot:N » (emplacement de niveau N) ou « pacte » : le plus bas disponible de niveau ≥ level. v53 : le
+        Pacte est comparé à niveau égal (avant, un emplacement de classe de niveau supérieur passait devant) ; à
+        égalité, le réglage « Pacte d'abord » décide."""
         slots = self.spell_slots()
-        for lvl in range(level, 10):
-            if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]:
-                return f"slot:{lvl}"
+        cands = [(lvl, 1 if self.pact_slots_first() else 0, f"slot:{lvl}") for lvl in range(level, 10)
+                 if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]]
         count, plvl = self.pact()
         if count and plvl >= level and self.ch.pacte_utilises < count:
-            return "pacte"
-        return None
+            cands.append((plvl, 0 if self.pact_slots_first() else 1, "pacte"))
+        return min(cands)[2] if cands else None
 
     # ------------------------------------------------------------------ sorts de buff (style BG3)
     def buff_options(self, spell_name: str) -> list[str]:
@@ -649,14 +867,14 @@ class ExtrasMixin:
         if not hasattr(self.db, "_spell_buffs"):
             self.db._spell_buffs = M.spell_buffs(self.db)
         spell = self.db.find_spell(spell_name)
-        return list(self.db._spell_buffs.get(norm(spell["nom"]), [])) if spell else []
+        return list(self.db._spell_buffs.get(R.spell_key(spell["nom"]), [])) if spell else []   # v53 : 2024 aussi
 
     def spell_is_personal(self, spell_name: str) -> bool:
         """Portée « personnelle » (Bouclier, Flou, Esprits gardiens…) ou sort de zone centré sur le lanceur."""
         spell = self.db.find_spell(spell_name)
         if not spell:
             return False
-        return norm(spell.get("portee", "")).startswith("personnel") or norm(spell["nom"]) in M.PERSONAL_BUFFS
+        return norm(spell.get("portee", "")).startswith("personnel") or R.spell_key(spell["nom"]) in M.PERSONAL_BUFFS
 
     def slot_plan(self, level: int) -> dict:
         """Emplacement qui sera utilisé : {niveau, exact, pacte, disponible}. Repli sur un niveau supérieur."""
@@ -672,19 +890,36 @@ class ExtrasMixin:
         return {"niveau": n, "exact": n == level, "pacte": False, "disponible": True}
 
     def cast_spell(self, spell_name: str, use_slot: bool = True, target: str = "", effect: str = "",
-                   slot_level: int = 0, rng=None) -> dict:
+                   slot_level: int = 0, rng=None, ritual: str = "") -> dict:
         """
         Lance un sort : dépense le plus petit emplacement disponible (sorts de niveau 1+) et, pour un sort de
         concentration, remplace la concentration en cours (l'interface a demandé confirmation avant).
+        `ritual` (v54) : "rituel" (+10 minutes, sans emplacement) ou "rituel_rapide" (Grimoire éveillé : temps
+        normal, 1 / repos long) — le sort reste à son niveau de base.
         Renvoie {ok, message, emplacement}.
         """
         spell = self.db.find_spell(spell_name)
         if not spell:
             return {"ok": False, "message": f"Sort introuvable : {spell_name}", "emplacement": None}
+        if norm(spell["nom"]).startswith("armure de mage") and isinstance(self.ch.etat_classe, dict):
+            self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : lancé normalement, sans bonus du pic
         self.clear_new("sort:" + spell["nom"])           # v52 : badge « Nouveau »
         block = self.spell_block_reason()
         if block:
             return {"ok": False, "emplacement": None, "message": block[1]}
+        if ritual and not spell.get("rituel"):
+            ritual = ""
+        if ritual == "rituel" and self.in_combat():
+            return {"ok": False, "emplacement": None,
+                    "message": "Impossible en combat : un rituel prend 10 minutes d'incantation."}
+        if ritual == "rituel_rapide":
+            from .rituals import QUICK_RITUAL
+            if self.quick_ritual_left() <= 0:
+                return {"ok": False, "emplacement": None,
+                        "message": "Grimoire éveillé : déjà utilisé — récupéré au repos long."}
+            self.ch.ressources_utilisees[QUICK_RITUAL] = int(self.ch.ressources_utilisees.get(QUICK_RITUAL, 0)) + 1
+        if ritual:
+            use_slot = False
         slot = None
         if spell["niveau"] and use_slot:
             slot = self.lowest_free_slot(max(spell["niveau"], int(slot_level or 0)))   # niveau choisi (surclassement)
@@ -696,6 +931,10 @@ class ExtrasMixin:
             else:
                 self.ch.emplacements_utilises[int(slot[5:]) - 1] += 1
         msg = "{} lancé".format(spell["nom"])
+        if ritual == "rituel":
+            msg += " en rituel (+10 minutes d'incantation, sans emplacement)"
+        elif ritual == "rituel_rapide":
+            msg += " en rituel au temps d'incantation normal (Grimoire éveillé, sans emplacement)"
         cast_level = spell["niveau"]
         if slot:
             cast_level = self.pact()[1] if slot == "pacte" else int(slot[5:])
@@ -735,8 +974,17 @@ class ExtrasMixin:
             msg += " — lancé sur un allié (aucun bonus sur votre fiche)"
         if self.reveal_after_attack():                   # v52 : lancer un sort met fin à l'état Caché
             msg += " — vous n'êtes plus caché"
-        self.log("Sort lancé : {}{}".format(spell["nom"], " (emplacement de niveau {})".format(slot) if slot
-                                            else ""))           # v52 : journal de session
+        self.log("Sort lancé : {}{}".format(spell["nom"], (" (emplacement de Pacte, niveau {})" if slot == "pacte" else " (emplacement de niveau {})").format(
+            cast_level) if slot else " (rituel)" if ritual else ""))   # v52 : journal de session
+        ward_before = self.ward()["pv"] if self.abjurer_level() >= 2 else None
+        self.after_spell_cast(spell, cast_level)         # v53 : excès de magie sauvage, Égide arcanique
+        if ward_before is not None and self.ward()["active"] and self.ward()["pv"] != ward_before:
+            msg += " — Égide arcanique : {} / {} PV".format(self.ward()["pv"], self.ward()["max"])
+        if getattr(self, "surge_due", False):
+            msg += " — Marée du chaos : excès de magie sauvage !"
+        if getattr(self, "surge_check", None):            # v53 : d20 de magie sauvage (règle de la table)
+            msg += " — magie sauvage : d20 (pic sur {})".format(
+                "1" if self.surge_check["seuil"] == 1 else "1 à {}".format(self.surge_check["seuil"]))
         return {"ok": True, "message": msg + ".", "emplacement": slot, "niveau": cast_level}
 
     # ==================================================================================
@@ -757,11 +1005,17 @@ class ExtrasMixin:
         sides = R.die_sides(die)
         roll = roll if roll is not None else (rng or random).randint(1, sides)
         con = self.mod("Constitution")
-        gain = max(0, roll + con)
+        floor = max(2, 2 * con) if any(norm(f) == "dur a cuire" for f in self.chosen_feats()) else 0
+        gain = max(0, max(roll, floor) + con)            # v54 : Dur à cuire — résultat du dé au moins 2 × Con
+        wound = any(norm(a["item"].get("nom", "")).startswith("amulette de cicatrisation")
+                    for a in self.active_magic_items())
+        if wound:
+            gain *= 2                                    # v54 : Amulette de cicatrisation — PV doublés
         before = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
         self.ch.pv_actuels = min(self.hp_max(), before + gain)
         self.ch.des_vie_utilises[die] = pool["utilises"] + 1
-        return {"de": die, "jet": roll, "con": con, "gain": self.ch.pv_actuels - before}
+        return {"de": die, "jet": roll, "con": con, "gain": self.ch.pv_actuels - before,
+                "dur_a_cuire": floor > roll, "double": wound}
 
     def short_rest_recharges(self) -> list[str]:
         out = []
@@ -839,10 +1093,24 @@ class ExtrasMixin:
             dist = float(m.group(1).replace(",", ".")) if m else 18.0
             if dist > best:
                 best, src, text = dist, c["nom"], c.get("description", "")
+        cls_dv, cls_src = self.class_passive_darkvision()   # v53 : Yeux de la nuit, Yeux de ténèbres
+        if cls_dv > best:
+            best, src, text = cls_dv, cls_src, "Vision dans le noir à {:g} m ({}).".format(cls_dv, cls_src)
         sub_dv = self.subclass_darkvision() or self.subclass24_darkvision()     # v52 : Vision ombreuse, Chouette
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0
             best, src = best + gain if best else sub_dv, "Vision ombreuse (Traqueur des ténèbres)"
+        for f, spec in self.feat_specs():                # v54 : Adresse du géant des pierres (+18 m ou 18 m)
+            plus = spec.get("vision_noir_plus", 0)
+            if plus:
+                best, src = (best + plus, src + " + " + f) if best else (float(plus), f)
+        item_dv, item_src, item_plus = self.item_darkvision()   # v53 : Lunettes de nuit, Robe de vision totale
+        if best and item_plus and best + item_plus >= item_dv:
+            best, src = best + item_plus, src + " + " + item_src
+        elif item_dv > best:
+            best, src, text = item_dv, item_src, "Vision dans le noir à {:g} m (objet).".format(item_dv)
+        if self.tattoo_darkvision() > best:              # v53 : Tatouage de Gisombre
+            best, src, text = self.tattoo_darkvision(), "Tatouage de Gisombre", "Vision dans le noir à 18 m."
         if "vision_noir" in self.ch.effets_actifs and best < 18:
             best, src, text = 18.0, "Sort « Vision dans le noir »", "La cible voit dans les ténèbres jusqu'à 18 m."
         magic = False
@@ -859,6 +1127,8 @@ class ExtrasMixin:
             if spec.get("vision_aveugle"):
                 text += "\nVision aveugle {} m ({}).".format(spec["vision_aveugle"], f)
         for line in self.class_senses():
+            text += "\n" + line + "."
+        for line in self.passive_senses():               # v53 : vision aveugle, perception des vibrations…
             text += "\n" + line + "."
         return {"portee": best, "source": src, "superieure": best >= 36, "detail": text.strip(), "magique": magic}
 
@@ -879,6 +1149,9 @@ class ExtrasMixin:
         return ""
 
     def do_short_rest(self) -> None:
+        if self.in_combat():                             # v54 : on ne se repose pas en combat
+            self.end_combat()
+        self.recover_thrown()                            # v54 : armes lancées ramassées
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -891,7 +1164,17 @@ class ExtrasMixin:
         self.advance_time(SHORT_REST_MIN)
         self.log("Repos court")
 
-    def do_long_rest(self, eat_ration: bool = False, recharge_rolls: Optional[dict] = None) -> None:
+    def do_long_rest(self, eat_ration: bool = False, recharge_rolls: Optional[dict] = None,
+                     elixir_rolls: Optional[list] = None, fed: bool = True, wake_hours: Optional[int] = None) -> None:
+        """`fed` (v54) : le personnage a mangé et bu (2014 : condition pour retirer un niveau d'épuisement).
+        `wake_hours` : 1d4 du réveil si le repos commence à 0 PV (il faut au moins 1 PV pour en profiter)."""
+        self.last_rest_notes = []
+        if self.in_combat():                             # v54 : on ne se repose pas en combat
+            self.end_combat()
+        self.recover_thrown()                            # v54 : armes lancées ramassées
+        if self.ch.pv_actuels == 0:                      # v54 : 0 PV — réveil (1d4 h) avant le repos long
+            self.last_rest_notes.append("À 0 PV, le repos long ne commence qu'au réveil : " +
+                                        self.recover_from_stable(wake_hours))
         self.rest_from_zero()                            # v52 : à 0 PV, on se réveille à 1 PV
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "a_terre"]
         if self.ch.forme_active:
@@ -899,7 +1182,14 @@ class ExtrasMixin:
         self._recharge_rolls = recharge_rolls             # v52 : recharges d'objets lancées par l'interface
         self.long_rest()
         self._recharge_rolls = None
+        self.last_elixirs = {"crees": [], "disparus": []}
+        if self.alchemist_level() or self.own_elixirs():  # v53 : élixirs expérimentaux de l'Alchimiste
+            self.last_elixirs = self.long_rest_elixirs(elixir_rolls)
         exhaustion = sorted(k for k in self.ch.effets_actifs if k.startswith("epuisement_"))
+        if exhaustion and not fed and self.sheet_edition != 2024:   # v54 : 2014 — il faut avoir mangé et bu
+            self.last_rest_notes.append("Épuisement inchangé : sans nourriture ni boisson, le repos long ne retire "
+                                        "pas de niveau d'épuisement (2014).")
+            exhaustion = []
         if exhaustion:
             lvl = int(exhaustion[-1].split("_")[1])
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if not k.startswith("epuisement_")]
@@ -923,18 +1213,21 @@ class ExtrasMixin:
         fx = self.check_mods(ab)
         detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab)))] + fx["detail"]
         spec = D.spec_from_detail("Test de " + ab, "test", detail, fx["avantage"], fx["desavantage"], fx["echec"])
+        spec.ability = ab                                # v53 : avantages sous condition
         return self._apply_floors(spec, ab, "test")
 
     def skill_spec(self, name: str) -> "D.RollSpec":
         row = next(r for r in self.skill_rows() if r["nom"] == name)
         spec = D.spec_from_detail("{} ({})".format(name, row["carac"]), "competence", row["detail"],
                                   row["avantage"], row["desavantage"], row["echec"])
+        spec.ability, spec.skill = row["carac"], name     # v53 : avantages sous condition
         return self._apply_floors(spec, row["carac"], "test", proficient=row["maitrise"])
 
     def save_spec(self, ab: str) -> "D.RollSpec":
         row = next(r for r in self.save_rows() if r["carac"] == ab)
         spec = D.spec_from_detail("Jet de sauvegarde de " + ab, "sauvegarde", row["detail"],
                                   row["avantage"], row["desavantage"], row["echec"])
+        spec.ability = ab                                # v53 : avantages sous condition
         spec = self._apply_floors(spec, ab, "sauvegarde")
         if ab == "Dextérité" and self.ch.armure.get("bouclier") and any(
                 feat_base_name(f) == "maitre des boucliers" for f in self.chosen_feats()):
@@ -987,9 +1280,11 @@ class ExtrasMixin:
         fx = self.attack_mods()
         note = "Dégâts si le coup porte : {} {}{}".format(
             st["degats"], st["type_degats"], " (critique : doublez les dés)" if st["degats"] else "")
+        heavy = self.heavy_weapon_penalty(self.db.weapons.get(slot.get("nom", "")) or {})   # v53 : petite taille
         spec = D.spec_from_detail("Attaque — " + st.get("affichage", st["nom"]), "attaque", detail + fx["detail"],
-                                  fx["avantage"], fx["desavantage"], fx["echec"], note)
-        spec.crit_min = self.crit_min()                  # v52 : Champion (19-20, puis 18-20)
+                                  fx["avantage"], list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"],
+                                  note)
+        spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
         if spec.crit_min < 20:
             spec.note += " — critique sur {}-20".format(spec.crit_min)
         return spec
@@ -1010,15 +1305,43 @@ class ExtrasMixin:
         spec.note = " — ".join(bits + ([spec.note] if spec.note else []))
         return spec
 
+    # v54 : actions d'arme à dégâts propres (au lieu des dégâts de l'arme) ou à dé supplémentaire
+    WEAPON_ACTION_OWN_DAMAGE = {"frappe_pommeau": ("1d4", True, "contondant"),    # 1d4 + mod., contondant
+                                "coup_cinglant": ("1d4", False, "tranchant")}     # claquement du fouet : 1d4
+    WEAPON_ACTION_EXTRA_DIE = {"tenacite": ("1d4", "contondant"), "arret_coeur": ("1d6", "contondant"),
+                               "preparation": ("1d6", "")}                         # "" : type de l'arme
+
+    def weapon_action_damage_spec(self, slot: dict, row: dict) -> Optional["D.DamageSpec"]:
+        """Dégâts d'une action d'arme : Frappe du pommeau = 1d4 + modificateur de l'arme (contondant), Coup cinglant
+        = 1d4 tranchant ; Ténacité, Arrêt-cœur, Préparation = dégâts de l'arme + leur dé ; sinon dégâts de l'arme."""
+        key = row.get("cle", "")
+        own = self.WEAPON_ACTION_OWN_DAMAGE.get(key)
+        if own:
+            dice, with_mod, dtype = own
+            st = self.weapon_stats(slot) or {}
+            mod = self.mod(st.get("carac", "Force")) if with_mod else 0
+            return D.DamageSpec("Dégâts — " + row.get("nom", ""), R.add_flat(dice, mod) if mod else dice, dtype)
+        extra = self.WEAPON_ACTION_EXTRA_DIE.get(key)
+        if extra:
+            die, dtype = extra
+            return self.weapon_damage_spec(slot, extra=die, extra_label="{}{}".format(
+                row.get("nom", ""), " ({})".format(dtype) if dtype else ""))
+        return self.weapon_damage_spec(slot)
+
     def spell_attack_spec(self, spell_name: str, class_name: str = "", slot_level: int = 0) -> Optional["D.RollSpec"]:
         """Jet d'attaque de sort (sorts au test « A » / « AC ») avec la caractéristique de la classe ou de la race."""
         spell = self.db.find_spell(spell_name)
         if not spell or spell.get("test") not in ("A", "AC"):
             return None
+        override = getattr(self, "item_spell_override", None)     # v53 : objet à bonus d'attaque fixe
+        if override and override.get("attaque") is None:
+            override = None                              # objet à DD fixe seulement : attaque du personnage
         caster = self.caster(class_name) if class_name else None
         if caster is None:
             caster = next((c for c in self.casters() if c["liste"] in spell.get("classes", [])), None)
-        if caster is not None:
+        if override:
+            caster, ab = None, ""
+        elif caster is not None:
             ab = caster["carac"]
         else:
             racial = next((r for r in self.racial_spells() if r["nom"] == spell["nom"]), None) or \
@@ -1026,7 +1349,11 @@ class ExtrasMixin:
             if racial is None and not self.casters():
                 return None
             ab = racial["carac"] if racial else self.casters()[0]["carac"]
-        detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab))), ("Maîtrise", "{:+d}".format(self.prof))]
+        detail = [("Bonus de l'objet", "{:+d}".format(override["attaque"]))] if override else \
+            [(R.mod_label(ab), "{:+d}".format(self.mod(ab))), ("Maîtrise", "{:+d}".format(self.prof))]
+        ib = self.item_spell_bonuses(caster["classe"] if caster else "") if not override else {"attaque": 0}
+        if ib["attaque"]:                                # v53 : objets qui améliorent les attaques de sort
+            detail.append(("Objets ({})".format(", ".join(ib["sources"])), "{:+d}".format(ib["attaque"])))
         fx = self.attack_mods()
         if self.innate_sorcery_active() and caster is not None and caster["classe"] == "Ensorceleur":
             fx = dict(fx, avantage=list(fx["avantage"]) + ["Sorcellerie innée"])      # v52 (2024)
@@ -1051,10 +1378,27 @@ class ExtrasMixin:
         return any("souffle" in norm(c.get("nom", "")) and "infini" not in norm(c.get("nom", ""))
                    for c in race.get("capacites", []))
 
+    def draconic_damage_type(self) -> str:
+        """Type de dégâts de l'ascendance draconique de l'espèce (table du Manuel ou de Fizban)."""
+        color, kind = self.ch.ascendance_raciale, fizban_kind(self.ch.race)
+        if kind:
+            return FIZBAN[kind][0].get(color, "")
+        return DRACONIC[color][0] if color in DRACONIC else ""
+
     def breath_weapon(self) -> Optional[dict]:
         """Souffle draconique calculé selon la couleur choisie (type, zone, JS, DD, dés, utilisations)."""
         if not self.has_breath():
             return None
+        kind = fizban_kind(self.ch.race)
+        if kind:                                         # v53 : Fizban — remplace une attaque de l'action Attaquer
+            lvl = self.total_level
+            colors, shape = FIZBAN[kind]
+            color = self.ch.ascendance_raciale if self.ch.ascendance_raciale in colors else ""
+            return {"couleur": color, "type": colors.get(color, ""), "zone": shape, "js": "Dextérité",
+                    "dd": 8 + self.prof + self.mod("Constitution"),
+                    "degats": "{}d10".format(1 if lvl < 5 else 2 if lvl < 11 else 3 if lvl < 17 else 4),
+                    "utilise": self.resource_used("souffle") >= self.prof, "utilisations": self.prof,
+                    "recuperation": "repos long", "fizban": True}
         color = self.ch.ascendance_raciale if self.ch.ascendance_raciale in DRACONIC else ""
         dtype, shape, save = DRACONIC.get(color, ("", "", "Dextérité"))
         if norm(self.ch.race) == "demi-dragon":          # homebrew : toujours un cône de 4,50 m
@@ -1110,8 +1454,24 @@ class ExtrasMixin:
     # ==================================================================================
     # Forme sauvage : substitution des statistiques, PV tampon, attaques de la bête, soins du Cercle de la Lune
     # ==================================================================================
+    def form_creature(self, name: str) -> Optional[dict]:
+        """Profil d'une forme : bête du bestiaire, ou dragon adulte (v54 : Potion de majesté des dragons)."""
+        from .dragons import DRAGONS
+        return self.db.beasts.get(name) or DRAGONS.get(name) if name else None
+
+    def dragon_form(self) -> bool:
+        return bool((self.wild_form() or {}).get("dragon"))
+
+    def form_label(self) -> str:
+        return "Majesté des dragons" if self.dragon_form() else \
+            "Métamorphose" if self.ch.forme_type == "metamorphose" else "Forme sauvage"
+
+    def form_saves(self) -> dict:
+        """JS maîtrisés de la forme (dragon : bonus totaux du statblock) ; {} pour une bête."""
+        return dict((self.wild_form() or {}).get("jets_sauvegarde") or {})
+
     def wild_form(self) -> Optional[dict]:
-        return self.db.beasts.get(self.ch.forme_active) if self.ch.forme_active else None
+        return self.form_creature(self.ch.forme_active) if self.ch.forme_active else None
 
     @staticmethod
     def _first_int(text: str, default: int = 0) -> int:
@@ -1119,7 +1479,7 @@ class ExtrasMixin:
         return int(m.group(0)) if m else default
 
     def beast_hp_max(self, name: str) -> int:
-        beast = self.db.beasts.get(name)
+        beast = self.form_creature(name)
         return self._first_int(beast["pv"], 1) if beast else 0
 
     def beast_ac(self, beast: dict) -> int:
@@ -1186,7 +1546,7 @@ class ExtrasMixin:
         return D.spec_from_detail("{} — {}".format(self.ch.forme_active, attack["nom"]), "attaque",
                                   detail + fx["detail"], fx["avantage"], fx["desavantage"], fx["echec"], note)
 
-    # ---- v52 : saisie rapide des PV (bureau et web) -------------------------------------------
+    # ---- v52 : saisie rapide des PV -------------------------------------------
     # ---- v52 : type de dégâts (résistances, immunités, réductions) -------------------------
     DAMAGE_TYPES = ["acide", "contondant", "feu", "force", "foudre", "froid", "nécrotique", "perforant", "poison",
                     "psychique", "radiant", "tonnerre", "tranchant"]
@@ -1245,7 +1605,14 @@ class ExtrasMixin:
             return prefix + self.damage_form(amount)
         ch = self.ch
         if ch.pv_actuels == 0 and amount > 0 and not ch.pv_temporaires:
-            return prefix + self.death_damage() if amount else prefix + "aucun dégât."
+            if amount >= self.hp_max():                  # v54 : dégâts massifs à 0 PV — mort instantanée
+                ch.mort_echecs = 3
+                return prefix + "Mort instantanée : {} dégâts à 0 PV atteignent votre maximum de PV ({}).".format(
+                    amount, self.hp_max()) + self.pact_on_death()
+            return prefix + self.death_damage()
+        ward_took, amount = self.ward_absorb(amount)      # v53 : Égide arcanique (Abjuration) d'abord
+        if ward_took:
+            prefix += "Égide arcanique : {} absorbé(s) ({} PV restants) — ".format(ward_took, self.ward()["pv"])
         absorbed = min(ch.pv_temporaires, amount)
         ch.pv_temporaires -= absorbed
         before = ch.pv_actuels if ch.pv_actuels >= 0 else self.hp_max()
@@ -1262,6 +1629,10 @@ class ExtrasMixin:
                 self.pending_concentration = amount      # v52 : l'interface propose le JS
                 text += ". JS de Constitution DD {} pour maintenir {}".format(self.concentration_dc(amount),
                                                                           ch.concentration)
+        if ch.pv_actuels == 0 and overflow < self.hp_max():
+            saved = self.life_well_saves()               # v53 : Tatouage de fontaine de vie
+            if saved:
+                return text + ". " + saved + "."
         if ch.pv_actuels == 0 and self.feat_flag("dernier_rempart") and not self.resource_used("don_dernier_rempart"):
             self.set_resource_used("don_dernier_rempart", 1)              # v52 : Faveur de récupération
             ch.pv_actuels = min(self.hp_max(), 1 + self.hp_max() // 2)
@@ -1275,18 +1646,26 @@ class ExtrasMixin:
                 self.add_effect("inconscient")
             self.add_effect("a_terre")                   # v52 : inconscient = à terre
             self.dropped_to_zero = overflow < self.hp_max()   # l'interface propose le jet contre la mort
+            if overflow >= self.hp_max():
+                ch.mort_echecs = 3                       # v54 : mort instantanée (l'interface l'annonce)
             text += ". Vous tombez à 0 PV : jets contre la mort" if overflow < self.hp_max() else \
                 ". Mort instantanée : les dégâts restants ({}) atteignent votre maximum de PV".format(overflow)
         return text + "."
 
     # ---- v52 : jet contre la mort ------------------------------------------------------------
+    def is_dead(self) -> bool:
+        """v54 : mort (trois échecs aux jets contre la mort ou mort instantanée) à 0 PV."""
+        return self.ch.pv_actuels == 0 and self.ch.mort_echecs >= 3
+
     def death_save_spec(self) -> "D.RollSpec":
         """Jet contre la mort : d20 sans modificateur ; avantage avec le don Gaillard (2024)."""
         fx = self.save_mods("mort") if hasattr(self, "save_mods") else {"avantage": [], "desavantage": []}
         adv = list(fx.get("avantage", [])) + ["Don : " + f for f in self.feat_flag("mort_avantage")] + (
             ["Survivant (Champion)"] if self.death_save_crit_min() < 20 else [])
-        return D.spec_from_detail("Jet contre la mort", "sauvegarde", [], adv, list(fx.get("desavantage", [])), (),
+        spec = D.spec_from_detail("Jet contre la mort", "sauvegarde", [], adv, list(fx.get("desavantage", [])), (),
                                   "10 ou plus : réussite ; 1 : deux échecs ; 20 : vous reprenez 1 PV.")
+        spec.ability = "mort"                            # v53 : avantages sous condition « contre la mort »
+        return spec
 
     def apply_death_save(self, natural: int, total: Optional[int] = None) -> str:
         """Applique le résultat d'un jet contre la mort (20 naturel : 1 PV ; 1 naturel : 2 échecs)."""
@@ -1295,6 +1674,7 @@ class ExtrasMixin:
         if natural >= self.death_save_crit_min():         # 20 (18 à 20 : Survivant du Champion)
             ch.pv_actuels = max(1, ch.pv_actuels)
             ch.mort_reussites = ch.mort_echecs = 0
+            ch.stabilise = False
             if "inconscient" in ch.effets_actifs:
                 self.remove_effect("inconscient")
             return "20 naturel : vous reprenez connaissance avec 1 PV."
@@ -1305,17 +1685,44 @@ class ExtrasMixin:
         else:
             ch.mort_echecs = min(3, ch.mort_echecs + 1)
         if ch.mort_echecs >= 3:
-            return "Troisième échec : le personnage meurt."
+            return "Troisième échec : le personnage meurt." + self.pact_on_death()
         if ch.mort_reussites >= 3:
-            ch.mort_reussites = ch.mort_echecs = 0
-            return "Troisième réussite : vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures)."
+            return "Troisième réussite : " + self.stabilize()
         return "Jet contre la mort : {} — réussites {} / 3, échecs {} / 3.".format(
             total, ch.mort_reussites, ch.mort_echecs)
 
     def death_damage(self) -> str:
-        """Dégâts subis à 0 PV : un échec (deux sur un coup critique, à cocher à la main)."""
+        """Dégâts subis à 0 PV : un échec (deux sur un coup critique, à cocher à la main) ; un personnage stabilisé
+        recommence ses jets contre la mort."""
+        was_stable = bool(getattr(self.ch, "stabilise", False))
+        self.ch.stabilise = False
         self.ch.mort_echecs = min(3, self.ch.mort_echecs + 1)
-        return "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs)
+        return ("Vous n'êtes plus stabilisé. " if was_stable else "") + \
+            "Dégâts à 0 PV : un échec au jet contre la mort ({} / 3).".format(self.ch.mort_echecs) + (
+            self.pact_on_death() if self.ch.mort_echecs >= 3 else "")
+
+    # ---- v54 : état « Stabilisé » ------------------------------------------------------------
+    def stabilize(self) -> str:
+        """0 PV stabilisé : inconscient, plus de jets contre la mort ; 1 PV après 1d4 heures."""
+        ch = self.ch
+        ch.mort_reussites = ch.mort_echecs = 0
+        if ch.pv_actuels > 0:
+            return "vous n'êtes pas à 0 PV."
+        ch.stabilise = True
+        self.log("Stabilisé (0 PV)")
+        return "vous êtes stabilisé (0 PV, inconscient ; 1 PV après 1d4 heures)."
+
+    def recover_from_stable(self, hours: Optional[int] = None, rng=None) -> str:
+        """Stabilisé : 1d4 heures plus tard, vous reprenez 1 PV (l'horloge avance d'autant)."""
+        if self.ch.pv_actuels > 0:
+            return ""
+        hours = int(hours) if hours else (rng or random).randint(1, 4)
+        self.advance_time(hours * 60)
+        self.ch.pv_actuels = 1
+        self.ch.stabilise = False
+        self.wake_up()
+        self.log("Réveil après {} heure(s) : 1 PV".format(hours))
+        return "{} heure{} plus tard (1d4), vous reprenez conscience avec 1 PV.".format(hours, "s" * (hours > 1))
 
     def receive_healing(self, amount: int) -> str:
         """Soins reçus (forme sauvage d'abord) ; sortir de 0 PV remet les jets contre la mort à zéro."""
@@ -1326,6 +1733,7 @@ class ExtrasMixin:
         gained = self.heal(amount)
         if gained and self.ch.pv_actuels > 0:
             self.ch.mort_reussites = self.ch.mort_echecs = 0
+            self.ch.stabilise = False
             if "inconscient" in self.ch.effets_actifs:
                 self.remove_effect("inconscient")
         return "{} PV récupéré(s).".format(gained)
@@ -1350,7 +1758,8 @@ class ExtrasMixin:
         journal de table partagé : {heure, titre, type, total, detail, mode, des}."""
         import datetime as _dt
         entry = {"heure": _dt.datetime.now().strftime("%d/%m %H:%M"), "titre": title, "type": kind,
-                 "total": int(total), "detail": detail, "mode": mode, "des": list(dice or [])}
+                 "total": int(total), "detail": detail, "mode": mode, "des": list(dice or []),
+                 "ts": self.stamp()}                             # v54 : horodatage précis (bilan de combat)
         self.ch.historique_jets = ([entry] + list(self.ch.historique_jets or []))[:self.MAX_ROLL_HISTORY]
 
     def damage_form(self, amount: int) -> str:
@@ -1369,8 +1778,9 @@ class ExtrasMixin:
         overflow = -self.ch.forme_pv
         name = self.ch.forme_active
         poly = self.ch.forme_type == "metamorphose"
+        label = self.form_label()
         self.end_form()                                   # statistiques du personnage restaurées
-        msg = "{} tombe à 0 PV : {}.".format(name, "la Métamorphose prend fin" if poly else
+        msg = "{} tombe à 0 PV : {}.".format(name, "la {} prend fin".format(label) if poly else
                                              "vous reprenez votre forme normale")
         if overflow > 0:                                  # v52 : excédent = dégâts normaux (PV temp., concentration,
             msg += " Les {} dégâts restants vous atteignent : {} Il vous reste {} / {} PV.".format(   # 0 PV, mort
@@ -1453,8 +1863,9 @@ class ExtrasMixin:
         if beast is None:
             return None
         poly = self.ch.forme_type == "metamorphose"
-        return {"icone": "🦋" if poly else "🐺", "bete": beast["nom"],
-                "libelle": "État actif : {} - {}".format("Métamorphose" if poly else "Forme Sauvage", beast["nom"]),
+        return {"icone": "🐲" if beast.get("dragon") else "🦋" if poly else "🐺", "bete": beast["nom"],
+                "libelle": "État actif : {} - {}".format(self.form_label().replace("Forme sauvage", "Forme Sauvage"),
+                                                         beast["nom"]),
                 "pv": self.ch.forme_pv, "pv_max": self.beast_hp_max(beast["nom"]), "ca": self.beast_ac(beast),
                 "regles_2024": self.wild_shape_2024(),
                 "metamorphose": poly}

@@ -97,6 +97,91 @@ def tile_palette(t: "Theme") -> dict[str, str]:
     return out
 
 
+# v53 : icônes du tour (style « jeu de rôle ») — teinte imposée par catégorie, tons accordés au thème
+ICON_HUES = {"attaque": (2, 0.72), "magie": (218, 0.70), "soins": (128, 0.58), "commune": (28, 0.42),
+             "capacite": (288, 0.52), "objet": (44, 0.70), "reaction": (176, 0.55),
+             # v53 : une couleur par école de magie (les sorts de soins restent verts)
+             "ecole_abjuration": (210, 0.72), "ecole_divination": (200, 0.30), "ecole_enchantement": (328, 0.62),
+             "ecole_evocation": (24, 0.85), "ecole_illusion": (248, 0.55), "ecole_invocation": (52, 0.80),
+             "ecole_necromancie": (92, 0.45), "ecole_transmutation": (174, 0.66)}
+# v53 : rareté des objets magiques, façon MMO — commun gris, peu commun vert, rare bleu, très rare violet,
+# légendaire orange, artefact rouge (fond des tuiles du sac, nom des objets, cases du mannequin)
+RARITY_HUES = {"commun": (0, 0.0), "peu commun": (122, 0.62), "rare": (212, 0.80), "tres rare": (282, 0.62),
+               "legendaire": (30, 0.92), "artefact": (2, 0.80)}
+ICON_HUES.update({"rarete_" + k.replace(" ", "_"): v for k, v in RARITY_HUES.items()})
+
+
+def rarity_key(text: str) -> str:
+    """« rare (+2) ou très rare (+3) » -> « rare » (première rareté citée) ; « » si aucune."""
+    import re
+    import unicodedata
+    n = "".join(c for c in unicodedata.normalize("NFD", (text or "").lower()) if unicodedata.category(c) != "Mn")
+    hits = [(m.start(), k) for k in ("tres rare", "peu commun", "legendaire", "artefact")
+            for m in [re.search(k, n)] if m]
+    for k in ("rare", "commun"):                         # « rare » / « commun » seuls (pas dans « très rare »…)
+        m = re.search(r"(?<!tres )(?<!peu )\b" + k + r"\b", n)
+        if m:
+            hits.append((m.start(), k))
+    return min(hits)[1] if hits else ""
+
+
+def rarity_category(text: str) -> str:
+    """Catégorie d'icône (`icon_palette`) de la rareté, « objet » (doré) si inconnue."""
+    k = rarity_key(text)
+    return "rarete_" + k.replace(" ", "_") if k else "objet"
+
+
+def rarity_color(text: str, t: "Theme | None" = None, bg="") -> str:
+    """Couleur de texte de la rareté, lisible (contraste ≥ 4,5:1) sur `bg` — une couleur ou plusieurs (tuple : fond
+    des lignes et lignes alternées) ; fond des panneaux par défaut."""
+    import colorsys
+    t = t or current()
+    bgs = tuple(bg) if isinstance(bg, (tuple, list)) else (bg or t.panel,)
+    k = rarity_key(text)
+    if not k:
+        return t.accent_text
+    hue, sat = RARITY_HUES[k]
+    dark = sum(luminance(b) for b in bgs) / len(bgs) < 0.2
+    light = 0.70 if dark else 0.36
+    for _ in range(40):
+        c = "#" + "".join(f"{round(x * 255):02X}" for x in colorsys.hls_to_rgb(hue / 360, light, sat))
+        if min(contrast_ratio(c, b) for b in bgs) >= 4.5:
+            return c
+        light = min(0.98, light + 0.02) if dark else max(0.02, light - 0.02)
+    return best_text(*bgs)
+
+
+def table_bgs(t: "Theme | None" = None) -> tuple:
+    """Fonds des tableaux et listes (lignes, lignes alternées)."""
+    t = t or current()
+    return (t.input_bg, t.row_alt)
+
+
+SCHOOL_KEYS = {"abjuration": "ecole_abjuration", "divination": "ecole_divination", "enchantement": "ecole_enchantement",
+               "evocation": "ecole_evocation", "illusion": "ecole_illusion", "invocation": "ecole_invocation",
+               "necromancie": "ecole_necromancie", "transmutation": "ecole_transmutation"}
+
+
+def icon_palette(t: "Theme") -> dict[str, dict[str, str]]:
+    """{catégorie: {haut, bas, cadre, glyphe}} : dégradé de fond, cadre et couleur du dessin. La teinte est celle
+    de la catégorie (attaques rouges, magie bleue, soins verts, actions communes brunes…) ; clarté et saturation
+    suivent le thème (sombre : fonds profonds, dessin clair ; clair : fonds plus vifs), teintées de 12 % par
+    l'accent du thème pour rester dans la même famille de couleurs."""
+    import colorsys
+
+    def hls(h, l, s_):
+        return "#" + "".join(f"{round(x * 255):02X}" for x in colorsys.hls_to_rgb(h / 360, l, s_))
+    dark = luminance(t.panel) < 0.2
+    out = {}
+    for cat, (hue, sat) in ICON_HUES.items():
+        top = blend(hls(hue, 0.36 if dark else 0.46, sat), t.accent_text, 0.12)
+        bottom = blend(hls(hue, 0.16 if dark else 0.30, sat), t.panel, 0.15)
+        frame = blend(hls(hue, 0.62 if dark else 0.38, min(1.0, sat + 0.1)), t.ornament, 0.25)
+        glyph = blend("#FFFFFF", hls(hue, 0.85, sat), 0.35)
+        out[cat] = {"haut": top, "bas": bottom, "cadre": frame, "glyphe": glyph}
+    return out
+
+
 TEXTURE_MARGIN = 0.06     # intensité maximale d'une texture (décalage de luminosité) prise en compte par l'audit
 
 
@@ -162,6 +247,32 @@ class Theme:
     @property
     def alt_lo(self) -> str:
         return blend(self.panel_alt, "#000000", 0.07)
+
+    @property
+    def dice_hot(self) -> str:
+        """v54 : d20 survolé — couleur des boutons du thème (le rouge en BG3), éclaircie en gardant sa saturation
+        jusqu'à rester visible (≥ 3:1) sur les fonds ; si elle se confond avec l'ornement (dé au repos), la couleur
+        d'accent du texte prend le relais."""
+        import colorsys
+
+        def lift(color: str) -> str:
+            h, l, s_ = colorsys.rgb_to_hls(*_rgb(color))
+            s_ = max(s_, 0.45) if s_ > 0.15 else s_      # un rouge reste un rouge vif, un gris reste gris
+            for _ in range(40):
+                out = "#" + "".join(f"{round(x * 255):02X}" for x in colorsys.hls_to_rgb(h, l, s_))
+                if min(contrast_ratio(out, b) for b in (self.panel, self.panel2, self.bg)) >= 3 or l >= 0.9:
+                    return out
+                l = min(0.9, l + 0.02)
+            return out
+
+        def far(a: str, b: str) -> bool:                 # teintes distinctes (≥ 25°) ou clartés très différentes
+            (ha, la, sa), (hb, lb, sb) = (colorsys.rgb_to_hls(*_rgb(c)) for c in (a, b))
+            dh = min(abs(ha - hb), 1 - abs(ha - hb))
+            return (dh > 0.07 and min(sa, sb) > 0.15) or abs(la - lb) > 0.25
+
+        hot = lift(self.button_hover)
+        return hot if far(hot, self.ornament) else lift(self.accent_text if far(self.accent_text, self.ornament)
+                                                        else self.select_bg)
 
     @property
     def danger_text(self) -> str:
@@ -359,7 +470,7 @@ def build_stylesheet(t: Theme, font_px: int = 14, texture_url: str = "") -> str:
 * {{ font-family: {t.font}; font-size: {font_px}px; }}
 QMainWindow, QDialog {{ background: {window}; {tex} }}
 QTabWidget::pane {{ border: {fw}px {frame} {t.ornament}; background: {panel}; {tex} top: -1px; }}
-QTabBar::tab {{ background: {metal}; color: {t.muted}; padding: 9px 18px; margin-right: 3px;
+QTabBar::tab {{ background: {metal}; color: {t.muted}; padding: 8px 9px; margin-right: 1px;
                border: 1px solid {t.border}; border-bottom: none;
                border-top-left-radius: 8px; border-top-right-radius: 8px; }}
 QTabBar::tab:selected {{ background: {panel}; color: {t.accent_text}; font-weight: bold;
@@ -427,6 +538,12 @@ QPushButton[role="toggle"]:disabled {{ background: {vgrad(t.panel, t.panel2)}; c
 QFrame#dialogCard {{ background: {panel}; border: {max(fw, 2)}px {frame} {t.ornament}; border-radius: 14px; }}
 QFrame#themeCard {{ background: transparent; }}
 QCheckBox {{ spacing: 7px; background: transparent; color: {t.text}; }}
+QCheckBox::indicator {{ width: 17px; height: 17px; border: 2px solid {t.ornament or t.border}; border-radius: 4px;
+    background: {t.input_bg}; }}
+QCheckBox::indicator:hover {{ border-color: {t.accent_text}; }}
+QCheckBox::indicator:checked {{ background: {t.accent_text}; border-color: {t.accent_text}; }}
+QCheckBox::indicator:disabled {{ border-color: {t.border}; background: {t.panel}; }}
+QCheckBox:disabled {{ color: {t.muted}; }}
 QTableWidget, QListWidget, QTreeWidget {{ background: {t.input_bg}; alternate-background-color: {t.row_alt};
     color: {t.text}; border: 1px solid {t.border}; gridline-color: {t.panel_alt};
     selection-background-color: {t.select_bg}; selection-color: {t.select_text}; }}

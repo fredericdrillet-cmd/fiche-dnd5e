@@ -37,6 +37,7 @@ SUBCLASS_PROFS = [
     ("Clerc", "forge", 1, ["Armures lourdes"], []),
     ("Clerc", "ordre", 1, ["Armures lourdes"], []),
     ("Clerc", "crepuscule", 1, ["Armures lourdes"], ["Armes de guerre"]),
+    ("Clerc", "domaine de la mort", 1, [], ["Armes de guerre"]),          # v53 : Maîtrise supplémentaire
     ("Barde", "vaillance", 3, ["Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
     ("Barde", "epees", 3, ["Armures intermédiaires"], ["Cimeterres"]),
     ("Occultiste", "lame maudite", 1, ["Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
@@ -58,7 +59,7 @@ class ProficiencyMixin:
                             "armures": [a for a in info["armures"] if norm(a) != "aucune"], "armes": list(info["armes"]),
                             "mode": "depart"})
             else:
-                arm, wpn = R.MULTICLASS_PROFS.get(e["nom"], ([], []))
+                arm, wpn = self._mc_profs(e)               # v54 : table selon l'édition de la classe
                 out.append({"source": "{} (multiclassage)".format(e["nom"]), "classe": e["nom"], "armures": list(arm),
                             "armes": list(wpn), "mode": "multiclassage"})
         for cls, frag, lvl, arm, wpn in SUBCLASS_PROFS:
@@ -144,6 +145,8 @@ class ProficiencyMixin:
         if self.ch.forme_active and (self.ch.forme_type == "metamorphose" or self.class_level("Druide") < 18):
             return "forme", "Sous forme animale, vous ne pouvez pas lancer de sorts (la concentration en cours est " \
                             "maintenue)."
+        if "rage" in self.active_effect_keys():          # v53 : en rage, ni sort ni concentration (2014 et 2024)
+            return "rage", "En rage, vous ne pouvez pas lancer de sorts (mettez fin à la rage pour en lancer)."
         if self.unproficient_gear():
             return "armure", CAST_BLOCKED
         return None

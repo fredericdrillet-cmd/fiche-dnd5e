@@ -202,11 +202,48 @@ def _equipment(eng, limit: int = 0) -> str:
     coins = [(k, int(v or 0)) for k, v in (ch.pieces or {}).items()]
     purse = "<table width='100%' cellspacing='4'><tr>{}</tr></table>".format("".join(
         _stat(k.upper(), v) for k, v in coins)) if coins else ""
-    magic = [m.get("nom", "") for m in ch.objets_magiques if m.get("nom")]
+    magic = [eng.magic_display_name(m) if hasattr(eng, "magic_display_name") else m.get("nom", "")
+             for m in ch.objets_magiques if m.get("nom")]        # v54 : « Épée longue +1 » plutôt que « Arme +1 »
     out = section("Équipement") + table + section("Bourse") + purse
     if magic:
         out += section("Objets magiques") + "<p class='small'>{}</p>".format(_e(", ".join(magic)))
     return out
+
+
+def _companions(eng) -> str:
+    """v54 — créatures permanentes (familier, compagnon de rôdeur, destrier…) : CA, PV, vitesses, attaques, traits.
+    Les créatures temporaires (sorts de convocation, capacités) restent sur l'écran."""
+    rows = []
+    for inst in getattr(eng.ch, "menagerie", None) or []:
+        if inst.get("statut") == "Congédié" or eng.is_temporary_creature(inst):
+            continue
+        sheet = eng.entity_sheet(inst)
+        if not sheet:
+            continue
+        speeds = ", ".join("{} {}".format(k.lower(), str(v).replace("m", " m")) for k, v in
+                           (sheet.get("vitesses") or {}).items()).replace(".", ",")
+        attacks = []
+        for a in sheet.get("actions") or []:
+            if a.get("attack_type") in ("melee", "ranged") and a.get("damage_dice"):
+                attacks.append("{} {} ({} {})".format(a.get("name", ""), R.fmt_bonus(int(a.get("attack_bonus") or 0)),
+                                                      a["damage_dice"], (a.get("damage_type") or "").lower()))
+        multi = sheet.get("attaques_multiples")
+        traits = ", ".join(t.get("name", "") for t in (sheet.get("traits") or [])[:4] if t.get("name"))
+        name = inst.get("nom") or sheet.get("nom", "")
+        if sheet.get("nom") and sheet["nom"] != name:
+            name += " ({})".format(sheet["nom"])
+        line = "<b>{}</b> — CA {} · PV {} · {}".format(_e(name), sheet.get("ca", "?"), sheet.get("pv_max", "?"),
+                                                       _e(speeds or "—"))
+        if attacks:
+            line += "<br/>Attaques{} : {}".format(" ({} par action)".format(multi) if multi else "",
+                                                  _e(" ; ".join(attacks)))
+        if traits:
+            line += "<br/><span class='mut'>{}</span>".format(_e(traits))
+        rows.append("<tr{}><td>{}</td></tr>".format(" bgcolor='{}'".format(SHADE) if len(rows) % 2 else "", line))
+    if not rows:
+        return ""
+    return section("Compagnons") + "<table width='100%' cellspacing='0' cellpadding='3' class='small'>{}</table>" \
+        .format("".join(rows))
 
 
 def _personality(eng) -> str:
@@ -233,9 +270,11 @@ def _page2(eng, rest: list) -> str:
     if rest:
         out.append(section("Aptitudes et traits (suite)") + _feature_list(rest, 260) + _personality(eng))
     out.append(_story(eng))
+    pets = _companions(eng)                               # v54 : familier, compagnon, destrier
+    out.append(pets)
     grimoire = _grimoire(eng)
     out.append(grimoire)
-    out.append(_note_lines(max(6, 34 - 3 * len(rest) - grimoire.count("<tr"))))
+    out.append(_note_lines(max(6, 34 - 3 * len(rest) - grimoire.count("<tr") - 3 * pets.count("<tr"))))
     return "".join(out)
 
 

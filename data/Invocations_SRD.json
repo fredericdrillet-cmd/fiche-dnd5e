@@ -1,0 +1,3920 @@
+{
+ "source": "SRD 5.1 (CC BY 4.0) — bestiaire du projet GrimoireMJ (data/srd/monstres.json)",
+ "entites_supplementaires": [
+  {
+   "id": "srd_araignee_loup_geante",
+   "name": "Araignée-loup géante",
+   "name_en": "Giant Wolf Spider",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 13,
+   "ac_note": "",
+   "hp_formula": "2d8+2",
+   "hp_base": 11,
+   "speed": {
+    "walk": "12m",
+    "climb": "12m"
+   },
+   "stats": {
+    "str": 12,
+    "dex": 16,
+    "con": 13,
+    "int": 3,
+    "wis": 12,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3,
+    "Discrétion": 7
+   },
+   "senses": "vision aveugle 3 m, vision dans le noir 18 m",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Pattes d'araignée",
+     "description": "L'araignée peut escalader les surfaces difficiles, y compris se déplacer la tête en bas au plafond, sans avoir à effectuer de jet de caractéristique."
+    },
+    {
+     "name": "Perception des toiles",
+     "description": "Lorsqu'elle est en contact avec une toile, l'araignée connaît l'emplacement exact de toute autre créature en contact avec la même toile."
+    },
+    {
+     "name": "Marche dans les toiles",
+     "description": "L'araignée ignore les restrictions de déplacement causées par les toiles d'araignée."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 4 (1d6+1) dégâts perforant, et la cible doit effectuer un jet de sauvegarde de Constitution DD 11. Elle subit 7 (2d6) dégâts de poison en cas d'échec, ou la moitié de ces dégâts en cas de réussite. Si les dégâts de poison font tomber la cible à 0 point de vie, elle est stabilisée mais empoisonnée pendant 1 heure, même après avoir récupéré des points de vie, et elle est paralysée tant qu'elle est empoisonnée de cette façon. Plus petite que l'araignée géante, l'araignée-loup géante chasse ses proies en terrain découvert ou se cache dans un terrier, une crevasse ou une cavité dissimulée sous des débris.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "1d6+1",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_azer",
+   "name": "Azer",
+   "name_en": "Azer",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Élémentaire",
+   "size": "M",
+   "alignment": "loyal neutre",
+   "cr": "2",
+   "ac": 17,
+   "ac_note": "armure naturelle, bouclier",
+   "hp_formula": "6d8+12",
+   "hp_base": 39,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 12,
+    "con": 15,
+    "int": 12,
+    "wis": 13,
+    "cha": 10
+   },
+   "saves": {
+    "con": 4
+   },
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "feu, poison"
+   ],
+   "condition_immunities": [
+    "empoisonné"
+   ],
+   "languages": "Igné",
+   "traits": [
+    {
+     "name": "Corps brûlant",
+     "description": "Une créature qui touche l'azer ou le frappe avec une attaque au corps à corps alors qu'elle se trouve à 1,5 m ou moins de lui subit 5 (1d10) dégâts de feu."
+    },
+    {
+     "name": "Armes brûlantes",
+     "description": "Lorsque l'azer touche avec une arme de corps à corps en métal, il inflige 3 (1d6) dégâts de feu supplémentaires (inclus dans l'attaque)."
+    },
+    {
+     "name": "Illumination",
+     "description": "L'azer émet une lumière vive dans un rayon de 3 m et une lumière faible sur 3 m supplémentaires."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Marteau de guerre",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 7 (1d8+3) dégâts contondant, ou 8 (1d10+3) dégâts contondants s'il est manié à deux mains pour une attaque au corps à corps, plus 3 (1d6) dégâts de feu.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d8+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'élémentaires mineurs",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "PHB",
+      "notes": "Élémentaires : 1 FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8)."
+     },
+     {
+      "name": "Invocation d'élémentaire",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Un élémentaire de FP 5 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_bec_de_hache",
+   "name": "Bec de hache",
+   "name_en": "Axe Beak",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 11,
+   "ac_note": "",
+   "hp_formula": "3d10+3",
+   "hp_base": 19,
+   "speed": {
+    "walk": "15m"
+   },
+   "stats": {
+    "str": 14,
+    "dex": 12,
+    "con": 12,
+    "int": 2,
+    "wis": 10,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Bec",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 6 (1d8+2) dégâts tranchantLe bec de hache est un grand oiseau incapable de voler, aux pattes puissantes et au bec lourd en forme de coin. Il a un tempérament exécrable et tend à attaquer toute créature inconnue qui s'aventure trop près.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d8+2",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_blaireau_geant",
+   "name": "Blaireau géant",
+   "name_en": "Giant Badger",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 10,
+   "ac_note": "",
+   "hp_formula": "2d8+4",
+   "hp_base": 13,
+   "speed": {
+    "walk": "9m",
+    "burrow": "3m"
+   },
+   "stats": {
+    "str": 13,
+    "dex": 10,
+    "con": 15,
+    "int": 2,
+    "wis": 12,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 9 m",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Odorat aiguisé",
+     "description": "Le blaireau a l'avantage aux jets de Sagesse (Perception) basés sur l'odorat."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le blaireau effectue deux attaques : une de morsure et une de griffes.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 4 (1d6+1) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "1d6+1",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 6 (2d4+1) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "2d4+1",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_chauve_souris_geante",
+   "name": "Chauve-souris géante",
+   "name_en": "Giant Bat",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 13,
+   "ac_note": "",
+   "hp_formula": "4d10",
+   "hp_base": 22,
+   "speed": {
+    "walk": "3m",
+    "fly": "18m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 16,
+    "con": 11,
+    "int": 2,
+    "wis": 12,
+    "cha": 6
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision aveugle 18 m",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Écholocalisation",
+     "description": "La chauve-souris ne peut pas utiliser sa vision aveugle si elle est assourdie."
+    },
+    {
+     "name": "Ouïe aiguisée",
+     "description": "La chauve-souris a l'avantage aux jets de Sagesse (Perception) basés sur l'ouïe."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 5 (1d6+2) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d6+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_chevre_geante",
+   "name": "Chèvre géante",
+   "name_en": "Giant Goat",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 11,
+   "ac_note": "armure naturelle",
+   "hp_formula": "3d10+3",
+   "hp_base": 19,
+   "speed": {
+    "walk": "12m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 11,
+    "con": 12,
+    "int": 3,
+    "wis": 12,
+    "cha": 6
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si la chèvre se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de coup de tête lors du même tour, la cible subit 5 (2d4) dégâts contondants supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 13, sans quoi elle tombe à terre."
+    },
+    {
+     "name": "Pied sûr",
+     "description": "La chèvre a l'avantage aux jets de sauvegarde de Force et de Dextérité effectués contre les effets qui la feraient tomber à terre."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de tête",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 8 (2d4+3) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "2d4+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_chien_esquiveur",
+   "name": "Chien esquiveur",
+   "name_en": "Blink Dog",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Fée",
+   "size": "M",
+   "alignment": "loyal bon",
+   "cr": "1/4",
+   "ac": 13,
+   "ac_note": "",
+   "hp_formula": "4d8+4",
+   "hp_base": 22,
+   "speed": {
+    "walk": "12m"
+   },
+   "stats": {
+    "str": 12,
+    "dex": 17,
+    "con": 12,
+    "int": 10,
+    "wis": 13,
+    "cha": 11
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3,
+    "Discrétion": 5
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Chien clignotant, comprend sylvestre mais ne peut pas parler",
+   "traits": [
+    {
+     "name": "Ouïe et odorat aiguisés",
+     "description": "Le chien a l'avantage aux jets de Sagesse (Perception) basés sur l'ouïe ou l'odorat."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 4 (1d6+1) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "1d6+1",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Téléportation (recharge 4-6)",
+     "description": "Le chien se téléporte par magie, avec tout l'équipement qu'il porte ou transporte, jusqu'à 12 m vers un espace inoccupé qu'il peut voir. Avant ou après sa téléportation, le chien peut effectuer une attaque de morsure. Le chien esquiveur doit son nom à sa capacité d'apparaître et de disparaître en un clin d'œil, un talent qu'il utilise pour appuyer ses attaques et éviter les coups. Les chiens esquiveurs vouent une haine ancestrale aux bêtes éclipsantes et les attaquent à vue.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'êtres des bois",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "PHB",
+      "notes": "Fées : 1 FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8)."
+     },
+     {
+      "name": "Invocation de fée",
+      "kind": "spell",
+      "level_min": 6,
+      "book": "PHB",
+      "notes": "Une fée de FP 6 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_chouette_geante",
+   "name": "Chouette géante",
+   "name_en": "Giant Owl",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "neutre",
+   "cr": "1/4",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "3d10+3",
+   "hp_base": 19,
+   "speed": {
+    "walk": "5m",
+    "fly": "18m"
+   },
+   "stats": {
+    "str": 13,
+    "dex": 15,
+    "con": 12,
+    "int": 8,
+    "wis": 13,
+    "cha": 10
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 5,
+    "Discrétion": 4
+   },
+   "senses": "vision dans le noir 36 m",
+   "passive_perception": 15,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Chouette géante, comprend commun, elfique, et sylvestre mais ne peut pas parler",
+   "traits": [
+    {
+     "name": "Vol rasant",
+     "description": "La chouette ne provoque pas d'attaque d'opportunité lorsqu'elle s'éloigne en volant de l'allonge d'un ennemi."
+    },
+    {
+     "name": "Ouïe et vue aiguisées",
+     "description": "La chouette a l'avantage aux jets de Sagesse (Perception) basés sur l'ouïe ou la vue."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Serres",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 8 (2d6+1) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "2d6+1",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_couatl",
+   "name": "Couatl",
+   "name_en": "Couatl",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Céleste",
+   "size": "M",
+   "alignment": "loyal bon",
+   "cr": "4",
+   "ac": 19,
+   "ac_note": "armure naturelle",
+   "hp_formula": "13d8+39",
+   "hp_base": 97,
+   "speed": {
+    "walk": "9m",
+    "fly": "27m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 20,
+    "con": 17,
+    "int": 18,
+    "wis": 20,
+    "cha": 18
+   },
+   "saves": {
+    "con": 5,
+    "wis": 7,
+    "cha": 6
+   },
+   "skills": {},
+   "senses": "vision véritable 36 m",
+   "passive_perception": 15,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [
+    "radiant"
+   ],
+   "damage_immunities": [
+    "psychique",
+    "contondant, perforant et tranchant d'attaques non magiques"
+   ],
+   "condition_immunities": [],
+   "languages": "Toutes, télépathie 36 m",
+   "traits": [
+    {
+     "name": "Incantation innée",
+     "description": "La caractéristique d'incantation du couatl est le Charisme (DD de sauvegarde des sorts 14). Il peut lancer les sorts suivants de façon innée, avec seulement des composantes verbales : À volonté : Détection du mal et du bien, Détection de la magie, Détection des pensées 3/jour chacun : Bénédiction, Création de nourriture et d'eau, Soins, Restauration partielle, Protection contre le poison, Sanctuaire, Bouclier 1/jour chacun : Rêve, Restauration supérieure, Scrutation"
+    },
+    {
+     "name": "Armes magiques",
+     "description": "Les attaques armées du couatl sont magiques."
+    },
+    {
+     "name": "Esprit protégé",
+     "description": "Le couatl est immunisé contre la scrutation et contre tout effet qui permettrait de percevoir ses émotions, de lire ses pensées ou de détecter sa position."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +8 au toucher, allonge 1,5 m. Touché : 8 (1d6+5) dégâts perforant, et la cible doit réussir un jet de sauvegarde de Constitution DD 13, sans quoi elle est empoisonnée pendant 24 heures. Tant que ce poison fait effet, la cible est inconsciente. Une autre créature peut utiliser une action pour la réveiller en la secouant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 8,
+     "range": "1,5m",
+     "damage_dice": "1d6+5",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Constriction",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 3 m. Touché : 10 (2d6+3) dégâts contondant, et la cible est agrippée (évasion DD 15). Jusqu'à la fin de cette prise, la cible est entravée, et le couatl ne peut pas étreindre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "3m",
+     "damage_dice": "2d6+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Changement de forme",
+     "description": "Le couatl se métamorphose par magie en un humanoïde ou une bête dont l'indice de dangerosité est inférieur ou égal au sien, ou reprend sa véritable forme. Il reprend sa véritable forme s'il meurt. L'équipement qu'il porte ou transporte est absorbé ou porté par la nouvelle forme (au choix du couatl). Sous une nouvelle forme, le couatl conserve ses statistiques de jeu et sa capacité à parler, mais sa CA, ses modes de déplacement, sa Force, sa Dextérité et ses autres actions sont remplacés par ceux de la nouvelle forme, et il obtient les statistiques et capacités (à l'exception des aptitudes de classe, des actions légendaires et des actions de repaire) que possède la nouvelle forme et qui lui font défaut. Si la nouvelle forme dispose d'une attaque de morsure, le couatl peut utiliser sa propre morsure sous cette forme.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation de céleste",
+      "kind": "spell",
+      "level_min": 7,
+      "book": "PHB",
+      "notes": "Un céleste de FP 4 ou moins (FP 5 avec un emplacement de niveau 9)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_crapaud_geant",
+   "name": "Crapaud géant",
+   "name_en": "Giant Toad",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1",
+   "ac": 11,
+   "ac_note": "",
+   "hp_formula": "6d10+6",
+   "hp_base": 39,
+   "speed": {
+    "walk": "6m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 13,
+    "con": 13,
+    "int": 2,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 9 m",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Amphibie",
+     "description": "Le crapaud peut respirer à l'air libre et sous l'eau."
+    },
+    {
+     "name": "Bond sans élan",
+     "description": "Le crapaud peut sauter jusqu'à 6 m en longueur et jusqu'à 3 m en hauteur, avec ou sans élan."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 7 (1d10+2) dégâts perforantPlus 5 (1d10) dégâts de poison, et la cible est agrippée (évasion DD 13). Jusqu'à la fin de cette prise, la cible est entravée, et le crapaud ne peut pas mordre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d10+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Engloutissement",
+     "description": "Le crapaud effectue une attaque de morsure contre une cible de taille Moyenne ou inférieure qu'il agrippe. Si l'attaque touche, la cible est engloutie et la prise prend fin. La cible engloutie est aveuglée et entravée, elle bénéficie d'un abri total contre les attaques et autres effets provenant de l'extérieur du crapaud, et elle subit 10 (3d6) dégâts d'acide au début de chacun des tours du crapaud. Le crapaud ne peut avoir qu'une seule cible engloutie à la fois. Si le crapaud meurt, la créature engloutie n'est plus entravée par lui et peut s'extraire du cadavre en utilisant 1,5 m de déplacement ; elle en sort à terre.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "3d6",
+     "damage_type": "Acide",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_crocodile",
+   "name": "Crocodile",
+   "name_en": "Crocodile",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 12,
+   "ac_note": "armure naturelle",
+   "hp_formula": "3d10+3",
+   "hp_base": 19,
+   "speed": {
+    "walk": "6m",
+    "swim": "9m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 10,
+    "con": 13,
+    "int": 2,
+    "wis": 10,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {
+    "Discrétion": 2
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Apnée",
+     "description": "Le crocodile peut retenir sa respiration pendant 15 minutes."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 7 (1d10+2) dégâts perforant, et la cible est agrippée (évasion DD 12). Jusqu'à la fin de cette prise, la cible est entravée, et le crocodile ne peut pas mordre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d10+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_dretch",
+   "name": "Dretch",
+   "name_en": "Dretch (Demon)",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Fiélon (démon)",
+   "size": "P",
+   "alignment": "chaotique mauvais",
+   "cr": "1/4",
+   "ac": 11,
+   "ac_note": "armure naturelle",
+   "hp_formula": "4d6+4",
+   "hp_base": 18,
+   "speed": {
+    "walk": "6m"
+   },
+   "stats": {
+    "str": 11,
+    "dex": 11,
+    "con": 12,
+    "int": 5,
+    "wis": 8,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 9,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [
+    "froid, feu, foudre"
+   ],
+   "damage_immunities": [
+    "poison"
+   ],
+   "condition_immunities": [
+    "empoisonné"
+   ],
+   "languages": "Abyssal, télépathie 18 m (ne fonctionne qu'avec les créatures qui comprennent l'abyssal)",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le dretch effectue deux attaques : une de morsure et une de griffes.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +2 au toucher, allonge 1,5 m. Touché : 3 (1d6) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 2,
+     "range": "1,5m",
+     "damage_dice": "1d6",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +2 au toucher, allonge 1,5 m. Touché : 5 (2d4) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 2,
+     "range": "1,5m",
+     "damage_dice": "2d4",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Nuage fétide (1/jour)",
+     "description": "Un gaz vert répugnant se répand dans un rayon de 3 m autour du dretch. Le gaz contourne les angles et sa zone est une zone à visibilité réduite. Il persiste pendant 1 minute ou jusqu'à ce qu'un vent fort le disperse. Toute créature qui commence son tour dans cette zone doit réussir un jet de sauvegarde de Constitution DD 11, sans quoi elle est empoisonnée jusqu'au début de son tour suivant. Tant qu'elle est empoisonnée de cette façon, la cible peut effectuer soit une action, soit une action bonus lors de son tour, mais pas les deux, et elle ne peut pas utiliser de réactions.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": {
+      "ability": "CON",
+      "dc": 11,
+      "on_success": ""
+     }
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Convocation de démons mineurs",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "XGtE",
+      "notes": "Démons tirés au hasard : 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8). Hostiles si le cercle de sang est franchi."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_elan",
+   "name": "Élan",
+   "name_en": "Elk",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 10,
+   "ac_note": "",
+   "hp_formula": "2d10+2",
+   "hp_base": 13,
+   "speed": {
+    "walk": "15m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 10,
+    "con": 12,
+    "int": 2,
+    "wis": 10,
+    "cha": 6
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si l'élan se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de coup de tête lors du même tour, la cible subit 7 (2d6) dégâts supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 13, sans quoi elle tombe à terre."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de tête",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 6 (1d6+3) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d6+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Sabots",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 8 (2d4+3) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "2d4+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     },
+     {
+      "name": "Appel de destrier",
+      "kind": "spell",
+      "level_min": 2,
+      "book": "PHB",
+      "notes": "Esprit (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_elan_geant",
+   "name": "Élan géant",
+   "name_en": "Giant Elk",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "TG",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 14,
+   "ac_note": "armure naturelle",
+   "hp_formula": "5d12+10",
+   "hp_base": 42,
+   "speed": {
+    "walk": "18m"
+   },
+   "stats": {
+    "str": 19,
+    "dex": 16,
+    "con": 14,
+    "int": 7,
+    "wis": 14,
+    "cha": 10
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 4
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 14,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Élan géant, comprend commun, elfique, et sylvestre mais ne peut pas parler",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si l'élan se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de coup de tête lors du même tour, la cible subit 7 (2d6) dégâts supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 14, sans quoi elle tombe à terre."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de tête",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 3 m. Touché : 11 (2d6+4) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "3m",
+     "damage_dice": "2d6+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Sabots",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 22 (4d8+4) dégâts contondantLe majestueux élan géant est si rare que son apparition est souvent considérée comme le présage d'un événement important, comme la naissance d'un roi. Les légendes parlent de dieux qui prennent la forme d'élans géants lorsqu'ils visitent le plan Matériel. De nombreuses cultures croient donc que chasser ces créatures revient à s'attirer le courroux divin.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "4d8+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_grand_singe",
+   "name": "Grand singe",
+   "name_en": "Ape",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "3d8+6",
+   "hp_base": 19,
+   "speed": {
+    "walk": "9m",
+    "climb": "9m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 14,
+    "con": 14,
+    "int": 6,
+    "wis": 12,
+    "cha": 7
+   },
+   "saves": {},
+   "skills": {
+    "Athlétisme": 5,
+    "Perception": 3
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le singe effectue deux attaques de poing.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Poing",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 6 (1d6+3) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d6+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Rocher",
+     "description": "Attaque d'arme à distance : +5 au toucher, portée 7,5/15 m. Touché : 6 (1d6+3) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "ranged",
+     "attack_bonus": 5,
+     "range": "7,5/15m",
+     "damage_dice": "1d6+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_grenouille_geante",
+   "name": "Grenouille géante",
+   "name_en": "Giant Frog",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 11,
+   "ac_note": "",
+   "hp_formula": "4d8",
+   "hp_base": 18,
+   "speed": {
+    "walk": "9m",
+    "swim": "9m"
+   },
+   "stats": {
+    "str": 12,
+    "dex": 13,
+    "con": 11,
+    "int": 2,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 2,
+    "Discrétion": 3
+   },
+   "senses": "vision dans le noir 9 m",
+   "passive_perception": 12,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Amphibie",
+     "description": "La grenouille peut respirer à l'air libre et sous l'eau."
+    },
+    {
+     "name": "Bond sans élan",
+     "description": "La grenouille peut sauter jusqu'à 6 m en longueur et jusqu'à 3 m en hauteur, avec ou sans élan."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 4 (1d6+1) dégâts perforant, et la cible est agrippée (évasion DD 11). Jusqu'à la fin de cette prise, la cible est entravée, et la grenouille ne peut pas mordre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "1d6+1",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Engloutissement",
+     "description": "La grenouille effectue une attaque de morsure contre une cible de taille Petite ou inférieure qu'elle agrippe. Si l'attaque touche, la cible est engloutie et la prise prend fin. La cible engloutie est aveuglée et entravée, elle bénéficie d'un abri total contre les attaques et autres effets provenant de l'extérieur de la grenouille, et elle subit 5 (2d4) dégâts d'acide au début de chacun des tours de la grenouille. La grenouille ne peut avoir qu'une seule cible engloutie à la fois. Si la grenouille meurt, la créature engloutie n'est plus entravée par elle et peut s'extraire du cadavre en utilisant 1,5 m de déplacement ; elle en sort à terre.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "2d4",
+     "damage_type": "Acide",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_griffon",
+   "name": "Griffon",
+   "name_en": "Griffon",
+   "entity_type": "mount",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Monstruosité",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "7d10+21",
+   "hp_base": 59,
+   "speed": {
+    "walk": "9m",
+    "fly": "24m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 15,
+    "con": 16,
+    "int": 2,
+    "wis": 13,
+    "cha": 8
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 5
+   },
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 15,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Vue aiguisée",
+     "description": "Le griffon a l'avantage aux jets de Sagesse (Perception) basés sur la vue."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le griffon effectue deux attaques : une de bec et une de griffes.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Bec",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 8 (1d8+4) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "1d8+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 11 (2d6+4) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "2d6+4",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Appel de destrier supérieur",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "XGtE",
+      "notes": "Destrier (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+     }
+    ],
+    "concentration": false,
+    "duration": "",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_guenaude_marine",
+   "name": "Guenaude marine",
+   "name_en": "Sea Hag",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Fée",
+   "size": "M",
+   "alignment": "chaotique mauvais",
+   "cr": "2",
+   "ac": 14,
+   "ac_note": "armure naturelle",
+   "hp_formula": "7d8+21",
+   "hp_base": 52,
+   "speed": {
+    "walk": "9m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 13,
+    "con": 16,
+    "int": 12,
+    "wis": 12,
+    "cha": 13
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aquatique, commun, géant",
+   "traits": [
+    {
+     "name": "Amphibie",
+     "description": "La guenaude peut respirer à l'air libre et sous l'eau."
+    },
+    {
+     "name": "Apparence horrifique",
+     "description": "Tout humanoïde qui commence son tour à 9 m ou moins de la guenaude et qui peut voir sa véritable forme doit effectuer un jet de sauvegarde de Sagesse DD 11. En cas d'échec, la créature est effrayée pendant 1 minute. Une créature peut renouveler le jet de sauvegarde à la fin de chacun de ses tours, avec un désavantage si la guenaude se trouve dans sa ligne de vue, mettant fin à l'effet qui l'affecte en cas de réussite. Si une créature réussit son jet de sauvegarde ou si l'effet prend fin pour elle, elle est immunisée contre l'Apparence horrifique de la guenaude pendant les 24 heures suivantes. À moins que la cible ne soit surprise ou que la révélation de la véritable forme de la guenaude ne soit soudaine, la cible peut détourner les yeux et éviter le jet de sauvegarde initial. Jusqu'au début de son tour suivant, une créature qui détourne les yeux a un désavantage aux jets d'attaque contre la guenaude."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 10 (2d6+3) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "2d6+3",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Regard mortel",
+     "description": "La guenaude cible une créature effrayée qu'elle peut voir à 9 m ou moins d'elle. Si la cible peut voir la guenaude, elle doit réussir un jet de sauvegarde de Sagesse DD 11 contre cette magie, sans quoi elle tombe à 0 point de vie.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": {
+      "ability": "SAG",
+      "dc": 11,
+      "on_success": ""
+     }
+    },
+    {
+     "name": "Apparence illusoire",
+     "description": "La guenaude se recouvre, ainsi que tout ce qu'elle porte ou transporte, d'une illusion magique qui lui donne l'apparence d'une créature laide de taille équivalente et de forme humanoïde. L'effet prend fin si la guenaude utilise une action bonus pour y mettre fin ou si elle meurt. Les modifications produites par cet effet ne résistent pas à un examen physique. Par exemple, la guenaude peut sembler dépourvue de griffes, mais quelqu'un qui lui toucherait la main pourrait les sentir. Sinon, une créature doit utiliser une action pour examiner visuellement l'illusion et réussir un jet d'Intelligence (Investigation) DD 16 pour déceler que la guenaude est déguisée.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation de fée",
+      "kind": "spell",
+      "level_min": 6,
+      "book": "PHB",
+      "notes": "Une fée de FP 6 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_guenaude_verte",
+   "name": "Guenaude verte",
+   "name_en": "Green Hag",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Fée",
+   "size": "M",
+   "alignment": "neutre mauvais",
+   "cr": "3",
+   "ac": 17,
+   "ac_note": "armure naturelle",
+   "hp_formula": "11d8+33",
+   "hp_base": 82,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 12,
+    "con": 16,
+    "int": 13,
+    "wis": 14,
+    "cha": 14
+   },
+   "saves": {},
+   "skills": {
+    "Arcanes": 3,
+    "Tromperie": 4,
+    "Perception": 4,
+    "Discrétion": 3
+   },
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 14,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Commun, draconique, sylvestre",
+   "traits": [
+    {
+     "name": "Amphibie",
+     "description": "La guenaude peut respirer à l'air libre et sous l'eau."
+    },
+    {
+     "name": "Incantation innée",
+     "description": "La caractéristique d'incantation innée de la guenaude est le Charisme (DD de sauvegarde des sorts 12). Elle peut lancer les sorts suivants de façon innée, sans avoir besoin de composantes matérielles : À volonté : Lumières dansantes, Illusion mineure, Moquerie cruelle"
+    },
+    {
+     "name": "Imitation",
+     "description": "La guenaude peut imiter les cris d'animaux et les voix humanoïdes. Une créature qui entend ces sons peut déceler qu'il s'agit d'imitations en réussissant un jet de Sagesse (Perspicacité) DD 14."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 13 (2d8+4) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "2d8+4",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Apparence illusoire",
+     "description": "La guenaude se recouvre, ainsi que tout ce qu'elle porte ou transporte, d'une illusion magique qui lui donne l'apparence d'une autre créature de taille équivalente et de forme humanoïde. L'illusion prend fin si la guenaude utilise une action bonus pour y mettre fin ou si elle meurt. Les modifications produites par cet effet ne résistent pas à un examen physique. Par exemple, la guenaude peut sembler avoir la peau lisse, mais quelqu'un qui la toucherait sentirait sa chair rugueuse. Sinon, une créature doit utiliser une action pour examiner visuellement l'illusion et réussir un jet d'Intelligence (Investigation) DD 20 pour déceler que la guenaude est déguisée.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Passage invisible",
+     "description": "La guenaude devient invisible par magie jusqu'à ce qu'elle attaque ou lance un sort, ou jusqu'à la fin de sa concentration (comme si elle se concentrait sur un sort). Tant qu'elle est invisible, elle ne laisse aucune trace physique de son passage et ne peut donc être pistée que par magie. L'équipement qu'elle porte ou transporte devient invisible avec elle.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation de fée",
+      "kind": "spell",
+      "level_min": 6,
+      "book": "PHB",
+      "notes": "Une fée de FP 6 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_guepe_geante",
+   "name": "Guêpe géante",
+   "name_en": "Giant Wasp",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "3d8",
+   "hp_base": 13,
+   "speed": {
+    "walk": "3m",
+    "fly": "15m"
+   },
+   "stats": {
+    "str": 10,
+    "dex": 14,
+    "con": 10,
+    "int": 1,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Dard",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 5 (1d6+2) dégâts perforant, et la cible doit effectuer un jet de sauvegarde de Constitution DD 11. Elle subit 10 (3d6) dégâts de poison en cas d'échec, ou la moitié de ces dégâts en cas de réussite. Si les dégâts de poison font tomber la cible à 0 point de vie, elle est stabilisée mais empoisonnée pendant 1 heure, même après avoir récupéré des points de vie, et elle est paralysée tant qu'elle est empoisonnée de cette façon.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d6+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_hippocampe_geant",
+   "name": "Hippocampe géant",
+   "name_en": "Giant Sea Horse",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 13,
+   "ac_note": "armure naturelle",
+   "hp_formula": "3d10",
+   "hp_base": 16,
+   "speed": {
+    "walk": "0m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 12,
+    "dex": 15,
+    "con": 11,
+    "int": 2,
+    "wis": 12,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si l'hippocampe se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de coup de tête lors du même tour, la cible subit 7 (2d6) dégâts contondants supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 11, sans quoi elle tombe à terre."
+    },
+    {
+     "name": "Respiration aquatique",
+     "description": "L'hippocampe ne peut respirer que sous l'eau."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de tête",
+     "description": "Attaque d'arme au corps à corps : +3 au toucher, allonge 1,5 m. Touché : 4 (1d6+1) dégâts contondantComme leurs cousins plus petits, les hippocampes géants sont des poissons timides et colorés au corps allongé et à la queue enroulée. Les elfes aquatiques les dressent comme montures.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 3,
+     "range": "1,5m",
+     "damage_dice": "1d6+1",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_hyene_geante",
+   "name": "Hyène géante",
+   "name_en": "Giant Hyena",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "6d10+12",
+   "hp_base": 45,
+   "speed": {
+    "walk": "15m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 14,
+    "con": 14,
+    "int": 2,
+    "wis": 12,
+    "cha": 7
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Déchaînement",
+     "description": "Lorsque la hyène fait tomber une créature à 0 point de vie avec une attaque au corps à corps lors de son tour, elle peut utiliser une action bonus pour se déplacer jusqu'à la moitié de sa vitesse et effectuer une attaque de morsure."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 10 (2d6+3) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "2d6+3",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_lezard_geant",
+   "name": "Lézard géant",
+   "name_en": "Giant Lizard",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 12,
+   "ac_note": "armure naturelle",
+   "hp_formula": "3d10+3",
+   "hp_base": 19,
+   "speed": {
+    "walk": "9m",
+    "climb": "9m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 12,
+    "con": 13,
+    "int": 2,
+    "wis": 10,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 9 m",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 6 (1d8+2) dégâts perforantLe lézard géant peut servir de monture ou d'animal de trait. Les hommes-lézards en gardent aussi comme animaux de compagnie, et les lézards géants souterrains servent de montures et de bêtes de somme aux drows, aux duergars et à d'autres.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d8+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_licorne",
+   "name": "Licorne",
+   "name_en": "Unicorn",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Céleste",
+   "size": "G",
+   "alignment": "loyal bon",
+   "cr": "5",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "9d10+18",
+   "hp_base": 67,
+   "speed": {
+    "walk": "15m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 14,
+    "con": 15,
+    "int": 11,
+    "wis": 17,
+    "cha": 16
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "poison"
+   ],
+   "condition_immunities": [
+    "charmé",
+    "paralysé",
+    "empoisonné"
+   ],
+   "languages": "Céleste, elfique, sylvestre, télépathie 18 m",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si la licorne se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de corne lors du même tour, la cible subit 9 (2d8) dégâts perforants supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 15, sans quoi elle tombe à terre."
+    },
+    {
+     "name": "Incantation innée",
+     "description": "La caractéristique d'incantation innée de la licorne est le Charisme (DD de sauvegarde des sorts 14). La licorne peut lancer les sorts suivants de façon innée, sans avoir besoin de composantes : À volonté : Détection du mal et du bien, Druidisme, Passage sans trace 1/jour chacun : Apaisement des émotions, Dissipation du mal et du bien, Enchevêtrement"
+    },
+    {
+     "name": "Résistance à la magie",
+     "description": "La licorne a l'avantage aux jets de sauvegarde contre les sorts et autres effets magiques."
+    },
+    {
+     "name": "Armes magiques",
+     "description": "Les attaques armées de la licorne sont magiques."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "La licorne effectue deux attaques : une de sabots et une de corne.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Sabots",
+     "description": "Attaque d'arme au corps à corps : +7 au toucher, allonge 1,5 m. Touché : 11 (2d6+4) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 7,
+     "range": "1,5m",
+     "damage_dice": "2d6+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Corne",
+     "description": "Attaque d'arme au corps à corps : +7 au toucher, allonge 1,5 m. Touché : 8 (1d8+4) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 7,
+     "range": "1,5m",
+     "damage_dice": "1d8+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Toucher guérisseur (3/jour)",
+     "description": "La licorne touche une autre créature avec sa corne. La cible récupère par magie 11 (2d8+2) points de vie. En outre, ce contact guérit toutes les maladies et neutralise tous les poisons qui affligent la cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Téléportation (1/jour)",
+     "description": "La licorne se téléporte par magie, avec jusqu'à trois créatures consentantes qu'elle peut voir à 1,5 m ou moins d'elle et tout l'équipement qu'elles portent ou transportent, vers un lieu qu'elle connaît bien, situé à 1,5 km au maximum.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation de céleste",
+      "kind": "spell",
+      "level_min": 9,
+      "book": "PHB",
+      "notes": "Un céleste de FP 4 ou moins (FP 5 avec un emplacement de niveau 9)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_lion",
+   "name": "Lion",
+   "name_en": "Lion",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "4d10+4",
+   "hp_base": 26,
+   "speed": {
+    "walk": "15m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 15,
+    "con": 13,
+    "int": 3,
+    "wis": 12,
+    "cha": 8
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3,
+    "Discrétion": 6
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Odorat aiguisé",
+     "description": "Le lion a l'avantage aux jets de Sagesse (Perception) basés sur l'odorat."
+    },
+    {
+     "name": "Tactique de groupe",
+     "description": "Le lion a l'avantage aux jets d'attaque contre une créature si au moins un de ses alliés se trouve à 1,5 m ou moins de la créature et n'est pas neutralisé."
+    },
+    {
+     "name": "Bond",
+     "description": "Si le lion se déplace d'au moins 6 m en ligne droite vers une créature puis la touche avec une attaque de griffes lors du même tour, la cible doit réussir un jet de sauvegarde de Force DD 13, sans quoi elle tombe à terre. Si la cible est à terre, le lion peut effectuer une attaque de morsure contre elle par une action bonus."
+    },
+    {
+     "name": "Saut avec élan",
+     "description": "Avec 3 m d'élan, le lion peut sauter jusqu'à 7,5 m en longueur."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 7 (1d8+3) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d8+3",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffe",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 6 (1d6+3) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d6+3",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_magmatique",
+   "name": "Magmatique",
+   "name_en": "Magmin",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Élémentaire",
+   "size": "P",
+   "alignment": "chaotique neutre",
+   "cr": "1/2",
+   "ac": 14,
+   "ac_note": "armure naturelle",
+   "hp_formula": "2d6+2",
+   "hp_base": 9,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 7,
+    "dex": 15,
+    "con": 12,
+    "int": 8,
+    "wis": 11,
+    "cha": 10
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [
+    "contondant, perforant et tranchant d'attaques non magiques"
+   ],
+   "damage_immunities": [
+    "feu"
+   ],
+   "condition_immunities": [],
+   "languages": "Igné",
+   "traits": [
+    {
+     "name": "Explosion mortelle",
+     "description": "Lorsque le magmatique meurt, il explose en une gerbe de feu et de magma. Chaque créature située à 3 m ou moins de lui doit effectuer un jet de sauvegarde de Dextérité DD 11. Elle subit 7 (2d6) dégâts de feu en cas d'échec, ou la moitié de ces dégâts en cas de réussite. Les objets inflammables de la zone qui ne sont ni portés ni transportés s'embrasent."
+    },
+    {
+     "name": "Illumination ardente",
+     "description": "Par une action bonus, le magmatique peut s'embraser ou éteindre ses flammes. Lorsqu'il est embrasé, il émet une lumière vive dans un rayon de 3 m et une lumière faible sur 3 m supplémentaires."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Contact",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 7 (2d6) dégâts feuSi la cible est une créature ou un objet inflammable, elle s'embrase. Jusqu'à ce qu'une créature utilise une action pour éteindre le feu, la cible subit 3 (1d6) dégâts de feu à la fin de chacun de ses tours.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "2d6",
+     "damage_type": "Feu",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'élémentaires mineurs",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "PHB",
+      "notes": "Élémentaires : 1 FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8)."
+     },
+     {
+      "name": "Invocation d'élémentaire",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Un élémentaire de FP 5 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_mille_pattes_geant",
+   "name": "Mille-pattes géant",
+   "name_en": "Giant Centipede",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "P",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 13,
+   "ac_note": "armure naturelle",
+   "hp_formula": "1d6+1",
+   "hp_base": 4,
+   "speed": {
+    "walk": "9m",
+    "climb": "9m"
+   },
+   "stats": {
+    "str": 5,
+    "dex": 14,
+    "con": 12,
+    "int": 1,
+    "wis": 7,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision aveugle 9 m",
+   "passive_perception": 8,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 4 (1d4+2) dégâts perforant, et la cible doit réussir un jet de sauvegarde de Constitution DD 11, sans quoi elle subit 10 (3d6) dégâts de poison. Si les dégâts de poison font tomber la cible à 0 point de vie, elle est stabilisée mais empoisonnée pendant 1 heure, même après avoir récupéré des points de vie, et elle est paralysée tant qu'elle est empoisonnée de cette façon.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d4+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_ours_noir",
+   "name": "Ours noir",
+   "name_en": "Black Bear",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 11,
+   "ac_note": "armure naturelle",
+   "hp_formula": "3d8+6",
+   "hp_base": 19,
+   "speed": {
+    "walk": "12m",
+    "climb": "9m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 10,
+    "con": 14,
+    "int": 2,
+    "wis": 12,
+    "cha": 7
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Odorat aiguisé",
+     "description": "L'ours a l'avantage aux jets de Sagesse (Perception) basés sur l'odorat."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "L'ours effectue deux attaques : une de morsure et une de griffes.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 5 (1d6+2) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d6+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffes",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 7 (2d4+2) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "2d4+2",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_pegase",
+   "name": "Pégase",
+   "name_en": "Pegasus",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Céleste",
+   "size": "G",
+   "alignment": "chaotique bon",
+   "cr": "2",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "7d10+21",
+   "hp_base": 59,
+   "speed": {
+    "walk": "18m",
+    "fly": "27m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 15,
+    "con": 16,
+    "int": 10,
+    "wis": 15,
+    "cha": 13
+   },
+   "saves": {
+    "dex": 4,
+    "wis": 4,
+    "cha": 3
+   },
+   "skills": {
+    "Perception": 6
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 16,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Comprend céleste, commun, elfique, et sylvestre mais ne peut pas parler",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Sabots",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 11 (2d6+4) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "2d6+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation de céleste",
+      "kind": "spell",
+      "level_min": 7,
+      "book": "PHB",
+      "notes": "Un céleste de FP 4 ou moins (FP 5 avec un emplacement de niveau 9)."
+     },
+     {
+      "name": "Appel de destrier supérieur",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "XGtE",
+      "notes": "Destrier (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_pieuvre_geante",
+   "name": "Pieuvre géante",
+   "name_en": "Giant Octopus",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1",
+   "ac": 11,
+   "ac_note": "",
+   "hp_formula": "8d10+8",
+   "hp_base": 52,
+   "speed": {
+    "walk": "3m",
+    "swim": "18m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 13,
+    "con": 13,
+    "int": 4,
+    "wis": 10,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 4,
+    "Discrétion": 5
+   },
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 14,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Apnée",
+     "description": "Hors de l'eau, la pieuvre peut retenir sa respiration pendant 1 heure."
+    },
+    {
+     "name": "Camouflage sous-marin",
+     "description": "La pieuvre a l'avantage aux jets de Dextérité (Discrétion) effectués sous l'eau."
+    },
+    {
+     "name": "Respiration aquatique",
+     "description": "La pieuvre ne peut respirer que sous l'eau."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Tentacules",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 4,5 m. Touché : 10 (2d6+3) dégâts contondantSi la cible est une créature, elle est agrippée (évasion DD 16). Jusqu'à la fin de cette prise, la cible est entravée, et la pieuvre ne peut pas utiliser ses tentacules contre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "4,5m",
+     "damage_dice": "2d6+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Nuage d'encre (se recharge après un repos court ou long)",
+     "description": "Un nuage d'encre de 20 de rayon se répand tout autour de la pieuvre si elle se trouve sous l'eau. La zone est à visibilité nulle pendant 1 minute, mais un fort courant peut disperser l'encre. Après avoir libéré l'encre, la pieuvre peut effectuer l'action Foncer par une action bonus.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_plesiosaure",
+   "name": "Plésiosaure",
+   "name_en": "Plesiosaurus (Dinosaur)",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 13,
+   "ac_note": "armure naturelle",
+   "hp_formula": "8d10+24",
+   "hp_base": 68,
+   "speed": {
+    "walk": "6m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 15,
+    "con": 16,
+    "int": 2,
+    "wis": 12,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3,
+    "Discrétion": 4
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Apnée",
+     "description": "Le plésiosaure peut retenir sa respiration pendant 1 heure."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 3 m. Touché : 14 (3d6+4) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "3m",
+     "damage_dice": "3d6+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_requin_chasseur",
+   "name": "Requin chasseur",
+   "name_en": "Hunter Shark",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 12,
+   "ac_note": "armure naturelle",
+   "hp_formula": "6d10+12",
+   "hp_base": 45,
+   "speed": {
+    "walk": "0m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 13,
+    "con": 15,
+    "int": 1,
+    "wis": 10,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 2
+   },
+   "senses": "vision aveugle 9 m",
+   "passive_perception": 12,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Frénésie sanguinaire",
+     "description": "Le requin a l'avantage aux jets d'attaque au corps à corps contre toute créature qui n'a pas tous ses points de vie."
+    },
+    {
+     "name": "Respiration aquatique",
+     "description": "Le requin ne peut respirer que sous l'eau."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 13 (2d8+4) dégâts perforantPlus petit que le requin géant mais plus grand et plus féroce que le requin de récif, le requin chasseur hante les eaux profondes. Il chasse généralement seul, mais plusieurs requins chasseurs peuvent se nourrir dans une même zone. Un requin chasseur adulte mesure de 15 à 6 m de long.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "2d8+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_requin_de_recif",
+   "name": "Requin de récif",
+   "name_en": "Reef Shark",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/2",
+   "ac": 12,
+   "ac_note": "armure naturelle",
+   "hp_formula": "4d8+4",
+   "hp_base": 22,
+   "speed": {
+    "walk": "0m",
+    "swim": "12m"
+   },
+   "stats": {
+    "str": 14,
+    "dex": 13,
+    "con": 13,
+    "int": 1,
+    "wis": 10,
+    "cha": 4
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 2
+   },
+   "senses": "vision aveugle 9 m",
+   "passive_perception": 12,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Tactique de groupe",
+     "description": "Le requin a l'avantage aux jets d'attaque contre une créature si au moins un de ses alliés se trouve à 1,5 m ou moins de la créature et n'est pas neutralisé."
+    },
+    {
+     "name": "Respiration aquatique",
+     "description": "Le requin ne peut respirer que sous l'eau."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 6 (1d8+2) dégâts perforantPlus petits que les requins géants et les requins chasseurs, les requins de récif vivent dans les eaux peu profondes et les récifs coralliens, où ils se rassemblent en petites meutes pour chasser. Un spécimen adulte mesure de 6 à 3 m de long.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d8+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_rhinoceros",
+   "name": "Rhinocéros",
+   "name_en": "Rhinoceros",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 11,
+   "ac_note": "armure naturelle",
+   "hp_formula": "6d10+12",
+   "hp_base": 45,
+   "speed": {
+    "walk": "12m"
+   },
+   "stats": {
+    "str": 21,
+    "dex": 8,
+    "con": 15,
+    "int": 2,
+    "wis": 12,
+    "cha": 6
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 11,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si le rhinocéros se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de corne lors du même tour, la cible subit 9 (2d8) dégâts contondants supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 15, sans quoi elle tombe à terre."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup de défenses",
+     "description": "Attaque d'arme au corps à corps : +7 au toucher, allonge 1,5 m. Touché : 14 (2d8+5) dégâts contondant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 7,
+     "range": "1,5m",
+     "damage_dice": "2d8+5",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     },
+     {
+      "name": "Appel de destrier supérieur",
+      "kind": "spell",
+      "level_min": 4,
+      "book": "XGtE",
+      "notes": "Destrier (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_sanglier_geant",
+   "name": "Sanglier géant",
+   "name_en": "Giant Boar",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 12,
+   "ac_note": "armure naturelle",
+   "hp_formula": "5d10+15",
+   "hp_base": 42,
+   "speed": {
+    "walk": "12m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 10,
+    "con": 16,
+    "int": 2,
+    "wis": 7,
+    "cha": 5
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 8,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Charge",
+     "description": "Si le sanglier se déplace d'au moins 6 m en ligne droite vers une cible puis la touche avec une attaque de défenses lors du même tour, la cible subit 7 (2d6) dégâts tranchants supplémentaires. Si la cible est une créature, elle doit réussir un jet de sauvegarde de Force DD 13, sans quoi elle tombe à terre."
+    },
+    {
+     "name": "Acharnement (se recharge après un repos court ou long)",
+     "description": "Si le sanglier subit 10 dégâts ou moins qui devraient le faire tomber à 0 point de vie, il tombe à 1 point de vie à la place."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Défenses",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 10 (2d6+3) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "2d6+3",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_serpent_constricteur",
+   "name": "Serpent constricteur",
+   "name_en": "Constrictor Snake",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "2d10+2",
+   "hp_base": 13,
+   "speed": {
+    "walk": "9m",
+    "swim": "9m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 14,
+    "con": 12,
+    "int": 1,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "vision aveugle 3 m",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 5 (1d6+2) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d6+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Constriction",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 6 (1d8+2) dégâts contondant, et la cible est agrippée (évasion DD 14). Jusqu'à la fin de cette prise, la créature est entravée, et le serpent ne peut pas étreindre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "1d8+2",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_serpent_constricteur_geant",
+   "name": "Serpent constricteur géant",
+   "name_en": "Giant Constrictor Snake",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "TG",
+   "alignment": "sans alignement",
+   "cr": "2",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "8d12+8",
+   "hp_base": 60,
+   "speed": {
+    "walk": "9m",
+    "swim": "9m"
+   },
+   "stats": {
+    "str": 19,
+    "dex": 14,
+    "con": 12,
+    "int": 1,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 2
+   },
+   "senses": "vision aveugle 3 m",
+   "passive_perception": 12,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 3 m. Touché : 11 (2d6+4) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "3m",
+     "damage_dice": "2d6+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Constriction",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 13 (2d8+4) dégâts contondant, et la cible est agrippée (évasion DD 16). Jusqu'à la fin de cette prise, la créature est entravée, et le serpent ne peut pas étreindre une autre cible.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "2d8+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_serpent_venimeux_geant",
+   "name": "Serpent venimeux géant",
+   "name_en": "Giant Poisonous Snake",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "M",
+   "alignment": "sans alignement",
+   "cr": "1/4",
+   "ac": 14,
+   "ac_note": "",
+   "hp_formula": "2d8+2",
+   "hp_base": 11,
+   "speed": {
+    "walk": "9m",
+    "swim": "9m"
+   },
+   "stats": {
+    "str": 10,
+    "dex": 18,
+    "con": 13,
+    "int": 2,
+    "wis": 10,
+    "cha": 3
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 2
+   },
+   "senses": "vision aveugle 3 m",
+   "passive_perception": 12,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 3 m. Touché : 6 (1d4+4) dégâts perforant, et la cible doit effectuer un jet de sauvegarde de Constitution DD 11. Elle subit 10 (3d6) dégâts de poison en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "3m",
+     "damage_dice": "1d4+4",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_tigre",
+   "name": "Tigre",
+   "name_en": "Tiger",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "sans alignement",
+   "cr": "1",
+   "ac": 12,
+   "ac_note": "",
+   "hp_formula": "5d10+10",
+   "hp_base": 37,
+   "speed": {
+    "walk": "12m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 15,
+    "con": 14,
+    "int": 3,
+    "wis": 12,
+    "cha": 8
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3,
+    "Discrétion": 6
+   },
+   "senses": "vision dans le noir 18 m",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "—",
+   "traits": [
+    {
+     "name": "Odorat aiguisé",
+     "description": "Le tigre a l'avantage aux jets de Sagesse (Perception) basés sur l'odorat."
+    },
+    {
+     "name": "Bond",
+     "description": "Si le tigre se déplace d'au moins 6 m en ligne droite vers une créature puis la touche avec une attaque de griffes lors du même tour, la cible doit réussir un jet de sauvegarde de Force DD 13, sans quoi elle tombe à terre. Si la cible est à terre, le tigre peut effectuer une attaque de morsure contre elle par une action bonus."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 8 (1d10+3) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d10+3",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffe",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m. Touché : 7 (1d8+3) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1,5m",
+     "damage_dice": "1d8+3",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_vautour_geant",
+   "name": "Vautour géant",
+   "name_en": "Giant Vulture",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Bête",
+   "size": "G",
+   "alignment": "neutre mauvais",
+   "cr": "1",
+   "ac": 10,
+   "ac_note": "",
+   "hp_formula": "3d10+6",
+   "hp_base": 22,
+   "speed": {
+    "walk": "3m",
+    "fly": "18m"
+   },
+   "stats": {
+    "str": 15,
+    "dex": 10,
+    "con": 15,
+    "int": 6,
+    "wis": 12,
+    "cha": 7
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 3
+   },
+   "senses": "Aucun sens particulier",
+   "passive_perception": 13,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Comprend commun mais ne peut pas parler",
+   "traits": [
+    {
+     "name": "Vue et odorat aiguisés",
+     "description": "Le vautour a l'avantage aux jets de Sagesse (Perception) basés sur la vue ou l'odorat."
+    },
+    {
+     "name": "Tactique de groupe",
+     "description": "Le vautour a l'avantage aux jets d'attaque contre une créature si au moins un de ses alliés se trouve à 1,5 m ou moins de la créature et n'est pas neutralisé."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le vautour effectue deux attaques : une de bec et une de serres.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Bec",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 7 (2d4+2) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "2d4+2",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Serres",
+     "description": "Attaque d'arme au corps à corps : +4 au toucher, allonge 1,5 m. Touché : 9 (2d6+2) dégâts tranchantLe vautour géant est doté d'une intelligence développée et d'un penchant malveillant. Contrairement à ses cousins plus petits, il attaque une créature blessée pour hâter sa fin. On a vu des vautours géants suivre pendant des jours une créature assoiffée et affamée pour savourer ses souffrances.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 4,
+     "range": "1,5m",
+     "damage_dice": "2d6+2",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'animaux",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  },
+  {
+   "id": "srd_xorn",
+   "name": "Xorn",
+   "name_en": "Xorn",
+   "entity_type": "summons",
+   "source": "SRD",
+   "category": "conjured",
+   "type": "Élémentaire",
+   "size": "M",
+   "alignment": "neutre",
+   "cr": "5",
+   "ac": 19,
+   "ac_note": "armure naturelle",
+   "hp_formula": "7d8+42",
+   "hp_base": 73,
+   "speed": {
+    "walk": "6m",
+    "burrow": "6m"
+   },
+   "stats": {
+    "str": 17,
+    "dex": 10,
+    "con": 22,
+    "int": 11,
+    "wis": 10,
+    "cha": 11
+   },
+   "saves": {},
+   "skills": {
+    "Perception": 6,
+    "Discrétion": 3
+   },
+   "senses": "vision dans le noir 18 m, perception des vibrations 18 m",
+   "passive_perception": 16,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [
+    "perforant et tranchant d'attaques non magiques qui ne sont pas en adamantium"
+   ],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Terreux",
+   "traits": [
+    {
+     "name": "Glissement de terrain",
+     "description": "Le xorn peut creuser à travers la terre et la pierre non travaillées et non magiques. Ce faisant, il ne perturbe pas la matière qu'il traverse."
+    },
+    {
+     "name": "Camouflage minéral",
+     "description": "Le xorn a l'avantage aux jets de Dextérité (Discrétion) effectués pour se cacher en terrain rocheux."
+    },
+    {
+     "name": "Détection des trésors",
+     "description": "Le xorn peut localiser précisément, grâce à son odorat, les métaux et pierres précieux, comme les pièces et les gemmes, situés à 18 m ou moins de lui."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Attaques multiples",
+     "description": "Le xorn effectue trois attaques de griffes et une attaque de morsure.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "none",
+     "attack_bonus": null,
+     "range": "",
+     "damage_dice": "",
+     "damage_type": "",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Griffe",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 6 (1d6+3) dégâts tranchant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "1d6+3",
+     "damage_type": "Tranchant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    },
+    {
+     "name": "Morsure",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m. Touché : 13 (3d6+3) dégâts perforant.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1,5m",
+     "damage_dice": "3d6+3",
+     "damage_type": "Perforant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Invocation d'élémentaire",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Un élémentaire de FP 5 ou moins (FP plus élevé avec un emplacement supérieur)."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, jusqu'à 1 heure",
+    "control": "Amicales envers le lanceur et ses compagnons, initiative de groupe, obéissent aux ordres verbaux."
+   },
+   "scaling": null
+  }
+ ],
+ "liens_sources": {
+  "chameau": [
+   {
+    "name": "Appel de destrier",
+    "kind": "spell",
+    "level_min": 2,
+    "book": "PHB",
+    "notes": "Esprit (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ],
+  "cheval_guerre": [
+   {
+    "name": "Invocation d'animaux",
+    "kind": "spell",
+    "level_min": 3,
+    "book": "PHB",
+    "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+   },
+   {
+    "name": "Appel de destrier",
+    "kind": "spell",
+    "level_min": 2,
+    "book": "PHB",
+    "notes": "Esprit (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ],
+  "cheval_selle": [
+   {
+    "name": "Invocation d'animaux",
+    "kind": "spell",
+    "level_min": 3,
+    "book": "PHB",
+    "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+   }
+  ],
+  "cheval_trait": [
+   {
+    "name": "Invocation d'animaux",
+    "kind": "spell",
+    "level_min": 3,
+    "book": "PHB",
+    "notes": "Esprits fées sous forme de bêtes : 1 bête FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (nombre ×2 au niveau 5, ×3 au niveau 7, ×4 au niveau 9). Disparaissent à 0 PV."
+   }
+  ],
+  "loup_sanguinaire": [
+   {
+    "name": "Appel de destrier supérieur",
+    "kind": "spell",
+    "level_min": 4,
+    "book": "XGtE",
+    "notes": "Destrier (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ],
+  "lutin": [
+   {
+    "name": "Invocation d'êtres des bois",
+    "kind": "spell",
+    "level_min": 4,
+    "book": "PHB",
+    "notes": "Fées : 1 FP 2, 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8)."
+   },
+   {
+    "name": "Invocation de fée",
+    "kind": "spell",
+    "level_min": 6,
+    "book": "PHB",
+    "notes": "Une fée de FP 6 ou moins (FP plus élevé avec un emplacement supérieur)."
+   }
+  ],
+  "matin": [
+   {
+    "name": "Appel de destrier",
+    "kind": "spell",
+    "level_min": 2,
+    "book": "PHB",
+    "notes": "Esprit (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ],
+  "poney": [
+   {
+    "name": "Appel de destrier",
+    "kind": "spell",
+    "level_min": 2,
+    "book": "PHB",
+    "notes": "Esprit (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ],
+  "quasit": [
+   {
+    "name": "Convocation de démons mineurs",
+    "kind": "spell",
+    "level_min": 3,
+    "book": "XGtE",
+    "notes": "Démons tirés au hasard : 2 FP 1, 4 FP 1/2 ou 8 FP 1/4 (×2 au niveau 6, ×3 au niveau 8). Hostiles si le cercle de sang est franchi."
+   }
+  ],
+  "tigre_dents_sabre": [
+   {
+    "name": "Appel de destrier supérieur",
+    "kind": "spell",
+    "level_min": 4,
+    "book": "XGtE",
+    "notes": "Destrier (céleste, fée ou fiélon) sous la forme choisie ; Intelligence 6, comprend une langue."
+   }
+  ]
+ }
+}

@@ -41,7 +41,7 @@ def window(eng):
 
 class EngineTests(unittest.TestCase):
     def test_twelve_slots_and_kinds(self):
-        self.assertEqual(len(SLOTS), 12)
+        self.assertEqual(len(SLOTS), 14)                 # v53 : + case Instrument ; v54 : + case Vêtements
         self.assertEqual(item_slot_kind(DB.magic_items.get("Bottes elfiques"), "Bottes elfiques"), "bottes")
         self.assertEqual(item_slot_kind(DB.magic_items.get("Cape elfique"), "Cape elfique"), "cape")
         self.assertEqual(item_slot_kind({"type": "Baguette"}, "Baguette de projectiles magiques"), "")
@@ -60,6 +60,7 @@ class EngineTests(unittest.TestCase):
         boots = of_kind("bottes", 2)
         for b in boots:
             eng.add_magic_item(b)
+            eng.ch.objets_magiques[-1]["equipe"] = True          # ancienne sauvegarde : tout « équipé »
         eng.normalize()
         self.assertEqual(eng.paperdoll()["bottes"]["nom"], boots[0])
         self.assertIn("2 objets « bottes » équipés pour 1 emplacement.", eng.warnings())
@@ -74,6 +75,7 @@ class EngineTests(unittest.TestCase):
         rings = of_kind("anneau", 3)
         for r in rings:
             eng.add_magic_item(r)
+            eng.ch.objets_magiques[-1]["equipe"] = True          # ancienne sauvegarde : tout « équipé »
         eng.normalize()
         doll = eng.paperdoll()
         self.assertEqual((doll["anneau_1"]["nom"], doll["anneau_2"]["nom"]), (rings[0], rings[1]))
