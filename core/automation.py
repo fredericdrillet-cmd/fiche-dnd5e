@@ -80,8 +80,8 @@ class AutomationMixin:
     # ------------------------------------------------------------------ objets magiques
     def item_automation(self, name: str, entry: dict | None = None) -> dict:
         from . import mechanics as M
-        item = self.magic_item(name) or {}
         entry = entry or next((e for e in self.ch.objets_magiques if e.get("nom") == name), None) or {"nom": name}
+        item = (self.entry_item(entry) if entry.get("nom") == name else {}) or self.magic_item(name) or {}
         desc = item.get("description", "") or ""
         auto: list[str] = []
         m = dict(M.item_mech(name) or M.item_mech(item.get("comme", "") or "-"))

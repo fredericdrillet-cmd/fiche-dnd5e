@@ -59,6 +59,7 @@ class OnHitTests(unittest.TestCase):
 
     def test_per_turn_riders_once(self):
         eng = sheet("Rôdeur", 5, "Chasseur")
+        eng.start_combat()                                 # v54 : une fois par tour en combat seulement
         opts = eng.on_hit_options(eng.ch.armes_cac[0])
         eng.apply_on_hit(opts, ["tueur_colosses"])
         self.assertNotIn("tueur_colosses", self.keys(eng))

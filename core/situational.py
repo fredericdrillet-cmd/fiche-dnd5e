@@ -48,7 +48,8 @@ def _condition(orig: str, start: int) -> str:
     rest = orig[start:]
     m = _CUT.search(_fold(rest))
     cond = rest[:m.start()] if m else rest
-    return cond.strip(" ,.;:").rstrip(")").strip()
+    cond = cond.strip(" ,.;:").rstrip(")").strip()
+    return cond + ")" if cond.count("(") > cond.count(")") else cond   # v54 : parenthèse refermée
 
 
 def _is_condition(text: str) -> bool:
@@ -67,7 +68,7 @@ def parse_situational(text: str, source: str) -> list[dict]:
         f = _fold(orig)
         for mt in re.finditer(r"(?<!des)avantage (?:a |aux |sur |pour |lors des? |a vos |a tous les |a tout )", f):
             head = f[:mt.start()]
-            if not re.search(r"\bvous\b", head) or any(w in f for w in ACTIVE):
+            if not re.search(r"\bvous\b", head) or any(w in f.replace("vous etes la cible", "") for w in ACTIVE):
                 continue
             pre = re.search(r"(tant que [^,]+|lorsque vous [^,]+|quand vous [^,]+|si vous [^,]+),", head)
             precond = orig[pre.start(1):pre.end(1)].strip() if pre else ""

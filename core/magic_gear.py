@@ -26,6 +26,7 @@ from typing import Optional
 from .rules import norm
 
 GEAR_TIER = re.compile(r"^(Arme|Armure|Bouclier|Munition) \+(\d)$")
+NAMED_TIER = re.compile(r"(?<![\w,])\+([1-3])\b(?!\s*,)")
 CATEGORY_WORDS = {"legere": "légère", "intermediaire": "intermédiaire", "lourde": "lourde"}
 ECONOMY_PATTERNS = [
     ("Réaction", re.compile(r"\br[ée]action\b", re.I)),
@@ -192,6 +193,9 @@ class MagicGearMixin:
             return int(m.group(2))
         if item.get("variable") and entry:
             return int(entry.get("bonus") or 1)
+        named = NAMED_TIER.search(item.get("nom", ""))    # v54 : « Reszur (dague +1) », « Bouclier +1 à pignon »
+        if named and not item.get("variable"):
+            return int(named.group(1))
         if self.magic_gear_kind(item) in ("armure", "bouclier"):
             return int(item.get("ca") or 0)
         return text_weapon_bonus(item)                   # v53 : Épée vorpale, Vengeresse sacrée… (+N du texte)

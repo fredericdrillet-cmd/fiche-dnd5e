@@ -126,6 +126,7 @@ class TurnMixin:
         self.ch.reaction_utilisee = ""
         self.ch.tour_attaques = 0
         self.ch.tour_deplacement = 0.0
+        self.ch.tour_utilises = []
 
     def turn_state(self) -> dict:
         self.relax_economy()

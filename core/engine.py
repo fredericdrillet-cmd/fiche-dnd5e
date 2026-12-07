@@ -1709,6 +1709,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if sharp:
             flat += sharp
             terms.append(("Huile d'affûtage", sharp))
+        if norm(self._slot_magic(slot)[1].get("nom", "")).startswith("lame sanguinaire"):   # v54 : + mod. Con (min 1)
+            blood = max(1, self.mod("Constitution"))
+            flat += blood
+            terms.append(("Lame sanguinaire (Con)", blood))
         if offhand:
             notes.append("Main secondaire : modificateur {} aux dégâts{}".format(
                 "ajouté (style Combat à deux armes)" if twf and mod > 0 else

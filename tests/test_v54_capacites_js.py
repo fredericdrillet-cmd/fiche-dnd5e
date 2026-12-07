@@ -178,6 +178,7 @@ class OnHitTests(unittest.TestCase):
     def test_frappe_etourdissante_2014_et_2024(self):
         for ed, word in (("2014", "fin de votre prochain tour"), ("2024", "début de votre prochain tour")):
             eng = make("Moine", 6, ed=ed)
+            eng.start_combat()                             # v54 : une fois par tour en combat seulement
             opts = eng.on_hit_options({"nom": "Mains nues"})
             o = next(x for x in opts if x["key"] == "frappe_etourdissante")
             self.assertEqual(o["save"]["dd"], 8 + eng.prof + eng.mod("Sagesse"))

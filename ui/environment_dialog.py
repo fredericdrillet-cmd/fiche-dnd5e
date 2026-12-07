@@ -52,7 +52,9 @@ class EnvironmentDialog(QDialog):
         self.slow.setVisible(bool(red))
         self.slow.setChecked(bool(red))
         lay.addWidget(self.slow)
-        self.feather = QCheckBox("Feuille morte (sort) : aucun dégât")
+        ring = self.eng.feather_fall_item() if hasattr(self.eng, "feather_fall_item") else ""
+        self.feather = QCheckBox("{} : aucun dégât".format(ring) if ring else "Feuille morte (sort) : aucun dégât")
+        self.feather.setChecked(bool(ring))               # v54 : Anneau de feuille morte porté
         lay.addWidget(self.feather)
         self.fall_btn = QPushButton("🎲 Lancer les dégâts de chute")
         self.fall_btn.clicked.connect(self._on_fall)

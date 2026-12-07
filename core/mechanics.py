@@ -268,6 +268,9 @@ POTION_RULES = [   # (fragment de nom normalisé, action) — l'ordre compte
     ("affutage", ("affutage", None)), ("puissance maximale", ("effet", "potion_puissance_max")),
     ("possibilites", ("possibilites", None)), ("majeste des dragons", ("dragon", None)),
     ("jouvence", ("jouvence", None)), ("longevite", ("jouvence", None)),
+    ("manuel d'exercices physiques", ("livre", "Force")), ("manuel de vitalite", ("livre", "Constitution")),
+    ("manuel de vivacite", ("livre", "Dextérité")), ("traite d'autorite et d'influence", ("livre", "Charisme")),
+    ("traite de comprehension", ("livre", "Sagesse")), ("traite de perspicacite", ("livre", "Intelligence")),
     ("guerison supreme", ("soin", "10d4+20")), ("guerison superieure", ("soin", "8d4+8")),
     ("guerison majeure", ("soin", "4d4+4")), ("guerison", ("soin", "2d4+2")),
     # v53 : noms « Potion de soins … » (traduction 2024, objets saisis à la main)
@@ -292,7 +295,12 @@ POTION_RULES = [   # (fragment de nom normalisé, action) — l'ordre compte
 
 def is_consumable(name: str) -> bool:
     n = norm(name)
-    return n.startswith(("potion", "philtre", "elixir", "huile", "antitox")) or "antidote" in n
+    return n.startswith(("potion", "philtre", "elixir", "huile", "antitox")) or "antidote" in n or \
+        n.startswith(BOOKS)                                # v54 : manuels et traités (+2 à une caractéristique)
+
+
+BOOKS = ("manuel d'exercices physiques", "manuel de vitalite", "manuel de vivacite",
+         "traite d'autorite et d'influence", "traite de comprehension", "traite de perspicacite")
 
 
 def potion_action(name: str):

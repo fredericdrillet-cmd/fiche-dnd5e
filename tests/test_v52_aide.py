@@ -165,6 +165,7 @@ class OnHitTests(unittest.TestCase):
     def test_options_nothing_checked_and_costs(self):
         for ed in ("2014", "2024"):
             rogue = _sheet("Roublard", 5, ed)
+            rogue.start_combat()                               # v54 : une fois par tour en combat seulement
             rapier = {"nom": "Rapière", "bonus": 0, "maitrise": None}
             opts = rogue.on_hit_options(rapier, [("Marque du chasseur", "1d6")])
             self.assertEqual([o["key"] for o in opts], ["rider:0", "sournoise"])

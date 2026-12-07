@@ -104,6 +104,7 @@ class NickTests(unittest.TestCase):
 class CleaveTests(unittest.TestCase):
     def test_enchainement(self):
         e = mk()
+        e.start_combat()                                   # v54 : une fois par tour en combat seulement
         axe = next(n for n, w in e.db.weapons.items() if w.get("botte") == "Enchaînement" and w.get("type") == "cac")
         e.ch.bottes_choisies = [axe]
         slot = weapon(axe)

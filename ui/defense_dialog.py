@@ -119,9 +119,12 @@ class DefenseDialog(QDialog):
         ca = self.eng.attack_check(0, False, cover or 0)["ca"] + self.ca_bonus
         total = self.atk.value() - self.malus
         hit = self.touches()
-        self.hit_label.setText("Votre CA : {} — jet {}{} : {}".format(
+        armor = self.eng.crit_immunity_item() if self.crit.isChecked() and hasattr(self.eng, "crit_immunity_item") \
+            else ""
+        self.hit_label.setText("Votre CA : {} — jet {}{} : {}{}".format(
             ca, total, " (−{} réaction)".format(self.malus) if self.malus else "",
-            "<b>l'attaque touche</b>" if hit else "<b>l'attaque rate</b>"))
+            "<b>l'attaque touche</b>" if hit else "<b>l'attaque rate</b>",
+            " — {} : coup normal, l'attaquant ne double pas ses dés".format(armor) if armor and hit else ""))
         after, notes = self.final_damage()
         self.dmg_label.setText("Vous perdrez {} PV{}".format(after, " ({})".format(notes) if notes else ""))
         self.miss_btn.setVisible(not hit)

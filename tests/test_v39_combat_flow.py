@@ -100,6 +100,7 @@ class ClassTilesTests(unittest.TestCase):
 
     def test_sneak_attack_once_per_turn_with_finesse(self):
         eng = make("Roublard", 5, Dextérité=4)
+        eng.start_combat()                                 # v54 : « une fois par tour » ne vaut qu'en combat
         weapons(eng, "Massue")
         self.assertFalse(tiles(eng)["classe:sournoise"]["disponible"])
         weapons(eng, "Rapière")

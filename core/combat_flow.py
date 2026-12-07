@@ -278,6 +278,8 @@ class CombatFlowMixin:
         return self.main_hand_slot() or self.ranged_slot() or self.unarmed_slot()
 
     def per_turn_used(self, aid: str) -> bool:
+        if not self.in_combat():                         # v54 : hors combat, pas de tour — « une fois par tour » libre
+            return False
         return aid in (self.ch.tour_utilises or [])
 
     def mark_per_turn(self, aid: str) -> None:

@@ -476,6 +476,23 @@ class ExtrasMixin:
 
     LONG_POTION_EFFECTS = ("fragments_possibilite",)     # v54 : 8 heures, survivent à un repos court
 
+    def worn_item(self, *prefixes: str) -> str:
+        """v54 : nom d'un objet magique actif (équipé, harmonisé si besoin) dont le nom commence par un préfixe."""
+        for a in self.active_magic_items():
+            if norm(a["item"].get("nom", "")).startswith(tuple(norm(p) for p in prefixes)):
+                return a["item"]["nom"]
+        return ""
+
+    def feather_fall_item(self) -> str:
+        """Anneau de feuille morte porté, ou Jeton plume transporté (« lorsque le jeton est sur vous »)."""
+        token = next((e["nom"] for e in self.ch.objets_magiques if norm(e.get("nom", "")).startswith("jeton plume")),
+                     "")
+        return self.worn_item("Anneau de feuille morte") or token
+
+    def crit_immunity_item(self) -> str:
+        """v54 : Armure d'adamantium — un coup critique contre vous devient un coup normal."""
+        return self.worn_item("Armure d'adamantium")
+
     def sharpenable_weapons(self) -> list[str]:
         """v54 : armes équipées tranchantes ou perforantes (cibles de l'huile d'affûtage)."""
         out = []
@@ -647,6 +664,10 @@ class ExtrasMixin:
                 msg += "transformé en dragon adulte{} pendant 1 heure — statistiques du dragon (MJ){}".format(
                     " " + colour.lower() if colour else "",
                     ", immunité aux dégâts {}".format(M.DAMAGE_TYPES[dtype][0]) if dtype else "")
+        elif kind == "livre":                              # v54 : manuels et traités — +2, maximum relevé de 2
+            self.ch.bonus_divers[arg] = int(self.ch.bonus_divers.get(arg, 0) or 0) + 2
+            msg += "après 48 heures d'étude, {} +2 (maximum relevé de 2) ; le livre perd sa magie pour un " \
+                   "siècle".format(arg)
         elif kind == "jouvence":                           # v54 : -(1d6+6) ans, risque cumulatif de vieillir
             msg += self.drink_youth_elixir(rng, roll)
         else:
@@ -1004,6 +1025,8 @@ class ExtrasMixin:
             return None
         sides = R.die_sides(die)
         roll = roll if roll is not None else (rng or random).randint(1, sides)
+        if self.worn_item("Perceur"):                   # v54 : Perceur — maximum de chaque dé de vie dépensé
+            roll = sides
         con = self.mod("Constitution")
         floor = max(2, 2 * con) if any(norm(f) == "dur a cuire" for f in self.chosen_feats()) else 0
         gain = max(0, max(roll, floor) + con)            # v54 : Dur à cuire — résultat du dé au moins 2 × Con
