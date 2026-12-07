@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Table D&amp;D 5e — Lobby</title>
+  <meta name="theme-color" content="#16120f">
+  <link rel="icon" href="/static/img/icon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=55">
+</head>
+<body class="lobby-page">
+  <header class="topbar">
+    <h1 class="brand"><span aria-hidden="true">⚔</span> <span id="table-name">Table D&amp;D 5e</span></h1>
+    <div class="top-actions">
+      <span class="net-status" data-state="connexion">connexion</span>
+      <span class="presence" id="presence" title="Joueurs connectés"></span>
+      <button class="btn ghost" id="btn-ident" title="Nom de joueur et code de table">👤 <span id="player-name">Joueur</span></button>
+    </div>
+  </header>
+
+  <!-- Mobile : onglets Personnages / Chat -->
+  <nav class="tabbar lobby-tabs" aria-label="Sections">
+    <button data-ltab="list" class="active"><span class="ti">🛡️</span><span>Personnages</span></button>
+    <button data-ltab="chat"><span class="ti">💬</span><span>Chat</span><b class="badge" hidden>0</b></button>
+  </nav>
+
+  <main class="lobby">
+    <section class="lobby-main" data-lpane="list">
+      <div class="lobby-head">
+        <h2>Personnages de la table</h2>
+        <div class="row">
+          <input type="search" id="filter" placeholder="Filtrer (nom, joueur, classe…)">
+          <button class="btn" id="btn-import">Importer un JSON</button>
+          <button class="btn primary" id="btn-new">＋ Créer un nouveau personnage</button>
+        </div>
+      </div>
+      <div class="char-grid" id="char-grid"><p class="muted">Chargement… (le serveur peut mettre jusqu'à une minute à se réveiller)</p></div>
+    </section>
+    <aside class="lobby-chat" data-lpane="chat" id="lobby-chat"></aside>
+  </main>
+  <input type="file" id="file-import" accept=".json,application/json" hidden>
+
+  <script src="/static/js/common.js?v=55"></script>
+  <script src="/static/js/lobby.js?v=55"></script>
+</body>
+</html>

@@ -25,3 +25,11 @@ desktop.ini
 # Fichiers locaux
 .env
 *.log
+
+# Application web : secrets Firebase (NE JAMAIS COMMITER)
+firebase-key.json
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+.env.*
+!.env.example

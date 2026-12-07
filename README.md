@@ -1,6 +1,8 @@
 # Fiche de personnage & générateur D&D 5e (PyQt6) — version 2
 
-> **Version web** : retirée en v53 (elle n'était plus à jour) ; elle sera reconstruite plus tard sur le moteur `core/`.
+> **Version web multijoueur (v55)** : table en ligne (lobby, fiches détachables, chat et journal de dés communs,
+> PC et mobile) sur le moteur `core/` — FastAPI + WebSockets + Firebase Firestore, hébergée sur Render.
+> Installation, test local et déploiement : voir [README_WEB.md](README_WEB.md).
 
 ## Lancer l'application
 ```bash

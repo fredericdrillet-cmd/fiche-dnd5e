@@ -1,0 +1,8 @@
+# Application WEB multijoueur (Render) : FastAPI + WebSockets + Firestore
+#   pip install -r requirements.txt
+#   uvicorn web.main:app --reload
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+firebase-admin>=6.5,<8
+# Tests de l'API web (TestClient) : facultatif sur le serveur
+httpx>=0.27

@@ -1,0 +1,24 @@
+# Déploiement « Blueprint » Render (offre gratuite) — Render lit ce fichier à la racine du dépôt.
+# Les deux secrets (clé Firebase, code de table) se saisissent dans le tableau de bord Render
+# (sync: false = jamais stockés dans le dépôt).
+services:
+  - type: web
+    name: table-dnd5e
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Une seule instance / un seul worker : le canal temps réel (WebSockets) est en mémoire.
+    startCommand: uvicorn web.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --ws-ping-interval 20 --ws-ping-timeout 30
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: FIREBASE_PROJECT_ID
+        value: dnd-table-5e
+      - key: TABLE_NAME
+        value: "Table D&D 5e"
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: TABLE_CODE
+        sync: false

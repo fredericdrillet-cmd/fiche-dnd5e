@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fiche — Table D&amp;D 5e</title>
+  <meta name="theme-color" content="#16120f">
+  <link rel="icon" href="/static/img/icon.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=55">
+</head>
+<body class="sheet-page">
+  <header class="topbar sheet-top">
+    <a class="btn ghost back" href="/" id="back" title="Retour au lobby">← <span class="desktop-only">Lobby</span></a>
+    <div class="top-title">
+      <strong id="top-name">Chargement…</strong>
+      <small id="top-sub"></small>
+    </div>
+    <button class="hp-pill mobile-only" id="top-hp" data-act="hp-quick" aria-label="Points de vie">—</button>
+    <div class="top-actions">
+      <span class="net-status" data-state="connexion">connexion</span>
+      <button class="btn desktop-only not-detached" data-act="detach" title="Ouvrir cette fiche dans une fenêtre indépendante (multi-écran)">⧉ Détacher la fiche</button>
+      <button class="btn ghost" id="btn-ident" title="Nom de joueur et code de table">👤 <span id="player-name" class="desktop-only">Joueur</span></button>
+    </div>
+  </header>
+
+  <div class="sheet-layout">
+    <nav class="side-nav desktop-only not-detached" id="side-nav" aria-label="Navigation"></nav>
+    <main class="sheet-main" id="main" tabindex="-1"><p class="muted pad">Chargement de la fiche… (le serveur peut mettre jusqu'à une minute à se réveiller)</p></main>
+    <aside class="side-chat" id="chat" aria-label="Chat et journal de dés"></aside>
+  </div>
+
+  <!-- Barre de dés : avantage / désavantage pour le prochain jet + jet libre -->
+  <div class="dice-bar" id="dice-bar">
+    <div class="seg" role="group" aria-label="Mode du prochain jet">
+      <button data-mode="" class="on">Normal</button><button data-mode="avantage">Avantage</button><button data-mode="désavantage">Désav.</button>
+    </div>
+    <form id="free-roll" class="free-roll" autocomplete="off">
+      <input name="f" placeholder="2d6+3" inputmode="text" maxlength="40" aria-label="Jet libre"><button class="btn" type="submit">🎲</button>
+    </form>
+    <button class="btn ghost detached-only" id="toggle-log" type="button">💬 Journal</button>
+  </div>
+
+  <!-- Mobile : vues dédiées -->
+  <nav class="tabbar sheet-tabs mobile-only" id="tabbar" aria-label="Sections">
+    <button data-tab="fiche" class="active"><span class="ti">🛡️</span><span>Fiche</span></button>
+    <button data-tab="actions"><span class="ti">🎲</span><span>Dés / Actions</span></button>
+    <button data-tab="magie"><span class="ti">✨</span><span>Magie</span></button>
+    <button data-tab="sac"><span class="ti">🎒</span><span>Sac</span></button>
+    <button data-tab="chat"><span class="ti">💬</span><span>Chat</span><b class="badge" hidden>0</b></button>
+    <button data-tab="plus"><span class="ti">☰</span><span>Plus</span></button>
+  </nav>
+
+  <div class="roll-pop" id="roll-pop" hidden></div>
+  <script src="/static/js/common.js?v=55"></script>
+  <script src="/static/js/sheet.js?v=55"></script>
+</body>
+</html>
