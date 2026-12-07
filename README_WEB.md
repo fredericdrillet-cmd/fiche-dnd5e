@@ -133,6 +133,17 @@ Bon à savoir sur l'offre gratuite de Render :
 - Les règles de sécurité Firestore peuvent rester fermées (`allow read, write: if false;`) : le SDK Admin
   du serveur n'en dépend pas, et aucun navigateur n'accède directement à Firestore.
 
+## Mises en page
+
+- **PC** : même organisation que l'application bureau — en-tête du personnage (PV, CA, initiative, niveau
+  supérieur, repos, menu Fichier), puis les **mêmes onglets, dans le même ordre** : ⚔ Classes, ✦ Caractéristiques
+  et Compétences, ☗ Race / Historique / Langues, ✎ Histoire (RP), 🎲 En partie, ✧ Magie, 🐾 Forme sauvage (druide
+  seulement), 🐴 Ménagerie, ▲ Progression / Dons, 🎒 Inventaire. Les pastilles ①②③ des onglets comptent les choix
+  à faire (mêmes règles que le bureau) ; l'onglet ouvert est mémorisé (et dans l'URL : `/character/<id>#magie`),
+  Ctrl+PgPréc / Ctrl+PgSuiv passe d'un onglet à l'autre. Chat et journal de dés en permanence à droite.
+- **Fenêtre détachée** (`?detached=true`) : mêmes onglets, sans le chat (journal en tiroir).
+- **Mobile** : vues Fiche / Dés-Actions / Magie / Sac / Chat / Plus, gros boutons tactiles, pas de détachement.
+
 ## Ce que couvre la fiche web
 
 Résumé (PV, CA, initiative, inspiration, repos), caractéristiques / sauvegardes / compétences (jets en un

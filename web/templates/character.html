@@ -6,7 +6,7 @@
   <title>Fiche — Table D&amp;D 5e</title>
   <meta name="theme-color" content="#16120f">
   <link rel="icon" href="/static/img/icon.png">
-  <link rel="stylesheet" href="/static/css/app.css?v=55">
+  <link rel="stylesheet" href="/static/css/app.css?v=55b">
 </head>
 <body class="sheet-page">
   <header class="topbar sheet-top">
@@ -17,6 +17,7 @@
     </div>
     <button class="hp-pill mobile-only" id="top-hp" data-act="hp-quick" aria-label="Points de vie">—</button>
     <div class="top-actions">
+      <select id="char-switch" class="char-switch desktop-only not-detached" aria-label="Changer de personnage" hidden></select>
       <span class="net-status" data-state="connexion">connexion</span>
       <button class="btn desktop-only not-detached" data-act="detach" title="Ouvrir cette fiche dans une fenêtre indépendante (multi-écran)">⧉ Détacher la fiche</button>
       <button class="btn ghost" id="btn-ident" title="Nom de joueur et code de table">👤 <span id="player-name" class="desktop-only">Joueur</span></button>
@@ -24,7 +25,6 @@
   </header>
 
   <div class="sheet-layout">
-    <nav class="side-nav desktop-only not-detached" id="side-nav" aria-label="Navigation"></nav>
     <main class="sheet-main" id="main" tabindex="-1"><p class="muted pad">Chargement de la fiche… (le serveur peut mettre jusqu'à une minute à se réveiller)</p></main>
     <aside class="side-chat" id="chat" aria-label="Chat et journal de dés"></aside>
   </div>
@@ -51,7 +51,7 @@
   </nav>
 
   <div class="roll-pop" id="roll-pop" hidden></div>
-  <script src="/static/js/common.js?v=55"></script>
-  <script src="/static/js/sheet.js?v=55"></script>
+  <script src="/static/js/common.js?v=55b"></script>
+  <script src="/static/js/sheet.js?v=55b"></script>
 </body>
 </html>

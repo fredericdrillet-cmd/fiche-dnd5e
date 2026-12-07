@@ -1096,7 +1096,8 @@ def build_sheet(eng: Engine) -> dict:
                                      "recommandes": list(h.get("recommandes", []))} for h in eng.companion_hints()],
             "sorts_mj": list(ch.sorts_mj),
             "alertes": eng.warnings(),
-            "a_faire": [{"onglet": m["onglet"], "message": m["message"]} for m in eng.missing_choices()],
+            "a_faire": [{"onglet": m["onglet"], "message": m["message"], "nombre": m.get("nombre", 1)}
+                        for m in eng.missing_choices()],
             "niveau_max_atteint": not eng.level_up_options(),
         }
     return sheet

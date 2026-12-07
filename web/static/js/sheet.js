@@ -9,7 +9,7 @@ const S = {
   id: decodeURIComponent(location.pathname.split("/").pop()),
   detached: params.get("detached") === "true",
   rev: 0, char: null, sheet: null, cat: null,
-  mode: "", tab: "fiche", edit: false, unread: 0, pending: false, others: [],
+  mode: "", tab: "fiche", dtab: "", edit: false, unread: 0, pending: false, others: [],
 };
 
 /* ------------------------------------------------------------------ petits gabarits */
@@ -73,20 +73,53 @@ const SECTIONS = {
   resume: () => heroCard(),
   carac: () => abilitiesCard(),
   competences: () => skillsCard(),
-  combat: () => combatCard(),
-  tour: () => turnCard() + formCard(),
-  magie: () => magicCard(),
-  sac: () => inventoryCard(),
-  construction: () => buildCard(),
+  scores: () => scoresCard(),
+  classes: () => classesCard(),
+  race: () => raceCard(),
+  identite: () => identityCard(),
   notes: () => notesCard(),
+  combat: () => combatCard(),
+  tour: () => turnCard(),
+  formes: () => formCard(),
+  styles: () => stylesCard(),
+  druide: () => formCard() || card("formes", "Forme sauvage", '<p class="muted">La forme sauvage s\'obtient au niveau 2 de Druide.</p>'),
+  magie: () => magicCard(),
+  menagerie: () => menagerieCard(),
+  progression: () => progressCard(),
+  sac: () => inventoryCard(),
   outils: () => toolsCard(),
 };
-const NAV = [["resume", "Résumé"], ["carac", "Caractéristiques"], ["competences", "Compétences"], ["combat", "Combat"],
-  ["tour", "Tour & actions"], ["magie", "Magie"], ["sac", "Inventaire"], ["construction", "Construction"], ["notes", "Notes"]];
+/* PC : mêmes onglets, même ordre et mêmes titres que l'application bureau (ui/main_window.py, tab_defs).
+ * [clé, titre, sections, colonnes] — la clé est celle des « choix à faire » du moteur (missing_choices). */
+const DESK_TABS = [
+  ["classes", "⚔ Classes", ["classes"], 1],
+  ["caracteristiques", "✦ Caractéristiques, Compétences", ["carac", "competences", "scores"], 2],
+  ["race", "☗ Race, Historique, Langues", ["race"], 1],
+  ["rp", "✎ Histoire, Portrait (RP)", ["identite", "notes"], 1],
+  ["combat", "🎲 En partie", ["combat", "tour", "styles", "formes"], 2],
+  ["magie", "✧ Magie", ["magie"], 1],
+  ["druide", "🐾 Forme sauvage", ["druide"], 1],
+  ["menagerie", "🐴 Ménagerie & Montures", ["menagerie"], 1],
+  ["progression", "▲ Progression, Dons", ["progression"], 1],
+  ["inventaire", "🎒 Inventaire", ["sac"], 1],
+];
+const TAB_TITLE = Object.fromEntries(DESK_TABS.map(([k, t]) => [k, t.replace(/^\S+\s/, "")]));
+const BADGES = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+const TAB_KEY = "dnd5e.onglet.v1";
 const MOBILE_TABS = {
-  fiche: ["resume", "carac", "competences"], actions: ["combat", "tour"], magie: ["magie"], sac: ["sac"],
-  chat: [], plus: ["construction", "notes", "outils"],
+  fiche: ["resume", "carac", "competences"], actions: ["combat", "tour", "styles", "formes"], magie: ["magie"], sac: ["sac"],
+  chat: [], plus: ["progression", "classes", "scores", "race", "identite", "notes", "menagerie", "outils"],
 };
+const isDruid = () => !!(S.sheet && S.sheet.classes.some((k) => k.nom === "Druide"));   // comme _visible_keys() du bureau
+/* « Forme sauvage » n'apparaît que pour un druide (comme dans l'application bureau) ; la carte de forme
+ * (Métamorphose…) reste dans « En partie » pour les autres. */
+function deskTabs() { return DESK_TABS.filter(([k]) => k !== "druide" || isDruid()); }
+function tabSections(k, secs) { return k === "combat" && isDruid() ? secs.filter((x) => x !== "formes") : secs; }
+function tabCounts() {
+  const n = {};
+  for (const m of S.sheet.a_faire) n[m.onglet] = (n[m.onglet] || 0) + (m.nombre || 1);
+  return n;
+}
 
 function render() {
   if (!S.sheet) return;
@@ -104,22 +137,45 @@ function render() {
   hp.classList.toggle("low", c.pv_actuels <= s.combat.pv_max / 3);
 
   const main = $("#main");
-  const scroll = main.scrollTop, wscroll = window.scrollY;
-  let keys;
-  if (document.body.classList.contains("mobile")) keys = MOBILE_TABS[S.tab] || [];
-  else keys = Object.keys(SECTIONS).filter((k) => k !== "outils" || S.detached === false);
-  main.innerHTML = `<div class="sections ${document.body.classList.contains("mobile") ? "" : "grid"}">${keys.map((k) => SECTIONS[k]()).join("")}</div>`;
-  main.scrollTop = scroll; window.scrollTo(0, wscroll);
-  renderNav();
+  if (document.body.classList.contains("mobile")) {
+    const scroll = window.scrollY;
+    main.innerHTML = `<div class="sections">${(MOBILE_TABS[S.tab] || []).map((k) => SECTIONS[k]()).join("")}</div>`;
+    window.scrollTo(0, scroll);
+    return;
+  }
+  // PC (fenêtre intégrée ou détachée) : en-tête du personnage + barre d'onglets façon application bureau
+  const tabs = deskTabs();
+  if (!tabs.some(([k]) => k === S.dtab)) S.dtab = "combat";
+  const [key, , secs, cols] = tabs.find(([k]) => k === S.dtab);
+  const old = $("#tab-panel"), scroll = old && old.dataset.tab === key ? old.scrollTop : 0;
+  const counts = tabCounts();
+  const bar = tabs.map(([k, title]) => {
+    const n = counts[k] || 0;
+    return `<button role="tab" class="dtab ${k === key ? "active" : ""} ${n ? "todo" : ""}" data-dtab="${k}" aria-selected="${k === key}"
+      ${n ? `title="${n} choix à faire dans cet onglet"` : ""}>${esc(title)}${n ? " " + (n <= BADGES.length ? BADGES[n - 1] : `(${n})`) : ""}</button>`;
+  }).join("");
+  main.innerHTML = `<div class="desk-head">${heroCard()}<nav class="dtabs" role="tablist" aria-label="Onglets de la fiche">${bar}</nav></div>
+    <div class="tab-panel sections ${cols > 1 ? "two" : ""}" id="tab-panel" data-tab="${key}" role="tabpanel">${tabSections(key, secs).map((k) => SECTIONS[k]()).join("")}</div>`;
+  $("#tab-panel").scrollTop = scroll;
+  renderSwitch();
 }
 
-function renderNav() {
-  const nav = $("#side-nav");
-  if (!nav || S.detached || document.body.classList.contains("mobile")) return;
-  const todo = S.sheet.a_faire.length;
-  nav.innerHTML = `<h3>Sections</h3>${NAV.map(([k, l]) => `<a href="#sec-${k}" data-nav="${k}">${l}${k === "construction" && todo ? ` <b class="badge">${todo}</b>` : ""}</a>`).join("")}
-    <h3>Personnages</h3>${S.others.map((o) => `<a href="/character/${encodeURIComponent(o.id)}" class="${o.id === S.id ? "current" : ""}">${esc(o.nom)} <small>${esc(o.classes)}</small></a>`).join("")}
-    <a href="/" class="muted">← Retour au lobby</a>`;
+function setDTab(k) {
+  S.dtab = k;
+  try { localStorage.setItem(TAB_KEY, k); } catch (e) { /* stockage indisponible */ }
+  history.replaceState(null, "", location.pathname + location.search + "#" + k);
+  render();
+  const b = $(`.dtab[data-dtab="${k}"]`); if (b) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/* Liste déroulante « autres personnages » de la barre du haut (PC, fiche intégrée). */
+function renderSwitch() {
+  const sel = $("#char-switch");
+  if (!sel || S.detached) return;
+  const list = [...S.others].sort((x, y) => x.nom.localeCompare(y.nom, "fr"));
+  const html = list.map((o) => `<option value="${esc(o.id)}"${o.id === S.id ? " selected" : ""}>${esc(o.nom)} — ${esc(o.classes)}</option>`).join("");
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  sel.hidden = list.length < 2;
 }
 
 /* ------------------------------------------------------------------ Résumé */
@@ -152,10 +208,24 @@ function heroCard() {
       ${s.niveau_max_atteint ? "" : `<button class="btn primary" data-act="levelup">▲ Niveau supérieur</button>`}
       ${opBtn({ op: "short_rest" }, "☕ Repos court")}
       ${opBtn({ op: "long_rest" }, "🌙 Repos long")}
-      ${todo ? `<button class="btn warn" data-act="goto" data-k="construction">⚠ ${todo} choix à faire</button>` : ""}
+      ${todo ? `<button class="btn warn" data-act="goto" data-k="${esc(s.a_faire[0].onglet)}">⚠ ${todo} choix à faire</button>` : ""}
+      <details class="menu desktop-only"><summary class="btn ghost">☰ Fichier</summary><div class="menu-pop">
+        <a class="btn ghost" href="/api/characters/${encodeURIComponent(S.id)}/export.json">⬇ Exporter (JSON compatible bureau)</a>
+        <button class="btn ghost" data-act="import-replace">⬆ Remplacer par un fichier JSON</button>
+        <button class="btn ghost bad" data-act="delete">✕ Supprimer le personnage</button>
+        <small class="muted">Révision ${S.rev}</small></div></details>
     </div>
+    ${fsBanner()}
     ${s.alertes.length ? `<ul class="alerts">${s.alertes.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
   </section>`;
+}
+
+/* Bannière persistante de forme sauvage / métamorphose (visible depuis tous les onglets, comme sur le bureau). */
+function fsBanner() {
+  const fs = (S.sheet.formes || {}).forme;
+  if (!fs) return "";
+  return `<div class="banner form-banner">${esc(fs.icone || "🐾")} <b>${esc(fs.bete)}</b> — ${fs.pv} / ${fs.pv_max} PV · CA ${fs.ca}
+    ${opBtn({ op: "form_end" }, "✕ Reprendre sa forme normale", "btn small")}</div>`;
 }
 
 /* ------------------------------------------------------------------ Caractéristiques & sauvegardes */
@@ -251,10 +321,7 @@ function formCard() {
   const f = S.sheet.formes || {}; const fs = f.forme, d = f.druide;
   if (!fs && !d) return "";
   let body = "";
-  if (fs) {
-    body += `<div class="banner">${esc(fs.icone || "🐾")} <b>${esc(fs.bete)}</b> — ${fs.pv} / ${fs.pv_max} PV · CA ${fs.ca}</div>
-      ${opBtn({ op: "form_end" }, "Reprendre ma forme normale")}`;
-  }
+  if (fs) body += `<p>Vous êtes sous la forme : <b>${esc(fs.bete)}</b> (voir le bandeau en haut de la fiche).</p>`;
   if (d) body += `<p class="muted small">Druide ${d.regles.niveau}${d.regles.lune ? " (Cercle de la Lune)" : ""} : FP max ${esc(d.fp_max_txt)}. ${d.betes.length} bête(s) autorisée(s).</p>
       ${fs ? "" : '<button class="btn" data-act="beast">🐾 Adopter une forme</button>'}`;
   return card("formes", fs && fs.metamorphose ? "Métamorphose" : "Forme sauvage", body);
@@ -376,29 +443,63 @@ function inventoryCard() {
     <label class="block-label">Notes d'inventaire<textarea data-set="inventaire" rows="3">${esc(c.inventaire)}</textarea></label>`);
 }
 
-/* ------------------------------------------------------------------ Construction (choix de création / progression) */
-function buildCard() {
+/* ------------------------------------------------------------------ Choix de création / progression
+ * Répartis comme dans l'application bureau : Classes, Caractéristiques, Race/Historique/Langues, Histoire (RP),
+ * Progression/Dons. Les « choix à faire » du moteur (missing_choices) portent la clé de leur onglet. */
+function todoBanner(tab) {
+  const list = S.sheet.a_faire.filter((m) => m.onglet === tab);
+  return list.length ? `<div class="banner warn"><b>Choix à faire ici</b><ul>${list.map((m) => `<li>${esc(m.message)}</li>`).join("")}</ul></div>` : "";
+}
+const needCat = (id, title) => card(id, title, '<p class="muted">Chargement du catalogue…</p>');
+/* Ensembles d'options du moteur (option_sets), rangés dans l'onglet où l'application bureau les affiche
+ * (core/missing.py : espèce -> race, outils / doublons -> compétences, dons -> progression, le reste -> classes). */
+function optTab(key) {
+  if (key === "ascendance_raciale" || key.startsWith("espece:")) return "race";
+  if (key.startsWith("outil:") || key.startsWith("doublon:")) return "caracteristiques";
+  if (key.startsWith("don:")) return "progression";
+  return "classes";
+}
+function optSets(tab) {
+  return S.sheet.options.ensembles.filter((st) => optTab(st.key) === tab).map((st) => `<div class="opt-set"><b>${esc(st.label)}</b> <small>${st.chosen.filter(Boolean).length} / ${st.total}</small>
+      <div class="form grid2">${Array.from({ length: st.total }, (_, i) => `<select data-optset="${esc(st.key)}" data-i="${i}"><option value="">— choisir —</option>${options(
+        [...new Set([...(st.chosen[i] ? [st.chosen[i]] : []), ...st.options.map((x) => x.nom).filter((n) => !st.chosen.includes(n))])], st.chosen[i] || "")}</select>`).join("")}</div></div>`).join("");
+}
+/* Styles de combat / modèles d'armure : onglet « En partie », comme sur le bureau. */
+function stylesCard() {
+  const st = S.sheet.combat.styles;
+  if (!st.length) return "";
+  return card("styles", "Styles de combat", `${todoBanner("combat")}<div class="form grid2">${st.map((sl) => `<label>${esc(sl.kind === "modele" ? "Modèle d'armure" : "Style de combat")} — ${esc(sl.classe)}
+      <select data-style="${esc(sl.id)}"><option value="">— choisir —</option>${options(sl.options.map((o) => o.nom), sl.choix)}</select></label>`).join("")}</div>`);
+}
+
+function classesCard() {
   const s = S.sheet, c = S.char, cat = S.cat;
-  if (!cat) return card("construction", "Construction", '<p class="muted">Chargement du catalogue…</p>');
-  const mode = s.edition.mode;
-  const races = cat.races.filter((r) => edOk(cat.editions.races[r]) || r === c.race);
-  const bgs = cat.historiques.filter((h) => edOk(cat.editions.historiques[h]) || h === c.historique);
-  const todo = s.a_faire.length ? `<div class="banner warn"><b>À faire</b><ul>${s.a_faire.map((m) => `<li>${esc(m.message)}</li>`).join("")}</ul></div>` : '<div class="banner ok">✔ Aucun choix en attente.</div>';
-  // identité
-  const ident = `<div class="form grid2">
-      <label>Nom<input data-set="nom" value="${esc(c.nom)}" maxlength="80"></label>
-      <label>Joueur<input data-set="joueur" value="${esc(c.joueur)}" maxlength="40"></label>
-      <label>Alignement<select data-setsel="alignement">${options(cat.alignements, c.alignement)}</select></label>
-      <label>Expérience<input type="number" min="0" data-set="experience" value="${c.experience}"></label>
-      <label>Espèce / race<select data-opsel="race">${options(races, c.race)}</select></label>
-      ${s.sous_races.length ? `<label>Sous-race<select data-opsel="subrace"><option value="">— choisir —</option>${options(s.sous_races, c.sous_race)}</select></label>` : ""}
-      <label>Historique<select data-opsel="background">${options(bgs, c.historique)}</select></label>
-      <label>PV par niveau<select data-opsel="hp_mode">${options([{ value: "moyenne", label: "Moyenne fixe" }, { value: "jets", label: "Jets de dés" }], c.pv_mode)}</select></label>
-    </div>`;
-  // classes
+  if (!cat) return needCat("classes", "Classes");
   const classes = s.classes.map((k) => `<div class="row-line"><span class="name">${esc(k.nom)} ${k.niveau} <small>dé de vie ${esc(k.de_vie)}</small></span>
       ${k.niveau >= k.niveau_sous_classe ? `<select data-classsub="${k.index}"><option value="">— sous-classe —</option>${options(k.sous_classes, k.sous_classe)}</select>` : `<small class="muted">sous-classe au niveau ${k.niveau_sous_classe}</small>`}</div>`).join("");
-  // caractéristiques
+  const multi = `<label class="check"><input type="checkbox" ${c.multiclassage ? "checked" : ""} data-chk="${attr({ op: "multiclass" })}"> Multiclassage autorisé (le niveau supérieur proposera d'autres classes)</label>`;
+  const hpMode = `<div class="form grid2"><label>PV par niveau<select data-opsel="hp_mode">${options([{ value: "moyenne", label: "Moyenne fixe" }, { value: "jets", label: "Jets de dés" }], c.pv_mode)}</select></label></div>`;
+  const o = s.options;
+  const sets = optSets("classes");
+  let occult = "";
+  if (o.pacte) occult += `<label>Faveur de pacte<select data-opsel="pact" ${o.pacte.disponible ? "" : "disabled"}><option value="">— aucun —</option>${options(o.pacte.options, o.pacte.choix)}</select></label>`;
+  if (o.manifestations) {
+    const mf = o.manifestations;
+    occult += `<p>Manifestations occultes : <b>${mf.choisies.length} / ${mf.total}</b></p><div class="chips">${mf.choisies.map((x) => `<span class="chip" title="${esc(x.description)}">${esc(x.nom)} <button class="x" data-op="${attr([{ op: "manifestation_remove", name: x.nom }])}">✕</button></span>`).join("")}
+      ${mf.choisies.length < mf.total ? '<button class="chip add" data-act="manif-add">＋ Manifestation</button>' : ""}</div>`;
+  }
+  const feats = s.classes.map((k) => `<h4>${esc(k.nom)} ${k.niveau}${k.sous_classe ? " — " + esc(k.sous_classe) : ""}</h4>${k.aptitudes.filter((f) => f.debloque).map((f) => `<details class="feat"><summary>niv. ${f.niveau} — ${esc(f.nom)}</summary><p>${esc(f.description)}</p></details>`).join("")}`).join("");
+  return card("classes", "Classes", `${todoBanner("classes")}
+    <div class="lines">${classes}</div>${multi}${hpMode}
+    ${sets ? `<h3>Options de classe</h3>${sets}` : ""}
+    ${occult ? `<h3>Pacte</h3><div class="form">${occult}</div>` : ""}
+    <h3>Maîtrises</h3><p class="small">Armures : ${esc(s.maitrises.armures.join(", ") || "—")}<br>Armes : ${esc(s.maitrises.armes.join(", ") || "—")}</p>
+    <h3>Aptitudes de classe</h3>${feats}`);
+}
+
+function scoresCard() {
+  const s = S.sheet, c = S.char, cat = S.cat;
+  if (!cat) return needCat("scores", "Valeurs de caractéristiques");
   const rule = s.race_rule;
   let scores = `<div class="form grid2"><label>Méthode<select data-setsel="methode">${options([{ value: "achat", label: "Achat de points" }, { value: "des", label: "Tirage 4d6" }, { value: "manuel", label: "Saisie manuelle" }], c.methode)}</select></label></div>`;
   scores += `<div class="score-grid">${s.abilities.map((a) => {
@@ -418,7 +519,44 @@ function buildCard() {
       ${rule.alternative && rule.alternative.length ? `<label class="check"><input type="checkbox" ${c.bonus_alt ? "checked" : ""} data-chk="${attr({ op: "alt_rule" })}"> Variante +${rule.alternative.join(" / +")}</label>` : ""}`;
   }
   if (Object.keys(rule.fixe || {}).length) scores += `<p class="muted small">Bonus fixes : ${Object.entries(rule.fixe).map(([k, v]) => `${esc(k)} ${sgn(v)}`).join(", ")}</p>`;
-  // améliorations
+  const extra = optSets("caracteristiques");
+  return card("scores", "Valeurs de caractéristiques", todoBanner("caracteristiques") + scores
+    + (extra ? `<h3>Outils et maîtrises au choix</h3>${extra}` : ""));
+}
+
+function raceCard() {
+  const s = S.sheet, c = S.char, cat = S.cat;
+  if (!cat) return needCat("race", "Race, historique, langues");
+  const races = cat.races.filter((r) => edOk(cat.editions.races[r]) || r === c.race);
+  const bgs = cat.historiques.filter((h) => edOk(cat.editions.historiques[h]) || h === c.historique);
+  const img = raceImg(c.race, c.sous_race);
+  const langs = `<div class="chips">${(c.langues_liste || []).map((l) => `<span class="chip">${esc(l)} <button class="x" data-op="${attr([{ op: "toggle_language", name: l }])}">✕</button></span>`).join("")}
+      <button class="chip add" data-act="lang-add">＋ Langue</button></div><p class="muted small">${s.langues.connues} / ${s.langues.permises} langues</p>`;
+  return card("race", "Race, historique, langues", `${todoBanner("race")}
+    <div class="race-head"><div class="medal big" style="background-image:url('${img}')"></div>
+    <div class="form grid2 grow">
+      <label>Espèce / race<select data-opsel="race">${options(races, c.race)}</select></label>
+      ${s.sous_races.length ? `<label>Sous-race<select data-opsel="subrace"><option value="">— choisir —</option>${options(s.sous_races, c.sous_race)}</select></label>` : ""}
+      <label>Historique<select data-opsel="background">${options(bgs, c.historique)}</select></label>
+    </div></div>
+    ${optSets("race") ? `<h3>Choix de l'espèce</h3>${optSets("race")}` : ""}
+    <h3>Langues</h3>${langs}
+    <h3>Traits d'espèce</h3>${s.race_traits.map((t) => `<details class="feat"><summary>${esc(t.nom)}</summary><p>${esc(t.description)}</p></details>`).join("") || '<p class="muted">—</p>'}`);
+}
+
+function identityCard() {
+  const c = S.char, cat = S.cat;
+  if (!cat) return needCat("identite", "Identité");
+  return card("identite", "Identité", `<div class="form grid2">
+      <label>Nom<input data-set="nom" value="${esc(c.nom)}" maxlength="80"></label>
+      <label>Joueur<input data-set="joueur" value="${esc(c.joueur)}" maxlength="40"></label>
+      <label>Alignement<select data-setsel="alignement">${options(cat.alignements, c.alignement)}</select></label>
+    </div>`);
+}
+
+function progressCard() {
+  const s = S.sheet, c = S.char, cat = S.cat;
+  if (!cat) return needCat("progression", "Progression, dons");
   const asi = s.asi.map((sl) => {
     const ch = sl.choix || { mode: "aucun" };
     const abSel = (k, v) => `<select data-asi="${esc(sl.id)}" data-k="${k}">${options(cat.caracteristiques, v)}</select>`;
@@ -429,37 +567,23 @@ function buildCard() {
       ${ch.mode === "don" ? `<button class="btn small" data-act="feat" data-slot="${esc(sl.id)}">${ch.don ? "🏅 " + esc(ch.don) : "Choisir un don…"}</button>
         ${sl.etat ? `<small class="${sl.etat[0] === "ok" ? "ok" : "bad"}">${sl.etat[0] === "ok" ? "✔ prérequis rempli" : "✖ " + esc(sl.etat[1])}</small>` : ""}` : ""}</div>`;
   }).join("");
-  // styles, options de classe
-  const styles = s.combat.styles.map((sl) => `<label>${esc(sl.kind === "modele" ? "Modèle d'armure" : "Style de combat")} — ${esc(sl.classe)}
-      <select data-style="${esc(sl.id)}"><option value="">— choisir —</option>${options(sl.options.map((o) => o.nom), sl.choix)}</select></label>`).join("");
-  const o = s.options;
-  const sets = o.ensembles.map((st) => `<div class="opt-set"><b>${esc(st.label)}</b> <small>${st.chosen.filter(Boolean).length} / ${st.total}</small>
-      <div class="form grid2">${Array.from({ length: st.total }, (_, i) => `<select data-optset="${esc(st.key)}" data-i="${i}"><option value="">— choisir —</option>${options(
-        [...new Set([...(st.chosen[i] ? [st.chosen[i]] : []), ...st.options.map((x) => x.nom).filter((n) => !st.chosen.includes(n))])], st.chosen[i] || "")}</select>`).join("")}</div></div>`).join("");
-  let occult = "";
-  if (o.pacte) occult += `<label>Faveur de pacte<select data-opsel="pact" ${o.pacte.disponible ? "" : "disabled"}><option value="">— aucun —</option>${options(o.pacte.options, o.pacte.choix)}</select></label>`;
-  if (o.manifestations) {
-    const mf = o.manifestations;
-    occult += `<p>Manifestations occultes : <b>${mf.choisies.length} / ${mf.total}</b></p><div class="chips">${mf.choisies.map((x) => `<span class="chip" title="${esc(x.description)}">${esc(x.nom)} <button class="x" data-op="${attr([{ op: "manifestation_remove", name: x.nom }])}">✕</button></span>`).join("")}
-      ${mf.choisies.length < mf.total ? '<button class="chip add" data-act="manif-add">＋ Manifestation</button>' : ""}</div>`;
-  }
-  const langs = `<div class="chips">${(c.langues_liste || []).map((l) => `<span class="chip">${esc(l)} <button class="x" data-op="${attr([{ op: "toggle_language", name: l }])}">✕</button></span>`).join("")}
-      <button class="chip add" data-act="lang-add">＋ Langue</button></div><p class="muted small">${s.langues.connues} / ${s.langues.permises} langues</p>`;
-  const multi = `<label class="check"><input type="checkbox" ${c.multiclassage ? "checked" : ""} data-chk="${attr({ op: "multiclass" })}"> Multiclassage autorisé (le niveau supérieur proposera d'autres classes)</label>`;
-  return card("construction", "Construction du personnage", `${todo}
-    <h3>Identité</h3>${ident}
-    <h3>Classes</h3><div class="lines">${classes}</div>${multi}
-    <h3>Caractéristiques</h3>${scores}
-    ${asi ? `<h3>Améliorations & dons</h3>${asi}` : ""}
-    ${styles ? `<h3>Styles de combat</h3><div class="form grid2">${styles}</div>` : ""}
-    ${sets ? `<h3>Options de classe</h3>${sets}` : ""}
-    ${occult ? `<h3>Pacte</h3><div class="form">${occult}</div>` : ""}
-    <h3>Langues</h3>${langs}
-    <h3>Maîtrises</h3><p class="small">Armures : ${esc(s.maitrises.armures.join(", ") || "—")}<br>Armes : ${esc(s.maitrises.armes.join(", ") || "—")}</p>
-    <details><summary>Aptitudes de classe et traits d'espèce</summary>
-      ${s.classes.map((k) => `<h4>${esc(k.nom)} ${k.niveau}${k.sous_classe ? " — " + esc(k.sous_classe) : ""}</h4>${k.aptitudes.filter((f) => f.debloque).map((f) => `<details class="feat"><summary>niv. ${f.niveau} — ${esc(f.nom)}</summary><p>${esc(f.description)}</p></details>`).join("")}`).join("")}
-      <h4>Traits d'espèce</h4>${s.race_traits.map((t) => `<details class="feat"><summary>${esc(t.nom)}</summary><p>${esc(t.description)}</p></details>`).join("")}
-    </details>`);
+  const all = s.a_faire.length
+    ? `<div class="banner warn"><b>Choix à faire sur la fiche</b><ul>${s.a_faire.map((m) => `<li><a href="#" data-act="goto" data-k="${esc(m.onglet)}">${esc(TAB_TITLE[m.onglet] || m.onglet)}</a> — ${esc(m.message)}</li>`).join("")}</ul></div>`
+    : '<div class="banner ok">✔ Aucun choix en attente.</div>';
+  return card("progression", "Progression, dons", `${all}
+    <div class="row wrap">
+      <label class="inline">Expérience <input type="number" min="0" data-set="experience" value="${c.experience}"></label>
+      <span class="muted">Niveau ${s.resume.niveau}</span>
+      ${s.niveau_max_atteint ? "" : `<button class="btn primary" data-act="levelup">▲ Niveau supérieur</button>`}
+    </div>
+    <h3>Améliorations de caractéristiques & dons</h3>${asi || '<p class="muted">Aucune amélioration pour l\'instant (niveau 4, 8, 12…).</p>'}
+    ${optSets("progression") ? `<h3>Choix des dons</h3>${optSets("progression")}` : ""}`);
+}
+
+function menagerieCard() {
+  const list = S.char.menagerie || [];
+  return card("menagerie", "Ménagerie & montures", `${list.length ? `<div class="lines">${list.map((m) => `<div class="row-line"><span class="name">${esc(m.nom || m.creature || "Créature")} <small>${esc([m.type, m.creature && m.nom ? m.creature : ""].filter(Boolean).join(" · "))}</small></span></div>`).join("")}</div>` : '<p class="muted">Aucun familier, monture ou invocation.</p>'}
+    <p class="muted small">La gestion de la ménagerie n'est pas encore portée sur la version web : utilisez l'application bureau (les données sont conservées dans la fiche et dans l'export JSON).</p>`);
 }
 
 function notesCard() {
@@ -612,7 +736,11 @@ function beastPicker(onPick) {
 const ACT = {
   edit() { S.edit = !S.edit; render(); },
   levelup: openLevelUp,
-  goto(el) { if (isMobile()) { setTab("plus"); } else { const t = $("#sec-" + el.dataset.k); if (t) t.scrollIntoView({ behavior: "smooth" }); } },
+  goto(el) {
+    if (document.body.classList.contains("mobile")) { setTab("plus"); return; }
+    const k = el.dataset.k === "druide" && !isDruid() ? "combat" : el.dataset.k;
+    setDTab(DESK_TABS.some(([x]) => x === k) ? k : "progression");
+  },
   detach() { window.open(`/character/${encodeURIComponent(S.id)}?detached=true`, "fiche-" + S.id + "-" + Date.now(), "popup=yes,width=980,height=1000"); },
   "hp-quick"() { setTab("actions"); setTimeout(() => { const i = $("#hp-amount"); if (i) i.focus(); }, 50); },
   hp(el) {
@@ -750,11 +878,24 @@ async function boot() {
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-roll],[data-op],[data-act]");
     if (!t || t.closest(".modal") || t.closest("#lu")) return;
+    if (t.tagName === "A") e.preventDefault();
     if (t.dataset.roll) { roll(JSON.parse(t.dataset.roll)); return; }
     if (t.dataset.op) { op(JSON.parse(t.dataset.op)); return; }
     const fn = ACT[t.dataset.act]; if (fn) fn(t);
   });
   main.addEventListener("change", onChange);
+  // PC : onglets façon application bureau (clic, Ctrl+PgPréc / Ctrl+PgSuiv), onglet mémorisé
+  const h = decodeURIComponent(location.hash.slice(1));
+  try { S.dtab = DESK_TABS.some(([k]) => k === h) ? h : (localStorage.getItem(TAB_KEY) || "combat"); } catch (e) { S.dtab = "combat"; }
+  main.addEventListener("click", (e) => { const b = e.target.closest("[data-dtab]"); if (b) setDTab(b.dataset.dtab); });
+  document.addEventListener("keydown", (e) => {
+    if (!e.ctrlKey || (e.key !== "PageUp" && e.key !== "PageDown") || document.body.classList.contains("mobile") || !S.sheet) return;
+    e.preventDefault();
+    const keys = deskTabs().map(([k]) => k), i = keys.indexOf(S.dtab);
+    setDTab(keys[(i + (e.key === "PageDown" ? 1 : keys.length - 1)) % keys.length]);
+  });
+  const sw = $("#char-switch");
+  if (sw) sw.addEventListener("change", () => { if (sw.value && sw.value !== S.id) location.href = "/character/" + encodeURIComponent(sw.value) + location.hash; });
   main.addEventListener("focusout", () => setTimeout(() => { if (S.pending) render(); }, 300));   // laisse passer le clic en cours
   $("#main").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "hp-amount") ACT.hp({ dataset: { k: "damage" } }); });
   $$("#dice-bar [data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
@@ -778,7 +919,7 @@ async function boot() {
     render();
     if (m.by && m.by !== Ident.player) toast(`Fiche mise à jour par ${m.by}.`);
   });
-  Table.on("lobby", (m) => { const i = S.others.findIndex((o) => o.id === m.summary.id); if (i >= 0) S.others[i] = m.summary; else S.others.push(m.summary); renderNav(); });
+  Table.on("lobby", (m) => { const i = S.others.findIndex((o) => o.id === m.summary.id); if (i >= 0) S.others[i] = m.summary; else S.others.push(m.summary); renderSwitch(); });
   Table.on("lobby_removed", (m) => { if (m.id === S.id) toast("Ce personnage a été supprimé.", "err"); });
   Table.on("resync", () => loadCharacter().catch(() => {}));
 
@@ -790,7 +931,7 @@ async function boot() {
     main.innerHTML = `<div class="card"><p class="bad">${esc(e.message)}</p><a class="btn" href="/">← Retour au lobby</a></div>`;
     return;
   }
-  api("/api/characters").then((r) => { S.others = r.characters; renderNav(); }).catch(() => {});
+  api("/api/characters").then((r) => { S.others = r.characters; renderSwitch(); }).catch(() => {});
   Table.connect();
   if (!Ident.player) askIdentity();
 }

@@ -1,6 +1,6 @@
 /* Table D&D 5e — feuille de style commune (lobby + fiche).
  * Trois mises en page distinctes :
- *   body.desktop  : PC — navigation | fiche multi-colonnes | chat latéral permanent
+ *   body.desktop  : PC — onglets comme l'application bureau | chat latéral permanent
  *   body.mobile   : téléphone — une vue à la fois, barre d'onglets en bas, gros boutons tactiles
  *   body.detached : fenêtre détachée — fiche seule, journal repliable (multi-écran)
  */
@@ -96,9 +96,8 @@ button.chip { cursor: pointer; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .card-head h2 { font-size: 1.2rem; color: var(--accent2); }
 .sections { display: flex; flex-direction: column; gap: var(--gap); padding: var(--gap); }
-.sections.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.sections.grid > #sec-resume, .sections.grid > #sec-magie, .sections.grid > #sec-sac,
-.sections.grid > #sec-construction, .sections.grid > #sec-notes, .sections.grid > #sec-outils { grid-column: 1 / -1; }
+.sections.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.sections.two > #sec-scores, .sections.two > #sec-formes, .sections.two > #sec-styles { grid-column: 1 / -1; }
 
 /* Résumé */
 .hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px 20px; }
@@ -282,22 +281,58 @@ details.feat { border-bottom: 1px solid var(--line); } details.feat p { white-sp
 .empty { padding: 30px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
 .lobby-tabs { display: none; }
 
-/* ---------------------------------------------------------------- fiche : PC */
+/* ---------------------------------------------------------------- fiche : PC
+ * Comme l'application bureau : en-tête du personnage, puis barre d'onglets (Classes, Caractéristiques…,
+ * En partie, Magie, Inventaire…) ; seul le contenu de l'onglet défile. Chat permanent à droite. */
 .sheet-page.desktop { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-.desktop .sheet-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr) 360px; }
+.desktop .sheet-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
 .desktop.detached .sheet-layout { grid-template-columns: minmax(0, 1fr); }
-.desktop .sheet-main { overflow-y: auto; min-height: 0; }
+.desktop .sheet-main { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .desktop .side-chat { border-left: 1px solid var(--line); min-height: 0; }
-.side-nav { border-right: 1px solid var(--line); overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
-.side-nav h3 { margin: 12px 6px 4px; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.side-nav a { color: var(--text); text-decoration: none; padding: 6px 8px; border-radius: 8px; display: block; }
-.side-nav a small { display: block; color: var(--muted); font-size: .72rem; }
-.side-nav a:hover, .side-nav a.current { background: var(--panel2); color: var(--accent2); }
-@media (max-width: 1250px) { .desktop:not(.detached) .sheet-layout { grid-template-columns: 170px minmax(0, 1fr) 320px; } .sections.grid { grid-template-columns: minmax(0, 1fr); } }
+.desk-head { flex: none; padding: var(--gap) var(--gap) 0; }
+/* En-tête compact (comme la ligne « Personnage / Joueur / XP / Niveau » du bureau) : identité | stats | PV, puis actions */
+.desk-head .hero { grid-template-columns: minmax(220px, auto) minmax(0, 1fr) minmax(170px, 230px); align-items: center; gap: 8px 14px; padding: 8px 12px; }
+.desk-head .hero h1 { font-size: 1.25rem; }
+.desk-head .hero p { font-size: .85rem; margin: 0; }
+.desk-head .hero .hero-id p.muted { display: none; }
+.desk-head .medal { width: 46px; height: 46px; }
+.desk-head .medal span { font-size: 1.3rem; }
+.desk-head .stats { grid-column: auto; grid-row: 1; grid-column-start: 2; gap: 6px; }
+.desk-head .hp-block { grid-row: 1; grid-column-start: 3; }
+.desk-head .hp-line { font-size: .9rem; } .desk-head .hp-line strong { font-size: 1.3rem; }
+.desk-head .stat { min-height: 46px; padding: 3px 2px; border-radius: 8px; }
+.desk-head .stat .k { font-size: .62rem; }
+.desk-head .stat .v { font-size: 1.05rem; }
+.desk-head .stat small { display: none; }
+.desk-head .hero-actions .btn { min-height: 32px; padding: 4px 10px; font-size: .88rem; }
+.desk-head .alerts { grid-column: 1 / -1; margin: 0; }
+.dtabs { display: flex; flex-wrap: wrap; gap: 2px; padding-top: 8px; border-bottom: 1px solid var(--accent); }
+.dtab { flex: none; white-space: nowrap; cursor: pointer; padding: 6px 10px; border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 8px 8px 0 0; background: var(--panel2); color: var(--muted); font-size: .84rem; }
+.dtab:hover { color: var(--text); background: var(--panel); }
+.dtab.active { background: var(--panel); color: var(--accent2); border-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); font-weight: 600; }
+.dtab.todo { color: var(--accent); }
+.tab-panel { flex: 1; min-height: 0; overflow-y: auto; }
+.char-switch { width: auto; max-width: 240px; min-height: 34px; padding: 4px 8px; font-size: .85rem; }
+.menu { position: relative; display: inline-block; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-pop { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; min-width: 280px; display: flex; flex-direction: column; gap: 4px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; box-shadow: 0 10px 30px #000a; }
+.menu-pop .btn { justify-content: flex-start; }
+.form-banner { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.race-head { display: flex; gap: 16px; align-items: center; }
+.race-head .grow { flex: 1; }
+.medal.big { width: 96px; height: 96px; }
+label.inline { display: inline-flex; align-items: center; gap: 8px; }
+label.inline input { width: 110px; }
+@media (max-width: 1100px) { .desk-head .hero { grid-template-columns: minmax(0, 1fr) minmax(160px, 220px); }
+  .desk-head .stats { grid-row: 2; grid-column: 1 / -1; } .desk-head .hp-block { grid-column-start: 2; } }
+@media (max-width: 1250px) { .desktop:not(.detached) .sheet-layout { grid-template-columns: minmax(0, 1fr) 320px; } .sections.two { grid-template-columns: minmax(0, 1fr); } }
 /* Fenêtre détachée : fiche seule, journal en tiroir */
 .detached .side-chat { position: fixed; z-index: 30; right: 12px; bottom: calc(var(--dicebar) + 8px); width: min(420px, calc(100vw - 24px)); height: 50vh; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px #000c; display: none; }
 .detached.log-open .side-chat { display: block; }
-@media (max-width: 720px) { .detached .sections.grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .detached .sections.two { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------------------------------------------------------------- fiche & lobby : MOBILE */
 .tabbar { position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
@@ -312,7 +347,6 @@ body:not(.detached) .detached-only { display: none !important; }
 
 .mobile.sheet-page { padding-bottom: calc(var(--tabbar) + var(--dicebar) + env(safe-area-inset-bottom)); }
 .mobile .sheet-layout { display: block; }
-.mobile .side-nav { display: none; }
 .mobile .side-chat { display: none; }
 .mobile[data-tab="chat"] .side-chat { display: block; position: fixed; z-index: 15; left: 0; right: 0; top: var(--top); bottom: calc(var(--tabbar) + var(--dicebar) + env(safe-area-inset-bottom)); }
 .mobile[data-tab="chat"] .sheet-main { display: none; }
