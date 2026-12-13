@@ -895,7 +895,22 @@ class ExtrasMixin:
         spell = self.db.find_spell(spell_name)
         if not spell:
             return False
-        return norm(spell.get("portee", "")).startswith("personnel") or R.spell_key(spell["nom"]) in M.PERSONAL_BUFFS
+        if norm(spell.get("portee", "")).startswith("personnel") or R.spell_key(spell["nom"]) in M.PERSONAL_BUFFS:
+            return True
+        buffs = self.buff_options(spell_name)                    # Maléfice, Marque du chasseur : l'effet bénéfique
+        return bool(buffs) and all(k.endswith("_lanceur") for k in buffs)   # est sur le lanceur, la cible est un ennemi
+
+    def buff_target_count(self, spell_name: str, slot_level: int = 0) -> int:
+        """Nombre de créatures qu'un sort de buff peut viser avec cet emplacement (Bénédiction : 3, +1 par niveau
+        au-dessus du 1er ; Aide : 3 ; Vol : 1, +1 par niveau au-dessus du 3e…). Portée personnelle : 1 (soi)."""
+        spell = self.db.find_spell(spell_name)
+        if not spell or self.spell_is_personal(spell_name):
+            return 1
+        base, above, above_2024 = M.BUFF_TARGETS.get(R.spell_key(spell["nom"]), (1, 0, 0))
+        from .editions import item_edition
+        step = above_2024 if item_edition(spell) == 2024 else above
+        level = max(int(spell.get("niveau") or 0), int(slot_level or 0))
+        return base + (level - step if step and level > step else 0)
 
     def slot_plan(self, level: int) -> dict:
         """Emplacement qui sera utilisé : {niveau, exact, pacte, disponible}. Repli sur un niveau supérieur."""

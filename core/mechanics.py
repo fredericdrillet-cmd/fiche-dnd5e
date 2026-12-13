@@ -471,6 +471,21 @@ SPELL_ALIASES = {"armure_mage": "Armure de mage", "agrandissement": "Agrandissem
                  "rapetissement": "Agrandissement/Rapetissement", "protection_energie": "Protection contre une énergie",
                  "vision_veritable": "Vision suprême"}
 PERSONAL_BUFFS = {"passage sans trace"}           # sorts de zone centrés sur le lanceur : appliqués d'office
+# Nombre de créatures qu'un sort de buff peut viser : {nom normalisé: (base, niveau d'emplacement au-delà duquel
+# chaque niveau ajoute une cible (0 = jamais), même règle en 2024 seulement)}. Absent : une seule créature.
+BUFF_TARGETS = {
+    "aide": (3, 0, 0),
+    "benediction": (3, 1, 1),
+    "heroisme": (1, 1, 1),
+    "grande foulee": (1, 1, 1),
+    "amelioration de caracteristique": (1, 2, 2),
+    "invisibilite": (1, 2, 2),
+    "vol": (1, 3, 3),
+    "respiration aquatique": (10, 0, 0),
+    "saut": (1, 0, 1),
+    "pattes d'araignee": (1, 0, 2),
+    "liberte de mouvement": (1, 0, 4),
+}
 
 
 def spell_buffs(db) -> dict:

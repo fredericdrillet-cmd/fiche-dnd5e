@@ -2624,3 +2624,27 @@ class EffetDeguisementTests(unittest.TestCase):
             self.assertTrue(res["ok"], res)
             self.assertIn("deguisement", eng.ch.effets_actifs, mode)
             self.assertIn("Déguisement", res["message"])
+
+
+class CiblesDesSortsDeBuffTests(unittest.TestCase):
+    """v55 (demande utilisateur) : nombre de créatures visées par un sort de buff ; Maléfice et Marque du chasseur
+    ne se lancent pas « sur un allié » (l'effet bénéfique est sur le lanceur)."""
+
+    def test_nombre_de_cibles_selon_l_emplacement_et_l_edition(self):
+        eng = sheet("Clerc")
+        count = eng.buff_target_count
+        self.assertEqual((count("Bénédiction", 1), count("Bénédiction", 3)), (3, 5))
+        self.assertEqual((count("Aide", 2), count("Aide", 4)), (3, 3))
+        self.assertEqual((count("Vol", 3), count("Vol", 5)), (1, 3))
+        self.assertEqual(count("Amélioration de caractéristique", 4), 3)
+        self.assertEqual((count("Hâte", 5), count("Assistance")), (1, 1))
+        self.assertEqual((count("Saut", 3), count("Saut (2024)", 3)), (1, 3))           # 2024 : +1 par niveau
+        self.assertEqual((count("Pattes d'araignée", 4), count("Pattes d'araignée (2024)", 4)), (1, 3))
+        self.assertEqual(count("Respiration aquatique", 3), 10)
+
+    def test_malefice_et_marque_du_chasseur_restent_sur_le_lanceur(self):
+        eng = sheet("Occultiste")
+        for name in ("Maléfice", "Marque du chasseur"):
+            self.assertTrue(eng.spell_is_personal(name), name)
+            self.assertEqual(eng.buff_target_count(name, 3), 1, name)
+        self.assertFalse(eng.spell_is_personal("Bénédiction"))
