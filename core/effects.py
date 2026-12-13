@@ -268,6 +268,10 @@ _e("deguisement", "Déguisement", "🎭", "Bonus", _sort(1, "Déguisement"), "1 
    "de sauvegarde de vos sorts pour la percer.",
    notes=["Apparence changée (illusion)", "Percer : Intelligence (Investigation) contre votre DD de sort",
           "Le toucher révèle l'illusion"])
+_e("feuille_morte", "Feuille morte", "🪶", "Bonus", _sort(1, "Feuille morte"), "1 minute",   # v55 : demande utilisateur
+   "Votre chute ralentit à 18 m par round jusqu'à la fin du sort. Si vous atterrissez avant, vous ne subissez aucun "
+   "dégât de chute et le sort prend fin pour vous (fenêtre Environnement : « Feuille morte » cochée d'office).",
+   notes=["Chute ralentie à 18 m par round", "Aucun dégât de chute à l'atterrissage (le sort prend fin)"])
 _e("invisibilite_sort", "Invisibilité (sort)", "👻", "Bonus", _sort(2, "Invisibilité"), "1 heure",
    "La cible devient Invisible avec tout ce qu'elle porte. Le sort prend fin dès qu'elle attaque ou "
    "lance un sort.", True, attaque="avantage",

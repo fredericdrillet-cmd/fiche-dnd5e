@@ -2648,3 +2648,27 @@ class CiblesDesSortsDeBuffTests(unittest.TestCase):
             self.assertTrue(eng.spell_is_personal(name), name)
             self.assertEqual(eng.buff_target_count(name, 3), 1, name)
         self.assertFalse(eng.spell_is_personal("Bénédiction"))
+
+
+class EffetFeuilleMorteTests(unittest.TestCase):
+    """v55 (demande utilisateur) : le sort Feuille morte donne l'état « Feuille morte » ; la fenêtre Environnement
+    coche alors « Feuille morte » d'office, et l'atterrissage (aucun dégât) met fin au sort."""
+
+    def test_feuille_morte_lancee_evite_les_degats_de_chute(self):
+        for mode, name in (("2014", "Feuille morte"), ("2024", "Feuille morte (2024)")):
+            eng = sheet("Magicien")
+            eng.ch.edition_mode = mode
+            eng.normalize()
+            self.assertEqual(eng.buff_options(name), ["feuille_morte"], mode)
+            self.assertFalse(eng.spell_is_personal(name))
+            self.assertEqual(eng.buff_target_count(name, 1), 5)
+            self.assertEqual(eng.feather_fall_item(), "")
+            res = eng.cast_spell(name, use_slot=False, target="soi", effect="feuille_morte")
+            self.assertTrue(res["ok"], res)
+            self.assertIn("feuille_morte", eng.ch.effets_actifs, mode)
+            self.assertEqual(eng.feather_fall_item(), "Feuille morte (sort)")
+            hp = eng.ch.pv_actuels
+            msg = eng.apply_fall(0, 18, feather=True)
+            self.assertIn("aucun dégât", msg)
+            self.assertEqual(eng.ch.pv_actuels, hp)
+            self.assertNotIn("feuille_morte", eng.ch.effets_actifs, mode)

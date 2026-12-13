@@ -482,6 +482,7 @@ BUFF_TARGETS = {
     "invisibilite": (1, 2, 2),
     "vol": (1, 3, 3),
     "respiration aquatique": (10, 0, 0),
+    "feuille morte": (5, 0, 0),
     "saut": (1, 0, 1),
     "pattes d'araignee": (1, 0, 2),
     "liberte de mouvement": (1, 0, 4),

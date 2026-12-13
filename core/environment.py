@@ -34,6 +34,8 @@ class EnvironmentMixin:
 
     def apply_fall(self, total: int, height_m: float, slow_fall: bool = False, feather: bool = False) -> str:
         if feather:
+            if "feuille_morte" in self.ch.effets_actifs:   # v55 : le sort prend fin à l'atterrissage
+                self.remove_effect("feuille_morte")
             return "Feuille morte : vous descendez lentement, aucun dégât de chute."
         reduction = 0
         if slow_fall and self.slow_fall_reduction():

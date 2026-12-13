@@ -484,10 +484,12 @@ class ExtrasMixin:
         return ""
 
     def feather_fall_item(self) -> str:
-        """Anneau de feuille morte porté, ou Jeton plume transporté (« lorsque le jeton est sur vous »)."""
+        """Anneau de feuille morte porté, Jeton plume transporté (« lorsque le jeton est sur vous »), ou sort Feuille
+        morte actif sur vous (v55)."""
         token = next((e["nom"] for e in self.ch.objets_magiques if norm(e.get("nom", "")).startswith("jeton plume")),
                      "")
-        return self.worn_item("Anneau de feuille morte") or token
+        sort = "Feuille morte (sort)" if "feuille_morte" in self.ch.effets_actifs else ""   # v55 : sort lancé
+        return self.worn_item("Anneau de feuille morte") or token or sort
 
     def crit_immunity_item(self) -> str:
         """v54 : Armure d'adamantium — un coup critique contre vous devient un coup normal."""
