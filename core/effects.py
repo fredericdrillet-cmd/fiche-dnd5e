@@ -262,6 +262,12 @@ _e("image_miroir", "Image miroir", "🪞", "Bonus", _sort(2, "Image miroir"), "1
    "Trois doubles illusoires vous entourent. Quand une attaque vous vise, lancez un d20 pour savoir si "
    "elle frappe un double (6+ avec 3 doubles, 8+ avec 2, 11+ avec 1) ; un double a une CA de 10 + mod. "
    "Dex et disparaît s'il est touché.", notes=["3 doubles (CA 10 + Dex)"])
+_e("deguisement", "Déguisement", "🎭", "Bonus", _sort(1, "Déguisement"), "1 heure",   # v55 : demande utilisateur
+   "Vous changez d'apparence, vêtements et équipement compris (taille ± 30 cm, corpulence, traits). L'illusion ne "
+   "résiste pas au toucher. Une créature qui l'examine peut faire un test d'Intelligence (Investigation) contre le DD "
+   "de sauvegarde de vos sorts pour la percer.",
+   notes=["Apparence changée (illusion)", "Percer : Intelligence (Investigation) contre votre DD de sort",
+          "Le toucher révèle l'illusion"])
 _e("invisibilite_sort", "Invisibilité (sort)", "👻", "Bonus", _sort(2, "Invisibilité"), "1 heure",
    "La cible devient Invisible avec tout ce qu'elle porte. Le sort prend fin dès qu'elle attaque ou "
    "lance un sort.", True, attaque="avantage",

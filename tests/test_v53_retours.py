@@ -2608,3 +2608,19 @@ class OutilsParcheminsEtPetitsAjoutsTests(unittest.TestCase):
         win.load_character(eng.ch, None)
         for tab in (win.skills_tab, win.combat_tab, win.inventory_tab):
             tab.refresh()
+
+
+class EffetDeguisementTests(unittest.TestCase):
+    """v55 (demande utilisateur) : le sort Déguisement devient un effet actif, en 2014 comme en 2024."""
+
+    def test_deguisement_lance_sur_soi_devient_un_effet_actif(self):
+        for mode in ("2014", "2024"):
+            eng = sheet("Magicien")
+            eng.ch.edition_mode = mode
+            eng.normalize()
+            self.assertEqual(eng.buff_options("Déguisement"), ["deguisement"], mode)
+            self.assertTrue(eng.spell_is_personal("Déguisement"), mode)
+            res = eng.cast_spell("Déguisement", use_slot=False, target="soi", effect="deguisement")
+            self.assertTrue(res["ok"], res)
+            self.assertIn("deguisement", eng.ch.effets_actifs, mode)
+            self.assertIn("Déguisement", res["message"])
