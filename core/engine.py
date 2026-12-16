@@ -2666,7 +2666,11 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                                           if charges else "à volonté"))
         user_text = (description or "").strip()
         head = ""                                        # v53 : l'objet de base et son bonus en tête de description
-        is_weapon = type_ == "Arme" and base in self.db.weapons
+        if type_ == "Bâton":                              # v55 : un bâton se tient en main et frappe comme un
+            base = base if base in self.db.weapons else "Bâton de combat"   # bâton de combat
+            self.ch.objets_perso[nom].update(baton_arme=True)
+            self.ch.objets_perso[nom].pop("case", None)
+        is_weapon = type_ in ("Arme", "Bâton") and base in self.db.weapons
         shields = getattr(self.db, "shields", {}) or {}
         is_armor = type_ == "Armure" and (base in self.db.armors or base in shields) and base != "Aucune armure"
         if is_weapon:

@@ -72,7 +72,14 @@ def is_clothing(name: str) -> bool:
     return first in CLOTHING_WORDS or norm(name or "").startswith("beaux habits")
 
 
+HELD_SLOTS = ("main_secondaire", "main_principale", "armure")   # v55 : cases tenues ou portées (objet sur mesure)
+
+
 def slots_for(kind: str) -> list[str]:
+    if kind == "mains":                                  # v55 : baguette, sceptre sur mesure (main libre d'abord)
+        return ["main_secondaire", "main_principale"]
+    if kind == "armure":
+        return ["armure"]
     if kind == "tatouage":
         return [k for k, _l, _i in TATTOO_SLOTS]
     return ["anneau_1", "anneau_2"] if kind == "anneau" else [kind] if kind in MAGIC_SLOTS else []
@@ -130,6 +137,13 @@ class EquipmentMixin:
         if slot not in options:
             slot = next((s for s in options if s not in occupied), options[0])
         replaced = ""
+        if slot in HELD_SLOTS:                           # v55 : baguette en main -> l'arme ou le bouclier est rangé
+            held = self.paperdoll().get(slot)
+            if held and held.get("source") != "objet":
+                replaced = held["nom"]
+                self.unequip_slot(slot)
+                entry["equipe"] = True
+                self._attune_now(entry)
         prev = occupied.get(slot)
         if prev is not None:
             prev["equipe"], prev["emplacement"], prev["harmonise"] = False, "", False
@@ -236,7 +250,12 @@ class EquipmentMixin:
                  "distance": ch.armes_distance[0].get("objet"),
                  "main_secondaire": ch.armure.get("bouclier_objet") or (ch.armes_cac[1].get("objet")
                                                                         if len(ch.armes_cac) > 1 else None)}.get(slot)
-        return [{"nom": n, "kind": "objet", "equipe": n == cur and not bound} for n in names] + gear
+        doll = self.paperdoll() if slot in HELD_SLOTS else {}
+        held = [{"nom": name, "kind": "magique", "index": i, "equipe": doll.get(slot, {}).get("index") == i}
+                for i, name in self.slot_candidates(slot)] if slot in HELD_SLOTS else []   # v55 : sur mesure
+        if any(h["equipe"] for h in held):
+            cur, bound = "", None
+        return [{"nom": n, "kind": "objet", "equipe": n == cur and not bound} for n in names] + gear + held
 
     BAG_SLOTS = ("armure", "main_principale", "distance", "main_secondaire", "instrument", "vetements")
 
@@ -289,6 +308,10 @@ class EquipmentMixin:
     def equip_slot(self, slot: str, choice: dict) -> str:
         """Équipe l'objet choisi dans la case ; renvoie le message (objet remplacé, main libérée…)."""
         ch = self.ch
+        if slot in HELD_SLOTS and choice.get("kind") != "magique":   # v55 : la case tenue se libère
+            for e in ch.objets_magiques:
+                if e.get("emplacement") == slot and not e.get("base"):
+                    e["equipe"], e["emplacement"] = False, ""
         if choice.get("kind") == "magique_arme":         # v45 : arme / armure magique liée à son objet de base
             return self.equip_magic_gear(choice["index"], slot)
         if choice.get("kind") == "magique":
@@ -401,7 +424,7 @@ class EquipmentMixin:
                                     harmonise=bool(entry.get("harmonise")))
         for i, e in enumerate(ch.objets_magiques):
             slot = e.get("emplacement", "")
-            if e.get("equipe") and slot in MAGIC_SLOTS:
+            if e.get("equipe") and (slot in MAGIC_SLOTS or (slot in HELD_SLOTS and not e.get("base"))):
                 item = self.magic_item(e["nom"]) or {}
                 out[slot] = {"nom": e["nom"], "source": "objet", "index": i, "harmonise": bool(e.get("harmonise")),
                              "lien": bool(item.get("lien")), "detail": e.get("palier") or item.get("rarete", ""),
@@ -410,7 +433,8 @@ class EquipmentMixin:
 
     def slot_candidates(self, slot: str) -> list[tuple[int, str]]:
         """Objets magiques de l'inventaire qui peuvent aller dans cette case : [(index, nom)]."""
-        kind = "anneau" if slot.startswith("anneau") else "tatouage" if slot.startswith("tatouage") else slot
+        kind = "anneau" if slot.startswith("anneau") else "tatouage" if slot.startswith("tatouage") else \
+            "mains" if slot.startswith("main_") else slot
         return [(i, e["nom"]) for i, e in enumerate(self.ch.objets_magiques)
                 if self.magic_slot_kind(e["nom"]) == kind]
 

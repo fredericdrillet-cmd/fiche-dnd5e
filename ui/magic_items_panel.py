@@ -167,7 +167,8 @@ def _checked(lst) -> list[str]:
 CUSTOM_CASES = [("", "Case : automatique (d'après le nom)"), ("tete", "Case : tête"), ("amulette", "Case : amulette"),
                 ("cape", "Case : cape, manteau"), ("vetements", "Case : vêtements"), ("gants", "Case : gants"),
                 ("ceinture", "Case : ceinture"), ("bottes", "Case : bottes"), ("anneau", "Case : anneau"),
-                ("tatouage", "Case : tatouage"), ("aucune", "Case : aucune (objet porté sans case)")]
+                ("tatouage", "Case : tatouage"), ("mains", "Case : mains (baguette, sceptre…)"),
+                ("armure", "Case : armure (torse)"), ("aucune", "Case : aucune (objet porté sans case)")]
 
 
 def ask_custom_item(parent, name: str = "", weapon_names: list[str] | None = None,

@@ -474,6 +474,19 @@ class ObjetsImportesEtTatouagesTests(unittest.TestCase):
         e, ch = self.fresh()
         self.wear(e, "Tatouage de Gisombre")
         self.assertEqual(e.darkvision()["portee"], 18.0)
+        p = e.magic_item_powers()[0]
+        self.assertEqual(p["type"], "Réaction")
+        self.assertTrue(e.use_item_power(p["id"])["ok"])
+        self.assertEqual(ch.objets_magiques[0]["charges_utilisees"], 1)
+        e.long_rest()                                                       # « prochain coucher du soleil »
+        self.assertNotIn("charges_utilisees", ch.objets_magiques[0])
+
+    def test_mascarade_deguisement(self):
+        e, ch = self.fresh()
+        self.wear(e, "Tatouage mascarade")
+        p = next(p for p in e.magic_item_powers() if p["sort"] == "Déguisement")
+        e.use_item_power(p["id"])
+        self.assertIn("deguisement", ch.effets_actifs)
 
     def test_bonus_de_sorts(self):
         e, ch = self.fresh("Magicien")

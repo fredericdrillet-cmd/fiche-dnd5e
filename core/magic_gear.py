@@ -176,6 +176,8 @@ class MagicGearMixin:
         if not item:
             return ""
         kind, prec, n = norm(item.get("type", "")), norm(item.get("precision", "")), norm(item.get("nom", ""))
+        if kind == "baton" and item.get("baton_arme"):     # v55 : bâton sur mesure = bâton de combat magique
+            return "arme"
         if kind == "arme":
             if "munition" in prec or n.startswith("munition") or self.is_ammo_item(item):
                 return ""
@@ -619,7 +621,7 @@ class MagicGearMixin:
         d = DESTROY.search(desc)
         consequence = d.group(1).strip() if d else ""
         no_recharge = not m and not re.search(r"aube|repos (?:long|court)|recharg|r[ée]cup[èe]r|regagn|chaque jour|"
-                                              r"par jour|minuit|cr[ée]puscule", desc, re.I)
+                                              r"par jour|minuit|cr[ée]puscule|coucher du soleil", desc, re.I)
         return {"recharge": (m.group(1).replace(" ", "") if m else None), "destroy": bool(d),
                 "sans_recharge": no_recharge,             # v53 : Gemme d'illumination, Scarabée, talismans
                 "consequence": consequence,

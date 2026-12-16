@@ -68,7 +68,7 @@ POWERS = {
                          "Changez la couleur, le motif et l'emplacement du tatouage sur votre peau."),
                   _power("deguisement", "Déguisement", "Action",
                          "Lance le sort Déguisement (DD 13 pour percer le déguisement). 1 fois par aube.", 1, 1,
-                         sort="Déguisement")],
+                         sort="Déguisement", effet="deguisement")],
     "gisombre": [_power("ombre", "Défense de l'ombre", "Réaction",
                         "Quand vous subissez des dégâts : vous devenez immatériel un instant, les dégâts sont réduits "
                         "de moitié. 1 fois jusqu'au prochain coucher du soleil.", 1, 1)],
