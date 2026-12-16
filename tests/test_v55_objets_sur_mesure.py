@@ -1,4 +1,4 @@
-"""v55 : objets sur mesure tenus en main ou portés en armure (retours de l'interface web)."""
+"""v55 : objets sur mesure tenus en main ou portés en armure, sorts accordés par le MJ (retours de l'interface web)."""
 import sys
 import unittest
 from pathlib import Path
@@ -68,6 +68,36 @@ class ObjetSurMesureTenuTests(unittest.TestCase):
         e.equip_from_bag(e.bag_key(0))
         self.assertTrue(ch.objets_magiques[0]["equipe"])
         self.assertEqual(ch.objets_magiques[0].get("emplacement", ""), "")
+
+
+class SortsDuMJTests(unittest.TestCase):
+    def test_quatre_modes(self):
+        from core.engine_extras import GM_USAGES
+        self.assertEqual(GM_USAGES, ["À volonté", "Avec vos emplacements de sort", "1 fois par repos long",
+                                     "1 fois par repos court"])
+
+    def test_compteur_et_tuile(self):
+        e, ch = fresh()
+        e.add_gm_spell("Appel de destrier supérieur", "1 fois par repos long")
+        e.add_gm_spell("Boule de feu", "1 fois par repos court")
+        tiles = {t["id"]: t for t in e.turn_actions()}
+        steed = tiles["sort:Appel de destrier supérieur"]          # 10 minutes d'incantation : tuile quand même
+        self.assertEqual(steed["type"], "Gratuit")
+        self.assertFalse(steed["ref"]["emplacement"])
+        key = e.gm_spell_key("Boule de feu")
+        self.assertEqual(tiles["sort:Boule de feu"]["ref"]["limite"], key)
+        e.spend_granted_limit(key)
+        tile = next(t for t in e.turn_actions() if t["id"] == "sort:Boule de feu")
+        self.assertFalse(tile["disponible"])
+        self.assertIn("repos court", tile["raison"])
+        e.short_rest()
+        self.assertEqual(e.granted_limit_left(key), 1)
+        steed_key = e.gm_spell_key("Appel de destrier supérieur")
+        e.spend_granted_limit(steed_key)
+        e.short_rest()
+        self.assertEqual(e.granted_limit_left(steed_key), 0)
+        e.long_rest()
+        self.assertEqual(e.granted_limit_left(steed_key), 1)
 
 
 if __name__ == "__main__":

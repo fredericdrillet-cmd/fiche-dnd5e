@@ -1553,13 +1553,20 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
         out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
+        from .engine_extras import GM_LIMITS
         for g in self.ch.sorts_mj:                       # sorts accordés par le MJ (roleplay)
             spell = self.db.find_spell(g["nom"])
+            rec = GM_LIMITS.get(g.get("usage", ""))      # v55 : 1 fois par repos long / court, compteur
+            key = self.gm_spell_key(g["nom"]) if rec else ""
+            usage = g.get("usage", "À volonté")
+            if key:
+                usage += " — {} / 1 restant".format(self.granted_limit_left(key))
             out.append({"nom": spell["nom"] if spell else g["nom"], "niveau": spell["niveau"] if spell else None,
-                        "usage": g.get("usage", "À volonté"),
+                        "usage": usage,
                         "source": "Accordé par le MJ" + (" — " + g["note"] if g.get("note") else ""),
                         "sort": spell, "categorie": "Accordés par le MJ", "mj": True,
-                        "emplacement": "emplacement" in norm(g.get("usage", "")), "limite": "", "cle": ""})
+                        "emplacement": "emplacement" in norm(g.get("usage", "")), "limite": rec or "", "cle": key,
+                        "recover": rec or ""})
         return out
 
     # ---- armes -----------------------------------------------------------------------
@@ -3095,7 +3102,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         self.short_rest_class_recovery()                 # v52 : Restauration d'ensorceleur (2024)
         for key in self.feat_short_rest_keys():          # v52 : dons (Faveur du destin, Figure de proue…)
             self.ch.ressources_utilisees.pop(key, None)
-        for tr in self.race_action_trackers() + self.racial_spell_trackers() + self.build_trackers():
+        for tr in self.race_action_trackers() + self.racial_spell_trackers() + self.build_trackers() + \
+                self.gm_spell_trackers():                # v55 : sorts du MJ « 1 fois par repos court »
             if tr["recover"] == "repos court":           # capacités et sorts de race, Sorts de prédilection (v53)
                 self.ch.ressources_utilisees.pop(tr["key"], None)
         for key in [k for k in self.ch.ressources_utilisees if k.startswith("wa:")]:   # v53 : actions d'arme

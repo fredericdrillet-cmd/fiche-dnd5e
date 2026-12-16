@@ -455,6 +455,9 @@ class TurnMixin:
                 continue
             seen.add(spell["nom"])
             kind = spell_economy(spell)
+            gm = any(norm(g["nom"]) == norm(spell["nom"]) for g in self.ch.sorts_mj)
+            if not kind and gm:                          # v55 : sort du MJ à incantation longue (Appel de destrier
+                kind = "Gratuit"                         # supérieur) : tuile quand même, hors combat
             if not kind:
                 continue
             lvl = int(spell.get("niveau") or 0)
@@ -481,11 +484,14 @@ class TurnMixin:
                 ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)   # v54 : sauf rituel
             elif limit_key and not self.granted_limit_left(limit_key):
                 ok, why = False, "Déjà utilisé — récupéré au {}.".format(
-                    race_sp["recover"] if racial and race_sp.get("cle") == limit_key else "repos long")
+                    race_sp["recover"] if racial and race_sp.get("cle") == limit_key else
+                    (grant or {}).get("recover") or "repos long")
             eff = self.default_slot_level(spell["nom"]) if lvl and needs_slot else lvl
             origin = ("sort mineur" if lvl == 0 else "sort niv. {}".format(lvl) + (
                 " ⇒ {}".format(eff) if eff > lvl else "")) + (" [Sort Racial]" if racial and not known_normally
                                                              else " (accordé)" if granted else "")
+            if kind == "Gratuit" and not spell_economy(spell):
+                origin += " — incantation : {} (hors combat)".format(spell.get("temps", "longue"))
             full = spell.get("description_complete") or spell.get("description") or ""   # v53 : texte complet
             desc = full
             if lvl:                                       # niveau effectif : surclassement d'office (pacte)

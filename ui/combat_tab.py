@@ -1222,6 +1222,8 @@ class CombatTab(BaseTab):
             tr = trackers.get(cost.get("ressource", "")) if isinstance(cost, dict) else None
             if tr is None and a is not None:
                 tr = trackers.get(a["id"])
+            if tr is None and isinstance(ref, dict) and ref.get("limite"):   # v55 : sort accordé 1 fois / repos
+                tr = trackers.get(ref["limite"])
             if tr and tr.get("total"):
                 total, left = int(tr["total"]), max(0, int(tr["total"]) - eng.resource_used(tr["key"]))
                 out[x["id"]] = ("●" * left + "○" * (total - left) if total <= 10 else "") + " {}/{}".format(

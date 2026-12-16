@@ -150,6 +150,7 @@ class ClassActionsMixin:
         out += self.tasha_trackers()                     # v52 : Conscience primordiale (Tasha)
         out += self.build_trackers()                     # v53 : Arcanum mystique, Sorts de prédilection
         out += self.racial_spell_trackers()              # v53 : sorts raciaux 1 fois / repos
+        out += self.gm_spell_trackers()                  # v55 : sorts du MJ 1 fois / repos
         out += self.class_tile_trackers()                # v39 : aptitudes limitées des classes et sous-classes
         if self.class_level("Paladin"):
             pool = 5 * self.class_level("Paladin")

@@ -116,8 +116,10 @@ def fizban_kind(race: str) -> str:
     return next((k for k in FIZBAN if n.startswith("drakeide") and k in n), "")
 
 
-GM_USAGES = ["À volonté", "1 fois par repos long", "1 fois par repos court", "Avec vos emplacements de sort",
-             "Usage unique", "Autre (voir note)"]
+GM_USAGES = ["À volonté", "Avec vos emplacements de sort", "1 fois par repos long", "1 fois par repos court"]
+# v55 : quatre modes, tous au niveau de base du sort ; « Usage unique » / « Autre (voir note) » des anciennes
+# fiches restent lisibles (lancés comme « À volonté », la note du MJ fait foi)
+GM_LIMITS = {"1 fois par repos long": "repos long", "1 fois par repos court": "repos court"}
 
 
 class ExtrasMixin:
@@ -1490,6 +1492,21 @@ class ExtrasMixin:
 
     def remove_gm_spell(self, name: str) -> None:
         self.ch.sorts_mj = [s for s in self.ch.sorts_mj if s["nom"] != name]
+
+    @staticmethod
+    def gm_spell_key(name: str) -> str:
+        return "mj_sort:" + norm(name or "").replace(" ", "_")
+
+    def gm_spell_trackers(self) -> list[dict]:
+        """v55 : sorts du MJ « 1 fois par repos long / court » : un compteur chacun (tuile ●○, repos)."""
+        out = []
+        for g in self.ch.sorts_mj:
+            rec = GM_LIMITS.get(g.get("usage", ""))
+            if rec:
+                out.append({"key": self.gm_spell_key(g["nom"]), "label": g["nom"] + " (accordé par le MJ)",
+                            "total": 1, "kind": "sursaut", "recover": rec, "where": "interne", "de": "",
+                            "info": g.get("usage", "")})
+        return out
 
     # ==================================================================================
     # Forme sauvage : substitution des statistiques, PV tampon, attaques de la bête, soins du Cercle de la Lune
