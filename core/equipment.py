@@ -277,7 +277,8 @@ class EquipmentMixin:
             return c.get("kind") == "objet" and c["nom"] == key
 
         if slot:
-            cand = next((c for c in self.slot_inventory(slot) if match(c)), None)
+            with self.batch():                           # lecture seule : le mannequin calculé une fois
+                cand = next((c for c in self.slot_inventory(slot) if match(c)), None)
             if cand is not None:
                 msg = self.equip_slot(slot, cand)
                 return not msg.startswith(("Harmonisation", "Main secondaire indisponible")), msg
@@ -293,10 +294,10 @@ class EquipmentMixin:
             where = entry.get("emplacement", "")
             return True, "{} : {}{}.".format(SLOT_LABELS.get(where, "Porté (sans case)"),
                                               self.magic_display_name(entry), self.attune_reminder(magic))
-        for s in self.BAG_SLOTS:
-            cand = next((c for c in self.slot_inventory(s) if match(c)), None)
-            if cand is not None:
-                return True, self.equip_slot(s, cand)
+        with self.batch():                               # lecture seule : le mannequin calculé une fois
+            found = next(((s, c) for s in self.BAG_SLOTS for c in self.slot_inventory(s) if match(c)), None)
+        if found is not None:
+            return True, self.equip_slot(*found)
         return False, "« {} » ne s'équipe pas : il reste dans le sac.".format(key)
 
     def attune_reminder(self, idx: int) -> str:

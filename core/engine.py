@@ -724,6 +724,20 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         out = self.feat_saves()                           # v52 : registre des dons (2014 et 2024)
         return out
 
+    def _norm_names(self) -> tuple[dict, tuple]:
+        """Noms des dons (forme normalisée -> premier nom) et des races normalisés, gardés sur la base tant que ses
+        listes ne changent pas (feat_status est appelé pour chaque don du catalogue à chaque écran)."""
+        db = self.db
+        key = (id(db.feats), len(db.feats), id(db.races), len(db.races))
+        got = db.__dict__.get("_norm_names")
+        if got is None or got[0] != key:
+            feats: dict[str, str] = {}
+            for other in db.feats:
+                feats.setdefault(norm(other), other)
+            got = (key, feats, tuple(norm(rn) for rn in db.races))
+            db.__dict__["_norm_names"] = got
+        return got[1], got[2]
+
     def feat_status(self, name: str) -> tuple[str, str]:
         """
         Évalue le prérequis d'un don. Retourne (état, message) avec état « ok », « ko » (non rempli)
@@ -753,15 +767,16 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             return ("ok", "") if m.group(1) in owned else ("ko", text)
         if "lancer" in n and "sort" in n:
             return ("ok", "") if (self.casters() or self.pact()[0]) else ("ko", text)
-        for other in self.db.feats:
-            if norm(other) == n:
-                return ("ok", "") if other in self.chosen_feats() else ("ko", text)
+        feats_n, races_n = self._norm_names()
+        other = feats_n.get(n)
+        if other is not None:
+            return ("ok", "") if other in self.chosen_feats() else ("ko", text)
         race = norm(ch.race)
         small = ("halfelin", "gnome", "kobold", "gobelin")
         if "petite" in n and (race.startswith("nain") or any(race.startswith(x) for x in small)):
             return "ok", ""
         names = [norm(x) for x in re.split(r",| ou ", re.sub(r"\(.*?\)", "", text)) if x.strip()]
-        known_races = [r for r in names if any(norm(rn).startswith(r) or r.startswith(norm(rn)) for rn in self.db.races)]
+        known_races = [r for r in names if any(rn.startswith(r) or r.startswith(rn) for rn in races_n)]
         if known_races:
             return ("ok", "") if any(race.startswith(r) or r.startswith(race) for r in known_races) else ("ko", text)
         return "?", text
