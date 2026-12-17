@@ -280,9 +280,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if ch.technique_manoeuvre and (not self.superior_technique() or ch.technique_manoeuvre not in self.db.maneuvers):
             ch.technique_manoeuvre = ""
         # ressources de classe : jamais plus de dépenses que le total (rage, ki, sorcellerie)
-        totals = {t["key"]: t["total"] for t in self.resource_trackers()}
-        if self.has_breath():                                           # souffle : 1 / repos court (Fizban :
-            totals["souffle"] = int((self.breath_weapon() or {}).get("utilisations") or 1)   # bonus de maîtrise)
+        with self.batch():                               # v55 : lecture seule, calculée une fois (très coûteuse sinon)
+            totals = {t["key"]: t["total"] for t in self.resource_trackers()}
+            if self.has_breath():                                       # souffle : 1 / repos court (Fizban :
+                totals["souffle"] = int((self.breath_weapon() or {}).get("utilisations") or 1)   # bonus de maîtrise)
         for key in list(ch.ressources_utilisees):
             if key.startswith("wa:"):                                   # v53 : action d'arme utilisée (1 / repos)
                 ch.ressources_utilisees[key] = min(1, int(ch.ressources_utilisees[key]))
@@ -1919,10 +1920,21 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def house_rules(self) -> dict[str, bool]:
         """Règles de la table effectives (choix du personnage, complétés par les défauts du mode)."""
-        return HR.resolve(self.ch.regles_optionnelles, self.edition_mode)
+        return dict(self._house_rules())
+
+    def _house_rules(self) -> dict[str, bool]:
+        """v55 : règles effectives mises en cache tant que l'édition et les règles cochées ne changent pas (lues des
+        dizaines de milliers de fois par calcul de fiche) ; ne pas modifier le dictionnaire renvoyé."""
+        stored = self.ch.regles_optionnelles
+        key = (self.ch.edition_mode, tuple(stored.items()) if isinstance(stored, dict) else repr(stored))
+        cached = self.__dict__.get("_rules_cache")
+        if cached is None or cached[0] != key:
+            cached = (key, HR.resolve(stored, self.edition_mode))
+            self.__dict__["_rules_cache"] = cached
+        return cached[1]
 
     def rule_active(self, key: str) -> bool:
-        return self.house_rules().get(key, False)
+        return self._house_rules().get(key, False)
 
     def set_edition_mode(self, mode: str) -> list[str]:
         """

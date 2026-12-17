@@ -43,6 +43,20 @@ DEFAULT_EDITION = 2014
 # --------------------------------------------------------------------------------------------- modes et éditions
 def normalize_mode(value: Any) -> str:
     """Valeur enregistrée -> mode reconnu (« 2014 », « 2024 », « libre ») ; inconnu -> 2014."""
+    if isinstance(value, str):                         # v55 : appelée des centaines de milliers de fois par fiche
+        hit = _MODE_CACHE.get(value)
+        if hit is None:
+            hit = _normalize_mode(value)
+            if len(_MODE_CACHE) < 256:
+                _MODE_CACHE[value] = hit
+        return hit
+    return _normalize_mode(value)
+
+
+_MODE_CACHE: dict[str, str] = {}
+
+
+def _normalize_mode(value: Any) -> str:
     text = str(value or "").strip().lower()
     if text in ("libre", "hybride", "mixte", "free", "both"):
         return MODE_LIBRE

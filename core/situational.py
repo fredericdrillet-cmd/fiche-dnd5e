@@ -12,6 +12,7 @@ ils ne sont pas repris ici.
 """
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 
@@ -27,6 +28,7 @@ _CUT = re.compile(r"\s*(?:;|, et |, mais | et vous |, vous | tandis qu|, tandis 
                   r",? (?:et |ainsi que )?(?:la |l')(?:resistance|immunite)|$)")
 
 
+@functools.lru_cache(maxsize=8192)                       # v55 : textes fixes relus à chaque calcul de fiche
 def _fold(text: str) -> str:
     """Minuscules sans accents, longueur conservée (les positions restent valables dans le texte d'origine)."""
     out = []
@@ -63,6 +65,11 @@ def _is_condition(text: str) -> bool:
 def parse_situational(text: str, source: str) -> list[dict]:
     """Avantages conditionnels lus dans un texte : [{cible, carac, competence, condition, source}].
     cible : « competence » | « test » | « sauvegarde » | « attaque » ; carac / competence : « » = toutes."""
+    return [dict(d) for d in _parse_situational(text or "", source)]   # v55 : copie d'un résultat mis en cache
+
+
+@functools.lru_cache(maxsize=4096)
+def _parse_situational(text: str, source: str) -> tuple:
     out: list[dict] = []
     for orig in _sentences(text):
         f = _fold(orig)
@@ -92,7 +99,7 @@ def parse_situational(text: str, source: str) -> list[dict]:
                 if not cond:
                     continue                              # sans condition : géré ailleurs (appliqué d'office)
                 out.append(dict(target, condition=cond, source=source))
-    return out
+    return tuple(out)
 
 
 def _targets(seg_f: str, seg_o: str) -> list[dict]:
