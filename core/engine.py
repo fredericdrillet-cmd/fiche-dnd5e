@@ -851,6 +851,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         return R.MULTICLASS_PROFS.get(entry["nom"], ([], []))
 
     def armor_proficiencies(self) -> list[str]:
+        return list(self._armor_profs())                 # v55 : copie (la valeur est mémorisée pendant un lot)
+
+    @memo
+    def _armor_profs(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armures"] if i == 0 else self._mc_profs(e)[0]
@@ -867,6 +871,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         return rest if rest else out
 
     def weapon_proficiencies(self) -> list[str]:
+        return list(self._weapon_profs())                # v55 : copie (la valeur est mémorisée pendant un lot)
+
+    @memo
+    def _weapon_profs(self) -> list[str]:
         out = []
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
@@ -3096,6 +3104,12 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def short_rest(self) -> None:
         """Repos court : emplacements de Pacte et points de ki récupérés ; Restauration de sorcellerie (niv. 20) : 4 points."""
+        with self.batch():                               # v55 : clés à remettre lues d'avance (vitesse), avant tout changement
+            back = list(self.subclass_short_rest_keys()) + list(self.invocation_short_rest_keys()) + \
+                list(self.class_tile_short_rest_keys())
+            feat_back = list(self.feat_short_rest_keys())
+            tracker_back = [tr["key"] for tr in self.race_action_trackers() + self.racial_spell_trackers() +
+                            self.build_trackers() + self.gm_spell_trackers() if tr["recover"] == "repos court"]
         self.ch.pacte_utilises = 0
         self.niche_short_rest()                          # v53 : récit d'outre-tombe oublié
         partial = self.SHORT_REST_PARTIAL_2024 if self.sheet_edition == 2024 else ()
@@ -3106,19 +3120,15 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             used = self.ch.ressources_utilisees.get(key, 0)
             if used:
                 self.ch.ressources_utilisees[key] = used - 1
-        for key in self.subclass_short_rest_keys():      # runes, Tir arcanique, utilisations gratuites psi
-            self.ch.ressources_utilisees.pop(key, None)
-        for key in self.invocation_short_rest_keys():    # Tombe de Levistus, Voile de mouches, Regard fantomatique
-            self.ch.ressources_utilisees.pop(key, None)
-        for key in self.class_tile_short_rest_keys():    # v39 : aptitudes de classe rechargées au repos court
+        # runes, Tir arcanique, utilisations gratuites psi ; Tombe de Levistus, Voile de mouches, Regard
+        # fantomatique ; v39 : aptitudes de classe rechargées au repos court
+        for key in back:
             self.ch.ressources_utilisees.pop(key, None)
         self.short_rest_class_recovery()                 # v52 : Restauration d'ensorceleur (2024)
-        for key in self.feat_short_rest_keys():          # v52 : dons (Faveur du destin, Figure de proue…)
+        for key in feat_back:                            # v52 : dons (Faveur du destin, Figure de proue…)
             self.ch.ressources_utilisees.pop(key, None)
-        for tr in self.race_action_trackers() + self.racial_spell_trackers() + self.build_trackers() + \
-                self.gm_spell_trackers():                # v55 : sorts du MJ « 1 fois par repos court »
-            if tr["recover"] == "repos court":           # capacités et sorts de race, Sorts de prédilection (v53)
-                self.ch.ressources_utilisees.pop(tr["key"], None)
+        for key in tracker_back:                         # capacités et sorts de race, Sorts de prédilection (v53),
+            self.ch.ressources_utilisees.pop(key, None)  # v55 : sorts du MJ « 1 fois par repos court »
         for key in [k for k in self.ch.ressources_utilisees if k.startswith("wa:")]:   # v53 : actions d'arme
             self.ch.ressources_utilisees.pop(key, None)
         if self.class_level("Barde") >= 5:               # Source d'inspiration : inspiration au repos court
