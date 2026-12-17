@@ -476,6 +476,14 @@ class DiceRollDialog(QDialog):
             self.favor_btn.setToolTip("Jet raté : ajoutez 2d4 au total (une fois par repos court).")
             self.favor_btn.clicked.connect(lambda _=False: self._favor())
             modes.addWidget(self.favor_btn)
+        self.numbers_btn = None                           # v55 : Chance du nombre (Hobgobelin) — jet raté
+        nl = eng.numbers_luck(spec.kind) if eng is not None and hasattr(eng, "numbers_luck") else None
+        if nl is not None and spec.mode != "échec":
+            self.numbers_btn = QPushButton("🎖 {} ({})".format(nl["nom"], nl["reste"]))
+            self.numbers_btn.setToolTip("Jet raté : + le nombre d'alliés que vous voyez à 9 m ou moins "
+                                        "(maximum +{}).".format(nl["max"]))
+            self.numbers_btn.clicked.connect(lambda _=False: self._numbers())
+            modes.addWidget(self.numbers_btn)
         self.bardic_btn = None                            # v54 : inspiration bardique reçue — après avoir vu le d20
         self.bardic_keep_btn = None
         self._modes = modes
@@ -634,6 +642,25 @@ class DiceRollDialog(QDialog):
             "Favori des dieux +{} (2d4)".format(bonus)
         self._done()
         self.favor_btn.setEnabled(False)
+
+    def _numbers(self) -> None:
+        """Chance du nombre : + le nombre d'alliés vus à 9 m ou moins, demandé au joueur."""
+        from .dialogs import ask_int
+        self.finish_now()
+        nl = self._eng.numbers_luck(self.spec.kind)
+        if nl is None:
+            return
+        n = ask_int(self, nl["nom"], "Combien d'alliés voyez-vous à 9 m ou moins ? (bonus maximal +{})".format(
+            nl["max"]), 1, 1, 20)
+        if n is None:
+            return
+        use = self._eng.use_numbers_luck(n, self.spec.kind)
+        if not use["bonus"]:
+            return
+        self.result.total += use["bonus"]
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + use["text"]
+        self._done()
+        self.numbers_btn.setEnabled(False)
 
     def _bardic(self) -> None:
         """Inspiration bardique : le dé s'ajoute au total déjà tiré (variantes de collège dans core/bardic.py)."""

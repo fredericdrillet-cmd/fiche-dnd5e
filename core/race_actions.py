@@ -201,6 +201,9 @@ class RaceActionsMixin:
                 extra = {"requiert_effet": "longues_dents",   # v54 : morsure seulement pendant la métamorphose
                          "mains_nues": True}     # v55 : jet d'attaque à mains nues (une arme peut rester équipée)
                 jet = "attaque_mains_nues" if jet == "degats" else jet
+            if norm(name) == "don feerique":             # v55 : l'action Aider (action bonus) dès le niveau 1 ;
+                lvl, jet, formula = 1, "aucun", ""        # les options (Hospitalité…) au niveau 3
+                extra = {"aide_feerique": True, "options_aide": self.fey_gift_options()}
             if is_breath:                                # v55 : JS de la cible affiché avec les dégâts, teinte
                 extra = dict(extra, souffle={"carac": breath["js"], "dd": breath["dd"], "succes": "moitie",
                                              "echec": "", "reussite": "", "source": name},
@@ -263,6 +266,55 @@ class RaceActionsMixin:
 
     def has_race_actions(self) -> bool:
         return bool(self.race_actions())
+
+    # v55 : Chance du nombre (Hobgobelin) / Sauver la face (2014) — bonus ajouté APRÈS avoir vu un jet raté
+    NUMBERS_LUCK = {"chance du nombre": 3, "sauver la face": 5}      # nom normalisé -> bonus maximal
+    NUMBERS_LUCK_KINDS = ("test", "competence", "sauvegarde", "attaque", "sort")
+
+    def after_roll_tile(self, a: dict) -> bool:
+        """La tuile d'un trait qui s'utilise dans la fenêtre de dés l'explique seulement (rien n'est dépensé)."""
+        return norm(a.get("nom", "")) in self.NUMBERS_LUCK and a.get("origine") == "race"
+
+    def numbers_luck(self, kind: str = "") -> Optional[dict]:
+        """Trait « Chance du nombre » utilisable sur ce type de jet : {key, nom, max, reste}, sinon None."""
+        if kind and kind not in self.NUMBERS_LUCK_KINDS:
+            return None
+        for a in self.race_actions():
+            if not self.after_roll_tile(a) or not a["ressource_race"]:
+                continue
+            left = a["utilisations"] - self.resource_used(a["ressource_race"])
+            if left > 0:
+                return {"key": a["ressource_race"], "nom": a["nom"], "max": self.NUMBERS_LUCK[norm(a["nom"])],
+                        "reste": left}
+        return None
+
+    def use_numbers_luck(self, allies: int, kind: str = "") -> dict:
+        """Dépense une utilisation : bonus = nombre d'alliés vus à 9 m ou moins (plafonné). {bonus, text} ;
+        bonus 0 et rien de dépensé si le trait est indisponible ou sans allié."""
+        luck = self.numbers_luck(kind)
+        try:
+            n = int(allies)
+        except (TypeError, ValueError):
+            n = 0
+        if luck is None or n < 1:
+            return {"bonus": 0, "text": ""}
+        bonus = min(n, luck["max"])
+        self.set_resource_used(luck["key"], self.resource_used(luck["key"]) + 1)
+        return {"bonus": bonus, "text": "{} +{} ({} allié{} à 9 m ou moins)".format(
+            luck["nom"], bonus, n, "s" * (n > 1))}
+
+    def fey_gift_options(self) -> list[dict]:
+        """v55 : Don féerique (Hobgobelin) — options d'une Aide à partir du niveau 3."""
+        if self.total_level < 3:
+            return []
+        return [{"cle": "hospitalite", "nom": "Hospitalité",
+                 "texte": "Vous et la créature aidée gagnez 1d6 + {} PV temporaires.".format(self.prof),
+                 "pv_temp": "1d6+{}".format(self.prof)},
+                {"cle": "passage", "nom": "Passage",
+                 "texte": "Vous et la créature aidée gagnez +3 m de vitesse jusqu'au début de votre prochain tour."},
+                {"cle": "rancune", "nom": "Rancune",
+                 "texte": "La cible de l'Aide a le désavantage à son prochain jet d'attaque avant le début de "
+                          "votre prochain tour."}]
 
     def race_reactions(self) -> list[dict]:
         """Réactions raciales (Endurance de pierre, Esquive hadozi, Gambade heureuse…) pour l'encart Réactions."""

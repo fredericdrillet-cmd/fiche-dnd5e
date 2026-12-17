@@ -842,6 +842,10 @@ class TurnMixin:
                        emplacement=ref.get("emplacement", True), limite=ref.get("limite", ""),
                        niveau_effectif=ref.get("niveau_effectif", 0), effet=ref.get("effet", ""))
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
+        elif tile_id.startswith("classe:") and self.after_roll_tile(
+                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+            res.update(ok=False, apres_jet=True, message="{} s'utilise après un jet raté : bouton « {} » dans la "
+                       "fenêtre de dés (l'utilisation est décomptée à ce moment-là).".format(t["nom"], t["nom"]))
         elif tile_id.startswith("classe:") and self.rider_tile_explains(
                 next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
             res.update(ok=False, au_toucher=True, message="{} s'active quand une attaque touche : cochez-la dans « L'attaque "

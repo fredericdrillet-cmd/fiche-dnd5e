@@ -172,3 +172,43 @@ class FeralTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HobgobelinTests(unittest.TestCase):
+    """v55 (demande utilisateur) : Chance du nombre après un jet raté, Don féerique = l'action Aider."""
+
+    def _hob(self, level=1):
+        ch = Engine.new_character(DB)
+        eng = Engine(DB, ch)
+        ch.race = "Hobgobelin"
+        ch.classes[0]["niveau"] = level
+        eng.normalize()
+        return eng
+
+    def test_chance_du_nombre(self):
+        eng = self._hob()
+        res = eng.use_turn_action("classe:race:hobgobelin:chance-du-nombre")   # la tuile explique seulement
+        self.assertFalse(res["ok"])
+        self.assertTrue(res.get("apres_jet"))
+        luck = eng.numbers_luck("sauvegarde")
+        self.assertEqual((luck["max"], luck["reste"]), (3, 2))
+        self.assertIsNone(eng.numbers_luck("degats"))
+        self.assertEqual(eng.use_numbers_luck(0)["bonus"], 0)            # sans allié : rien de dépensé
+        self.assertEqual(eng.numbers_luck()["reste"], 2)
+        use = eng.use_numbers_luck(5, "attaque")
+        self.assertEqual((use["bonus"], use["text"]), (3, "Chance du nombre +3 (5 alliés à 9 m ou moins)"))
+        self.assertEqual(eng.use_numbers_luck(1, "test")["bonus"], 1)
+        self.assertIsNone(eng.numbers_luck("test"))                      # 2 utilisations (bonus de maîtrise)
+
+    def test_don_feerique(self):
+        eng = self._hob()
+        a = next(x for x in eng.race_actions() if x["nom"] == "Don féerique")
+        self.assertEqual((a["niveau"], a["jet"], a["degats"], a["options_aide"]), (1, "aucun", "", []))
+        self.assertTrue(a["aide_feerique"])
+        eng = self._hob(3)
+        opts = eng.fey_gift_options()
+        self.assertEqual([o["cle"] for o in opts], ["hospitalite", "passage", "rancune"])
+        self.assertEqual(opts[0]["pv_temp"], "1d6+2")
+        res = eng.use_turn_action("classe:race:hobgobelin:don-feerique")
+        self.assertTrue(res["ok"])
+        self.assertIsNone(res.get("degats"))
