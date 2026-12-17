@@ -786,6 +786,12 @@ class TurnMixin:
             res["tests"], res["dd"] = ["Escamotage"], 0
             res["message"] = ("Mains lestes : test de Dextérité (Escamotage) — ou utilisez vos outils de voleur / un "
                               "objet (action bonus dépensée).")
+        elif aid in ("cap:combat_perspicace", "cap:sagacite_combat", "cap:panache", "cap:oeil_percant"):
+            res["tests"], res["dd"] = {"cap:panache": ["Persuasion"], "cap:oeil_percant": ["Perception", "Investigation"]
+                                       }.get(aid, ["Perspicacité"]), 0
+            res["message"] = {"cap:panache": "Panache : test de Charisme (Persuasion) contre Sagesse (Perspicacité).",
+                              "cap:oeil_percant": "Œil perçant : test de Perception ou d'Investigation."
+                              }.get(aid, "Test de Sagesse (Perspicacité) contre Charisme (Tromperie) de la cible.")
         elif aid == "cap:maitre_tactique":
             res["aider"] = True
             res["message"] = ("Maître tacticien : action Aider par une action bonus — l'allié a l'avantage à son "
@@ -804,7 +810,15 @@ class TurnMixin:
         if not tile_id.startswith("classe:"):
             return []
         a = next((x for x in self.class_actions() if x["id"] == tile_id[len("classe:"):]), None)
-        if not a or a.get("choix") != "forme" or a.get("actif"):
+        if not a or a.get("actif"):
+            return []
+        if a.get("choix") == "conduit":                  # v55 : option de Conduit divin (comme l'onglet Classes)
+            return [{"nom": o["nom"], "description": o.get("court") or o.get("description", "")[:160]}
+                    for o in self.channel_options(a["classe"])]
+        if len(a.get("sorts_libres") or []) > 1:         # v55 : sort lancé par la capacité, au choix
+            return [{"nom": n, "description": "Niveau {}".format((self.db.find_spell(n) or {}).get("niveau", "?"))}
+                    for n in a["sorts_libres"]]
+        if a.get("choix") != "forme":
             return []
         return [{"nom": o["nom"], "description": o.get("description", "")} for o in a.get("options_effet") or []]
 
@@ -947,6 +961,20 @@ class TurnMixin:
             res["message"] = "Frappe éclair : seulement pendant l'action Attaquer (renoncez à l'avantage d'une attaque)."
         elif tile_id.startswith("classe:"):
             choice, self.tile_choice = getattr(self, "tile_choice", "") or "", ""
+            act = next((x for x in self.class_actions() if x["id"] == ref["action"]), {})
+            spells = act.get("sorts_libres")
+            if spells is not None:                       # v55 : capacité qui lance un sort
+                spell = choice if choice in spells else spells[0] if len(spells) == 1 else ""
+                if not spell:
+                    res["message"] = "{} : {}.".format(t["nom"], "choisissez le sort" if spells
+                                                       else "aucun sort éligible sur la fiche")
+                    return res
+                if act.get("sort_emplacement"):          # Incarnation de la loi : il faut un emplacement libre
+                    lvl = int((self.db.find_spell(spell) or {}).get("niveau") or 1)
+                    if not self.lowest_free_slot(lvl):
+                        res["message"] = "{} : aucun emplacement de niveau {} ou plus disponible.".format(t["nom"], lvl)
+                        return res
+                choice = ""
             out = self.use_class_action(ref["action"], choice=choice)
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
                        soin=out.get("soin", False), pv_temp_si_touche=out.get("pv_temp_si_touche", 0),
@@ -957,6 +985,11 @@ class TurnMixin:
                 self._reckless_attack(res)
             if out["ok"]:
                 self._tile_follow_up(ref.get("action", ""), res)
+            if out["ok"] and spells is not None:         # le sort est lancé par l'interface, sans emplacement
+                sp = self.db.find_spell(spell) or {}
+                res.update(sort_classe=sp.get("nom", spell), sort_niveau=int(sp.get("niveau") or 0),
+                           sort_emplacement=bool(act.get("sort_emplacement")),
+                           message="{} : {}.".format(t["nom"], sp.get("nom", spell)))
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):

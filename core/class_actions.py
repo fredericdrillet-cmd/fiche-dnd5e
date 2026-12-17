@@ -109,6 +109,27 @@ STATE_TILES = {
     "cap:visee_stable_2024": {"effet": "visee_stable", "etats_plus": ["avantage_prochaine_attaque"]},
     "cap:ame_vent": {"effet": "ame_vent", "etat_cible": "allies"},
 }
+# v55 (audit, lot 3) : capacités qui lancent un sort sans emplacement (le sort est ensuite lancé par l'interface)
+FREE_SPELL_TILES = {
+    "cap:arpenteur_reves": ["Songe", "Scrutation", "Cercle de téléportation"],
+    "cap:artiste_ombres": ["Ténèbres", "Vision dans le noir", "Passage sans trace", "Silence"],
+    "cap:consulter_esprits": ["Augure", "Clairvoyance"],
+    "cap:contact_protecteur": ["Contact avec un autre plan"],
+    "cap:destrier_fidele": ["Appel de destrier"],
+    "cap:magie_envoutante_barde": ["Foulée brumeuse"],
+    "cap:magie_envoutante_occ": ["Foulée brumeuse"],
+    "cap:manteau_majeste": ["Injonction"],
+    "psi_maitre": ["Télékinésie"],
+    "cap:metamorphe": ["Métamorphose"],
+    "cap:projection_astrale_moine": ["Projection astrale"],
+    "cap:restauration_alchimiste": ["Restauration partielle"],
+    "cap:vagabond_brumes": ["Foulée brumeuse"],
+    # listes calculées (_free_spells) : phase lunaire, sorts de cercle, sorts connus éligibles
+    "cap:sort_lunaire": None, "cap:recuperation_naturelle": None, "cap:incarnation_loi": None,
+    "cap:main_as": None, "cap:stockage_sort": None, "cap:rune_infinite": None,
+}
+LUNAR_SPELLS = {"phase_pleine_lune": "Bouclier", "phase_nouvelle_lune": "Rayon empoisonné",
+                "phase_croissant": "Couleurs dansantes"}
 ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque",)    # retiré après la prochaine attaque
 
 CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie",
@@ -276,14 +297,41 @@ class ClassActionsMixin:
             out.append(dict(a, **self.class_action_state(a)))
         if getattr(self, "sheet_edition", 2014) == 2024:
             out = [dict(a, **self.class_action_state(a)) for a in self._actions_2024(out)]
+        if any(a["id"] == "cap:couronne_lumiere" for a in out):   # 2024 : « Halo de lumière » en double
+            out = [a for a in out if a["id"] != "cap:halo_lumiere"]
         return [dict(t, **self.class_action_state(t)) if t is not a else a
                 for a in out for t in [self._state_tile(a)]]
 
     # ------------------------------------------------------------------ v55 : capacités qui posent un état
+    def _free_spells(self, aid: str) -> list[str]:
+        """Sorts que la capacité lance (lot 3) : liste fixe, ou calculée d'après la fiche."""
+        fixed = FREE_SPELL_TILES.get(aid)
+        if fixed is not None:
+            return [self.db.find_spell(n)["nom"] for n in fixed if self.db.find_spell(n)]
+        if aid == "cap:sort_lunaire":                    # sort de niveau 1 de la phase (toutes sans phase)
+            phase = [v for k, v in LUNAR_SPELLS.items() if k in self.ch.effets_actifs]
+            return phase or list(LUNAR_SPELLS.values())
+        if aid == "cap:recuperation_naturelle":          # sorts de cercle de niveau 1+
+            entry = self.ch.find_class("Druide")
+            names = self.domain_spells(entry) if entry else []
+            return [n for n in names if int((self.db.find_spell(n) or {}).get("niveau") or 0) >= 1]
+        bounds = {"cap:incarnation_loi": (1, 9, "Enchantement"), "cap:main_as": (1, 3, ""),
+                  "cap:stockage_sort": (1, 2, ""), "cap:rune_infinite": (1, 6, "")}[aid]
+        out = []
+        for n in self.known_spell_names():
+            sp = self.db.find_spell(n) or {}
+            if bounds[0] <= int(sp.get("niveau") or 0) <= bounds[1] and norm(sp.get("temps", "")) == "1 action" \
+                    and (not bounds[2] or sp.get("ecole") == bounds[2]):
+                out.append(sp["nom"])
+        return out
+
     def _state_tile(self, a: dict) -> dict:
         """Audit des capacités (lot 2) : l'état de la capacité (STATE_TILES), ses cibles (`etat_cible` : allies =
         d'autres créatures seulement, soi_allies = vous ou d'autres, aura = vous et vos alliés ; `etat_max`) et
         sa durée en rounds (`etat_rounds`). Renvoie `a` tel quel si la capacité n'est pas concernée."""
+        if a.get("id", "") in FREE_SPELL_TILES:
+            spells = self._free_spells(a["id"])
+            return dict(a, sorts_libres=spells, sort_emplacement=a["id"] == "cap:incarnation_loi")
         spec = STATE_TILES.get(a.get("id", ""))
         if spec is None:
             return a
@@ -922,7 +970,8 @@ class ClassActionsMixin:
                 dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
             if save and dmg is not None and dmg.kind not in ("soins",):
                 dmg.save = save
-        msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else " : utilisé",
+        msg = "{}{}{}.".format(title if a.get("choix") == "conduit" else a["nom"],   # v55 : option du Conduit nommée
+                               " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
                 "save": save, "slot": slot,

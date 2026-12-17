@@ -1737,6 +1737,10 @@ class CombatTab(BaseTab):
         res = eng.use_turn_action(tile_id, count) if count else eng.use_turn_action(tile_id)
         eng.variable_n = None
         win.statusBar().showMessage(res["message"], 6000)
+        if res.get("sort_classe"):                        # v55 : capacité qui lance un sort (sans emplacement)
+            self._class_spell(res)
+            self.changed()
+            return
         if res.get("sort"):
             from .spell_flow import ask_cast_mode, choose_slot_level, resolve_spell
             magic = getattr(win, "magic_tab", None)
@@ -1931,6 +1935,23 @@ class CombatTab(BaseTab):
                                  "(ou le DD de l'effet) ?".format(r.total), yes="✔ Réussi", no="✘ Raté",
                                  default_no=False)
         self._message(eng.resolve_escape(key, bool(success), r.total, dc))
+
+    def _class_spell(self, res: dict) -> None:
+        """v55 : sort lancé par une capacité de classe (Consulter les esprits, Vagabond brumeux…) : sans emplacement
+        (Incarnation de la loi : avec emplacement, par une action bonus), puis la résolution habituelle."""
+        from .spell_flow import choose_slot_level, resolve_spell
+        win, eng = self.win, self.engine
+        magic = getattr(win, "magic_tab", None)
+        name, level = res["sort_classe"], int(res.get("sort_niveau") or 0)
+        if magic is None:
+            return
+        if res.get("sort_emplacement"):
+            level = choose_slot_level(win, eng, self.db.find_spell(name) or {})
+            if level is None or not magic.cast(name, True, level):
+                return
+        elif not magic._cast(name, use_slot=False, slot_level=level, from_item=True):
+            return
+        resolve_spell(win, eng, name, level, "", self._attack_flow)
 
     def _common_test(self, res: dict) -> None:
         eng, skills = self.engine, res["tests"]

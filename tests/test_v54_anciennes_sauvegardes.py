@@ -391,3 +391,38 @@ class EtatsCapacitesTests(unittest.TestCase):
         att = next(t["id"] for t in eng.turn_actions() if t["id"].startswith("arme:") and t["disponible"])
         self.assertEqual(eng.use_turn_action(att)["attaque"].mode, "avantage")
         self.assertNotIn("avantage_prochaine_attaque", eng.ch.effets_actifs)   # une seule attaque
+
+
+class SortsCapacitesTests(unittest.TestCase):
+    """v55 (audit des capacités, lot 3) : les capacités qui lancent un sort le lancent, le Conduit divin demande son
+    option, les capacités résolues par un test le lancent."""
+
+    def _eng(self, cls, level, sub="", mode="2014"):
+        return CapacitesLot1Tests._eng(self, cls, level, sub, mode)
+
+    def test_sort_lance(self):
+        eng = self._eng("Rôdeur", 20, "Vagabond féerique", "2024")
+        res = eng.use_turn_action("classe:cap:vagabond_brumes")
+        self.assertTrue(res["ok"])
+        self.assertEqual((res["sort_classe"], res["sort_niveau"], res["sort_emplacement"]), ("Foulée brumeuse", 2, False))
+        eng = self._eng("Moine", 20, "Voie de l'Ombre")
+        tile = "classe:cap:artiste_ombres"
+        self.assertIn("Silence", [o["nom"] for o in eng.tile_options(tile)])
+        self.assertFalse(eng.use_turn_action(tile)["ok"])                  # sort à choisir : rien n'est dépensé
+        eng.tile_choice = "Silence"
+        self.assertEqual(eng.use_turn_action(tile)["sort_classe"], "Silence")
+
+    def test_conduit_divin_option(self):
+        eng = self._eng("Clerc", 20, "Domaine de la Guerre")
+        names = [o["nom"] for o in eng.tile_options("classe:conduit_clerc")]
+        self.assertIn("Bénédiction du dieu de la guerre", names)
+        eng.tile_choice = "Bénédiction du dieu de la guerre"
+        self.assertIn("Bénédiction du dieu de la guerre", eng.use_turn_action("classe:conduit_clerc")["message"])
+
+    def test_halo_unique_et_tests(self):
+        eng = self._eng("Clerc", 20, "Domaine de la Lumière", "2024")
+        ids = [t["id"] for t in eng.turn_actions()]
+        self.assertNotIn("classe:cap:halo_lumiere", ids)
+        self.assertIn("classe:cap:couronne_lumiere", ids)
+        eng = self._eng("Roublard", 20, "Bretteur")
+        self.assertEqual(eng.use_turn_action("classe:cap:panache")["tests"], ["Persuasion"])
