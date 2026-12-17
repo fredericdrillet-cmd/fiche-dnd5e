@@ -539,21 +539,12 @@ class OnHitMixin:
                                 "action": aid, "niveau": lvl, "groupe": "chatiment"})
         out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
-        seen = {"sournoise", "chatiment", "chatiment_gratuit", "manoeuvre", "manoeuvre_style", "psi_frappe",
-                "cap:tueur_colosses", "coup_etourdissant"}    # v55 : Frappe étourdissante a sa propre case
         for a in acts.values():
-            if a["id"].startswith("manoeuvre:"):
-                continue
-            if a["id"] in seen or not a.get("disponible") or a.get("attaque_arme"):
+            if not a.get("disponible") or not self.on_hit_rider(a):
                 continue
             desc = norm(a.get("description", ""))
             formula = str(a.get("formule") or "").strip()
-            flat = formula.isdigit() and int(formula) > 0     # v55 : dégâts fixes (bonus de maîtrise)
-            dice = D.has_dice(formula) or flat
-            if not any(x in desc for x in self._HIT_WORDS) or any(x in desc for x in self._ACTIVATION_WORDS):
-                continue
-            if not dice and not (a.get("js") or "js de" in desc or "a terre" in desc or "repousse" in desc):
-                continue                                  # v55 : sans dés, seulement un effet (JS, à terre…)
+            dice = D.has_dice(formula) or (formula.isdigit() and int(formula) > 0)
             if "mains nues" in desc and (slot or {}).get("nom") != "Mains nues":
                 continue
             if "corps a corps" in desc and slot and w.get("type") == "distance":
@@ -655,6 +646,30 @@ class OnHitMixin:
                                                          "Maléfice (nécrotiques)"), "dice": "1d6",
                         "cout": "sort de concentration actif", "action": "", "niveau": 0})
         return out
+
+    _RIDER_OWN = {"sournoise", "chatiment", "chatiment_gratuit", "manoeuvre", "manoeuvre_style", "psi_frappe",
+                  "cap:tueur_colosses", "coup_etourdissant"}      # cases dédiées (Frappe étourdissante comprise)
+
+    def on_hit_rider(self, a: dict) -> bool:
+        """v55 — capacité décidée quand l'attaque touche (Fureur des petits, Cornes martelantes…) : proposée comme
+        case dans « L'attaque touche-t-elle ? » ; sa tuile ne fait que l'expliquer (rien n'est dépensé au clic)."""
+        if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or a.get("attaque_arme"):
+            return False
+        desc = norm(a.get("description", ""))
+        if not any(x in desc for x in self._HIT_WORDS) or any(x in desc for x in self._ACTIVATION_WORDS) \
+                or "si vous ratez" in desc:               # Frappes autoguidées : sur un échec, pas au toucher
+            return False
+        formula = str(a.get("formule") or "").strip()
+        if D.has_dice(formula) or (formula.isdigit() and int(formula) > 0):   # dégâts (fixes : bonus de maîtrise)
+            return True
+        return bool(a.get("js") or "js de" in desc or "a terre" in desc or "repousse" in desc)   # effet sans dés
+
+    # cases au toucher dont la tuile reste utilisable : Décharge arcanique sert aussi quand le défenseur d'acier touche
+    _RIDER_TILE_KEEP = {"cap:decharge_arcanique"}
+
+    def rider_tile_explains(self, a: dict) -> bool:
+        """v55 : la tuile d'une capacité au toucher l'explique seulement (rien n'est dépensé au clic)."""
+        return a["id"] not in self._RIDER_TILE_KEEP and self.on_hit_rider(a)
 
     @staticmethod
     def _short_text(text: str, size: int = 140) -> str:

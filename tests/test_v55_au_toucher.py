@@ -96,3 +96,35 @@ class OpportuniteTests(unittest.TestCase):
         res = eng.use_turn_action("reaction:opportunite")
         self.assertEqual(eng.unarmed_slot()["nom"], res["slot"]["nom"])
         self.assertIsNotNone(res["attaque"])
+
+
+class TuileAuToucherTests(unittest.TestCase):
+    def test_la_tuile_explique_sans_rien_depenser(self):
+        eng = sheet(race="Gobelin")
+        key = "race:gobelin:fureur-des-petits"
+        act = next(a for a in eng.class_actions() if a["id"] == key)
+        self.assertTrue(eng.on_hit_rider(act))
+        res = eng.use_turn_action("classe:" + key)
+        self.assertFalse(res["ok"])
+        self.assertTrue(res.get("au_toucher"))
+        self.assertIn("touche-t-elle", res["message"])
+        self.assertEqual(0, eng.resource_used(key))       # rien n'est décompté au clic
+        self.assertIn(key, keys(eng, SWORD))              # la case reste proposée
+
+    def test_capacites_ordinaires_non_concernees(self):
+        eng = sheet("Moine", 5)
+        acts = {a["id"]: a for a in eng.class_actions()}
+        for aid in ("defense_patiente", "coup_etourdissant", "deluge_coups"):
+            if aid in acts:
+                self.assertFalse(eng.on_hit_rider(acts[aid]), aid)
+
+    def test_frappes_autoguidees_et_decharge_arcanique(self):
+        eng = sheet("Roublard", 20, sub="Lame psychique")
+        act = next((a for a in eng.class_actions() if a["id"] == "frappes_autoguidees"), None)
+        if act:
+            self.assertFalse(eng.on_hit_rider(act))       # sur une attaque ratée, pas au toucher
+        eng = sheet("Artificier", 20, sub="Forgeur d'armes")
+        act = next((a for a in eng.class_actions() if a["id"] == "cap:decharge_arcanique"), None)
+        if act:
+            self.assertTrue(eng.on_hit_rider(act))
+            self.assertFalse(eng.rider_tile_explains(act))   # le défenseur d'acier peut aussi la déclencher

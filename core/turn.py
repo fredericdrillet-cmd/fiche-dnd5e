@@ -815,6 +815,10 @@ class TurnMixin:
                        emplacement=ref.get("emplacement", True), limite=ref.get("limite", ""),
                        niveau_effectif=ref.get("niveau_effectif", 0), effet=ref.get("effet", ""))
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
+        elif tile_id.startswith("classe:") and self.rider_tile_explains(
+                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+            res.update(ok=False, au_toucher=True, message="{} s'active quand une attaque touche : cochez-la dans « L'attaque "
+                       "touche-t-elle ? » (l'utilisation est décomptée à ce moment-là).".format(t["nom"]))
         elif tile_id.startswith("classe:"):
             out = self.use_class_action(ref["action"])
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
