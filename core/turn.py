@@ -210,6 +210,8 @@ class TurnMixin:
             best = max(best, 3)
         if "cap:frappe_eclair_samourai" in (self.ch.tour_utilises or []):   # Frappe éclair : une attaque de plus
             best += 1
+        if "conquerant_invincible" in self.ch.effets_actifs:   # v55 : Conquérant invincible
+            best += 1
         return best
 
     # ------------------------------------------------------------------ réactions programmables
@@ -789,6 +791,34 @@ class TurnMixin:
             res["message"] = ("Maître tacticien : action Aider par une action bonus — l'allié a l'avantage à son "
                               "prochain test ou à sa prochaine attaque (cible à 9 m ou moins).")
 
+    def _spend_one_attack_effects(self) -> None:
+        """v55 : Foulée sélène, Pas de l'ombre, Visée stable — l'avantage ne vaut que pour la prochaine attaque
+        (le jet vient d'être préparé avec l'avantage)."""
+        from .class_actions import ONE_ATTACK_EFFECTS
+        for k in ONE_ATTACK_EFFECTS:
+            if k in self.ch.effets_actifs:
+                self.remove_effect(k)
+
+    def tile_options(self, tile_id: str) -> list[dict]:
+        """v55 : options d'une tuile à choix (Esprit totem, Révélation dans la chair) : [{nom, description}]."""
+        if not tile_id.startswith("classe:"):
+            return []
+        a = next((x for x in self.class_actions() if x["id"] == tile_id[len("classe:"):]), None)
+        if not a or a.get("choix") != "forme" or a.get("actif"):
+            return []
+        return [{"nom": o["nom"], "description": o.get("description", "")} for o in a.get("options_effet") or []]
+
+    def state_targets(self, tile_id: str) -> Optional[dict]:
+        """v55 : capacité qui pose un état sur d'autres créatures : {cible: allies|soi_allies|aura, max, effet,
+        rounds} (le site demande les camarades ; l'exe demande seulement si l'état vous concerne)."""
+        if not tile_id.startswith("classe:"):
+            return None
+        a = next((x for x in self.class_actions() if x["id"] == tile_id[len("classe:"):]), None)
+        if not a or not a.get("etat_cible") or a.get("actif"):
+            return None
+        return {"cible": a["etat_cible"], "max": int(a.get("etat_max") or 1), "effet": a.get("effet", ""),
+                "rounds": int(a.get("etat_rounds") or 0), "nom": a["nom"]}
+
     def lay_on_hands_turn(self, amount: int, target: str = "soi", cure: bool = False) -> dict:
         """Tuile Imposition des mains (Action ; Action bonus en 2024) : puise dans la réserve, soigne si la cible
         est le personnage, puis dépense l'action du tour. Renvoie le résultat de use_lay_on_hands."""
@@ -829,6 +859,7 @@ class TurnMixin:
                                                            else "action bonus"))
             if ref.get("lancer"):                        # v54 : arme de la main secondaire lancée
                 self._mark_thrown_res(res, slot)
+            self._spend_one_attack_effects()
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
                 self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
@@ -843,6 +874,7 @@ class TurnMixin:
                     t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
             if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
                 self._mark_thrown_res(res, slot)
+            self._spend_one_attack_effects()
             if ref.get("improvisee") and res["degats"] is not None:   # v54 : type selon l'objet
                 from .improvised import IMPROVISED_TYPES
                 res["degats"].type_choices = list(IMPROVISED_TYPES)
@@ -914,7 +946,8 @@ class TurnMixin:
         elif tile_id == "classe:cap:frappe_eclair_samourai" and not int(self.ch.tour_attaques or 0):
             res["message"] = "Frappe éclair : seulement pendant l'action Attaquer (renoncez à l'avantage d'une attaque)."
         elif tile_id.startswith("classe:"):
-            out = self.use_class_action(ref["action"])
+            choice, self.tile_choice = getattr(self, "tile_choice", "") or "", ""
+            out = self.use_class_action(ref["action"], choice=choice)
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
                        soin=out.get("soin", False), pv_temp_si_touche=out.get("pv_temp_si_touche", 0),
                        frappes=out.get("frappes", 1), save=out.get("save"))

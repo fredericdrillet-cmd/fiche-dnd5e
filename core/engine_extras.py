@@ -824,10 +824,12 @@ class ExtrasMixin:
         self.ch.tour_deplacement = 0.0
         self.ch.tour_utilises = []                       # Attaque sournoise… : de nouveau disponibles
         ending = [k for k in self.ch.effets_actifs if norm(FX.EFFECTS.get(k, {}).get("duree", "")).startswith(
-            "jusqu'au debut de votre prochain tour")]   # v52 : Bouclier, Esquiver… prennent fin
+            ("jusqu'au debut de votre prochain tour", "jusqu'a la fin du tour"))]   # Bouclier, Esquiver, Foncer…
         for k in ending:
             self.remove_effect(k)
         ending = [FX.EFFECTS[k]["nom"] for k in ending] + self.tick_effects(1)    # v52 : durées en rounds
+        if "champion_antique" in self.ch.effets_actifs and self.ch.pv_actuels > 0:   # v55 : 10 PV par tour
+            applied = list(applied) + ["Champion antique : +{} PV".format(self.heal(10))]
         if ending:
             applied = list(applied) + ["Fin de : " + ", ".join(ending)]
         return applied

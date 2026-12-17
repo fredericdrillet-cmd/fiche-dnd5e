@@ -293,7 +293,8 @@ class PassivesMixin:
         out: dict[str, list[tuple[str, float]]] = {}
 
         def add(kind, label, val):
-            out.setdefault(kind, []).append((label, walk if val == "marche" else float(val)))
+            out.setdefault(kind, []).append((label, walk if val == "marche" else 2 * walk if val == "double"
+                                             else float(val)))
         if hasattr(self, "swim_speed") and self.swim_speed():
             add("nage", "Manifestation : Don des profondeurs", self.swim_speed())
         from .effects import EFFECTS as _FX
@@ -307,9 +308,10 @@ class PassivesMixin:
                 if kind in fx:
                     add(kind, label, fx[kind])
         for key in active:                                # v53 : états à vitesse de vol (« vol » : mètres ou marche)
-            val = (_FX.get(key, {}).get("mods") or {}).get("vol")
-            if val:
-                add("vol", _FX.get(key, {}).get("nom", key), val)
+            for kind in ("vol", "nage"):                  # v55 : nage (Révélation dans la chair)
+                val = (_FX.get(key, {}).get("mods") or {}).get(kind)
+                if val:
+                    add(kind, _FX.get(key, {}).get("nom", key), val)
         armor = (self.db.armors.get(self.ch.armure.get("nom", ""), {}) or {}).get("categorie", "")
         for label, spec in self.passive_entries():
             for kind, val in (spec.get("vitesses") or {}).items():

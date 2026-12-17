@@ -83,6 +83,8 @@ class InitiativeMixin:
         total = n + d["total"]
         self.ch.initiative_jet = total
         self.ch.ressources_utilisees.pop("don_faveur_destin", None)      # Faveur du destin : revient à l'initiative
+        if "benediction_vigilance" in self.ch.effets_actifs:   # v55 : avantage au prochain jet d'initiative, utilisé
+            self.remove_effect("benediction_vigilance")
         self._last_initiative_msgs = self.initiative_recovery()      # v52 : Inspiration supérieure, Rage persistante…
         text = "1d20 ({}) {} = {}".format(n, " ".join("{} {}".format(R.fmt_bonus(v), lab) for lab, v in d["termes"]),
                                           total)
@@ -92,5 +94,7 @@ class InitiativeMixin:
         started = self.start_combat()                    # v52 : le combat commence à l'initiative
         self.ch.initiative_jet = int(total)
         self.log("Initiative : {}{}".format(int(total), "" if started else " (relancée)"))   # v54 : déroulé
+        if "benediction_vigilance" in self.ch.effets_actifs:   # v55 : avantage au prochain jet d'initiative, utilisé
+            self.remove_effect("benediction_vigilance")
         self.ch.ressources_utilisees.pop("don_faveur_destin", None)
         self._last_initiative_msgs = self.initiative_recovery()

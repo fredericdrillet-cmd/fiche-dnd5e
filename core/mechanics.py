@@ -199,6 +199,14 @@ MECH: dict[str, dict] = {
     "rage": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]},
              "resistances": ["contondants", "perforants", "tranchants"]},
     "chant_lame": {"competences": {"Acrobaties": [ADV]}, "vitesse_bonus": 3.0},
+    # v55 : capacités de classe posant un état (audit des capacités, lot 2)
+    "benediction_escroc": {"competences": {"Discrétion": [ADV]}},
+    "benediction_vigilance": {"initiative": [ADV]},
+    "legende_vivante": {"tests": {"Charisme": [ADV]}},
+    "manoeuvre_elegante": {"competences": {"Acrobaties": [ADV], "Athlétisme": [ADV]}},
+    "esprit_ours": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]}},
+    "esprit_faucon": {"competences": {"Perception": [ADV]}},
+    "conquerant_invincible": {"resistances": ["tous les dégâts"]},
     "passage_sans_trace": {"competences": {"Discrétion": [10]}},
     "forme_de_geant": {"tests": {"Force": [ADV]}, "vitesse_bonus": 3.0},              # v54 : transformations
     "forme_hybride": {"competences": {"Tromperie": [ADV], "Persuasion": [ADV]}},

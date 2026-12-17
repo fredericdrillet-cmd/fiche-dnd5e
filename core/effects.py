@@ -717,6 +717,80 @@ _e("egide_arcanique", "Égide arcanique", "🔷", "Aptitude", "Magicien (Abjurat
    "vos PV et se recharge de deux fois le niveau du sort à chaque abjuration lancée.",
    notes=["Absorbe les dégâts avant vos PV"])
 
+# v55 : capacités de classe qui posent un état (audit des capacités, lot 2)
+_e("ailes_dragon", "Ailes de dragon", "🐉", "Aptitude", "Ensorceleur (Lignée draconique) niv. 14",
+   "Jusqu'à dissipation", "Des ailes draconiques vous poussent : vitesse de vol égale à votre vitesse au sol "
+   "(pas en armure qui ne leur laisse pas de place).", vol="marche", notes=["Vol = vitesse au sol"])
+_e("bond_psi", "Bond psi", "🦘", "Aptitude", "Guerrier (Chevalier psi) niv. 7", "Jusqu'à la fin du tour",
+   "Vitesse de vol égale à deux fois votre vitesse au sol jusqu'à la fin du tour.", vol="double",
+   notes=["Vol = 2 × vitesse au sol"])
+_e("benediction_escroc", "Bénédiction de l'escroc", "🎭", "Aptitude", "Clerc (Domaine de la ruse) niv. 1",
+   "1 heure", "Avantage aux tests de Dextérité (Discrétion).", notes=["Avantage aux tests de Discrétion"])
+_e("benediction_vigilance", "Bénédiction de vigilance", "⏰", "Aptitude", "Clerc (Domaine du crépuscule) niv. 1",
+   "Jusqu'au prochain jet d'initiative", "Avantage au prochain jet d'initiative.",
+   notes=["Avantage au prochain jet d'initiative"])
+_e("champion_antique", "Champion antique", "🌳", "Aptitude", "Paladin (Serment des anciens) niv. 20", "1 minute",
+   "Au début de chacun de vos tours, vous regagnez 10 PV ; vos sorts de paladin d'une action se lancent par une "
+   "action bonus ; les ennemis à 3 m ont le désavantage aux JS contre vos sorts de paladin et votre Conduit divin.",
+   notes=["+10 PV au début de chaque tour", "Sorts de paladin (1 action) en action bonus",
+          "Ennemis à 3 m : désavantage aux JS contre vos sorts et Conduit divin"])
+_e("conquerant_invincible", "Conquérant invincible", "👑", "Aptitude", "Paladin (Serment de conquête) niv. 20",
+   "1 minute", "Résistance à tous les dégâts, une attaque supplémentaire par action Attaquer, et vos attaques "
+   "au corps à corps sont critiques sur 19-20.", resistances=["tous les dégâts"],
+   notes=["Une attaque de plus par action Attaquer", "Critique sur 19-20 au corps à corps"])
+_e("contre_charme", "Contre-charme", "🎶", "Aura", "Barde niv. 6", "Jusqu'à la fin de votre prochain tour",
+   "Vous et vos alliés à 9 m avez l'avantage aux JS contre l'état charmé ou effrayé.",
+   notes=["Avantage aux JS contre charmé ou effrayé"])
+_e("escroquerie_polyvalente", "Escroquerie polyvalente", "🎩", "Aptitude", "Roublard (Arnaqueur arcanique) niv. 13",
+   "Jusqu'à la fin du tour", "Avantage à vos attaques contre une créature à 1,50 m de la main de mage spectrale.",
+   attaque="avantage", notes=["Contre la créature près de la main de mage"])
+_e("esprit_ours", "Esprit totem : ours", "🐻", "Aura", "Druide (Cercle du berger) niv. 2", "1 minute",
+   "Aura de 9 m : PV temporaires (5 + niveau de druide) à l'invocation ; avantage aux tests et JS de Force.",
+   notes=["Avantage aux tests et JS de Force (dans l'aura)"])
+_e("esprit_faucon", "Esprit totem : faucon", "🦅", "Aura", "Druide (Cercle du berger) niv. 2", "1 minute",
+   "Aura de 9 m : par votre réaction, avantage à l'attaque d'une créature dans l'aura ; avantage aux tests de "
+   "Sagesse (Perception).", notes=["Avantage aux tests de Perception (dans l'aura)",
+                                   "Réaction : avantage à l'attaque d'un allié"])
+_e("esprit_licorne", "Esprit totem : licorne", "🦄", "Aura", "Druide (Cercle du berger) niv. 2", "1 minute",
+   "Aura de 9 m : avantage aux tests pour détecter les créatures ; vos sorts de soin rendent en plus votre niveau "
+   "de druide en PV à chaque créature de l'aura.", notes=["Sorts de soin : + niveau de druide aux créatures de l'aura"])
+_e("avantage_prochaine_attaque", "Avantage à la prochaine attaque", "🎯", "Aptitude", "Capacité de classe",
+   "Jusqu'à la fin du tour", "Avantage à votre prochain jet d'attaque ce tour-ci (Foulée sélène, Pas de l'ombre, "
+   "Visée stable).", attaque="avantage", notes=["Une seule attaque"])
+_e("visee_stable", "Visée stable", "🎯", "Aptitude", "Roublard niv. 3 (Tasha / 2024)", "Jusqu'à la fin du tour",
+   "Votre vitesse tombe à 0 jusqu'à la fin du tour (avantage à votre prochaine attaque).", vitesse_mult=0.0,
+   notes=["Vitesse 0"])
+_e("halo_lumiere", "Halo de lumière", "🌅", "Aura", "Clerc (Domaine de la lumière) niv. 17", "1 minute",
+   "Lumière vive sur 18 m ; vos ennemis y ont le désavantage aux JS contre Radiance de l'aube et vos sorts de feu "
+   "ou radiants.", notes=["Ennemis dans la lumière : désavantage aux JS contre vos sorts de feu ou radiants"])
+_e("legende_vivante", "Légende vivante", "🏆", "Aptitude", "Paladin (Serment de gloire) niv. 20", "1 minute",
+   "Avantage aux tests de Charisme ; une fois par tour, une attaque ratée peut être relancée ; par votre réaction, "
+   "un JS raté peut être relancé.", notes=["Une attaque ratée par tour : relance", "Réaction : relancer un JS raté"])
+_e("manoeuvre_elegante", "Manœuvre élégante", "🤺", "Aptitude", "Roublard (Bretteur) niv. 13", "Jusqu'à la fin du tour",
+   "Avantage à votre prochain test de Dextérité (Acrobaties) ou de Force (Athlétisme) ce tour-ci.",
+   notes=["Avantage : Acrobaties ou Athlétisme"])
+_e("pas_ethere", "Pas éthéré", "👻", "Aptitude", "Rôdeur (Traqueur d'horizon) niv. 7", "Jusqu'à la fin du tour",
+   "Vous êtes sur le plan éthéré jusqu'à la fin du tour : vous traversez les créatures et les objets, sans "
+   "interagir avec le plan matériel.", notes=["Plan éthéré"])
+_e("presence_zelee", "Présence zélée", "📯", "Bonus", "Barbare (Zélateur) niv. 10", "Jusqu'au début de votre prochain tour",
+   "Avantage aux jets d'attaque et de sauvegarde (cri de guerre du zélateur).", attaque="avantage", js="avantage")
+_e("rouages_efficacite", "Rouages d'efficacité", "⚙️", "Bonus", "Artificier (Horloger) niv. 3", "1 minute",
+   "+3 m de vitesse et +1 à la CA.", ca=1, vitesse_bonus=3.0)
+_e("chair_vol", "Révélation dans la chair : vol", "🦑", "Aptitude", "Ensorceleur (Esprit aberrant) niv. 14",
+   "10 minutes", "Vitesse de vol égale à votre vitesse au sol ; vous pouvez faire du surplace.", vol="marche")
+_e("chair_nage", "Révélation dans la chair : nage", "🦑", "Aptitude", "Ensorceleur (Esprit aberrant) niv. 14",
+   "10 minutes", "Vitesse de nage égale au double de votre vitesse au sol ; vous respirez sous l'eau.",
+   nage="double", notes=["Respiration aquatique"])
+_e("chair_vision", "Révélation dans la chair : vision", "🦑", "Aptitude", "Ensorceleur (Esprit aberrant) niv. 14",
+   "10 minutes", "Vous voyez les créatures invisibles à 18 m qui ne sont pas derrière un abri total.",
+   notes=["Voit les invisibles à 18 m"])
+_e("chair_interstices", "Révélation dans la chair : interstices", "🦑", "Aptitude",
+   "Ensorceleur (Esprit aberrant) niv. 14", "10 minutes", "Vous vous déplacez dans un espace large de 2,5 cm "
+   "sans vous serrer ; 1,50 m de déplacement pour vous libérer d'une entrave ou d'une étreinte.",
+   notes=["Passe par les interstices"])
+_e("ame_vent", "Âme du vent", "🕊️", "Bonus", "Ensorceleur (Magie des tempêtes) niv. 18", "1 heure",
+   "Vitesse de vol de 9 m (partagée par l'ensorceleur des tempêtes).", vol=9.0)
+
 
 # --------------------------------------------------------------------------------------
 # API

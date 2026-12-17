@@ -73,6 +73,44 @@ def clean_formula(text: str) -> str:
     return text.strip("+")
 
 
+# v55 (audit des capacités, lot 2) : capacités dont l'utilisation pose un état (sur vous et / ou des alliés)
+_TOTEM = [{"nom": "Ours", "effet": "esprit_ours", "description": "PV temporaires (5 + niveau de druide), avantage aux "
+           "tests et JS de Force dans l'aura."},
+          {"nom": "Faucon", "effet": "esprit_faucon", "description": "Réaction : avantage à l'attaque d'une créature "
+           "de l'aura ; avantage aux tests de Perception."},
+          {"nom": "Licorne", "effet": "esprit_licorne", "description": "Avantage pour détecter les créatures ; vos sorts "
+           "de soin soignent en plus les créatures de l'aura."}]
+_FLESH = [{"nom": "Vol", "effet": "chair_vol", "description": "Vitesse de vol égale à votre vitesse au sol."},
+          {"nom": "Nage", "effet": "chair_nage", "description": "Nage = 2 × vitesse au sol, respiration aquatique."},
+          {"nom": "Vision", "effet": "chair_vision", "description": "Vous voyez les créatures invisibles à 18 m."},
+          {"nom": "Interstices", "effet": "chair_interstices", "description": "Passage par des espaces de 2,5 cm."}]
+STATE_TILES = {
+    "cap:affinite_elementaire": {"etat_rounds": 600},    # type de l'ascendance (_state_tile)
+    "cap:ailes_dragon": {"effet": "ailes_dragon", "bascule": True},
+    "psi_bond": {"effet": "bond_psi"},
+    "cap:benediction_escroc": {"effet": "benediction_escroc", "etat_cible": "allies", "etat_max": 1},
+    "cap:benediction_vigilance": {"effet": "benediction_vigilance", "etat_cible": "soi_allies", "etat_max": 1},
+    "cap:champion_antique": {"effet": "champion_antique"},
+    "cap:conquerant_invincible": {"effet": "conquerant_invincible"},
+    "cap:contre_charme": {"effet": "contre_charme", "etat_cible": "aura", "etat_max": 20, "etat_rounds": 2},
+    "cap:escroquerie_polyvalente": {"effet": "escroquerie_polyvalente"},
+    "cap:totem_esprit": {"choix": "forme", "options_effet": _TOTEM, "effet": "esprit_ours"},
+    "cap:foulee_selene": {"effet": "avantage_prochaine_attaque"},
+    "cap:halo_lumiere": {"effet": "halo_lumiere", "bascule": True},
+    "cap:legende_vivante": {"effet": "legende_vivante"},
+    "cap:manoeuvre_elegante": {"effet": "manoeuvre_elegante"},
+    "cap:pas_ombre_moine": {"effet": "avantage_prochaine_attaque"},
+    "cap:pas_ethere": {"effet": "pas_ethere"},
+    "cap:presence_zelee": {"effet": "presence_zelee", "etat_cible": "allies", "etat_max": 10},
+    "psi_rempart": {"effet": "abri_partiel", "etat_cible": "soi_allies", "etat_rounds": 10},
+    "cap:rouages_efficacite": {"effet": "rouages_efficacite", "etat_cible": "soi_allies", "etat_max": 1},
+    "cap:revelation_chair": {"choix": "forme", "options_effet": _FLESH, "effet": "chair_vol"},
+    "cap:visee_stable": {"effet": "visee_stable", "etats_plus": ["avantage_prochaine_attaque"]},
+    "cap:visee_stable_2024": {"effet": "visee_stable", "etats_plus": ["avantage_prochaine_attaque"]},
+    "cap:ame_vent": {"effet": "ame_vent", "etat_cible": "allies"},
+}
+ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque",)    # retiré après la prochaine attaque
+
 CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie",
                    "sanctuaire du crepuscule": "sanctuaire_crepuscule"}          # v53 : Domaine du Crépuscule
 _ACTIVE_RX = re.compile(r"par une action|action bonus|(votre|sa|une) reaction|depens|utilisations?\s*:|une fois par "
@@ -238,7 +276,31 @@ class ClassActionsMixin:
             out.append(dict(a, **self.class_action_state(a)))
         if getattr(self, "sheet_edition", 2014) == 2024:
             out = [dict(a, **self.class_action_state(a)) for a in self._actions_2024(out)]
-        return out
+        return [dict(t, **self.class_action_state(t)) if t is not a else a
+                for a in out for t in [self._state_tile(a)]]
+
+    # ------------------------------------------------------------------ v55 : capacités qui posent un état
+    def _state_tile(self, a: dict) -> dict:
+        """Audit des capacités (lot 2) : l'état de la capacité (STATE_TILES), ses cibles (`etat_cible` : allies =
+        d'autres créatures seulement, soi_allies = vous ou d'autres, aura = vous et vos alliés ; `etat_max`) et
+        sa durée en rounds (`etat_rounds`). Renvoie `a` tel quel si la capacité n'est pas concernée."""
+        spec = STATE_TILES.get(a.get("id", ""))
+        if spec is None:
+            return a
+        spec = dict(spec)
+        if a["id"] == "cap:benediction_escroc" and self.sheet_edition == 2024:
+            spec["etat_cible"] = "soi_allies"            # 2024 : vous ou une créature consentante
+        if a["id"] == "psi_rempart":
+            spec["etat_max"] = max(1, self.mod("Intelligence"))
+        if a["id"] == "cap:ame_vent":
+            spec["etat_max"] = 3 + self.mod("Charisme")
+        if a["id"] == "cap:affinite_elementaire":
+            from .engine_extras import DRACONIC
+            kind = norm((DRACONIC.get(self.ch.ascendance_ensorceleur) or ("",))[0])
+            if not kind:
+                return a
+            spec["effet"] = "resist_" + kind
+        return dict(a, **spec)
 
     # ------------------------------------------------------------------ v52 : mécanismes 2024
     def _actions_2024(self, actions: list[dict]) -> list[dict]:
@@ -800,8 +862,19 @@ class ClassActionsMixin:
         if a.get("choix") == "conduit" and choice:      # Conduit divin : effets connus (Arme sacrée, Vœu…)
             effect = CHANNEL_EFFECTS.get(norm(choice), next((v for k, v in CHANNEL_EFFECTS.items()
                                                              if k in norm(choice)), effect))
-        if effect and effect != "rage":
+        cible = a.get("etat_cible", "")                  # v55 : état posé sur d'autres créatures (le site l'écrit)
+        on_self = cible != "allies" and (cible != "soi_allies" or getattr(self, "state_on_self", True) is not False)
+        if effect and effect != "rage" and on_self:
             self.add_effect(effect)
+            if a.get("etat_rounds"):                     # durée propre à la capacité (Contre-charme : 2 rounds)
+                self.start_effect_timer(effect, int(a["etat_rounds"]))
+        for k in a.get("etats_plus", []) or []:          # Visée stable : vitesse 0 + avantage à la prochaine attaque
+            self.add_effect(k)
+        if effect == "esprit_ours" and on_self:          # Esprit totem : ours — PV temporaires
+            n = 5 + self.class_level("Druide")
+            self.apply_temp_hp(n)
+            spent = (spent + " — " if spent else "") + "{} PV temporaires".format(n)
+        self.state_on_self = None
         reaction = ""
         if needs_reaction:                               # synchronisation avec l'encart Réactions
             with self.batch():                           # v55 : lecture seule, après la dépense

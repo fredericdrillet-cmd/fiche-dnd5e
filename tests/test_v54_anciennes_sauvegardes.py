@@ -331,3 +331,63 @@ class CapacitesLot1Tests(unittest.TestCase):
             self.assertTrue(res["ok"], res["message"])
             self.assertEqual(res.get("tests"), test)
             self.assertTrue(eng.ch.tour_bonus)
+
+
+class EtatsCapacitesTests(unittest.TestCase):
+    """v55 (audit des capacités, lot 2) : les capacités « bonus sur soi » posent leur état, avec ses effets."""
+
+    def _eng(self, cls, level, sub="", mode="2014"):
+        return CapacitesLot1Tests._eng(self, cls, level, sub, mode)
+
+    def test_etats_poses(self):
+        for cls, lvl, sub, tile, fx in (
+                ("Ensorceleur", 14, "Lignée draconique", "classe:cap:ailes_dragon", "ailes_dragon"),
+                ("Guerrier", 15, "Soldat psi", "classe:psi_bond", "bond_psi"),
+                ("Paladin", 20, "Serment de gloire", "classe:cap:legende_vivante", "legende_vivante"),
+                ("Barde", 6, "Collège du Savoir", "classe:cap:contre_charme", "contre_charme"),
+                ("Rôdeur", 7, "Traqueur d'horizon", "classe:cap:pas_ethere", "pas_ethere"),
+                ("Artificier", 3, "Horloger", "classe:cap:rouages_efficacite", "rouages_efficacite")):
+            eng = self._eng(cls, lvl, sub)
+            self.assertTrue(eng.use_turn_action(tile)["ok"], tile)
+            self.assertIn(fx, eng.ch.effets_actifs, tile)
+        eng = self._eng("Guerrier", 15, "Soldat psi")
+        eng.use_turn_action("classe:psi_bond")
+        self.assertEqual(eng.other_speeds()["vol"], 2 * eng.speed())
+        eng.new_round()                                          # « jusqu'à la fin du tour »
+        self.assertNotIn("bond_psi", eng.ch.effets_actifs)
+
+    def test_cibles_et_options(self):
+        eng = self._eng("Barbare", 10, "Voie du Zélote")
+        self.assertEqual(eng.state_targets("classe:cap:presence_zelee")["cible"], "allies")
+        eng.use_turn_action("classe:cap:presence_zelee")
+        self.assertNotIn("presence_zelee", eng.ch.effets_actifs)  # posé sur les alliés (site), pas sur soi
+        eng = self._eng("Guerrier", 15, "Soldat psi")
+        eng.state_on_self = False
+        eng.use_turn_action("classe:psi_rempart")
+        self.assertNotIn("abri_partiel", eng.ch.effets_actifs)
+        eng = self._eng("Druide", 2, "Cercle du berger")
+        self.assertEqual([o["nom"] for o in eng.tile_options("classe:cap:totem_esprit")], ["Ours", "Faucon", "Licorne"])
+        eng.tile_choice = "Ours"
+        eng.use_turn_action("classe:cap:totem_esprit")
+        self.assertIn("esprit_ours", eng.ch.effets_actifs)
+        self.assertEqual(eng.ch.pv_temporaires, 7)
+
+    def test_mecaniques(self):
+        eng = self._eng("Paladin", 20, "Serment de conquête")
+        eng.use_turn_action("classe:cap:conquerant_invincible")
+        self.assertEqual((eng.attacks_per_action(), eng.crit_min()), (3, 19))
+        eng = self._eng("Paladin", 20, "Serment des anciens")
+        eng.use_turn_action("classe:cap:champion_antique")
+        eng.ch.pv_actuels = 10
+        eng.new_round()
+        self.assertEqual(eng.ch.pv_actuels, 20)
+        eng = self._eng("Clerc", 1, "Domaine du crépuscule")
+        eng.use_turn_action("classe:cap:benediction_vigilance")
+        self.assertIn("Bénédiction de vigilance", eng.initiative_detail()["avantage"])
+        eng.record_initiative(12)
+        self.assertNotIn("benediction_vigilance", eng.ch.effets_actifs)
+        eng = self._eng("Roublard", 3)
+        eng.use_turn_action("classe:cap:visee_stable")
+        att = next(t["id"] for t in eng.turn_actions() if t["id"].startswith("arme:") and t["disponible"])
+        self.assertEqual(eng.use_turn_action(att)["attaque"].mode, "avantage")
+        self.assertNotIn("avantage_prochaine_attaque", eng.ch.effets_actifs)   # une seule attaque

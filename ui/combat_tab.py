@@ -1715,6 +1715,18 @@ class CombatTab(BaseTab):
             win.statusBar().showMessage(res["message"], 8000)
             self.changed()
             return
+        opts = eng.tile_options(tile_id)                  # v55 : Esprit totem, Révélation dans la chair
+        if opts:
+            labels = {"{} — {}".format(o["nom"], o["description"]) if o["description"] else o["nom"]: o["nom"]
+                      for o in opts}
+            picked = ask_choice(win, tile_id.split(":")[-1].replace("_", " ").capitalize(), "Option :", list(labels))
+            if not picked:
+                return
+            eng.tile_choice = labels[picked]
+        st = eng.state_targets(tile_id)                   # v55 : état sur vous ou sur une autre créature
+        if st and st["cible"] == "soi_allies":
+            eng.state_on_self = ask_yes_no(win, st["nom"], "Appliquer l'état sur vous ? (Non : une autre créature, "
+                                           "à suivre à la table.)", default_no=False)
         var = eng.variable_cost(tile_id) if tile_id.startswith("classe:") else None
         if var and var["max"] > var["min"]:             # v53 : coût variable (Toucher de la Longue Mort…)
             n = ask_int(win, var["nom"], "Combien de {} dépenser ({} à {}) ?".format(

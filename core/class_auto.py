@@ -327,6 +327,8 @@ class ClassAutoMixin:
         """Plus petit résultat naturel critique des attaques d'arme (Champion : 19, puis 18)."""
         if self._has("critique superieur"):
             return 18
+        if "conquerant_invincible" in self.ch.effets_actifs:   # v55 : critiques sur 19-20
+            return 19
         if self._has("critique ameliore"):
             return 19
         return 20
