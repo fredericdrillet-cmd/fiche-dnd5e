@@ -706,6 +706,13 @@ class TurnMixin:
         return counts
 
     # ------------------------------------------------------------------ utilisation d'une tuile
+    def opportunity_slot(self) -> dict:
+        """v55 : arme de l'attaque d'opportunité : la première arme de corps à corps équipée, sinon mains nues."""
+        for slot in self.ch.armes_cac:
+            if slot.get("nom") and slot["nom"] in self.db.weapons and not self.is_ranged_attack(slot):
+                return slot
+        return self.unarmed_slot()
+
     def use_turn_action(self, tile_id: str, count: int = 0) -> dict:
         """Dépense l'économie d'action et renvoie ce qu'il faut animer :
         {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin, sort (nom à lancer via l'onglet Magie)}."""
@@ -818,6 +825,15 @@ class TurnMixin:
         elif tile_id.startswith("reaction:"):
             self.ch.reaction_utilisee = ref["reaction"]
             res.update(ok=True, message="{} : réaction du round utilisée.".format(t["nom"].lstrip("★ ")))
+            if ref["reaction"] == "opportunite":           # v55 : attaque de base au corps à corps
+                slot = self.opportunity_slot()
+                with self.batch():                       # lecture seule, après la dépense
+                    res["slot"] = slot
+                    res["attaque"] = self.weapon_attack_spec(slot)
+                    res["degats"] = self.weapon_damage_spec(slot)
+                if res["attaque"] is not None:
+                    res["attaque"].title = "Attaque d'opportunité — " + res["attaque"].title.split("Attaque — ", 1)[-1]
+                    res["message"] = "Attaque d'opportunité ({}) : réaction du round utilisée.".format(slot["nom"])
         elif tile_id in ("inspiration:utiliser", "inspiration:recevoir"):
             self.ch.inspiration = tile_id == "inspiration:recevoir"
             res.update(ok=True, message="Inspiration {}.".format("reçue" if self.ch.inspiration else "utilisée"))

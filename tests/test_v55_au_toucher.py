@@ -76,3 +76,23 @@ class AuToucherTests(unittest.TestCase):
             for cls, sub in (("Rôdeur", ""), ("Barbare", "")):
                 eng = sheet(cls, 20, sub=sub, ed=ed)
                 self.assertFalse([o for o in eng.on_hit_options(SWORD) if "designez" in o.get("label", "").lower()])
+
+
+class OpportuniteTests(unittest.TestCase):
+    def test_attaque_d_opportunite_lance_une_attaque_au_corps_a_corps(self):
+        eng = sheet()
+        eng.ch.armes_cac[:] = [{"nom": "Épée longue"}]
+        eng.ch.armes_distance[:] = [{"nom": "Arc long"}]
+        res = eng.use_turn_action("reaction:opportunite")
+        self.assertTrue(res["ok"])
+        self.assertEqual("Épée longue", res["slot"]["nom"])
+        self.assertIn("opportunité", res["attaque"].title)
+        self.assertIsNotNone(res["degats"])
+        self.assertEqual("opportunite", eng.ch.reaction_utilisee)
+
+    def test_sans_arme_de_corps_a_corps_mains_nues(self):
+        eng = sheet()
+        eng.ch.armes_cac[:] = []
+        res = eng.use_turn_action("reaction:opportunite")
+        self.assertEqual(eng.unarmed_slot()["nom"], res["slot"]["nom"])
+        self.assertIsNotNone(res["attaque"])
