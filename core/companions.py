@@ -226,7 +226,8 @@ class CompanionsMixin:
         if scaling.get("spell_level_min"):
             inst["niveau_sort"] = int(scaling["spell_level_min"])
         self.ch.menagerie.append(inst)
-        inst["pv"] = self.entity_sheet(inst)["pv_max"]
+        with self.batch():                               # v55 : lecture seule, après l'ajout
+            inst["pv"] = self.entity_sheet(inst)["pv_max"]
         return inst
 
     # ---------------------------------------------------------------- v54 : créatures appelées par un sort
@@ -321,10 +322,10 @@ class CompanionsMixin:
         have = {m["id"] for m in self.ch.menagerie if not m.get("sort")}   # une créature convoquée ne compte pas
         for eid in sorted(wanted - have):
             self.menagerie_add(eid, auto=True)
-        for m in self.ch.menagerie:                      # v54 : PV max qui suivent le niveau (montée de niveau)
-            if m.get("sort"):
-                continue
-            top = self.entity_sheet(m)["pv_max"]
+        kept = [m for m in self.ch.menagerie if not m.get("sort")]
+        with self.batch():                               # v55 : lecture seule — modificateurs calculés une fois
+            tops = [self.entity_sheet(m)["pv_max"] for m in kept]
+        for m, top in zip(kept, tops):                   # v54 : PV max qui suivent le niveau (montée de niveau)
             known = m.get("pv_max_connu")
             if known is not None and known != top and m.get("pv") is not None:
                 m["pv"] = max(0, min(top, int(m["pv"]) + top - int(known)))
@@ -781,7 +782,8 @@ class CompanionsMixin:
             inst["choix"] = choice
         if spec.get("fin"):
             inst["fin"] = spec["fin"]
-        sh = self.entity_sheet(inst)
+        with self.batch():                               # v55 : lecture seule, après l'ajout
+            sh = self.entity_sheet(inst)
         inst["pv"] = sh["pv_max"]
         if spec.get("pv_temp"):
             cls, div = spec["pv_temp"]

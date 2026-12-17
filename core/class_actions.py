@@ -798,8 +798,9 @@ class ClassActionsMixin:
             self.add_effect(effect)
         reaction = ""
         if needs_reaction:                               # synchronisation avec l'encart Réactions
-            reaction = self.reaction_key_for(choice if a["id"] == "manoeuvre" or a.get("choix") == "conduit"
-                                             else a["nom"])
+            with self.batch():                           # v55 : lecture seule, après la dépense
+                reaction = self.reaction_key_for(choice if a["id"] == "manoeuvre" or a.get("choix") == "conduit"
+                                                 else a["nom"])
             self.ch.reaction_utilisee = reaction
         title = a["nom"] + (" — " + choice if choice else "")
         if a.get("par_tour"):                            # v39 : capacités « une fois par tour »

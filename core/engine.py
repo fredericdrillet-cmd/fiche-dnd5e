@@ -349,8 +349,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ch.menagerie = []
         self.menagerie_sync()                            # Esprit du feu sauvage d'office, entrées caduques retirées
         self.sync_game_item()                            # v53 : jeu choisi (Boîte de jeux) dans le sac
-        for m in ch.menagerie:                           # PV des entités : bornés par leur maximum (mise à l'échelle)
-            top = self.entity_sheet(m)["pv_max"]
+        with self.batch():                               # v55 : lecture seule — modificateurs calculés une fois
+            tops = [self.entity_sheet(m)["pv_max"] for m in ch.menagerie]
+        for m, top in zip(ch.menagerie, tops):           # PV des entités : bornés par leur maximum (mise à l'échelle)
             m["pv"] = top if m.get("pv") is None else max(0, min(int(m["pv"]), top))
 
     # ==================================================================================
