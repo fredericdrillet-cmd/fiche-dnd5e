@@ -739,11 +739,12 @@ class TurnMixin:
                 getattr(self.ch, ref["slot"])[ref["index"]]
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
-            n = self.attacks_per_action()
-            res["slot"] = slot                           # v52 : munitions consommées au jet
-            res["degats"] = self.weapon_damage_spec(slot)
-            res.update(ok=True, attaque=self.weapon_attack_spec(slot), message="{} : attaque {} / {}.".format(
-                t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
+            with self.batch():                           # lecture seule, après la dépense (vitesse du site web)
+                n = self.attacks_per_action()
+                res["slot"] = slot                       # v52 : munitions consommées au jet
+                res["degats"] = self.weapon_damage_spec(slot)
+                res.update(ok=True, attaque=self.weapon_attack_spec(slot), message="{} : attaque {} / {}.".format(
+                    t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
             if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
                 self._mark_thrown_res(res, slot)
             if ref.get("improvisee") and res["degats"] is not None:   # v54 : type selon l'objet
