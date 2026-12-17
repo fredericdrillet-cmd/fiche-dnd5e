@@ -168,7 +168,8 @@ class TurnMixin:
         self.spend_economy(kind)
         if norm(row.get("recharge", "")).startswith("repos"):
             self.set_resource_used(self.weapon_action_key(row), 1)
-        return {"ok": True, "message": "{} : {}{}.".format(row.get("nom", ""), kind.lower(), " — 1 fois par {}".format(
+        surge = self._surge_release()                    # v55 : Sursaut d'activité
+        return {"ok": True, "message": ("{} : {}{}." + (" " + surge if surge else "")).format(row.get("nom", ""), kind.lower(), " — 1 fois par {}".format(
             row["recharge"].lower()) if norm(row.get("recharge", "")).startswith("repos") else "")}
 
     def spend_economy(self, kind: str, key: str = "") -> None:
@@ -740,9 +741,35 @@ class TurnMixin:
                 return slot
         return self.unarmed_slot()
 
+    SURGE_PENDING = "sursaut:action"                     # v55 : action supplémentaire du Sursaut d'activité
+
     def use_turn_action(self, tile_id: str, count: int = 0) -> dict:
         """Dépense l'économie d'action et renvoie ce qu'il faut animer :
         {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin, sort (nom à lancer via l'onglet Magie)}."""
+        res = self._use_turn_action(tile_id, count)
+        if res.get("ok"):
+            if tile_id == "classe:sursaut":              # v55 : l'action supplémentaire (demande utilisateur)
+                if self.SURGE_PENDING not in self.ch.tour_utilises:
+                    self.ch.tour_utilises = list(self.ch.tour_utilises) + [self.SURGE_PENDING]
+            note = self._surge_release()
+            if note:
+                res["message"] = (res.get("message") or "").rstrip() + " " + note
+        return res
+
+    def _surge_release(self) -> str:
+        """v55 : Sursaut d'activité — une fois l'action en cours terminée (toutes les attaques de l'action Attaquer
+        faites, ou une autre action), l'action est de nouveau disponible, avec une nouvelle action Attaquer."""
+        if self.SURGE_PENDING not in self.ch.tour_utilises or not self.ch.tour_action:
+            return ""
+        done = int(self.ch.tour_attaques)
+        if 0 < done < self.attacks_per_action():
+            return ""                                    # l'action Attaquer n'est pas finie
+        self.ch.tour_utilises = [k for k in self.ch.tour_utilises if k != self.SURGE_PENDING]
+        self.ch.tour_action = False
+        self.ch.tour_attaques = 0
+        return "Sursaut d'activité : action supplémentaire disponible."
+
+    def _use_turn_action(self, tile_id: str, count: int = 0) -> dict:
         t = next((x for x in self.turn_actions() if x["id"] == tile_id), None)
         res = {"ok": False, "message": "", "attaque": None, "degats": None, "soin": False, "sort": ""}
         if t is None:

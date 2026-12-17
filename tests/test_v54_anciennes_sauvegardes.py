@@ -232,3 +232,40 @@ class ManoeuvreUniqueTests(unittest.TestCase):
         dlg.checks["man:Feinte"].setChecked(True)
         dlg._exclusive("man:Feinte")                     # signal toggled du vrai Qt
         self.assertEqual(sorted(dlg.chosen()), ["man:Feinte", "rider:0"])
+
+
+class SursautActiviteTests(unittest.TestCase):
+    """v55 (demande utilisateur) : Sursaut d'activité rend l'action en combat (nouvelle action Attaquer)."""
+
+    def _fighter(self, mode, level):
+        ch = Engine.new_character(DB)
+        eng = Engine(DB, ch)
+        eng.set_edition_mode(mode)
+        ch.classes[0]["niveau"] = level
+        eng.normalize()
+        eng.start_combat()
+        eng.start_turn()
+        return eng
+
+    def test_apres_l_action_attaquer(self):
+        for mode in ("2014", "2024"):
+            eng = self._fighter(mode, 5)
+            att = next(t["id"] for t in eng.turn_actions() if t["id"].startswith("arme:"))
+            self.assertTrue(eng.use_turn_action(att)["ok"])
+            res = eng.use_turn_action("classe:sursaut")          # au milieu de l'action Attaquer : en attente
+            self.assertNotIn("action supplémentaire disponible", res["message"])
+            res = eng.use_turn_action(att)                       # 2e attaque : l'action est rendue
+            self.assertIn("Sursaut d'activité : action supplémentaire disponible.", res["message"])
+            self.assertTrue(eng.use_turn_action(att)["ok"])
+            self.assertTrue(eng.use_turn_action(att)["ok"])
+            self.assertFalse(eng.use_turn_action(att)["ok"])     # pas de 3e action
+
+    def test_avant_d_agir(self):
+        eng = self._fighter("2014", 2)
+        self.assertTrue(eng.use_turn_action("classe:sursaut")["ok"])
+        self.assertTrue(eng.use_turn_action("commune:foncer")["ok"])
+        self.assertTrue(eng.use_turn_action("commune:foncer")["ok"])
+        self.assertFalse(eng.use_turn_action("commune:foncer")["ok"])
+        eng.end_turn()
+        eng.start_turn()                                         # rien ne reste en attente au tour suivant
+        self.assertNotIn(eng.SURGE_PENDING, eng.ch.tour_utilises)
