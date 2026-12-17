@@ -94,9 +94,10 @@ class TurnRemindersMixin:
         """⏹ Fin de mon tour : ce qui n'a pas servi et ce qui se déclenche maintenant."""
         out = []
         ch = self.ch
-        active = {a["id"] for a in self.class_actions() if a.get("actif")}        # rage déjà active…
-        tiles = [t for t in self.turn_actions() if t.get("disponible")
-                 and (t.get("ref") or {}).get("action") not in active]
+        with self.batch():                               # lecture seule : la liste des tuiles calculée une fois
+            active = {a["id"] for a in self.class_actions() if a.get("actif")}        # rage déjà active…
+            tiles = [t for t in self.turn_actions() if t.get("disponible")
+                     and (t.get("ref") or {}).get("action") not in active]
         if not ch.tour_action:
             out.append("Action non utilisée (Esquiver, Se tenir prêt, Aider… restent possibles).")
         bonus = [t["nom"] for t in tiles if t["type"] == "Action bonus" and t.get("groupe") != "generiques"]
