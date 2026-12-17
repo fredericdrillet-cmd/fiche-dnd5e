@@ -672,6 +672,8 @@ class ClassActionsMixin:
         elif cost.get("ressource") and not cost.get("verif_seul"):
             key = cost["ressource"]
             self.set_resource_used(key, self.resource_used(key) + int(cost.get("n", 1)))
+            if key == "ki" and int(cost.get("n", 1)) > 0 and a.get("type") in ("Action", "Spécial"):
+                self.mark_per_turn("ki_action")          # v55 : ki dépensé pendant l'action (Attaque alimentée)
             spent = state["cout_txt"]
             if key == "potion_souffle" and self.resource_used(key) >= int(a.get("utilisations") or 3):
                 self.remove_effect("potion_souffle")     # v55 : troisième souffle — fin de l'état et de la tuile

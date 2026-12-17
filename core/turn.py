@@ -116,6 +116,7 @@ def class_economy(kind: str) -> str:
 
 # v55 : actions bonus du moine 2014 qui suivent l'action Attaquer (Arts martiaux, Déluge de coups ; 2024 : sans condition)
 AFTER_ATTACK_2014 = ("deluge_coups", "frappe_martiale")
+KI_ACTION = "ki_action"          # v55 : ki dépensé pendant l'action ce tour-ci (Attaque alimentée par le ki, Tasha)
 
 class TurnMixin:
     """Mélangé à Engine."""
@@ -555,6 +556,8 @@ class TurnMixin:
             if ok and a["id"] in AFTER_ATTACK_2014 and self.sheet_edition != 2024 and self.in_combat() \
                     and int(self.ch.tour_attaques) <= 0:  # v55 : 2014 — après l'action Attaquer
                 ok, why = False, "Faites d'abord l'action Attaquer (2014)."
+            if ok and a["id"] == "cap:attaque_ki" and self.in_combat() and not self.per_turn_used(KI_ACTION):
+                ok, why = False, "Dépensez d'abord au moins 1 point de ki pendant votre action, ce tour-ci."
             tile("classe:" + a["id"], a["nom"], a.get("icone", "⚔"), kind, origin, a.get("description", ""),
                  ok, why, a.get("cout_txt", ""), ref={"action": a["id"]})
         # réactions (attaque d'opportunité, sorts de réaction déjà listés, aptitudes, dons, styles)

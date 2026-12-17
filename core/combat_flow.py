@@ -664,6 +664,8 @@ class OnHitMixin:
                 self.last_on_hit_temp = int(o["pv_temp"])
             if o.get("ressource"):                        # v53 : Frappe étourdissante — 1 point de ki
                 self.set_resource_used(o["ressource"], self.resource_used(o["ressource"]) + 1)
+                if o["ressource"] == "ki":               # v55 : ki dépensé pendant l'action (Attaque alimentée)
+                    self.mark_per_turn("ki_action")
             if not o.get("dice"):
                 continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
