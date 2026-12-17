@@ -188,7 +188,18 @@ class ClassActionsMixin:
 
     # ------------------------------------------------------------------ catalogue filtré
     def class_actions(self) -> list[dict]:
-        """Actions disponibles pour ce personnage (classe, niveau, sous-classe), avec leur état d'utilisation."""
+        """Actions disponibles pour ce personnage (classe, niveau, sous-classe), avec leur état d'utilisation.
+        Pendant un lot (Engine.batch) la liste n'est calculée qu'une fois (appelée pour chaque aptitude de
+        l'onglet Classes) ; chaque appel reçoit sa copie des actions, qu'il peut modifier sans gêner les autres."""
+        cache = getattr(self, "_memo", None)
+        if cache is None:
+            return self._class_actions()
+        hit = cache.get(("_class_actions", ()))
+        if hit is None:
+            hit = cache[("_class_actions", ())] = self._class_actions()
+        return [dict(a) for a in hit]
+
+    def _class_actions(self) -> list[dict]:
         out = []
         maneuvers = self.maneuver_actions()              # v39 : une tuile par manœuvre apprise
         for a in getattr(self.db, "class_actions", []):
