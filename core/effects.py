@@ -603,6 +603,10 @@ _e("inspiration_bardique", "Inspiration bardique", "🎵", "Aptitude", "Barde ni
    "La créature inspirée peut ajouter le dé d'inspiration (d6, puis d8, d10, d12) à un test, un jet "
    "d'attaque ou un jet de sauvegarde, après avoir vu le d20 mais avant de connaître le résultat.",
    notes=["+1d6 (d8/d10/d12) à un jet, une fois"])
+_e("maree_chaos", "Marées du chaos", "🎲", "Aptitude", "Ensorceleur (Magie sauvage) niv. 1", "Jusqu'à utilisation",
+   "Avantage à votre prochain jet d'attaque, test de caractéristique ou jet de sauvegarde (appliqué tout seul, "
+   "puis l'état disparaît). Le prochain sort d'ensorceleur de niveau 1 ou plus déclenche un excès de magie "
+   "sauvage (d100) et vous rend les Marées du chaos.", notes=["Avantage au prochain d20"])
 _e("inspiration_heroique", "Inspiration héroïque", "🌟", "Aptitude", "Règle (PHB 2024)", "Jusqu'à utilisation",
    "Vous pouvez dépenser votre inspiration pour relancer n'importe quel dé et garder le nouveau résultat.",
    notes=["Relance d'un dé"])

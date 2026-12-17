@@ -101,11 +101,29 @@ class NicheMixin:
         return self._sub_level("Ensorceleur", "sauvage")
 
     def on_tides_used(self) -> None:
-        """Marée du chaos utilisée : le prochain sort d'ensorceleur de niveau 1+ déclenche un excès (et la rend)."""
+        """Marée du chaos utilisée : avantage au prochain d20 (état « maree_chaos », v55) ; le prochain sort
+        d'ensorceleur de niveau 1+ déclenche un excès (et la rend)."""
+        self.add_effect("maree_chaos")
         if self.house_surge_active():                    # v53 : règle de la table — Vague de chaos (1 à 10 sur le d20)
             self.etat["vague_chaos"] = True
             return
         self.etat["maree_utilisee"] = True
+
+    def tides_advantage(self, spec) -> bool:
+        """v55 : l'état Marées du chaos donne l'avantage au prochain jet d'attaque, test ou jet de sauvegarde (pas
+        l'initiative lancée d'office ni les JS contre la mort), puis il disparaît."""
+        if "maree_chaos" not in self.ch.effets_actifs or spec is None:
+            return False
+        title = norm(getattr(spec, "title", "") or "")
+        if getattr(spec, "kind", "") not in ("test", "competence", "sauvegarde", "attaque", "sort") or \
+                "initiative" in title or "mort" in title:
+            return False
+        from . import dice as _D
+        spec.avantage = list(spec.avantage) + ["Marées du chaos"]
+        _D.sync_mode(spec)
+        spec.note = ((spec.note + " — ") if spec.note else "") + "🎲 Marées du chaos : avantage."
+        self.remove_effect("maree_chaos")
+        return True
 
     def after_spell_cast(self, spell: dict, slot_level: int) -> None:
         """Après un sort lancé : excès automatique (Magie sauvage), Égide arcanique (Abjuration)."""

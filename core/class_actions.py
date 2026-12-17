@@ -364,7 +364,8 @@ class ClassActionsMixin:
         key = (a.get("cout") or {}).get("ressource")
         tr = self._tracker_by_key().get(key) if key else None
         left = (tr["total"] or 0) - self.resource_used(key) if tr else v["max"]
-        unit = {"ki": "points de ki", "sorcellerie": "points de sorcellerie"}.get(key, "points")
+        unit = {"ki": "points de concentration" if self.sheet_edition == 2024 else "points de ki",
+                "sorcellerie": "points de sorcellerie"}.get(key, "points")
         return {"nom": a["nom"], "min": v.get("min", 1), "max": max(v.get("min", 1), min(v["max"], left)),
                 "unite": unit}
 
@@ -410,7 +411,8 @@ class ClassActionsMixin:
             tr = self._tracker_by_key().get(key)
             label = CLASS_RESOURCES.get(key, (key,))[0] if key in CLASS_RESOURCES else \
                 tr["label"] if tr else {"rage": "rage", "ki": "ki"}.get(key, key)
-            unit = {"ki": ("point de ki", "points de ki"), "rage": ("rage", "rages"),
+            unit = {"ki": ("point de concentration", "points de concentration") if self.sheet_edition == 2024 else
+                    ("point de ki", "points de ki"), "rage": ("rage", "rages"),
                     "superiorite": ("dé de supériorité", "dés de supériorité"),
                     "superiorite_tech": ("dé de supériorité", "dés de supériorité"),
                     "psi_guerrier": ("dé psionique", "dés psioniques"),
@@ -658,6 +660,10 @@ class ClassActionsMixin:
             key = cost["ressource"]
             self.set_resource_used(key, self.resource_used(key) + int(cost.get("n", 1)))
             spent = state["cout_txt"]
+            if key == "potion_souffle" and self.resource_used(key) >= int(a.get("utilisations") or 3):
+                self.remove_effect("potion_souffle")     # v55 : troisième souffle — fin de l'état et de la tuile
+                self.ch.ressources_utilisees.pop(key, None)
+                spent = (spent + " — " if spent else "") + "troisième souffle : l'effet de la potion prend fin"
         elif cost.get("emplacement"):
             levels = self.smite_levels()
             lvl = slot_level if slot_level in levels else levels[0]
@@ -817,7 +823,12 @@ class ClassActionsMixin:
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
                 "save": save,
                 "lancer_maintenant": a.get("jet") != "attaque_mains_nues",
-                "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0)}    # v53 : Mâchoires affamées
+                "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0),    # v53 : Mâchoires affamées
+                "frappes": self.flurry_strikes() if a["id"] == "deluge_coups" else 1}
+
+    def flurry_strikes(self) -> int:
+        """v55 : frappes du Déluge de coups — deux (2014) ; 2024 : trois à partir du niveau 10 de moine."""
+        return 3 if self.sheet_edition == 2024 and self.class_level("Moine") >= 10 else 2
 
     def class_action_preview(self, action_id: str) -> Optional["D.DamageSpec"]:
         """Dé d'une action « dépensé seulement en cas de réussite » (Savoir-faire renforcé, Frappes autoguidées) :

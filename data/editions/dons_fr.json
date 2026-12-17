@@ -2707,7 +2707,7 @@
   {
    "nom": "Cuir de dragon",
    "categorie": "Don racial",
-   "prerequis": "Sangdragon",
+   "prerequis": "Drakéide",
    "benefices": [
     "Vous vous voyez pousser des écailles et des griffes qui rappellent vos ancêtres draconiques. Vous bénéficiez des avantages suivants",
     "Votre valeur de Force, de Constitution ou de Charisme augmente de l,jusqu'à un maximum de 20. Vos écailles durcissent. Tant que vous ne portez pas d'armure, votre CA est égale à 13 + votre modificateur de Dextérité. Vous continuez de bénéficier de cet avantage quand vous portez un bouclier. Vous avez maintenant des griffes rétractiles au bout des doigts. Vous n'avez pas besoin d'utiliser d'action pour rentrer ou sortir vos griffes. Celles-ci sont des armes naturelles que vous pouvez utiliser pour porter des attaques à mains nues. Si vous portez un coup avec vos griffes, vous infligez une quantité de dégâts tranchants égale à 1d4 + votre modificateur de Force, au lieu des dégâts contondants infligés normalement par les attaques à mains nues."
@@ -5871,7 +5871,7 @@
   {
    "nom": "Peur du dragon",
    "categorie": "Don racial",
-   "prerequis": "Sangdragon",
+   "prerequis": "Drakéide",
    "benefices": [
     "Lorsque vous êtes en colère, l'air autour de vous devient lourd de menaces. Vous gagnez les avantages suivants :",
     "Votre valeur de Force, de Constitution ou de Charisme augmente de 1, jusqu'à un maximum de 20. Au lieu de cracher de l'énergie destructrice, vous pouvez dépenser une utilisation de votre souffle pour rugir et forcer chaque créature de votre choix qui se trouve dans un rayon de 9 mètres de vous à faire un jet de sauvegarde de Sagesse (DD 8 + votre bonus de maîtrise+ votre modificateur de Charisme). Si une des cibles ne vous voit pas ou ne vous entend pas, elle réussit automatiquement son jet de sauvegarde. Sur un échec, une cible est terrifiée par vous pendant 1 minute. Si la cible terrifiée subit des dégâts, elle peut refaire le jet de sauvegarde et mettre fin à l'effet de terreur sur un succès."

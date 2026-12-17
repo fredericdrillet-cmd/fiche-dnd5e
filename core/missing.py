@@ -110,6 +110,26 @@ class MissingChoicesMixin:
                 "multi": n_multi, "multi_total": multi_n,
                 "trop": max(0, len(st["choisies"]) - st["nombre"] - race_n - multi_n)}
 
+    def skill_pick_refusal(self, name: str) -> str:
+        """v55 : pourquoi la maîtrise de `name` ne peut pas être cochée ("" : elle peut l'être). Une maîtrise se
+        coche dans la liste de la classe tant qu'il en reste à choisir, dans celle de la classe ajoutée
+        (multiclassage), ou n'importe où avec un choix libre restant (espèce, Barde en multiclassage…)."""
+        if (self.ch.competences.get(name) or {}).get("maitrise"):
+            return ""
+        if self.skills_missing() <= 0:
+            return "Toutes vos maîtrises de compétence sont déjà choisies."
+        st, pg = self.class_skill_status(), self.skill_pick_progress()
+        if pg["espece_total"] - pg["espece"] > 0:
+            return ""
+        if name in st["options"] and pg["classe"] < st["nombre"]:
+            return ""
+        if pg["multi"] < pg["multi_total"] and any(name in opts for _c, _n, opts in self.multiclass_skill_picks()):
+            return ""
+        lists = [self.first_class()] if pg["classe"] < st["nombre"] else []
+        lists += [c for c, _n, _o in self.multiclass_skill_picks()] if pg["multi"] < pg["multi_total"] else []
+        return "{} ne fait pas partie des compétences {}.".format(
+            name, "de " + " / ".join(lists) if lists else "proposées")
+
     def skills_missing(self) -> int:
         """Maîtrises de compétences encore à cocher : classe + choix de l'espèce, hors historique et race fixes."""
         if not self.ch.classes:

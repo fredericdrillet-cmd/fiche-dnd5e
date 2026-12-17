@@ -113,6 +113,10 @@ def class_economy(kind: str) -> str:
     return kind if kind in ("Action", "Action bonus", "Réaction") else "Gratuit"
 
 
+
+# v55 : actions bonus du moine 2014 qui suivent l'action Attaquer (Arts martiaux, Déluge de coups ; 2024 : sans condition)
+AFTER_ATTACK_2014 = ("deluge_coups", "frappe_martiale")
+
 class TurnMixin:
     """Mélangé à Engine."""
 
@@ -547,9 +551,12 @@ class TurnMixin:
                             "origine": origin + " — attaque d'arme" + count_txt, "description": a.get("description", ""),
                             "disponible": ok, "raison": why, "cout": a.get("cout_txt", ""), "ref": {"action": a["id"]}})
                 continue
+            ok, why = a["disponible"] or bool(a.get("actif")), a.get("raison", "")
+            if ok and a["id"] in AFTER_ATTACK_2014 and self.sheet_edition != 2024 and self.in_combat() \
+                    and int(self.ch.tour_attaques) <= 0:  # v55 : 2014 — après l'action Attaquer
+                ok, why = False, "Faites d'abord l'action Attaquer (2014)."
             tile("classe:" + a["id"], a["nom"], a.get("icone", "⚔"), kind, origin, a.get("description", ""),
-                 a["disponible"] or bool(a.get("actif")), a.get("raison", ""), a.get("cout_txt", ""),
-                 ref={"action": a["id"]})
+                 ok, why, a.get("cout_txt", ""), ref={"action": a["id"]})
         # réactions (attaque d'opportunité, sorts de réaction déjà listés, aptitudes, dons, styles)
         names = {norm(t["nom"]) for t in out}
         auto = self.auto_reaction()
@@ -801,7 +808,7 @@ class TurnMixin:
             out = self.use_class_action(ref["action"])
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
                        soin=out.get("soin", False), pv_temp_si_touche=out.get("pv_temp_si_touche", 0),
-                       save=out.get("save"))
+                       frappes=out.get("frappes", 1), save=out.get("save"))
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):

@@ -211,6 +211,9 @@ class SubclassFeaturesMixin:
             c, kind = self.ch.ascendance_raciale, fizban_kind(self.ch.race)
             race_opts = {k: "Dégâts : {} — souffle : {} — JS de Dextérité".format(t, FIZBAN[kind][1])
                          for k, t in FIZBAN[kind][0].items()} if kind else opts      # v53 : tables de Fizban
+            if self.breath_2024():                       # v55 : Drakéide 2024 — forme du souffle au choix
+                race_opts = {k: "Dégâts : {} — souffle : cône de 4,50 m ou ligne de 9 m (au choix) — JS de "
+                                "Dextérité".format(t) for k, (t, _z, _js) in DRACONIC.items()}
             out.append({"key": "ascendance_raciale", "label": "Ascendance draconique ({})".format(self.ch.race),
                         "total": 1, "options": race_opts, "chosen": [c] if c in race_opts else []})
         if self.is_draconic_sorcerer():

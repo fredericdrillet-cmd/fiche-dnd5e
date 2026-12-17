@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from . import art_souffles as SO
 from .rules import norm
 
 _ACTIVE = re.compile(r"par une action|action bonus|votre reaction|fois par repos|nombre de fois egal|"
@@ -38,6 +39,10 @@ TRAIT_EFFECTS = {"forme de geant": "forme_de_geant", "forme hybride": "forme_hyb
 REVELATIONS = {"Ailes célestes": "revelation_ailes", "Âme radieuse": "revelation_ailes",
                "Rayonnement intérieur": "revelation_rayonnement", "Consumation radieuse": "revelation_rayonnement",
                "Linceul nécrotique": "revelation_linceul"}
+# v55 : JS imposé à la cible par un trait racial (Spores du myconide…) : DD affiché avec les dégâts
+_RACE_SAVE = re.compile(r"jet de sauvegarde de (force|dexterite|constitution|intelligence|sagesse|charisme) \(dd 8 \+ "
+                        r"votre bonus de maitrise \+ votre modificateur de (force|dexterite|constitution|intelligence|"
+                        r"sagesse|charisme)\)")
 _ICONS = {"Action": "✋", "Action bonus": "⚡", "Réaction": "🛡", "Spécial": "✦"}
 
 
@@ -99,6 +104,7 @@ def min_level(description: str) -> int:
     return int(m.group(1)) if m else 1
 
 
+
 class RaceActionsMixin:
     """Mélangé à Engine : utilise ch, db, prof, mod, total_level, race_capacities, breath_weapon."""
 
@@ -150,21 +156,31 @@ class RaceActionsMixin:
         """Actions de race au format des actions de classe (sans l'état d'utilisation)."""
         out = []
         breath = self.breath_weapon() if hasattr(self, "breath_weapon") else None
+        breath_2024 = breath is not None and self.breath_2024()
         for c in self._race_trait_list():
             name, desc = c.get("nom", ""), c.get("description", "")
             is_breath = breath is not None and "souffle" in norm(name) and "infini" not in norm(name) and \
                 "metallique" not in norm(name)           # v53 : 2e souffle du drakéide métallique : action à part
+            if breath_2024 and "ascendance" in norm(name) and "arme de souffle." in norm(desc):
+                is_breath = True                         # v55 : Drakéide 2024, souffle dans l'Ascendance draconique
+            if is_breath and any(a["id"] == "souffle" for a in out):
+                continue                                 # v55 : une seule tuile de souffle par personnage
             second = "souffle metallique" in norm(name)  # v53 : 2e souffle (Fizban), 1 / repos long, niveau 5
             if not is_breath and not second and not is_race_action(name, desc):
                 continue
             lvl = min_level(desc)
             kind = action_type(desc)
-            if is_breath:
-                key, uses = "souffle", int(breath.get("utilisations") or 1)
+            if is_breath:                                # v55 : une seule tuile « Souffle draconique — <type> »,
+                key, uses = "souffle", int(breath.get("utilisations") or 1)   # dès le niveau 1, une action
                 formula, dtype, heal = breath["degats"], breath["type"], False
-                desc = "{} — {}, JS de {} DD {}, {} {} (moitié en cas de réussite).".format(
-                    desc, breath["zone"] or "zone selon la couleur", breath["js"], breath["dd"], breath["degats"],
-                    breath["type"] or "(choisissez la couleur du dragon ancestral)")
+                lvl, kind = 1, "Action"
+                name = SO.breath_tile_name(dtype)
+                desc = "{}{} — {}, JS de {} DD {} (8 + Constitution + maîtrise), {} {} (moitié en cas de réussite)."\
+                    .format("Remplace une des attaques de l'action Attaque. " if breath.get("fizban") else "",
+                            "Souffle de votre ascendance draconique ({})".format(breath["couleur"]) if breath["couleur"]
+                            else "Choisissez la couleur du dragon ancestral (assistant de niveau)",
+                            breath["zone"] or "zone selon la couleur", breath["js"], breath["dd"], breath["degats"],
+                            breath["type"])
             else:
                 key = "race:{}:{}".format(_slug(c["_src"] or self.ch.race), _slug(name))
                 uses = 1 if second else uses_of(desc, self.prof, self.mod)
@@ -183,6 +199,17 @@ class RaceActionsMixin:
                 extra = self._revelation_extra()
             if norm(name) == "forme de metamorphose : longues dents":
                 extra = {"requiert_effet": "longues_dents"}   # v54 : morsure seulement pendant la métamorphose
+            if is_breath:                                # v55 : JS de la cible affiché avec les dégâts, teinte
+                extra = dict(extra, souffle={"carac": breath["js"], "dd": breath["dd"], "succes": "moitie",
+                                             "echec": "", "reussite": "", "source": name},
+                             teinte=SO.BREATH_TINTS.get(breath["couleur"], ""))
+            elif jet == "degats" and not heal and _RACE_SAVE.search(norm(desc)):
+                m = _RACE_SAVE.search(norm(desc))
+                half = "moitie" in norm(desc)
+                extra = dict(extra, js_race={"carac": _ABILITY[m.group(1)],
+                                             "dd": 8 + self.prof + self.mod(_ABILITY[m.group(2)]),
+                                             "succes": "moitie" if half else "aucun", "echec": "", "reussite": "",
+                                             "source": name})
             out.append(dict({"id": key, "nom": name, "icone": "🐉" if is_breath else _ICONS[kind],
                         "classe": "", "race": c["_src"] or self.ch.race, "niveau": lvl, "type": kind,
                         "cout": {"ressource": key, "n": 1} if uses else {}, "jet": jet, "degats": formula,
@@ -191,6 +218,18 @@ class RaceActionsMixin:
                         "pv_temp_si_touche": temp_hit,
                         "recuperation": (breath.get("recuperation") or "repos court") if is_breath else recovery_of(desc)},
                             **extra))
+        if "potion_souffle" in self.ch.effets_actifs:    # v55 : Potion de souffle enflammé — 3 souffles, puis
+            out.append({"id": "potion_souffle", "nom": "Souffle enflammé (potion)", "icone": "🐉",   # l'état finit
+                        "classe": "", "race": "Potion de souffle enflammé", "niveau": 1, "type": "Action bonus",
+                        "cout": {"ressource": "potion_souffle", "n": 1}, "jet": "degats", "degats": "4d6",
+                        "type_degats": "feu", "soin": False, "origine": "race",
+                        "description": "Potion de souffle enflammé : soufflez du feu sur une cible à 9 m — JS de "
+                                       "Dextérité DD 13, 4d6 feu (moitié en cas de réussite). 3 souffles au plus, "
+                                       "pendant 1 heure : l'état prend fin au troisième.",
+                        "ressource_race": "potion_souffle", "utilisations": 3, "pv_temp": 0, "pv_temp_si_touche": 0,
+                        "recuperation": "fin de l'effet", "teinte": SO.POTION_TINT,
+                        "souffle": {"carac": "Dextérité", "dd": 13, "succes": "moitie", "echec": "", "reussite": "",
+                                    "source": "Souffle enflammé (potion)"}})
         level = self.total_level
         return [a for a in out if level >= a["niveau"]]
 

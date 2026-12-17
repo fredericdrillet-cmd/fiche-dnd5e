@@ -402,6 +402,8 @@ def _drawn_actions() -> dict:
     out = dict(CAP.drawings())
     out.update(FAM.METAMAGIC)
     out.update({norm(k): v for d in (AA.ACTIONS, AA.MANEUVERS, AC.FEATURES) for k, v in d.items()})
+    from . import art_souffles as SO                     # v55 : souffles draconiques par élément
+    out.update(SO.drawings())
     return out
 
 

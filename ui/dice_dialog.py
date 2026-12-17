@@ -801,6 +801,8 @@ def roll_dice(win, spec) -> "D.RollResult | None":
         eng = None                                       # sous condition du personnage (Yuan-Ti sur sa monture)
     if eng is not None and hasattr(eng, "prepare_d20_spec"):
         spec = eng.prepare_d20_spec(spec)               # v52 : Chanceux du Halfelin
+    if eng is not None and hasattr(eng, "tides_advantage"):
+        eng.tides_advantage(spec)                       # v55 : Marées du chaos — avantage, puis l'état disparaît
     if getattr(spec, "kind", "") in ("test", "competence", "sauvegarde", "attaque") and spec.mode != "échec" \
             and eng is not None:
         from .niche_flows import portent_choice

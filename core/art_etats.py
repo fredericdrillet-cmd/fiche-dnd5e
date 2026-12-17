@@ -218,6 +218,7 @@ def _special(key: str):
         "consomption_radiante_2014": lambda: over(M["soleil"](), M["flamme"](), 7),
         "voile_necrotique_2014": lambda: over(M["aile"](), M["lune"](), 7),
         "forme_de_geant": lambda: over(M["fleche_haut"](), M["pierres"](), 7),
+        "maree_chaos": lambda: over(M["spirale"](), M["etoile"](), 7),                 # v55 : avantage au prochain d20
         "vol_draconique": lambda: over(M["aile"](), M["souffle"](), 7),               # v54 : vols temporaires
         "vol_gemme": lambda: over(M["aile"](), M["eclat"](), 7),
         "forme_hybride": lambda: over(M["masque"](), M["patte"](), 7),

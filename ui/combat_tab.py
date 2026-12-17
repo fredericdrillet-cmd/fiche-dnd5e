@@ -1830,6 +1830,8 @@ class CombatTab(BaseTab):
                 return
         if res.get("attaque") is not None:
             hit = self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"), thrown=bool(res.get("lancer")))
+            for _ in range(max(1, int(res.get("frappes") or 1)) - 1):   # v55 : Déluge de coups — frappes suivantes
+                self._attack_flow(res["attaque"], res.get("degats"), res.get("slot"))
             if hit and res.get("lutte_bagarreur") and eng.tavern_grapple_available() and ask_yes_no(
                     win, "Bagarreur de tavernes", "L'attaque a touché : tenter d'engager une lutte avec la cible "
                     "(action bonus) ?", yes="Oui : lutte (action bonus)", no="Non", default_no=False):
@@ -2918,7 +2920,8 @@ class CombatTab(BaseTab):
             return
         if res["attaque"] is not None:
             weapon = eng.action_weapon_slot(a) if a and a.get("attaque_arme") else None
-            self._attack_flow(res["attaque"], res.get("degats"), weapon)   # Déluge de coups… : dégâts si l'attaque touche
+            for i in range(max(1, int(res.get("frappes") or 1))):   # v55 : Déluge de coups — une attaque par frappe
+                self._attack_flow(res["attaque"], res.get("degats"), weapon)   # dégâts si l'attaque touche
         elif res["degats"] is not None and res.get("lancer_maintenant", True):
             r = roll_damage_dialog(win, res["degats"])
             if r is not None and res["soin"]:

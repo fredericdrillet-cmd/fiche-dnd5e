@@ -415,6 +415,8 @@ class SaveEffectsMixin:
         """JS imposé par une action (tuile, manœuvre, tir, rune, Conduit divin choisi…), ou None."""
         if not a:
             return None
+        if a.get("souffle") or a.get("js_race"):         # v55 : souffle draconique / de la potion, trait racial
+            return dict(a.get("souffle") or a["js_race"])
         ed = getattr(self, "sheet_edition", 2014)
         aid = a.get("id", "")
         cls = a.get("classe", "")

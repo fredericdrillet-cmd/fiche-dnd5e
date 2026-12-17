@@ -79,12 +79,12 @@ class RaceActionTests(unittest.TestCase):
 
     def test_breath_is_short_rest_action(self):
         eng = make("Drakéide")
-        a = race_acts(eng)["Souffle"]
+        a = race_acts(eng)["Souffle draconique"]          # v55 : nom de tuile unique (« — <type> » avec la couleur)
         self.assertEqual((a["id"], a["type"], a["formule"]), ("souffle", "Action", "2d6"))
         eng.use_class_action("souffle")
-        self.assertFalse(race_acts(eng)["Souffle"]["disponible"])
+        self.assertFalse(race_acts(eng)["Souffle draconique"]["disponible"])
         eng.short_rest()
-        self.assertTrue(race_acts(eng)["Souffle"]["disponible"])
+        self.assertTrue(race_acts(eng)["Souffle draconique"]["disponible"])
 
     def test_level_gate_and_first_trigger(self):
         self.assertNotIn("Âme radieuse", race_acts(make("Aasimar protecteur", lvl=2)))

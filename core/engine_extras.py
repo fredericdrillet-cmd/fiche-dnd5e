@@ -1418,7 +1418,13 @@ class ExtrasMixin:
     def has_breath(self) -> bool:
         race = self.db.races.get(self.ch.race) or {}
         return any("souffle" in norm(c.get("nom", "")) and "infini" not in norm(c.get("nom", ""))
-                   for c in race.get("capacites", []))
+                   for c in race.get("capacites", [])) or self.breath_2024()
+
+    def breath_2024(self) -> bool:
+        """v55 : Drakéide 2024 — l'Arme de souffle est décrite dans le trait « Ascendance draconique »."""
+        race = self.db.races.get(self.ch.race) or {}
+        return norm(self.ch.race).startswith("drakeide") and int(race.get("edition") or 0) == 2024 and any(
+            "arme de souffle." in norm(c.get("description", "")) for c in race.get("capacites", []))
 
     def draconic_damage_type(self) -> str:
         """Type de dégâts de l'ascendance draconique de l'espèce (table du Manuel ou de Fizban)."""
@@ -1432,6 +1438,16 @@ class ExtrasMixin:
         if not self.has_breath():
             return None
         kind = fizban_kind(self.ch.race)
+        dc = 8 + self.prof + self.mod("Constitution")
+        if self.breath_2024():                           # v55 : Drakéide 2024 — cône ou ligne au choix, 1d10 par
+            lvl = self.total_level                       # palier, bonus de maîtrise par repos long
+            color = self.ch.ascendance_raciale if self.ch.ascendance_raciale in DRACONIC else ""
+            return {"couleur": color, "type": DRACONIC[color][0] if color else "",
+                    "zone": "cône de 4,50 m ou ligne de 9 × 1,50 m (au choix à chaque utilisation)",
+                    "js": "Dextérité", "dd": dc,
+                    "degats": "{}d10".format(1 if lvl < 5 else 2 if lvl < 11 else 3 if lvl < 17 else 4),
+                    "utilise": self.resource_used("souffle") >= self.prof, "utilisations": self.prof,
+                    "recuperation": "repos long", "fizban": True}
         if kind:                                         # v53 : Fizban — remplace une attaque de l'action Attaquer
             lvl = self.total_level
             colors, shape = FIZBAN[kind]
