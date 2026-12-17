@@ -125,8 +125,36 @@ class FeralTests(unittest.TestCase):
         bite = next(a for a in eng.race_actions() if a["nom"].endswith("Longues dents"))
         self.assertFalse(eng.use_class_action(bite["id"])["ok"])        # hors métamorphose : verrouillée
         eng.use_class_action(act["id"])
-        self.assertTrue(eng.use_class_action(bite["id"])["ok"])
+        ch.armes_cac[0]["nom"] = "Épée longue"                         # une arme peut rester équipée
+        res = eng.use_class_action(bite["id"])
+        self.assertTrue(res["ok"])
+        # v55 (demande utilisateur) : jet d'attaque à mains nues (celui de la fiche), puis 1d6 + For perforants
+        unarmed = eng.weapon_attack_spec(eng.unarmed_slot())
+        self.assertEqual([(t.label, t.value) for t in res["attaque"].terms], [(t.label, t.value) for t in unarmed.terms])
+        self.assertEqual(res["slot"]["nom"], "Mains nues")
+        self.assertEqual(res["degats"].formula, "1d6{:+d}".format(eng.mod("Force")).replace("+0", ""))
+        self.assertEqual(ch.armes_cac[0]["nom"], "Épée longue")
 
+
+    def test_attaque_temeraire_lance_l_attaque(self):
+        """v55 (demande utilisateur) : Attaque téméraire lance l'attaque au corps à corps avec l'arme équipée, avec
+        l'avantage ; sans attaque possible, seul l'état est appliqué."""
+        for mode in ("2014", "2024"):
+            ch = Engine.new_character(DB)
+            ch.classes[0]["nom"], ch.classes[0]["niveau"] = "Barbare", 2
+            eng = Engine(DB, ch)
+            eng.normalize()
+            if mode == "2024":
+                eng.set_edition_mode("2024")
+                eng.normalize()
+            ch.armes_cac[0]["nom"] = "Hache à deux mains"
+            eng.start_combat() if hasattr(eng, "start_combat") else None
+            res = eng.use_turn_action("classe:attaque_temeraire")
+            self.assertTrue(res["ok"], res["message"])
+            self.assertIn("attaque_temeraire", ch.effets_actifs)
+            self.assertEqual(res["attaque"].title, "Attaque téméraire — Hache à deux mains")
+            self.assertEqual(res["attaque"].mode, "avantage")
+            self.assertEqual(res["slot"]["nom"], "Hache à deux mains")
 
 if __name__ == "__main__":
     unittest.main()

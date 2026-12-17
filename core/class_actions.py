@@ -820,8 +820,17 @@ class ClassActionsMixin:
                 dmg.save = save
             return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": False,
                     "lancer_maintenant": False, "save": save}
+        slot = None
         with self.batch():                               # v55 : lectures seules, après la dépense
-            attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
+            if a.get("mains_nues") and a.get("jet") == "attaque_mains_nues":
+                # v55 : Longues dents (Féral) — le jet d'attaque de la ligne « Mains nues » de la fiche (même bonus,
+                # mêmes effets) ; les dégâts restent ceux de la capacité (1d6 + Force perforants)
+                slot = self.unarmed_slot()
+                attack = self.weapon_attack_spec(slot)
+                if attack is not None:
+                    attack.title = "{} — attaque à mains nues".format(title)
+            else:
+                attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
             dmg = None
             if state["formule"] and a.get("jet") in ("degats", "attaque_mains_nues"):
                 kind = "soins" if a.get("soin") else "de" if (a["id"] in ("manoeuvre", "manoeuvre_style", "inspiration") or
@@ -839,7 +848,7 @@ class ClassActionsMixin:
         msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
-                "save": save,
+                "save": save, "slot": slot,
                 "lancer_maintenant": a.get("jet") != "attaque_mains_nues",
                 "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0),    # v53 : Mâchoires affamées
                 "frappes": self.flurry_strikes() if a["id"] == "deluge_coups" else 1}

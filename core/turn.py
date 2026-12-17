@@ -706,6 +706,33 @@ class TurnMixin:
         return counts
 
     # ------------------------------------------------------------------ utilisation d'une tuile
+    def reckless_weapon_tile(self) -> str:
+        """v55 : tuile d'arme de l'Attaque téméraire : la première arme de corps à corps équipée disponible (pas un
+        lancer), sinon les mains nues ; "" si aucune attaque n'est possible (action déjà dépensée…)."""
+        with self.batch():                               # lecture seule
+            tiles = {t["id"]: t for t in self.turn_actions()}
+        for i, slot in enumerate(self.ch.armes_cac):
+            tid = "arme:armes_cac:{}".format(i)
+            if slot.get("nom") in self.db.weapons and not self.is_ranged_attack(slot) and \
+                    tiles.get(tid, {}).get("disponible"):
+                return tid
+        return "arme:mains_nues" if tiles.get("arme:mains_nues", {}).get("disponible") else ""
+
+    def _reckless_attack(self, res: dict) -> None:
+        """v55 (demande utilisateur) : l'Attaque téméraire lance aussitôt l'attaque au corps à corps avec l'arme
+        équipée, avec l'avantage de l'état ; sans attaque possible, seul l'état est appliqué."""
+        tid = self.reckless_weapon_tile()
+        if not tid:
+            res["message"] += " Aucune attaque au corps à corps disponible ce tour : l'avantage s'appliquera."
+            return
+        sub = self.use_turn_action(tid)
+        if sub["ok"] and sub.get("attaque") is not None:
+            sub["attaque"].title = "Attaque téméraire — " + sub["attaque"].title.split("Attaque — ", 1)[-1]
+            res.update(attaque=sub["attaque"], degats=sub.get("degats"), slot=sub.get("slot"),
+                       message="Attaque téméraire : avantage. " + sub["message"])
+            if sub.get("lutte_bagarreur"):
+                res["lutte_bagarreur"] = True
+
     def opportunity_slot(self) -> dict:
         """v55 : arme de l'attaque d'opportunité : la première arme de corps à corps équipée, sinon mains nues."""
         for slot in self.ch.armes_cac:
@@ -824,6 +851,10 @@ class TurnMixin:
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
                        soin=out.get("soin", False), pv_temp_si_touche=out.get("pv_temp_si_touche", 0),
                        frappes=out.get("frappes", 1), save=out.get("save"))
+            if out.get("slot") is not None:              # v55 : attaque à mains nues (Longues dents)
+                res["slot"] = out["slot"]
+            if out["ok"] and ref.get("action") == "attaque_temeraire":
+                self._reckless_attack(res)
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):

@@ -198,7 +198,9 @@ class RaceActionsMixin:
             elif norm(name) == "revelation celeste":
                 extra = self._revelation_extra()
             if norm(name) == "forme de metamorphose : longues dents":
-                extra = {"requiert_effet": "longues_dents"}   # v54 : morsure seulement pendant la métamorphose
+                extra = {"requiert_effet": "longues_dents",   # v54 : morsure seulement pendant la métamorphose
+                         "mains_nues": True}     # v55 : jet d'attaque à mains nues (une arme peut rester équipée)
+                jet = "attaque_mains_nues" if jet == "degats" else jet
             if is_breath:                                # v55 : JS de la cible affiché avec les dégâts, teinte
                 extra = dict(extra, souffle={"carac": breath["js"], "dd": breath["dd"], "succes": "moitie",
                                              "echec": "", "reussite": "", "source": name},
@@ -216,7 +218,9 @@ class RaceActionsMixin:
                         "type_degats": dtype, "soin": heal, "description": desc, "origine": "race",
                         "ressource_race": key if uses else "", "utilisations": uses or 0, "pv_temp": temp,
                         "pv_temp_si_touche": temp_hit,
-                        "recuperation": (breath.get("recuperation") or "repos court") if is_breath else recovery_of(desc)},
+                        # v55 : sans utilisations comptées (Longues dents…), rien à récupérer
+                        "recuperation": (breath.get("recuperation") or "repos court") if is_breath else
+                        recovery_of(desc) if uses else ""},
                             **extra))
         if "potion_souffle" in self.ch.effets_actifs:    # v55 : Potion de souffle enflammé — 3 souffles, puis
             out.append({"id": "potion_souffle", "nom": "Souffle enflammé (potion)", "icone": "🐉",   # l'état finit
