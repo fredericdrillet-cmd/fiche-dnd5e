@@ -18,6 +18,8 @@ Les dons dont l'effet est déjà calculé ailleurs (vitesse, initiative, PV : co
 """
 from __future__ import annotations
 
+import copy
+import functools
 import re
 
 from .rules import norm
@@ -51,7 +53,18 @@ def _num(text: str) -> float:
 
 
 def parse_passives(text: str, kind: str = "race") -> dict:
-    """Effets passifs d'un texte (kind : « race », « don », « objet »). Dictionnaire vide s'il n'y en a pas."""
+    """Effets passifs d'un texte (kind : « race », « don », « objet »). Dictionnaire vide s'il n'y en a pas.
+    Analyse gardée par texte (elle est refaite pour chaque aptitude à chaque écran) ; une copie est rendue, les
+    appelants la modifient."""
+    return copy.deepcopy(_parse_cached(text, kind))
+
+
+@functools.lru_cache(maxsize=4096)
+def _parse_cached(text: str, kind: str) -> dict:
+    return _parse_passives(text, kind)
+
+
+def _parse_passives(text: str, kind: str = "race") -> dict:
     spec: dict = {}
     conditional = False
     for s, bullet in _sentences_marked(text):

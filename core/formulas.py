@@ -97,7 +97,24 @@ def short_label(phrase: str) -> str:
     return p
 
 
+_TOKENS: dict = {}
+
+
 def _tokenize(text: str, ctx: FormulaContext):
+    """Comme `_tokenize_raw`, gardé par texte et valeurs du personnage (chaque aptitude est annotée deux fois à
+    chaque écran : info-bulle et HTML)."""
+    key = (text, tuple(sorted(ctx.mods.items())), ctx.prof, tuple(sorted(ctx.levels.items())), ctx.current_class,
+           ctx.spell_mod, ctx.total_level)
+    got = _TOKENS.get(key)
+    if got is None:
+        if len(_TOKENS) > 8192:
+            _TOKENS.clear()
+        out, tokens = _tokenize_raw(text, ctx)
+        got = _TOKENS[key] = (out, tuple(tokens))
+    return got
+
+
+def _tokenize_raw(text: str, ctx: FormulaContext):
     """Remplace chaque formule reconnue par un jeton \\x00i\\x00 ; renvoie (texte, jetons)."""
     spans = []
     for rx, kind in PATTERNS:
