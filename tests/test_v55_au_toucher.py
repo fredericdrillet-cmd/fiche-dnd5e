@@ -1,0 +1,78 @@
+"""v55 : capacités conditionnelles cochées dans « L'attaque touche-t-elle ? » (Fureur des petits du gobelin…) :
+proposées seulement quand elles s'appliquent, comptées quand on les coche, une fois par tour."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.data_loader import Database  # noqa: E402
+from core.engine import Engine  # noqa: E402
+
+DB = Database(ROOT / "data")
+SWORD = {"nom": "Épée longue"}
+BOW = {"nom": "Arc long"}
+
+
+def sheet(cls="Guerrier", level=1, race="", sub="", ed="2014"):
+    ch = Engine.new_character(DB)
+    ch.classes = [{"nom": cls, "niveau": level, "sous_classe": "", "pv_jets": []}]
+    eng = Engine(DB, ch)
+    eng.normalize()
+    if ed == "2024":
+        eng.set_edition_mode("2024")
+        eng.normalize()
+    if race:
+        ch.race, ch.sous_race = race, ""
+    ch.classes[0]["sous_classe"] = sub
+    eng.normalize()
+    eng.start_combat()
+    return eng
+
+
+def keys(eng, slot):
+    return {o["key"]: o for o in eng.on_hit_options(slot)}
+
+
+class AuToucherTests(unittest.TestCase):
+    def test_fureur_des_petits_comptee_une_fois_par_tour(self):
+        eng = sheet(race="Gobelin")
+        key = next((k for k in keys(eng, SWORD) if "fureur" in k), None)
+        self.assertIsNotNone(key, keys(eng, SWORD))
+        opt = keys(eng, SWORD)[key]
+        before = eng.resource_used(key)
+        eng.apply_on_hit(eng.on_hit_options(SWORD), [key])
+        self.assertNotIn(key, keys(eng, SWORD))               # une fois par tour
+        self.assertEqual(before + 1, eng.resource_used(key))  # l'utilisation est comptée
+        eng.end_turn()
+        eng.start_turn()
+        self.assertIn(key, keys(eng, SWORD))                  # tour suivant : de nouveau proposée
+        eng.apply_on_hit(eng.on_hit_options(SWORD), [key])
+        eng.end_turn()
+        eng.start_turn()
+        self.assertNotIn(key, keys(eng, SWORD))               # 2 utilisations au niveau 1 : épuisée
+
+    def test_frappe_etourdissante_une_seule_case(self):
+        for ed in ("2014", "2024"):
+            eng = sheet("Moine", 5, ed=ed)
+            labels = [o["label"] for o in eng.on_hit_options({"nom": "Mains nues"})]
+            self.assertEqual(1, len([x for x in labels if "tourdi" in x.split(" — ")[0]]), labels)
+
+    def test_sans_des_seulement_au_corps_a_corps_et_compte(self):
+        eng = sheet(race="Minotaure")
+        key = "race:minotaure:cornes-martelantes"
+        self.assertIn(key, keys(eng, SWORD))
+        self.assertNotIn(key, keys(eng, BOW))
+        self.assertTrue(keys(eng, SWORD)[key].get("sans_des"))
+
+    def test_main_de_souffrance_a_mains_nues_seulement(self):
+        eng = sheet("Moine", 6, sub="Voie de la Miséricorde")
+        self.assertIn("cap:main_souffrance", keys(eng, {"nom": "Mains nues"}))
+        self.assertNotIn("cap:main_souffrance", keys(eng, SWORD))
+
+    def test_activations_avant_l_attaque_restent_des_tuiles(self):
+        for ed in ("2014", "2024"):
+            for cls, sub in (("Rôdeur", ""), ("Barbare", "")):
+                eng = sheet(cls, 20, sub=sub, ed=ed)
+                self.assertFalse([o for o in eng.on_hit_options(SWORD) if "designez" in o.get("label", "").lower()])

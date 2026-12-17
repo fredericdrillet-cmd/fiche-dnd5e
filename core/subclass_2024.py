@@ -102,8 +102,17 @@ TILE_FEATURE_2024 = {
     "cap:ordre_compagnon": "Compagnon primitif", "cap:frappes_terribles": "Frappes terrifiantes",
     "cap:torsion_seduisante": "Revirement envoûtant", "cap:embuscade_terrible": "Embuscade effrayante",
     "cap:tueur_colosses": "Proie du chasseur",
+    # v55 : même capacité, nom 2024 différent
+    "cap:couronne_lumiere": "Halo de lumière", "cap:poussee_telekinetique": "Adepte télékinésique",
+    "cap:entrainement_exceptionnel": "Entraînement exceptionnel", "cap:briseur_hordes": "Proie du chasseur",
+    "cap:defense_attaques_multiples": "Tactiques défensives",
 }
-TILES_HIDDEN_2024 = {"cap:frenesie"}                     # mécanisme 2024 différent : voir subclass24_riders
+TILES_HIDDEN_2024 = {"cap:frenesie",                     # mécanisme 2024 différent : voir subclass24_riders
+                     # v55 : aptitudes 2014 absentes de la sous-classe 2024 (une tuile 2014 sans aptitude 2024
+                     # correspondante ne doit pas s'afficher sur une fiche 2024 : voir test_v55_tuiles_2024)
+                     "cap:obstination_fanatique", "cap:representation_envoutante", "cap:replique_amelioree",
+                     "cap:ressourcement", "cap:guerison_lune", "cap:mille_formes", "cap:presence_draconique",
+                     "cap:artiste_ombres", "cap:sombre_delire", "cap:tueur_geants", "cap:escroquerie_polyvalente"}
 from .class_tiles_mains import HIDDEN_2024 as _HAND_HIDDEN  # noqa: E402
 TILES_HIDDEN_2024 |= _HAND_HIDDEN
 

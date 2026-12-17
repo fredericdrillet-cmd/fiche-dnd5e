@@ -477,7 +477,13 @@ class OnHitMixin:
     """v52 — « Quand vous touchez » : bonus de dégâts à cocher avant de lancer les dégâts (rien n'est coché d'office :
     l'Attaque sournoise dépend de l'avantage ou d'un allié, le Châtiment se décide après avoir touché)."""
 
-    _HIT_WORDS = ("quand vous touchez", "lorsque vous touchez", "si l'attaque touche", "quand l'attaque touche")
+    _HIT_WORDS = ("quand vous touchez", "lorsque vous touchez", "si l'attaque touche", "quand l'attaque touche",
+                  # v55 : « blessez » / « infligez des dégâts » (Fureur des petits…) se décident aussi au toucher
+                  "quand vous blessez", "lorsque vous blessez", "quand vous infligez des degats",
+                  "lorsque vous infligez des degats", "qui touche :", "a mains nues qui touche", "apres avoir touche",
+                  "juste avant de toucher", "quand vous ou le defenseur touchez")
+    # v55 : capacités activées AVANT l'attaque (marque, transformation…) : leur tuile, pas une case au toucher
+    _ACTIVATION_WORDS = ("designez", "pendant 1 minute", "jusqu'a la fin du tour", "votre prochaine attaque")
 
     def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None,
                        crit: bool = False) -> list[dict]:
@@ -534,15 +540,32 @@ class OnHitMixin:
         out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         seen = {"sournoise", "chatiment", "chatiment_gratuit", "manoeuvre", "manoeuvre_style", "psi_frappe",
-                "cap:tueur_colosses"}
+                "cap:tueur_colosses", "coup_etourdissant"}    # v55 : Frappe étourdissante a sa propre case
         for a in acts.values():
             if a["id"].startswith("manoeuvre:"):
                 continue
-            if a["id"] in seen or not a.get("disponible") or a.get("attaque_arme") or not a.get("formule"):
+            if a["id"] in seen or not a.get("disponible") or a.get("attaque_arme"):
                 continue
-            if any(x in norm(a.get("description", "")) for x in self._HIT_WORDS) and D.has_dice(a["formule"]):
-                out.append({"key": a["id"], "label": a["nom"], "dice": a["formule"],
-                            "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0})
+            desc = norm(a.get("description", ""))
+            formula = str(a.get("formule") or "").strip()
+            flat = formula.isdigit() and int(formula) > 0     # v55 : dégâts fixes (bonus de maîtrise)
+            dice = D.has_dice(formula) or flat
+            if not any(x in desc for x in self._HIT_WORDS) or any(x in desc for x in self._ACTIVATION_WORDS):
+                continue
+            if not dice and not (a.get("js") or "js de" in desc or "a terre" in desc or "repousse" in desc):
+                continue                                  # v55 : sans dés, seulement un effet (JS, à terre…)
+            if "mains nues" in desc and (slot or {}).get("nom") != "Mains nues":
+                continue
+            if "corps a corps" in desc and slot and w.get("type") == "distance":
+                continue
+            if True:
+                once = "une fois par tour" in desc                       # v55 : Fureur des petits…
+                if once and self.per_turn_used("touche:" + a["id"]):
+                    continue
+                out.append({"key": a["id"], "label": a["nom"] + ("" if dice else " — " + self._short_text(a.get("description", ""))),
+                            "dice": formula if dice else "",
+                            "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0,
+                            **({"tour": "touche:" + a["id"]} if once else {}), **({} if dice else {"sans_des": True})})
         return out
 
     def _save_on_hit(self, slot: Optional[dict], monk: int, ki: Optional[dict]) -> list[dict]:
@@ -633,6 +656,14 @@ class OnHitMixin:
                         "cout": "sort de concentration actif", "action": "", "niveau": 0})
         return out
 
+    @staticmethod
+    def _short_text(text: str, size: int = 140) -> str:
+        """v55 : début d'une description, coupé à un mot (libellé d'une case au toucher)."""
+        text = " ".join(str(text).split())
+        if len(text) <= size:
+            return text
+        return text[:size].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
         out, smite_done, man_done, palm_done = [], False, False, False
@@ -667,6 +698,10 @@ class OnHitMixin:
                 if o["ressource"] == "ki":               # v55 : ki dépensé pendant l'action (Attaque alimentée)
                     self.mark_per_turn("ki_action")
             if not o.get("dice"):
+                if o.get("action") and o.get("sans_des"):     # v55 : effet au toucher sans dés (à terre, JS…)
+                    res = self.use_class_action(o["action"], 0)
+                    if res.get("ok") and res.get("save"):
+                        self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" — ")[0]))
                 continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
                 self.mark_per_turn("sournoise")
