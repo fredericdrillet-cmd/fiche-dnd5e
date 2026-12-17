@@ -271,6 +271,9 @@ class ClassActionsMixin:
                 a["description"] = ("Par une action bonus, vous regagnez 1d10 + votre niveau de guerrier points de vie. "
                                     "Utilisations : table du Guerrier ; 1 récupérée au repos court, toutes au repos "
                                     "long." + extra)
+            elif aid == "imposition":                    # 2024 : par une action bonus
+                a.update(type="Action bonus", description=a.get("description", "").replace(
+                    "Puisez", "Par une action bonus, puisez", 1))
             elif aid == "sursaut":
                 a["description"] = "Une action supplémentaire pendant votre tour, sauf l'action Magie (2024)."
             elif aid == "rage":

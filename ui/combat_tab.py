@@ -1699,8 +1699,24 @@ class CombatTab(BaseTab):
         if tile_id in ("pacte:invoquer", "pacte:lier"):   # v53 : Pacte de la lame — forme / arme, type de dégâts
             if not self._ask_pact_choice(tile_id):
                 return
+        if tile_id == "classe:imposition":                # points puisés dans la réserve + cible
+            target = ask_choice(win, "Imposition des mains", "Cible :", LAY_ON_HANDS_TARGETS)
+            if not target:
+                return
+            idx = LAY_ON_HANDS_TARGETS.index(target)
+            left = eng.lay_on_hands_left()
+            amount = 5
+            if idx != 2:
+                amount = ask_int(win, "Imposition des mains", "Points à dépenser (1 à {}) :".format(left), 1, 1,
+                                 max(1, left))
+                if amount is None:
+                    return
+            res = eng.lay_on_hands_turn(amount, "allie" if idx == 1 else "soi", cure=idx == 2)
+            win.statusBar().showMessage(res["message"], 8000)
+            self.changed()
+            return
         var = eng.variable_cost(tile_id) if tile_id.startswith("classe:") else None
-        if var and var["max"] > var["min"]:               # v53 : coût variable (Toucher de la Longue Mort…)
+        if var and var["max"] > var["min"]:             # v53 : coût variable (Toucher de la Longue Mort…)
             n = ask_int(win, var["nom"], "Combien de {} dépenser ({} à {}) ?".format(
                 var["unite"], var["min"], var["max"]), var["min"], var["min"], var["max"])
             if n is None:

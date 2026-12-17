@@ -338,6 +338,90 @@ class NicheMixin:
     def spend_favored(self) -> None:
         self.set_resource_used("cap:faveur_dieux", self.resource_used("cap:faveur_dieux") + 1)
 
+    # v55 (demande utilisateur) : capacités de classe qui s'utilisent APRÈS avoir vu le d20, depuis la fenêtre de
+    # dés (comme Chance du nombre) ; leur tuile explique seulement. effet : relance (nouveau d20, le nouveau résultat
+    # s'impose), vingt (le d20 devient 20), sans_desavantage (relance sans le désavantage), points (+bonus par point
+    # dépensé, `max` points au plus).
+    AFTER_ROLL = {
+        "cap:inflexible": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🛡"},
+        "cap:ame_diamantee": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
+        "cap:survivant_discipline": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
+        "cap:guidage_magique": {"jets": ("test", "competence"), "effet": "relance", "icone": "✨"},
+        "cap:precision_infaillible": {"jets": ("attaque",), "effet": "relance", "icone": "🎯"},
+        "cap:tir_incurve": {"jets": ("attaque",), "effet": "relance", "icone": "🏹"},
+        "cap:ricochet_acrobatique": {"jets": ("attaque",), "effet": "relance", "icone": "🔫"},
+        "cap:coup_chance": {"jets": ("attaque", "test", "competence"), "effet": "vingt", "icone": "🍀"},
+        "cap:chance_ivrogne": {"jets": ("attaque", "test", "competence", "sauvegarde"), "effet": "sans_desavantage",
+                               "icone": "🍺"},
+        "cap:visee_concentree": {"jets": ("attaque",), "effet": "points", "bonus": 2, "max": 3, "icone": "🎯"},
+    }
+    AFTER_ROLL_HELP = {
+        "relance": "Relancez le d20 : le nouveau résultat s'impose.",
+        "vingt": "Le d20 devient un 20 (une attaque ratée touche, un test raté réussit).",
+        "sans_desavantage": "Annulez le désavantage : le jet est relancé normalement.",
+        "points": "+{bonus} au jet par point dépensé ({max} au plus).",
+    }
+
+    def after_roll_actions(self, kind: str, mode: str = "") -> list[dict]:
+        """Capacités de classe utilisables maintenant sur ce jet de d20 : [{id, nom, effet, aide, max, bonus}]."""
+        found = [aid for aid, spec in self.AFTER_ROLL.items() if kind in spec["jets"]
+                 and (spec["effet"] != "sans_desavantage" or mode == "désavantage")]
+        if found:                                        # seulement les capacités du personnage
+            with self.batch():
+                mine = {a["id"] for a in self.class_actions()}
+            found = [aid for aid in found if aid in mine]
+        if not found:
+            return []
+        out = []
+        with self.batch():
+            tiles = {t["id"]: t for t in self.turn_actions() if t["id"].startswith("classe:cap:")}
+        for aid in found:
+            t = tiles.get("classe:" + aid)
+            if t is None or not t["disponible"]:
+                continue
+            spec = self.AFTER_ROLL[aid]
+            n = 1
+            if spec["effet"] == "points":                # autant de points que la ressource le permet
+                n = self._after_roll_points(aid, spec["max"])
+                if n < 1:
+                    continue
+            out.append({"id": aid, "nom": t["nom"], "effet": spec["effet"], "icone": spec["icone"], "max": n,
+                        "bonus": spec.get("bonus", 0), "cout": t.get("cout", ""),
+                        "aide": self.AFTER_ROLL_HELP[spec["effet"]].format(bonus=spec.get("bonus", 0), max=n)
+                        + (" Coût : {}.".format(t["cout"]) if t.get("cout") else "")})
+        return out
+
+    def _after_roll_points(self, aid: str, most: int) -> int:
+        """Points encore payables pour une capacité « points » (1 par clic dans l'exe)."""
+        a = next((x for x in self.class_actions() if x["id"] == aid), None)
+        cost = (a or {}).get("cout") or {}
+        key = cost.get("ressource") if isinstance(cost, dict) else None
+        if not key:
+            return most
+        tr = self._tracker_by_key().get(key)
+        if tr is None or tr.get("total") is None:
+            return most
+        each = int(cost.get("n") or 1)
+        return max(0, min(most, (tr["total"] - self.resource_used(key)) // max(1, each)))
+
+    def use_after_roll(self, aid: str, kind: str, mode: str = "", points: int = 1) -> dict:
+        """Dépense la capacité (ressource et économie d'action) : {ok, effet, bonus, text}."""
+        opt = next((o for o in self.after_roll_actions(kind, mode) if o["id"] == aid), None)
+        if opt is None:
+            return {"ok": False, "effet": "", "bonus": 0, "text": ""}
+        n = max(1, min(int(points or 1), opt["max"])) if opt["effet"] == "points" else 1
+        a = next((x for x in self.class_actions() if x["id"] == aid), None)
+        for _i in range(n):
+            res = self.use_class_action(aid)
+            if not res["ok"]:
+                return {"ok": False, "effet": "", "bonus": 0, "text": res["message"]}
+        kind_eco = (a or {}).get("type", "")
+        if kind_eco in ("Action", "Action bonus"):
+            self.spend_economy(kind_eco)
+        bonus = opt["bonus"] * n if opt["effet"] == "points" else 0
+        text = "{}{}".format(opt["nom"], " +{} ({} point{})".format(bonus, n, "s" * (n > 1)) if bonus else "")
+        return {"ok": True, "effet": opt["effet"], "bonus": bonus, "text": text}
+
     def chronurgy_level(self) -> int:
         return self._sub_level("Magicien", "chronurgie")
 

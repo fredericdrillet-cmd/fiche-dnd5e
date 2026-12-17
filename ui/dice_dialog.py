@@ -476,6 +476,15 @@ class DiceRollDialog(QDialog):
             self.favor_btn.setToolTip("Jet raté : ajoutez 2d4 au total (une fois par repos court).")
             self.favor_btn.clicked.connect(lambda _=False: self._favor())
             modes.addWidget(self.favor_btn)
+        self.class_btns = {}                              # v55 : relances de classe (Inflexible, Coup de chance…)
+        acts = eng.after_roll_actions(spec.kind, spec.mode) if eng is not None and hasattr(eng, "after_roll_actions") \
+            and spec.mode != "échec" else []
+        for o in acts:
+            b = QPushButton("{} {}".format(o["icone"], o["nom"]))
+            b.setToolTip(o["aide"])
+            b.clicked.connect(lambda _=False, opt=o: self._class_after(opt))
+            self.class_btns[o["id"]] = b
+            modes.addWidget(b)
         self.numbers_btn = None                           # v55 : Chance du nombre (Hobgobelin) — jet raté
         nl = eng.numbers_luck(spec.kind) if eng is not None and hasattr(eng, "numbers_luck") else None
         if nl is not None and spec.mode != "échec":
@@ -642,6 +651,34 @@ class DiceRollDialog(QDialog):
             "Favori des dieux +{} (2d4)".format(bonus)
         self._done()
         self.favor_btn.setEnabled(False)
+
+    def _class_after(self, opt: dict) -> None:
+        """Capacité de classe après le jet : relance (le nouveau résultat s'impose), sans désavantage, d20 → 20 ou
+        +bonus par point (moteur AFTER_ROLL)."""
+        self.finish_now()
+        points = 1
+        if opt["effet"] == "points" and opt["max"] > 1:
+            from .dialogs import ask_int
+            points = ask_int(self, opt["nom"], "Combien de points dépenser ? (+{} au jet par point)".format(
+                opt["bonus"]), 1, 1, opt["max"])
+            if points is None:
+                return
+        use = self._eng.use_after_roll(opt["id"], self.spec.kind, self.spec.mode, points)
+        if not use["ok"]:
+            return
+        for b in self.class_btns.values():
+            b.setEnabled(False)
+        if use["effet"] == "relance":
+            self._reroll(self.spec.mode)
+            return
+        if use["effet"] == "sans_desavantage":
+            self._reroll("")
+            return
+        bonus = 20 - self.result.natural if use["effet"] == "vingt" else use["bonus"]
+        label = "{} : d20 {} → 20".format(use["text"], self.result.natural) if use["effet"] == "vingt" else use["text"]
+        self.result.total += bonus
+        self.result.adjust = (self.result.adjust + " ; " if self.result.adjust else "") + label
+        self._done()
 
     def _numbers(self) -> None:
         """Chance du nombre : + le nombre d'alliés vus à 9 m ou moins, demandé au joueur."""

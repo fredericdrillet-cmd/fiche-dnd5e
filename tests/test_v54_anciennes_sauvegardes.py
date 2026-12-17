@@ -269,3 +269,65 @@ class SursautActiviteTests(unittest.TestCase):
         eng.end_turn()
         eng.start_turn()                                         # rien ne reste en attente au tour suivant
         self.assertNotIn(eng.SURGE_PENDING, eng.ch.tour_utilises)
+
+
+class CapacitesLot1Tests(unittest.TestCase):
+    """v55 (audit des capacités) : Imposition des mains soigne depuis la tuile, capacités « après le jet » dans la
+    fenêtre de dés, Frappe éclair / Prise de fer / Mains lestes / Maître tacticien agissent sur le tour."""
+
+    def _eng(self, cls, level, sub="", mode="2014"):
+        ch = Engine.new_character(DB)
+        eng = Engine(DB, ch)
+        eng.set_edition_mode(mode)
+        ch.classes = [{"nom": cls, "niveau": level, "sous_classe": sub, "pv_jets": [], "edition": int(mode)}]
+        eng.normalize()
+        eng.start_combat()
+        eng.start_turn()
+        return eng
+
+    def test_imposition_des_mains(self):
+        for mode, kind in (("2014", "Action"), ("2024", "Action bonus")):
+            eng = self._eng("Paladin", 3, mode=mode)
+            t = next(x for x in eng.turn_actions() if x["id"] == "classe:imposition")
+            self.assertEqual(t["type"], kind)
+            res = eng.use_turn_action("classe:imposition")
+            self.assertFalse(res["ok"])
+            self.assertTrue(res["imposition"])
+            self.assertEqual(eng.lay_on_hands_left(), 15)            # la tuile seule ne dépense rien
+            eng.ch.pv_actuels = 5
+            out = eng.lay_on_hands_turn(4, "soi")
+            self.assertTrue(out["ok"])
+            self.assertEqual((eng.ch.pv_actuels, eng.lay_on_hands_left()), (9, 11))
+            self.assertTrue(eng.ch.tour_action if kind == "Action" else eng.ch.tour_bonus)
+            self.assertFalse(eng.lay_on_hands_turn(2, "allie")["ok"])  # économie déjà dépensée
+
+    def test_apres_le_jet(self):
+        eng = self._eng("Guerrier", 9)
+        self.assertEqual([a["id"] for a in eng.after_roll_actions("sauvegarde", "")], ["cap:inflexible"])
+        self.assertEqual(eng.after_roll_actions("attaque", ""), [])
+        res = eng.use_turn_action("classe:cap:inflexible")
+        self.assertTrue(res.get("apres_jet"))
+        out = eng.use_after_roll("cap:inflexible", "sauvegarde", "")
+        self.assertTrue(out["ok"])
+        self.assertEqual(eng.after_roll_actions("sauvegarde", ""), [])      # 1 utilisation au niveau 9
+        rogue = self._eng("Roublard", 20)
+        self.assertEqual([a["effet"] for a in rogue.after_roll_actions("attaque", "")], ["vingt"])
+
+    def test_economie(self):
+        eng = self._eng("Guerrier", 15, "Samouraï")
+        self.assertFalse(eng.use_turn_action("classe:cap:frappe_eclair_samourai")["ok"])   # hors action Attaquer
+        att = next(t["id"] for t in eng.turn_actions() if t["id"].startswith("arme:") and t["disponible"])
+        for _ in range(3):
+            self.assertTrue(eng.use_turn_action(att)["ok"])
+        self.assertFalse(eng.use_turn_action(att)["ok"])
+        self.assertTrue(eng.use_turn_action("classe:cap:frappe_eclair_samourai")["ok"])
+        self.assertTrue(eng.use_turn_action(att)["ok"])                # attaque supplémentaire
+        self.assertFalse(eng.use_turn_action(att)["ok"])
+        for cls, sub, tile, test in (("Roublard", "Voleur", "classe:cap:mains_lestes", ["Escamotage"]),
+                                     ("Guerrier", "Pancratiaste", "classe:cap:prise_fer", ["Athlétisme"]),
+                                     ("Roublard", "Conspirateur", "classe:cap:maitre_tactique", None)):
+            eng = self._eng(cls, 3, sub)
+            res = eng.use_turn_action(tile)
+            self.assertTrue(res["ok"], res["message"])
+            self.assertEqual(res.get("tests"), test)
+            self.assertTrue(eng.ch.tour_bonus)

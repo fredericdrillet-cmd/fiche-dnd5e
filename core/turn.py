@@ -208,6 +208,8 @@ class TurnMixin:
             best = 2
         if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)
             best = max(best, 3)
+        if "cap:frappe_eclair_samourai" in (self.ch.tour_utilises or []):   # Frappe éclair : une attaque de plus
+            best += 1
         return best
 
     # ------------------------------------------------------------------ réactions programmables
@@ -769,6 +771,36 @@ class TurnMixin:
         self.ch.tour_attaques = 0
         return "Sursaut d'activité : action supplémentaire disponible."
 
+    def _tile_follow_up(self, aid: str, res: dict) -> None:
+        """Suite d'une tuile de classe qui agit sur le tour (audit des capacités, lot 1) : attaque supplémentaire,
+        test résolu comme une action commune (`tests`), action Aider."""
+        if aid == "cap:frappe_eclair_samourai":          # renonce à l'avantage : une attaque de plus dans l'action
+            res["message"] = "Frappe éclair : attaque supplémentaire contre la même cible (attaque {} / {}).".format(
+                int(self.ch.tour_attaques) + 1, self.attacks_per_action())
+        elif aid == "cap:prise_fer":                     # agripper ou bousculer par l'action bonus
+            res["tests"], res["dd"] = ["Athlétisme"], 0
+            res["message"] = "Prise de fer : test de Force (Athlétisme) contre Athlétisme ou Acrobaties de la cible."
+        elif aid == "cap:mains_lestes":                  # Action astucieuse du voleur
+            res["tests"], res["dd"] = ["Escamotage"], 0
+            res["message"] = ("Mains lestes : test de Dextérité (Escamotage) — ou utilisez vos outils de voleur / un "
+                              "objet (action bonus dépensée).")
+        elif aid == "cap:maitre_tactique":
+            res["aider"] = True
+            res["message"] = ("Maître tacticien : action Aider par une action bonus — l'allié a l'avantage à son "
+                              "prochain test ou à sa prochaine attaque (cible à 9 m ou moins).")
+
+    def lay_on_hands_turn(self, amount: int, target: str = "soi", cure: bool = False) -> dict:
+        """Tuile Imposition des mains (Action ; Action bonus en 2024) : puise dans la réserve, soigne si la cible
+        est le personnage, puis dépense l'action du tour. Renvoie le résultat de use_lay_on_hands."""
+        t = next((x for x in self.turn_actions() if x["id"] == "classe:imposition"), None)
+        if t is None or not t["disponible"]:
+            return {"ok": False, "soin": 0, "depense": 0,
+                    "message": "Imposition des mains : {}".format(t["raison"]) if t else "Action indisponible."}
+        out = self.use_lay_on_hands(amount, target, cure)
+        if out["ok"]:
+            self.spend_economy(t["type"])
+        return out
+
     def _use_turn_action(self, tile_id: str, count: int = 0) -> dict:
         t = next((x for x in self.turn_actions() if x["id"] == tile_id), None)
         res = {"ok": False, "message": "", "attaque": None, "degats": None, "soin": False, "sort": ""}
@@ -869,14 +901,18 @@ class TurnMixin:
                        emplacement=ref.get("emplacement", True), limite=ref.get("limite", ""),
                        niveau_effectif=ref.get("niveau_effectif", 0), effet=ref.get("effet", ""))
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
+        elif tile_id == "classe:imposition":             # points et cible demandés par l'interface
+            res.update(ok=False, imposition=True, message="Imposition des mains : choisissez les points et la cible.")
         elif tile_id.startswith("classe:") and self.after_roll_tile(
                 next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
-            res.update(ok=False, apres_jet=True, message="{} s'utilise après un jet raté : bouton « {} » dans la "
+            res.update(ok=False, apres_jet=True, message="{} s'utilise après le jet : bouton « {} » dans la "
                        "fenêtre de dés (l'utilisation est décomptée à ce moment-là).".format(t["nom"], t["nom"]))
         elif tile_id.startswith("classe:") and self.rider_tile_explains(
                 next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
             res.update(ok=False, au_toucher=True, message="{} s'active quand une attaque touche : cochez-la dans « L'attaque "
                        "touche-t-elle ? » (l'utilisation est décomptée à ce moment-là).".format(t["nom"]))
+        elif tile_id == "classe:cap:frappe_eclair_samourai" and not int(self.ch.tour_attaques or 0):
+            res["message"] = "Frappe éclair : seulement pendant l'action Attaquer (renoncez à l'avantage d'une attaque)."
         elif tile_id.startswith("classe:"):
             out = self.use_class_action(ref["action"])
             res.update(ok=out["ok"], message=out["message"], attaque=out.get("attaque"), degats=out.get("degats"),
@@ -886,6 +922,8 @@ class TurnMixin:
                 res["slot"] = out["slot"]
             if out["ok"] and ref.get("action") == "attaque_temeraire":
                 self._reckless_attack(res)
+            if out["ok"]:
+                self._tile_follow_up(ref.get("action", ""), res)
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):
