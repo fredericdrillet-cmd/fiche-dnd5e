@@ -586,9 +586,12 @@ class Database:
         self.races = {r["nom"]: r for r in raw["races"]["especes"]}
         self.backgrounds = {h["historique"]: h for h in raw["historiques"]}
         self.tools = raw["outils"]["outils_dnd_5e"]
-        from .tools import vehicle_tools                 # v53 : véhicules terrestres / aquatiques
+        from .tools import strip_dd, vehicle_tools       # v53 : véhicules terrestres / aquatiques
         known = {t["nom"] for t in self.tools}
         self.tools = list(self.tools) + [t for t in vehicle_tools() if t["nom"] not in known]
+        # v55 (demande utilisateur) : utilisations proposées sans DD — le MJ fixe le DD (données non réécrites)
+        self.tools = [dict(t, utilisation=strip_dd(t["utilisation"])) if "(DD" in (t.get("utilisation") or "")
+                      else t for t in self.tools]
 
         # armes et armures
         self.weapons = {w["nom"]: normalize_weapon(w) for w in raw["armes"]["armes_dnd_5e"]}

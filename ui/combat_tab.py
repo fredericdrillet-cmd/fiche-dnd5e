@@ -1587,7 +1587,7 @@ class CombatTab(BaseTab):
         self.win.light_changed()
 
     def _tool_flow(self, tile_id: str) -> None:
-        """Outil : choix de l'utilisation (DD du livre), d'un autre test ou d'une fabrication, puis jet de d20."""
+        """Outil : choix de l'utilisation (sans DD : le MJ le fixe), d'un autre test ou d'une fabrication, puis jet de d20."""
         eng, win = self.engine, self.win
         tile = next((t for t in eng.turn_actions() if t["id"] == tile_id), None)
         if tile is None:
@@ -1597,7 +1597,7 @@ class CombatTab(BaseTab):
         src = INSTRUMENT_USES if tile_id == "instrument:jouer" else eng.tool_uses(tool)
         uses = {"{}{}".format(u["label"], " (DD {})".format(u["dd"]) if u["dd"] else ""): (u["label"], u["dd"])
                 for u in src}
-        other, craft = "Autre test d'outil (DD donné par le MJ)", "Fabriquer un objet (hors combat, sans action)"
+        other, craft = "Autre test d'outil", "Fabriquer un objet (hors combat, sans action)"
         opts = list(uses) + [other] + ([craft] if tile_id != "instrument:jouer" and eng.tool_craftables(tool) else [])
         picked = ask_choice(win, tool, "Que faites-vous avec cet outil ?", opts)
         if not picked:

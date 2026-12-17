@@ -45,7 +45,8 @@ INSTRUMENTS = {
     "Tambourin": ("2 po", "0,5 kg", 1, "Cymbalettes et peau, se secoue d'une main."),
     "Clochettes": ("3 po", "0,5 kg", 1, "Carillon de main, tintement clair."),
 }
-INSTRUMENT_USES = [{"label": "Jouer un air connu", "dd": 10}, {"label": "Improviser une chanson", "dd": 15}]
+# v55 (demande utilisateur) : aucun DD imposé aux utilisations d'outils — le MJ le fixe selon la situation
+INSTRUMENT_USES = [{"label": "Jouer un air connu", "dd": 0}, {"label": "Improviser une chanson", "dd": 0}]
 GENERIC_GAME = "Boîte de jeux"
 # v53 : jeux (boîte de jeux au choix) — prix, poids, description
 GAMES = {
@@ -55,13 +56,21 @@ GAMES = {
     "Jeu des trois dragons": ("1 po", "—", "Le célèbre jeu de cartes et de mises des Royaumes."),
     "Osselets": ("1 pc", "—", "Petits os à lancer et rattraper."),
 }
-GAME_USES = [{"label": "Déterminer si quelqu'un triche", "dd": 10}, {"label": "Gagner la partie", "dd": 20}]
+GAME_USES = [{"label": "Déterminer si quelqu'un triche", "dd": 0}, {"label": "Gagner la partie", "dd": 0}]
 # v53 : véhicules (maîtrises d'historique : Soldat, Marin…)
 VEHICLES = {
-    "Véhicules terrestres": ("Dextérité", "manœuvrer un attelage ou un chariot en terrain difficile (DD 15), "
-                                          "éviter un obstacle soudain (DD 15)"),
-    "Véhicules aquatiques": ("Sagesse", "manœuvrer un navire par gros temps (DD 15), tracer une route sûre (DD 15)"),
+    "Véhicules terrestres": ("Dextérité", "manœuvrer un attelage ou un chariot en terrain difficile, "
+                                          "éviter un obstacle soudain"),
+    "Véhicules aquatiques": ("Sagesse", "manœuvrer un navire par gros temps, tracer une route sûre"),
 }
+
+
+_DD_TEXT = re.compile(r"\s*\(DD\s*\d+\)")
+
+
+def strip_dd(text: str) -> str:
+    """v55 (demande utilisateur) : retire les « (DD 15) » des utilisations d'outils — le MJ fixe le DD."""
+    return _DD_TEXT.sub("", text or "")
 
 
 def is_game(name: str) -> bool:
@@ -75,7 +84,7 @@ def game_data(name: str) -> Optional[dict]:
         return None
     prix, poids, desc = GAMES[hit]
     return {"nom": hit, "categorie": "Boîte de jeux", "caracteristique": "Sagesse", "prix": prix, "poids": poids,
-            "description": desc, "utilisation": "déterminer si quelqu'un triche (DD 10), gagner la partie (DD 20)",
+            "description": desc, "utilisation": "déterminer si quelqu'un triche, gagner la partie",
             "artisanat": None}
 
 
@@ -97,7 +106,7 @@ def instrument_data(name: str) -> Optional[dict]:
     prix, poids, mains, desc = INSTRUMENTS[hit]
     return {"nom": hit, "categorie": "Instrument de musique", "caracteristique": "Charisme", "prix": prix,
             "poids": poids, "mains": mains, "description": desc,
-            "utilisation": "jouer un air connu (DD 10), improviser une chanson (DD 15)", "artisanat": None}
+            "utilisation": "jouer un air connu, improviser une chanson", "artisanat": None}
 
 
 def instrument_equipment() -> dict:
@@ -344,14 +353,14 @@ class ToolsMixin:
 
     # ------------------------------------------------------------------ tests
     def tool_uses(self, name: str) -> list[dict]:
-        """Utilisations prévues de l'outil : [{label, dd}] (« crocheter une serrure (DD 15) »)."""
+        """Utilisations prévues de l'outil : [{label, dd}] ; v55 : dd toujours 0, le MJ fixe le DD."""
         t = self.tool_data(name) or {}
         out = []
         for part in re.split(r",\s*(?![^()]*\))", t.get("utilisation", "") or ""):
             m = re.search(r"\(DD\s*(\d+)\)", part)
             label = re.sub(r"\s*\(DD\s*\d+\)", "", part).strip()
             if label:
-                out.append({"label": label[0].upper() + label[1:], "dd": int(m.group(1)) if m else 0})
+                out.append({"label": label[0].upper() + label[1:], "dd": 0})   # v55 : DD fixé par le MJ
         return out
 
     def tool_check_detail(self, name: str) -> dict:
@@ -535,8 +544,8 @@ class ToolsMixin:
         return {"id": "instrument:jouer", "nom": "Jouer d'un instrument — " + name, "icone": "🎵", "type": "Action",
                 "origine": "Instrument (Représentation {}{})".format(R.fmt_bonus(bonus),
                                                                      ", avantage" if spec.avantage else ""),
-                "description": "Jet de Charisme (Représentation) avec {} : jouer un air connu (DD 10), improviser "
-                               "(DD 15) ou autre test.{}{}".format(
+                "description": "Jet de Charisme (Représentation) avec {} : jouer un air connu, improviser "
+                               "ou autre test.{}{}".format(
                                    name, " " + data.get("description", "") if data.get("description") else "",
                                    "\nMaîtrisé : " + ("avantage (Représentation maîtrisée aussi)." if spec.avantage
                                                        else "+ bonus de maîtrise.") if self.instrument_proficient(name)
