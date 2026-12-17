@@ -2024,7 +2024,9 @@
       "hors_corpus": true
     },
     "Projectile élémentaire": {
-      "hors_corpus": true
+      "hors_corpus": true,
+      "degats": "2d8",
+      "type_degats": "élément choisi"
     },
     "Entraves de givre": {
       "hors_corpus": true

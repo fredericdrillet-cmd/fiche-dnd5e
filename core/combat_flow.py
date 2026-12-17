@@ -408,6 +408,45 @@ class CombatFlowMixin:
         pool = self.hp_pool_spec(spell, slot_level)
         if pool is not None:                              # v52 : Sommeil, Couleurs dansantes (2014)
             out.update(mode="reserve", reserve=pool)
+        out["jets"] = self.cast_extra_rolls(spell, level or lvl, dc)
+        return out
+
+    # v55 (site web) : dés lancés au lancement qui ne sont ni l'attaque ni les dégâts principaux (durée, table,
+    # PV, éclaboussure) — {nom de base normalisé : [(éditions, titre, formule, note, genre, type, dés par niveau sup.)]}
+    BOTH = (2014, 2024)
+    CAST_ROLLS = {
+        "arret du temps": [(BOTH, "tours consécutifs", "1d4+1", "Vous jouez ce nombre de tours d'affilée. Le sort prend "
+                            "fin si l'une de vos actions affecte une autre créature ou un objet porté par une autre.",
+                            "de", "", 0)],
+        "controle du climat": [(BOTH, "délai du changement (× 10 minutes)", "1d4", "Multipliez par 10 : minutes "
+                                "avant que les nouvelles conditions s'installent.", "de", "", 0)],
+        "reincarnation": [((2024,), "nouvelle espèce (table 1d10)", "1d10", "Consultez la table du sort pour la "
+                           "nouvelle espèce.", "de", "", 0),
+                          ((2014,), "nouvelle race (table d100)", "1d100", "Consultez la table du sort (Manuel des "
+                           "joueurs 2014) pour la nouvelle race, ou le MJ choisit.", "de", "", 0)],
+        "festin des heros": [(BOTH, "PV maximum en plus", "2d10", "Chaque convive : PV maximum augmentés de ce nombre "
+                              "et autant de PV gagnés, pendant 24 heures.", "de", "", 0)],
+        "fleche de foudre": [(BOTH, "éclaboussure (créatures à 3 m de la cible)", "2d8", "Touché ou non : chaque "
+                              "créature à 3 m ou moins de la cible fait un jet de sauvegarde de Dextérité — moitié "
+                              "des dégâts en cas de réussite.", "degats", "foudre", 1)],
+    }
+
+    def cast_extra_rolls(self, spell: dict, level: int, dc=None) -> list:
+        """Jets annexes du sort lancé (CAST_ROLLS), avec les dés en plus des niveaux d'emplacement supérieurs."""
+        rows = self.CAST_ROLLS.get(norm(spell["nom"]).replace(" (2024)", ""), [])
+        ed = int(spell.get("edition") or 2014)
+        out = []
+        for eds, title, formula, note, kind, dtype, per in rows:
+            if ed not in eds:
+                continue
+            up = max(0, int(level or 0) - int(spell["niveau"])) * per
+            if up:
+                n, rest = formula.split("d", 1)
+                formula = "{}d{}".format(int(n) + up, rest)
+            spec = D.DamageSpec("{} — {}".format(spell["nom"], title), formula, dtype, note, kind)
+            if kind == "degats" and "sauvegarde" in norm(note):
+                spec.save = {"dd": dc, "carac": "Dextérité", "succes": "moitie"}
+            out.append(spec)
         return out
 
     # v54 : sorts à attaque suivie d'un JS : (dés, faces, type, caractéristique du JS, réussite) — +1 dé par niveau sup.

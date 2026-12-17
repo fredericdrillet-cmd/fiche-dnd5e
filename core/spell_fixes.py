@@ -42,7 +42,7 @@ def fix_spell(sp: dict) -> None:
     if not sp.get("degats") and key in DAMAGE and sp.get("edition", 2014) != 2024:
         sp["degats"], sp["type_degats"] = DAMAGE[key]
     full = norm((sp.get("description_complete") or "") + " " + (sp.get("description") or ""))
-    if sp.get("test") in ("A", "AC") and not SPELL_ATTACK.search(full):
+    if sp.get("test") in ("A", "AC") and not sp.get("attaque_sort") and not SPELL_ATTACK.search(full):
         sp["test"] = ""                                  # « jet d'attaque » d'un tiers : pas une attaque de sort
     if not sp.get("test") and not SPELL_ATTACK.search(base):
         m = IMPOSED.search(base)

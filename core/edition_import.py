@@ -366,6 +366,17 @@ def _merge_spell_lists(db, cat, stats):
                     stats["listes_sorts"] += 1
 
 
+# v55 (site web : sorts sans jet de dégâts au lancement) — règles des sorts 2024 que l'analyse du texte ne trouve pas.
+SPELL_FIXES_2024 = {
+    # « jet d'attaque à distance contre la cible » : attaque de sort que SPELL_ATTACK (spell_fixes) ne reconnaît pas
+    "Éruption ensorcelée": {"degats": "1d8", "test": "A", "attaque_sort": True,
+                            "sup_texte": "Type au choix (acide, froid, feu, foudre, poison, psychique, tonnerre) ; "
+                            "chaque 8 sur un d8 permet de lancer un d8 de plus (au plus autant de d8 en plus que votre "
+                            "modificateur de caractéristique d'incantation)."},
+    "Invocation de fée": {"degats": "3d12", "type_degats": "psychique", "mod": True},
+}
+
+
 def _enrich_2024(sp: dict, twin: Optional[dict]) -> None:
     """Complète un sort 2024 : règles lues dans son texte, puis règles auditées du sort 2014 équivalent pour ce que le
     texte ne donne pas (projectiles, modificateur aux dégâts, échelle des tours de magie…)."""
@@ -381,6 +392,9 @@ def _enrich_2024(sp: dict, twin: Optional[dict]) -> None:
                 sp[k] = twin[k]
         if sp.get("degats") and str(twin.get("degats", "")).replace(" ", "").startswith(sp["degats"] + "+"):
             sp["degats"] = twin["degats"]                    # « 1d4 + 1 » (Projectile magique)
+    fix = SPELL_FIXES_2024.get(re.sub(r" \(2024\)$", "", sp.get("nom", "")))
+    if fix:                                              # v55 : dégâts que le texte ne donne pas à l'analyse
+        sp.update(fix)
     if sp.get("test") in ("A", "AC", "Arme"):
         sp["js_succes"] = "aucun"
     if sp.get("degats") and not sp.get("mod"):           # v54 : « 3d6 plus votre modificateur » (Lame de feu 2024)

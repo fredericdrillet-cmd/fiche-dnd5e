@@ -630,17 +630,22 @@ class ClassActionsMixin:
         Déclenche une action : dépense la ressource (ou l'emplacement), applique l'état associé et renvoie
         {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin (bool)}.
         """
-        a = next((x for x in self.class_actions() if x["id"] == action_id), None)
+        with self.batch():                               # v55 : lectures avant toute dépense, calculées une fois
+            a = next((x for x in self.class_actions() if x["id"] == action_id), None)
+            if a is not None:
+                a = self._variable_apply(a)              # v53 : coût variable choisi dans l'interface
+                state = self.class_action_state(a, slot_level)
+                needs_reaction = self.action_needs_reaction(a, choice) or (
+                    a.get("choix") == "conduit" and any(o["nom"] == choice and "reaction" in norm(o["description"])
+                                                        for o in self.channel_options(a["classe"])))
         if a is None:
             return {"ok": False, "message": "Action indisponible.", "attaque": None, "degats": None, "soin": False}
         self.clear_new("act:" + action_id)               # v52 : badge « Nouveau » retiré à la première utilisation
-        a = self._variable_apply(a)                      # v53 : coût variable choisi dans l'interface
         if action_id == "don_puissance":                 # v52 : bascule −5 / +10
             self.ch.attaque_puissante = not self.ch.attaque_puissante
             return {"ok": True, "message": "Attaque puissante (−5 / +10) {}.".format(
                 "activée" if self.ch.attaque_puissante else "désactivée"), "attaque": None, "degats": None,
                 "soin": False, "lancer_maintenant": False}
-        state = self.class_action_state(a, slot_level)
         if not state["disponible"]:
             return {"ok": False, "message": "{} : {}".format(a["nom"], state["raison"]), "attaque": None,
                     "degats": None, "soin": False}
@@ -654,9 +659,6 @@ class ClassActionsMixin:
                     "Frénésie")), "attaque": None, "degats": None, "soin": False, "lancer_maintenant": False}
             return {"ok": True, "message": "{} : fin de l'effet.".format(a["nom"]), "attaque": None, "degats": None,
                     "soin": False, "lancer_maintenant": False}
-        needs_reaction = self.action_needs_reaction(a, choice) or (
-            a.get("choix") == "conduit" and any(o["nom"] == choice and "reaction" in norm(o["description"])
-                                                for o in self.channel_options(a["classe"])))
         if needs_reaction and self.ch.reaction_utilisee:
             return {"ok": False, "message": "Réaction déjà utilisée ce round.", "attaque": None, "degats": None,
                     "soin": False}
@@ -803,32 +805,34 @@ class ClassActionsMixin:
         if a.get("par_tour"):                            # v39 : capacités « une fois par tour »
             self.mark_per_turn(a["id"])
         if a.get("attaque_arme"):                        # v39 : attaque avec l'arme équipée + dé de la capacité
-            attack, dmg = self.weapon_action_specs(a, state["formule"])
+            with self.batch():                           # v55 : lectures seules, après la dépense
+                attack, dmg = self.weapon_action_specs(a, state["formule"])
+                save = self.action_save(a, choice)       # v54 : JS de la cible après le coup (tir arcanique…)
             if a.get("type") == "Action":
                 self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
                 self.ch.tour_action = True
             msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else "",
                                    " — réaction du round consommée" if reaction else "")
-            save = self.action_save(a, choice)           # v54 : JS de la cible après le coup (tir arcanique…)
             if save and dmg is not None:
                 dmg.save = save
             return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": False,
                     "lancer_maintenant": False, "save": save}
-        attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
-        dmg = None
-        if state["formule"] and a.get("jet") in ("degats", "attaque_mains_nues"):
-            kind = "soins" if a.get("soin") else "de" if (a["id"] in ("manoeuvre", "manoeuvre_style", "inspiration") or
-                                                         a.get("flux") or
-                                                         a.get("type_degats") == "") else "degats"
-            note = (self.maneuvers_note(choice) if a["id"] == "manoeuvre" else
-                    self.maneuvers_note(a["manoeuvre"]) if a["id"] == "manoeuvre_style" or a.get("flux") else "")
-            dmg = D.DamageSpec(title, state["formule"], a.get("type_degats", ""), note, kind)
-        save = self.action_save(a, choice)               # v54 : JS imposé (DD, effets d'un échec / d'une réussite)
-        if save and save.get("des") and dmg is None:     # dés propres à l'option (Radiance de l'aube)
-            formula = save["des"].replace("{NIV}", str(self.class_level(a.get("classe", ""))))
-            dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
-        if save and dmg is not None and dmg.kind not in ("soins",):
-            dmg.save = save
+        with self.batch():                               # v55 : lectures seules, après la dépense
+            attack = self.unarmed_attack_spec(title) if a.get("jet") == "attaque_mains_nues" else None
+            dmg = None
+            if state["formule"] and a.get("jet") in ("degats", "attaque_mains_nues"):
+                kind = "soins" if a.get("soin") else "de" if (a["id"] in ("manoeuvre", "manoeuvre_style", "inspiration") or
+                                                             a.get("flux") or
+                                                             a.get("type_degats") == "") else "degats"
+                note = (self.maneuvers_note(choice) if a["id"] == "manoeuvre" else
+                        self.maneuvers_note(a["manoeuvre"]) if a["id"] == "manoeuvre_style" or a.get("flux") else "")
+                dmg = D.DamageSpec(title, state["formule"], a.get("type_degats", ""), note, kind)
+            save = self.action_save(a, choice)               # v54 : JS imposé (DD, effets d'un échec / d'une réussite)
+            if save and save.get("des") and dmg is None:     # dés propres à l'option (Radiance de l'aube)
+                formula = save["des"].replace("{NIV}", str(self.class_level(a.get("classe", ""))))
+                dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
+            if save and dmg is not None and dmg.kind not in ("soins",):
+                dmg.save = save
         msg = "{}{}{}.".format(a["nom"], " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),
