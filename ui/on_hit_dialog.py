@@ -8,6 +8,9 @@ from .common import make_label, rich_tip
 NO_SMITE = "Pas de Châtiment"
 
 
+
+EXCLUSIVE = ("manoeuvre", "paume")        # v55 : une case au plus par groupe (cocher remplace)
+
 class OnHitDialog(QDialog):
     """Cases à cocher (toutes décochées) ; le Châtiment est une liste (un seul niveau par coup)."""
 
@@ -41,6 +44,9 @@ class OnHitDialog(QDialog):
                                                                          if o["cout"] else "")))
             lay.addWidget(cb)
             self.checks[o["key"]] = cb
+            if o.get("groupe") in EXCLUSIVE:              # v55 : une seule manœuvre par coup (cocher remplace)
+                cb.toggled.connect(lambda on, k=o["key"]: on and self._exclusive(k))
+        self._groups = {o["key"]: o.get("groupe") for o in options if o.get("groupe") in EXCLUSIVE}
         self.smite = None
         self.smite_undead = None
         if smites:
@@ -72,6 +78,13 @@ class OnHitDialog(QDialog):
         btns.addWidget(cancel)
         btns.addWidget(ok)
         lay.addLayout(btns)
+
+    def _exclusive(self, key: str) -> None:
+        """Décoche les autres cases du même groupe (manœuvre, Technique de la paume) : une seule par coup."""
+        group = self._groups.get(key)
+        for k, cb in self.checks.items():
+            if k != key and group and self._groups.get(k) == group and cb.isChecked():
+                cb.setChecked(False)
 
     def chosen(self) -> list[str]:
         keys = [k for k, cb in self.checks.items() if cb.isChecked()]

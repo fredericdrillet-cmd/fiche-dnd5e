@@ -212,3 +212,23 @@ class HobgobelinTests(unittest.TestCase):
         res = eng.use_turn_action("classe:race:hobgobelin:don-feerique")
         self.assertTrue(res["ok"])
         self.assertIsNone(res.get("degats"))
+
+
+class ManoeuvreUniqueTests(unittest.TestCase):
+    """v55 (demande utilisateur) : « L'attaque touche-t-elle ? » — une seule manœuvre cochée à la fois."""
+
+    def test_cocher_une_manoeuvre_remplace_la_precedente(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        import qt_stub
+        qt_stub.install()
+        from ui.on_hit_dialog import OnHitDialog
+        opts = [{"key": k, "label": "Manœuvre : " + k, "dice": "1d8", "cout": "1 dé de supériorité",
+                 "groupe": "manoeuvre"} for k in ("man:Riposte", "man:Feinte")] + [
+            {"key": "rider:0", "label": "Faveur", "dice": "1d4", "cout": "", "groupe": ""}]
+        dlg = OnHitDialog(None, "Attaque", opts)
+        dlg.checks["rider:0"].setChecked(True)
+        dlg.checks["man:Riposte"].setChecked(True)
+        dlg._exclusive("man:Riposte")
+        dlg.checks["man:Feinte"].setChecked(True)
+        dlg._exclusive("man:Feinte")                     # signal toggled du vrai Qt
+        self.assertEqual(sorted(dlg.chosen()), ["man:Feinte", "rider:0"])
