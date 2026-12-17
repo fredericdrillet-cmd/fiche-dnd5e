@@ -196,3 +196,7 @@ class ThrownMixin:
         spec = res.get("attaque")
         if spec is not None:
             spec.note = (spec.note + " — " if spec.note else "") + "Arme lancée."
+            if "Attaque téméraire" in spec.avantage:      # v55 : un lancer est une attaque à distance
+                from . import dice as D
+                spec.avantage = [x for x in spec.avantage if x != "Attaque téméraire"]
+                spec.mode = D.mode_of(spec.avantage, spec.desavantage, spec.echec)

@@ -155,6 +155,20 @@ class FeralTests(unittest.TestCase):
             self.assertEqual(res["attaque"].title, "Attaque téméraire — Hache à deux mains")
             self.assertEqual(res["attaque"].mode, "avantage")
             self.assertEqual(res["slot"]["nom"], "Hache à deux mains")
+            # avantage au corps à corps avec la Force seulement : ni arc, ni arme lancée, ni sort
+            self.assertEqual(eng.weapon_attack_spec(ch.armes_cac[0]).mode, "avantage")
+            self.assertEqual(eng.weapon_attack_spec({"nom": "Arc court", "bonus": 0, "maitrise": None}).mode, "")
+            self.assertEqual(eng.attack_mods()["avantage"], [])
+            ch.armes_cac[0]["nom"] = "Hachette"
+            thrown = {"attaque": eng.weapon_attack_spec(ch.armes_cac[0]), "degats": None}
+            self.assertEqual(thrown["attaque"].mode, "avantage")              # au contact
+            eng._mark_thrown_res(thrown, ch.armes_cac[0])
+            self.assertEqual(thrown["attaque"].mode, "")                      # lancée : attaque à distance
+            # l'état prend fin au début du tour suivant
+            eng.end_turn()
+            self.assertIn("Fin de : Attaque téméraire", eng.start_turn()["appliques"])
+            self.assertNotIn("attaque_temeraire", ch.effets_actifs)
+            self.assertEqual(eng.weapon_attack_spec(ch.armes_cac[0]).mode, "")
 
 if __name__ == "__main__":
     unittest.main()

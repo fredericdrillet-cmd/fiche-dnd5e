@@ -587,7 +587,7 @@ _e("rage", "Rage", "😡", "Aptitude", "Barbare niv. 1", "1 minute",
    "pendant un tour.", degats="+2 (attaques de Force)",
    resistances=["contondant", "perforant", "tranchant"],
    notes=["Avantage aux tests et JS de Force", "Pas de sorts ni de concentration"])
-_e("attaque_temeraire", "Attaque téméraire", "🪓", "Aptitude", "Barbare niv. 2", "Jusqu'à votre prochain tour",
+_e("attaque_temeraire", "Attaque téméraire", "🪓", "Aptitude", "Barbare niv. 2", "Jusqu'au début de votre prochain tour",
    "Vous avez l'avantage à vos jets d'attaque au corps à corps utilisant la Force pendant ce tour, mais les "
    "attaques contre vous ont l'avantage jusqu'à votre prochain tour.", attaque="avantage",
    notes=["Attaques contre vous : avantage"])

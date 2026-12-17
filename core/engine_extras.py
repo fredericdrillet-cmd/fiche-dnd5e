@@ -1303,6 +1303,11 @@ class ExtrasMixin:
         return ("{} : contre un effet à demi-dégâts, réussite = aucun dégât, échec = moitié des dégâts"
                 .format(" / ".join(dict.fromkeys(src))))
 
+    def reckless_advantage(self, ability: str, melee: bool) -> bool:
+        """v55 (demande utilisateur) : Attaque téméraire — avantage aux attaques au corps à corps utilisant la Force
+        (ni à distance, ni lancées, ni avec la Dextérité, ni les sorts)."""
+        return melee and ability == "Force" and "attaque_temeraire" in self.ch.effets_actifs
+
     def weapon_attack_spec(self, slot: dict) -> Optional["D.RollSpec"]:
         st = self.weapon_stats(slot)
         if not st:
@@ -1323,9 +1328,11 @@ class ExtrasMixin:
         note = "Dégâts si le coup porte : {} {}{}".format(
             st["degats"], st["type_degats"], " (critique : doublez les dés)" if st["degats"] else "")
         heavy = self.heavy_weapon_penalty(self.db.weapons.get(slot.get("nom", "")) or {})   # v53 : petite taille
+        reckless = ["Attaque téméraire"] if self.reckless_advantage(st["carac"], not self.is_ranged_attack(slot)) \
+            else []
         spec = D.spec_from_detail("Attaque — " + st.get("affichage", st["nom"]), "attaque", detail + fx["detail"],
-                                  fx["avantage"], list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"],
-                                  note)
+                                  list(fx["avantage"]) + reckless,
+                                  list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"], note)
         spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
         if spec.crit_min < 20:
             spec.note += " — critique sur {}-20".format(spec.crit_min)

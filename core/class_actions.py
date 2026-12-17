@@ -618,8 +618,9 @@ class ClassActionsMixin:
         ab = "Force" if self.mod("Force") >= self.mod("Dextérité") else "Dextérité"
         detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab))), ("Maîtrise", "{:+d}".format(self.prof))]
         fx = self.attack_mods()
-        return D.spec_from_detail(title, "attaque", detail + fx["detail"], fx["avantage"], fx["desavantage"],
-                                  fx["echec"])
+        reckless = ["Attaque téméraire"] if self.reckless_advantage(ab, True) else []   # v55 : Force au contact
+        return D.spec_from_detail(title, "attaque", detail + fx["detail"], list(fx["avantage"]) + reckless,
+                                  fx["desavantage"], fx["echec"])
 
     @staticmethod
     def _action_effect_keys(a: dict) -> list[str]:

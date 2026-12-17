@@ -226,7 +226,9 @@ MECH: dict[str, dict] = {
     "potion_invulnerabilite": {"resistances": ["tous les dégâts"]},
     "peau_ecorce": {"ca_min": 16},
     "invisible": {"attaque": [ADV]}, "invisibilite_sort": {"attaque": [ADV]}, "invisibilite_sup": {"attaque": [ADV]},
-    "cache": {"attaque": [ADV]}, "voeu_inimitie": {"attaque": [ADV]}, "attaque_temeraire": {"attaque": [ADV]},
+    "cache": {"attaque": [ADV]}, "voeu_inimitie": {"attaque": [ADV]},
+    # v55 : Attaque téméraire — avantage seulement au corps à corps avec la Force (Engine.reckless_advantage)
+    "attaque_temeraire": {},
     "aura_protection": {},            # déjà appliquée automatiquement aux JS du paladin (évite un double compte)
 }
 for _giant, _force in (("des collines", 21), ("des pierres", 23), ("du givre", 23), ("du feu", 25),
