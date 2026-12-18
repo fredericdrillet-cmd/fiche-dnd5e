@@ -426,3 +426,39 @@ class SortsCapacitesTests(unittest.TestCase):
         self.assertIn("classe:cap:couronne_lumiere", ids)
         eng = self._eng("Roublard", 20, "Bretteur")
         self.assertEqual(eng.use_turn_action("classe:cap:panache")["tests"], ["Persuasion"])
+
+
+class ReactionsDefensivesTests(unittest.TestCase):
+    """v55 (audit des capacités, lot 4) : les réactions défensives sont proposées dans « On m'attaque ! », leur tuile
+    l'explique seulement ; les réactions qui protègent un allié demandent les dégâts."""
+
+    def _eng(self, cls, level, sub="", mode="2014"):
+        return CapacitesLot1Tests._eng(self, cls, level, sub, mode)
+
+    def _use(self, eng, stage, key):
+        opt = next(o for o in eng.defense_options(stage) if o["key"] == key)
+        return eng.use_defense(opt)
+
+    def test_on_m_attaque(self):
+        self.assertTrue(self._use(self._eng("Magicien", 20, "Illusionniste", "2024"), "attaque", "cap:moi_illusoire")["rate"])
+        self.assertEqual(self._use(self._eng("Magicien", 20, "Magie de guerre"), "attaque", "cap:deviation_arcanique")["ca"], 2)
+        self.assertTrue(self._use(self._eng("Occultiste", 20, "Le Grand Ancien"), "attaque", "cap:garde_entropique")["desavantage"])
+        self.assertTrue(self._use(self._eng("Clerc", 20, "Domaine de la Tombe"), "attaque", "cap:sentinelle_mort")["normal"])
+        self.assertTrue(self._use(self._eng("Rôdeur", 20, "Chasseur"), "degats", "cap:esquive_instinctive_chasseur")["moitie"])
+        eng = self._eng("Occultiste", 20, "L'Archifée")
+        res = eng.use_turn_action("classe:cap:fuite_brumeuse")          # la tuile explique seulement
+        self.assertFalse(res["ok"])
+        self.assertTrue(res.get("defense"))
+        self._use(eng, "degats", "cap:fuite_brumeuse")
+        self.assertIn("invisible", eng.ch.effets_actifs)
+        self.assertEqual(eng.defense_options("degats"), [])               # réaction prise
+
+    def test_proteger_un_allie(self):
+        eng = self._eng("Paladin", 20, "Serment de Rédemption")
+        tile = "classe:cap:aura_gardien"
+        self.assertTrue(eng.ally_damage(tile))
+        self.assertFalse(eng.use_turn_action(tile)["ok"])                  # dégâts à indiquer
+        eng.ch.pv_actuels = 50
+        eng.tile_damage = 7
+        self.assertTrue(eng.use_turn_action(tile)["ok"])
+        self.assertEqual(eng.ch.pv_actuels, 43)

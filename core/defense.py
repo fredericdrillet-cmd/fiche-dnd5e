@@ -20,8 +20,54 @@ from . import dice as D
 from .rules import norm
 
 
+# v55 (audit des capacités, lot 4) : réactions défensives de sous-classe proposées dans « On m'attaque ! »
+# id -> (étape, effet, valeur, précision du libellé, mêlée : True / False / None = toute attaque)
+DEFENSE_REACTIONS = {
+    "cap:moi_illusoire": ("attaque", "rate", 0, "l'attaque rate automatiquement", None),
+    "cap:garde_entropique": ("attaque", "desavantage", 0, "désavantage ; si elle rate, avantage à votre prochaine "
+                             "attaque contre elle", None),
+    "cap:deviation_arcanique": ("attaque", "ca", 2, "+2 CA ; ensuite seulement des sorts mineurs jusqu'à la fin de "
+                                "votre prochain tour", None),
+    "cap:champ_stase_reaction": ("attaque", "ca", 5, "attaque à distance : projectile figé, +5 CA", None),
+    "cap:sentinelle_mort": ("attaque", "normal", 0, "le coup critique devient un coup normal", None),
+    "cap:balancement_ivre": ("attaque", "info", 0, "si l'attaque au corps à corps vous rate : redirigée vers une "
+                             "créature à 1,50 m", None),
+    "cap:resister_maree": ("attaque", "info", 0, "si l'attaque au corps à corps vous rate : l'ennemi la répète "
+                           "contre une autre créature de votre choix", None),
+    "cap:esquive_instinctive_chasseur": ("degats", "moitie", 0, "moitié des dégâts", None),
+    "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
+}
+# Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
+ALLY_DAMAGE = {
+    "cap:aura_gardien": "Vous subissez ces dégâts à sa place (sans résistance ni immunité).",
+    "cap:lien_protecteur": "Vous vous téléportez à 1,50 m d'elle et subissez ces dégâts à sa place.",
+    "cap:protection_projetee": "Votre Égide arcanique absorbe ces dégâts ; le reste va à la créature.",
+}
+
+
 class DefenseMixin:
     """Mélangé à Engine."""
+
+    def defense_tile(self, a: dict) -> bool:
+        """v55 : la tuile d'une réaction défensive l'explique seulement : elle s'utilise dans « On m'attaque ! »."""
+        return a.get("id") in DEFENSE_REACTIONS or a.get("id") in ("esquive_instinctive", "cap:eclat_protecteur")
+
+    def ally_damage(self, tile_id: str) -> Optional[dict]:
+        """v55 : réaction qui protège une autre créature — {nom, texte} pour demander les dégâts qu'elle subit."""
+        aid = tile_id[len("classe:"):] if tile_id.startswith("classe:") else tile_id
+        if aid not in ALLY_DAMAGE:
+            return None
+        a = next((x for x in self.class_actions() if x["id"] == aid), None)
+        return {"nom": a["nom"] if a else aid, "texte": ALLY_DAMAGE[aid]} if a else None
+
+    def apply_ally_damage(self, aid: str, amount: int) -> str:
+        """v55 : après la dépense de la réaction — dégâts pris à la place de l'allié ou absorbés par l'Égide."""
+        amount = max(0, int(amount))
+        if aid == "cap:protection_projetee":
+            took, rest = self.ward_absorb(amount)
+            return "Égide arcanique : {} dégât(s) absorbé(s) ({} PV restants) — la créature subit {} dégât(s).".format(
+                took, self.ward()["pv"], rest)
+        return self.take_damage(amount)
 
     COVER = [("Aucun abri", 0), ("Abri important (+2 CA)", 2), ("Abri supérieur (+5 CA)", 5),
              ("Abri total (impossible à cibler)", None)]
@@ -70,7 +116,12 @@ class DefenseMixin:
                 out.append({"key": "cap:eclat_protecteur", "label": a["nom"] + " (désavantage au jet)",
                             "effet": "desavantage", "valeur": 0, "cout": a.get("cout_txt", ""),
                             "action": "cap:eclat_protecteur"})
-        else:
+        for aid, (st, effet, val, what, _melee) in DEFENSE_REACTIONS.items():   # v55 : lot 4
+            a = acts.get(aid)
+            if st == stage and a and a.get("disponible"):
+                out.append({"key": aid, "label": "{} ({})".format(a["nom"], what), "effet": effet, "valeur": val,
+                            "cout": a.get("cout_txt", "") or "réaction", "action": aid})
+        if stage != "attaque":
             a = acts.get("esquive_instinctive")
             if a and a.get("disponible"):
                 out.append({"key": "esquive_instinctive", "label": "Esquive instinctive (moitié des dégâts)",
@@ -93,7 +144,7 @@ class DefenseMixin:
         """Applique une réaction : {ok, message, ca, malus, moitie, reduction}."""
         rng = rng or random
         res = {"ok": True, "message": "", "ca": 0, "malus": 0, "moitie": False, "reduction": 0,
-               "desavantage": False}
+               "desavantage": False, "rate": False, "normal": False}
         if option.get("chance"):                         # v52 : point de chance, pas de réaction
             if not self.spend_luck():
                 return dict(res, ok=False, message="Plus de point de chance.")
@@ -126,7 +177,20 @@ class DefenseMixin:
             res["message"] = "Désavantage imposé : l'attaquant relance un d20 et garde le moins bon."
         elif kind == "moitie":
             res["moitie"] = True
-            res["message"] = "Esquive instinctive : dégâts divisés par deux."
+            res["message"] = "{} : dégâts divisés par deux.".format(option["label"].split(" (")[0])
+        elif kind == "rate":                             # v55 : Moi illusoire / Double illusoire
+            res["rate"] = True
+            res["message"] = "{} : l'attaque rate.".format(option["label"].split(" (")[0])
+        elif kind == "normal":                           # v55 : Sentinelle aux portes de la mort
+            res["normal"] = True
+            res["message"] = "{} : le coup critique devient un coup normal.".format(option["label"].split(" (")[0])
+        elif kind == "invisible":                        # v55 : Fuite brumeuse
+            self.add_effect("invisible")
+            res["message"] = "{} : vous devenez invisible et vous téléportez jusqu'à 18 m (jusqu'au début de votre " \
+                             "prochain tour, ou jusqu'à ce que vous attaquiez ou lanciez un sort).".format(
+                                 option["label"].split(" (")[0])
+        elif kind == "info":
+            res["message"] = "{} : {}.".format(*option["label"].rstrip(")").split(" (", 1))
         elif kind == "reduction":
             n = max(0, self._roll_formula(val, rng))
             res["reduction"] = n

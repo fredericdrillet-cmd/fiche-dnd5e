@@ -1723,6 +1723,12 @@ class CombatTab(BaseTab):
             if not picked:
                 return
             eng.tile_choice = labels[picked]
+        ad = eng.ally_damage(tile_id)                     # v55 : réaction qui protège un allié (Aura du gardien…)
+        if ad:
+            n = ask_int(win, ad["nom"], "Dégâts que subit la créature protégée ?\n" + ad["texte"], 0, 0, 999)
+            if n is None:
+                return
+            eng.tile_damage = n
         st = eng.state_targets(tile_id)                   # v55 : état sur vous ou sur une autre créature
         if st and st["cible"] == "soi_allies":
             eng.state_on_self = ask_yes_no(win, st["nom"], "Appliquer l'état sur vous ? (Non : une autre créature, "

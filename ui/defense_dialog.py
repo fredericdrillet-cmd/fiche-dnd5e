@@ -20,6 +20,7 @@ class DefenseDialog(QDialog):
         self.effects: list[dict] = []          # réactions appliquées
         self.ca_bonus = 0
         self.malus = 0
+        self.auto_miss = False                 # v55 : Moi illusoire / Double illusoire
         self.result_text = ""
         lay = QVBoxLayout(self)
         # --- étape 1 : le jet d'attaque
@@ -101,6 +102,8 @@ class DefenseDialog(QDialog):
     def touches(self) -> bool:
         if self.stage == "degats" and not self.attack_box.isVisible():
             return True
+        if self.auto_miss:
+            return False
         cover = self.cover.currentData() if self.cover.currentIndex() > 0 else 0
         chk = self.eng.attack_check(self.atk.value() - self.malus, self.crit.isChecked(), cover)
         if chk.get("abri_total"):
@@ -169,6 +172,9 @@ class DefenseDialog(QDialog):
             return
         self.ca_bonus += res["ca"]
         self.malus += res["malus"]
+        self.auto_miss = self.auto_miss or bool(res.get("rate"))
+        if res.get("normal"):                            # v55 : Sentinelle aux portes de la mort
+            self.crit.setChecked(False)
         if res["moitie"] or res["reduction"]:
             self.effects.append(res)
         self.log.setText((self.log.text() + "\n" if self.log.text() else "") + res["message"])

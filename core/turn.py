@@ -957,6 +957,14 @@ class TurnMixin:
                 next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
             res.update(ok=False, au_toucher=True, message="{} s'active quand une attaque touche : cochez-la dans « L'attaque "
                        "touche-t-elle ? » (l'utilisation est décomptée à ce moment-là).".format(t["nom"]))
+        elif tile_id.startswith("classe:") and self.defense_tile(
+                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+            res.update(ok=False, defense=True, message="{} s'utilise quand on vous attaque : bouton dans « 🛡 On "
+                       "m'attaque ! » (la réaction est décomptée à ce moment-là).".format(t["nom"]))
+        elif tile_id.startswith("classe:") and self.ally_damage(tile_id) and getattr(self, "tile_damage", None) is None:
+            res["message"] = "{} : indiquez les dégâts que subit la créature.".format(t["nom"])
+        elif tile_id == "classe:cap:protection_projetee" and not self.ward()["pv"]:
+            res["message"] = "Protection projetée : votre Égide arcanique n'a plus de PV."
         elif tile_id == "classe:cap:frappe_eclair_samourai" and not int(self.ch.tour_attaques or 0):
             res["message"] = "Frappe éclair : seulement pendant l'action Attaquer (renoncez à l'avantage d'une attaque)."
         elif tile_id.startswith("classe:"):
@@ -985,6 +993,10 @@ class TurnMixin:
                 self._reckless_attack(res)
             if out["ok"]:
                 self._tile_follow_up(ref.get("action", ""), res)
+            if out["ok"] and self.ally_damage(tile_id):      # v55 : dégâts pris à la place de l'allié
+                res["message"] = "{} — {}".format(out["message"], self.apply_ally_damage(ref["action"],
+                                                                                      self.tile_damage))
+            self.tile_damage = None
             if out["ok"] and spells is not None:         # le sort est lancé par l'interface, sans emplacement
                 sp = self.db.find_spell(spell) or {}
                 res.update(sort_classe=sp.get("nom", spell), sort_niveau=int(sp.get("niveau") or 0),
