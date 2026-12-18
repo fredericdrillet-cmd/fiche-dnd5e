@@ -8,6 +8,8 @@ l'inventaire et pose un effet décompté en rounds (1 heure = 600 rounds, 6 heur
 from __future__ import annotations
 
 from .durations import ROUNDS_PER_MINUTE
+from typing import Optional
+
 from .rules import norm
 
 HOUR = 60 * ROUNDS_PER_MINUTE
@@ -18,6 +20,17 @@ LIGHT_SOURCES = [
     ("lumiere_lanterne", "Lanterne à capote", "huile", "lanterne a capote", "9 m", "9 m", 6),
     ("lumiere_sourde", "Lanterne sourde", "huile", "lanterne sourde", "cône de 18 m", "18 m", 6),
 ]
+
+
+# v56 (carte tactique) : objet du sac → source allumée en emplacement rapide (nom normalisé, début)
+LIGHT_ITEMS = [("torche", "lumiere_torche"), ("bougie", "lumiere_bougie"),
+               ("lanterne a capote", "lumiere_lanterne"), ("lanterne sourde", "lumiere_sourde")]
+
+
+def light_key_for_item(name: str) -> str:
+    """Clé de la source qu'allume cet objet (« » : pas une source de lumière)."""
+    n = norm(name or "")
+    return next((k for word, k in LIGHT_ITEMS if n.startswith(word)), "")
 
 
 class LightMixin:
@@ -65,3 +78,39 @@ class LightMixin:
             return "Aucune lumière : vision dans le noir {:g} m (lumière faible jusqu'à cette distance, pas de " \
                    "couleurs).".format(dv["portee"])
         return "Aucune lumière et pas de vision dans le noir : vous êtes aveuglé dans les ténèbres."
+
+    # ------------------------------------------------------------------ v56 : emplacement rapide, poser au sol
+    def toggle_light(self, key: str) -> tuple[bool, str]:
+        """Emplacement rapide : allume la source (objet consommé) ou l'éteint si elle brûle déjà (rien n'est rendu)."""
+        name = next((s[1] for s in LIGHT_SOURCES if s[0] == key), "")
+        if not name:
+            return False, "Source de lumière inconnue."
+        if key in self.active_light():
+            self.remove_effect(key)
+            return True, "{} éteinte.".format(name)
+        opt = next(o for o in self.light_options() if o["key"] == key)
+        if not opt["possible"]:
+            return False, opt["raison"]
+        return True, self.light_source(key)
+
+    def drop_light(self, key: str) -> Optional[dict]:
+        """Poser au sol une source allumée : elle quitte le personnage et garde le temps qui lui reste.
+        {key, nom, vive, faible, rounds} ou None si elle n'est pas allumée."""
+        if key not in self.active_light():
+            return None
+        src = next(s for s in LIGHT_SOURCES if s[0] == key)
+        rounds = self.ch.effets_rounds.get(key)
+        self.remove_effect(key)
+        self.ch.effets_rounds.pop(key, None)
+        self.ch.effets_rounds_max.pop(key, None)
+        return {"key": key, "nom": src[1], "vive": src[4], "faible": src[5], "rounds": rounds}
+
+    def pick_up_light(self, key: str, rounds: Optional[int]) -> str:
+        """Ramasser une source posée au sol : elle brûle encore le temps qui lui restait."""
+        src = next((s for s in LIGHT_SOURCES if s[0] == key), None)
+        if src is None:
+            return ""
+        self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != key]
+        self.add_effect(key)
+        self.start_effect_timer(key, rounds if rounds else src[6] * HOUR)
+        return "{} ramassée ({}).".format(src[1], self.effect_rounds_text(key) or "allumée")

@@ -1035,8 +1035,13 @@ class TurnMixin:
             res.update(ok=True, message="Inspiration {}.".format("reçue" if self.ch.inspiration else "utilisée"))
         elif tile_id.startswith("rapide:"):              # v53 : l'effet (potion, sort du parchemin) se fait dans l'interface
             slot = self.quick_slots()[int(tile_id.split(":")[1])]
-            self.spend_economy(kind)
-            res.update(ok=True, rapide=slot, message="{} : {}.".format(t["nom"], kind.lower()))
+            if slot and slot.get("genre") == "lumiere":    # v56 : torche, bougie, lanterne allumée / éteinte ici
+                from .light import light_key_for_item
+                ok, text = self.toggle_light(light_key_for_item(slot["nom"]))
+                res.update(ok=ok, message=text)
+            else:
+                self.spend_economy(kind)
+                res.update(ok=True, rapide=slot, message="{} : {}.".format(t["nom"], kind.lower()))
         elif tile_id.startswith("presage:"):               # v53 : dé de présage utilisé pour une autre créature
             self.use_portent(ref["presage"])
             res.update(ok=True, message="Présage : le dé {} est utilisé.".format(ref["presage"]))

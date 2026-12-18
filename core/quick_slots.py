@@ -10,6 +10,7 @@ import re
 from typing import Optional
 
 from . import mechanics as M
+from .light import LIGHT_SOURCES, light_key_for_item
 from .rules import norm
 
 QUICK_SLOTS = 4
@@ -24,7 +25,8 @@ class QuickSlotsMixin:
     @staticmethod
     def is_quick_item(name: str) -> bool:
         n = norm(name or "")
-        return M.is_consumable(name or "") or n.startswith("parchemin") or n.startswith("trousse de soins")
+        return (M.is_consumable(name or "") or n.startswith("parchemin") or n.startswith("trousse de soins")
+                or bool(light_key_for_item(name)))       # v56 : torche, bougie, lanterne (s'allume d'un clic)
 
     def _quick_find(self, name: str) -> Optional[dict]:
         """{nom, source, index, qte} de l'objet du sac portant ce nom (objets courants d'abord)."""
@@ -62,7 +64,8 @@ class QuickSlotsMixin:
                 return False, "Objet introuvable."
             name = self.ch.objets_magiques[idx]["nom"]
         if not self.is_quick_item(name) or self._quick_find(name) is None:
-            return False, "« {} » ne va pas dans un emplacement rapide (potions, huiles, parchemins).".format(name)
+            return False, "« {} » ne va pas dans un emplacement rapide (potions, huiles, parchemins, torches, " \
+                          "lanternes, bougies).".format(name)
         slots = (list(self.ch.emplacements_rapides) + [""] * QUICK_SLOTS)[:QUICK_SLOTS]
         slots = ["" if s == name else s for s in slots]          # un objet : un seul emplacement
         slots[n] = name
@@ -78,6 +81,8 @@ class QuickSlotsMixin:
     @staticmethod
     def quick_kind(name: str) -> str:
         n = norm(name or "")
+        if light_key_for_item(name):
+            return "lumiere"
         if n.startswith("trousse de soins"):
             return "trousse"
         if n.startswith("parchemin"):
@@ -87,6 +92,8 @@ class QuickSlotsMixin:
         return "potion"
 
     def quick_tile_type(self, name: str) -> str:
+        if self.quick_kind(name) == "lumiere":               # allumer ou éteindre : interaction avec un objet
+            return "Gratuit"
         if self.quick_kind(name) == "potion" and self.rule_active("potion_action_bonus"):
             return "Action bonus"
         return "Action"
@@ -137,6 +144,19 @@ class QuickSlotsMixin:
         """Tuiles des emplacements remplis (appelé par `turn_actions`)."""
         for n, s in enumerate(self.quick_slots()):
             if not s:
+                continue
+            if s["genre"] == "lumiere":                   # v56 : torche, bougie, lanterne
+                key = light_key_for_item(s["nom"])
+                src = next(x for x in LIGHT_SOURCES if x[0] == key)
+                lit = key in self.active_light()
+                opt = next(o for o in self.light_options() if o["key"] == key)
+                what = ("Éteindre : la lumière s'arrête ({}).".format(self.effect_rounds_text(key) or "allumée")
+                        if lit else "Allumer : lumière vive {}, faible {} de plus, {} h.".format(src[4], src[5], src[6]))
+                tile("rapide:{}".format(n), "{} — {}".format(s["nom"], "éteindre" if lit else "allumer"),
+                     {"lumiere_bougie": "🕯️", "lumiere_lanterne": "🏮", "lumiere_sourde": "🔦"}.get(key, "🔥"),
+                     s["type"], "Emplacement rapide {} — ×{}".format(n + 1, s["qte"]), what,
+                     ok=lit or opt["possible"], why="" if lit else opt["raison"],
+                     cost="" if lit else "1 {}".format(src[2]))
                 continue
             item = self.magic_item(s["nom"]) or {}
             info = self.db.catalog.get(s["nom"], {}) if hasattr(self.db, "catalog") else {}
