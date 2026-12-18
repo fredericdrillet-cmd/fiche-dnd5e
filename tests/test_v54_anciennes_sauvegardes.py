@@ -502,3 +502,19 @@ class RageArmureLourdeTests(unittest.TestCase):
         self.assertIn("Armure lourde", res["message"])
         res = self._eng("2014", "Armure de cuir").use_turn_action("classe:rage")
         self.assertNotIn("Armure lourde", res["message"])
+
+
+class ZeroPVToutGriseTests(unittest.TestCase):
+    """v55 (demande utilisateur) : à 0 PV, toutes les tuiles sont grisées — Sursaut d'activité (gratuit) compris."""
+
+    def test_tout_grise(self):
+        eng = CapacitesLot1Tests._eng(self, "Guerrier", 5, "Champion", "2014")
+        tiles = {t["id"]: t for t in eng.turn_actions()}
+        self.assertTrue(tiles["classe:sursaut"]["disponible"])
+        eng.ch.pv_actuels = 0
+        tiles = eng.turn_actions()
+        self.assertEqual([t["id"] for t in tiles if t["disponible"] and not t["id"].startswith("inspiration:")], [])
+        self.assertFalse(eng.use_turn_action("classe:sursaut")["ok"])
+        self.assertFalse(any(eng.weapon_action_state(r)[0] for r in ({"action": "Action"}, {"action": "Gratuit"})))
+        eng.ch.pv_actuels = 5
+        self.assertTrue(next(t for t in eng.turn_actions() if t["id"] == "classe:sursaut")["disponible"])

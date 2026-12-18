@@ -146,11 +146,19 @@ class TurnMixin:
     def weapon_action_key(row: dict) -> str:
         return "wa:" + norm(row.get("nom", ""))
 
+    def turn_incapacitated(self) -> str:
+        """v55 : état qui interdit toute tuile du tour — neutralisé, ou 0 PV même sans l'état posé (PV saisis à la
+        main), hors forme sauvage."""
+        incap = self.incapacitated()
+        if not incap and self.ch.pv_actuels <= 0 and not self.ch.forme_active and self.hp_max() > 0:
+            incap = "Inconscient (0 PV)"
+        return incap
+
     def weapon_action_state(self, row: dict) -> tuple[bool, str]:
         """(disponible, raison) : économie d'action du tour et utilisation par repos court."""
         kind = row.get("action", "")
-        if kind in ("Action", "Action bonus") and self.incapacitated():   # v54 : neutralisé
-            return False, "{} : ni action, ni action bonus, ni réaction.".format(self.incapacitated())
+        if self.turn_incapacitated():                    # v54 : neutralisé ; v55 : à 0 PV, tout est grisé
+            return False, "{} : ni action, ni action bonus, ni réaction.".format(self.turn_incapacitated())
         if kind in ("Action", "Action bonus") and self.turn_state().get(kind):
             return False, "{} déjà utilisée ce tour.".format(kind)
         if norm(row.get("recharge", "")).startswith("repos") and self.resource_used(self.weapon_action_key(row)) >= 1:
@@ -638,10 +646,12 @@ class TurnMixin:
             tile("inspiration:recevoir", "Recevoir l'inspiration (MJ)", "🌟", "Gratuit",
                  "Inspiration héroïque (2024)" if heroic else "Inspiration (2014)",
                  "Le MJ vous accorde l'inspiration. " + HR.inspiration_text(heroic))
-        incap = self.incapacitated()                      # v54 : neutralisé — ni action, ni action bonus, ni réaction
+        incap = self.turn_incapacitated()                 # v54 : neutralisé — ni action, ni action bonus, ni réaction
         if incap:
+            # v55 (demande utilisateur) : à 0 PV ou neutralisé, tout est grisé — aussi les actions gratuites
+            # (Sursaut d'activité) et les tuiles qui n'expliquent qu'une aptitude (Chance du nombre)
             for t in out:
-                if t["type"] in ("Action", "Action bonus", "Réaction") and t["disponible"]:
+                if t["disponible"] and not t["id"].startswith("inspiration:"):
                     t["disponible"], t["raison"] = False, "{} : ni action, ni action bonus, ni réaction.".format(incap)
         order = {k: i for i, k in enumerate(ECONOMY)}
         actions = {a["id"]: a for a in self.class_actions()}
