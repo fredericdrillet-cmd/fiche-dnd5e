@@ -989,6 +989,10 @@ class TurnMixin:
                        frappes=out.get("frappes", 1), save=out.get("save"))
             if out.get("slot") is not None:              # v55 : attaque à mains nues (Longues dents)
                 res["slot"] = out["slot"]
+            if out["ok"] and act.get("effet") == "rage" and "rage" in self.active_effect_keys() \
+                    and self.rage_heavy_armor():           # v55 : 2014 — rage permise, mais sans ses avantages
+                res["message"] += (" ⚠ Armure lourde : la rage ne donne ni bonus aux dégâts, ni résistances, "
+                                   "ni avantage aux tests et sauvegardes de Force.")
             if out["ok"] and ref.get("action") == "attaque_temeraire":
                 self._reckless_attack(res)
             if out["ok"]:

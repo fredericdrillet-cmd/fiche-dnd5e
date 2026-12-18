@@ -593,6 +593,8 @@ class ClassActionsMixin:
             ok, why, cost_txt = True, "", "—"
         if ok and not active and a.get("effet") == "rage" and self.ch.forme_type == "metamorphose":
             ok, why = False, "Impossible sous Métamorphose."
+        if ok and not active and a.get("effet") == "rage" and self.sheet_edition == 2024 and self.rage_heavy_armor():
+            ok, why = False, "Impossible en armure lourde (règles 2024)."   # v55 : demande utilisateur
         if ok and not active and a["id"] == "chant_lame":
             armor = self.db.armors.get(self.ch.armure.get("nom", ""), {})
             if armor.get("categorie") in ("intermédiaire", "lourde") or self.ch.armure.get("bouclier"):

@@ -477,3 +477,28 @@ class RappelStyleCombatTests(unittest.TestCase):
         self.assertEqual(len(rappels), 1)
         self.assertIn("Combat à mains nues", rappels[0])
         self.assertNotIn("Interception", rappels[0])
+
+
+class RageArmureLourdeTests(unittest.TestCase):
+    """v55 (demande utilisateur) : rage en armure lourde — refusée en 2024, permise avec un avertissement en 2014."""
+
+    def _eng(self, mode, armor):
+        eng = CapacitesLot1Tests._eng(self, "Guerrier", 5, "Champion", mode)
+        eng.ch.classes.append({"nom": "Barbare", "niveau": 2, "sous_classe": "", "pv_jets": [], "edition": int(mode)})
+        eng.normalize()
+        eng.ch.armure["nom"] = armor
+        return eng
+
+    def test_2024_refusee(self):
+        eng = self._eng("2024", "Cotte de mailles")
+        tile = next(t for t in eng.turn_actions() if t["id"] == "classe:rage")
+        self.assertFalse(tile["disponible"])
+        self.assertFalse(eng.use_turn_action("classe:rage")["ok"])
+        self.assertEqual(eng.resource_used("rage"), 0)
+
+    def test_2014_avertie(self):
+        res = self._eng("2014", "Cotte de mailles").use_turn_action("classe:rage")
+        self.assertTrue(res["ok"])
+        self.assertIn("Armure lourde", res["message"])
+        res = self._eng("2014", "Armure de cuir").use_turn_action("classe:rage")
+        self.assertNotIn("Armure lourde", res["message"])
