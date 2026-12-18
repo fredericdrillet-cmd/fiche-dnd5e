@@ -44,8 +44,14 @@ class TurnRemindersMixin:
         out = []
         for e in self.ch.classes:
             for f in self.features(e):
+                if norm(f["nom"]).startswith("style de combat"):   # v55 : le texte liste tous les styles
+                    continue
                 if f.get("debloque") and self.feature_allowed(f["nom"]):
                     out.append((f["nom"], f.get("description", "")))
+        for slot in self.fighting_style_slots():          # v55 : seulement le(s) style(s) choisi(s)
+            name = self.ch.styles_combat.get(slot["id"], "")
+            if slot["kind"] == "style" and slot["debloque"] and name:
+                out.append(("Style de combat : " + name, self.db.style_description(slot["classe"], name)))
         for c in self.race_capacities():
             out.append((c.get("nom", ""), c.get("description", "")))
         for name in dict.fromkeys(self.chosen_feats()):

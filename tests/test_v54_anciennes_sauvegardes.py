@@ -462,3 +462,18 @@ class ReactionsDefensivesTests(unittest.TestCase):
         eng.tile_damage = 7
         self.assertTrue(eng.use_turn_action(tile)["ok"])
         self.assertEqual(eng.ch.pv_actuels, 43)
+
+
+class RappelStyleCombatTests(unittest.TestCase):
+    """v55 (demande utilisateur) : « Début de mon tour » ne cite que le style de combat choisi, pas toute la liste."""
+
+    def test_seul_le_style_choisi(self):
+        eng = CapacitesLot1Tests._eng(self, "Guerrier", 5, "Champion", "2014")
+        sid = eng.fighting_style_slots()[0]["id"]
+        eng.ch.styles_combat[sid] = "Défense"
+        self.assertFalse([r for r in eng.start_turn()["rappels"] if "Style de combat" in r])
+        eng.ch.styles_combat[sid] = "Combat à mains nues"
+        rappels = [r for r in eng.start_turn()["rappels"] if "Style de combat" in r]
+        self.assertEqual(len(rappels), 1)
+        self.assertIn("Combat à mains nues", rappels[0])
+        self.assertNotIn("Interception", rappels[0])
