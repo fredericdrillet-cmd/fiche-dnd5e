@@ -3033,15 +3033,11 @@
     "actions": [
      {
       "nom": "Morsure",
-      "texte": "Et la cible doit réussir un jet de sauvegarde de Constitution DD 11 pour ne pas être pétrifiée par magie. En cas d'échec, la magie commence à transformer la créature en pierre, et celle-ci est entravée. Elle doit retenter le jet de sauvegarde à la fin de son tour.",
+      "texte": "Et la cible doit réussir un jet de sauvegarde de Constitution DD 11 pour ne pas être pétrifiée par magie. En cas d'échec, la magie commence à transformer la créature en pierre, et celle-ci est entravée. Elle doit retenter le jet de sauvegarde à la fin de son tour. En cas de réussite, l'effet se termine. En cas d'échec, la créature est pétrifiée pendant 24 heures.",
       "toucher": 3,
       "portee": "corps à corps allonge 1,5 m",
       "degats": "1d4+1",
       "type": "perforant"
-     },
-     {
-      "nom": "En cas de réussite, l'effet se termine",
-      "texte": "En cas d'échec, la créature est pétrifiée pendant 24 heures."
      }
     ],
     "origine": "aidedd",
@@ -3118,11 +3114,7 @@
     "traits": [
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du couatl est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 14)",
-      "Le couatl peut lancer les sorts suivants de manière innée, qui nécessitent uniquement une composante verbale : À volonté : détection du mal et du bien, détection de la magie, détection des pensées 3/jour chacun : bénédiction, bouclier, création de nourriture et d'eau, protection contre le poison, restauration partielle, sanctuaire, soins 1/jour chacun : restauration supérieure, scrutation, songe"
+      "La caractéristique d'incantation innée du couatl est le Charisme (jet de sauvegarde contre ses sorts DD 14) Le couatl peut lancer les sorts suivants de manière innée, qui nécessitent uniquement une composante verbale : À volonté : détection du mal et du bien, détection de la magie, détection des pensées 3/jour chacun : bénédiction, bouclier, création de nourriture et d'eau, protection contre le poison, restauration partielle, sanctuaire, soins 1/jour chacun : restauration supérieure, scrutation, songe"
      ],
      [
       "Armes magiques",
@@ -3388,11 +3380,7 @@
      },
      {
       "nom": "Engloutissement",
-      "texte": "Le crapaud effectue une attaque de morsure contre une cible de taille M ou inférieure qu'il agrippe. Si l'attaque réussit, la cible est avalée et elle n'est plus agrippée. La créature avalée est aveuglée et entravée, bénéficie d'un abri total contre les attaques ou autres effets provenant de l'extérieur du crapaud, et subit 10 (3d6) dégâts d'acide au début de chaque tour du crapaud."
-     },
-     {
-      "nom": "Le crapaud ne peut avaler qu'une cible à la fois",
-      "texte": "Si le crapaud meurt, la créature avalée n'est plus entravée et peut sortir du cadavre en utilisant 1,50 mètre de mouvement, pour alors en émerger et se retrouver à terre."
+      "texte": "Le crapaud effectue une attaque de morsure contre une cible de taille M ou inférieure qu'il agrippe. Si l'attaque réussit, la cible est avalée et elle n'est plus agrippée. La créature avalée est aveuglée et entravée, bénéficie d'un abri total contre les attaques ou autres effets provenant de l'extérieur du crapaud, et subit 10 (3d6) dégâts d'acide au début de chaque tour du crapaud. Le crapaud ne peut avaler qu'une cible à la fois. Si le crapaud meurt, la créature avalée n'est plus entravée et peut sortir du cadavre en utilisant 1,50 mètre de mouvement, pour alors en émerger et se retrouver à terre."
      }
     ],
     "origine": "aidedd"
@@ -3838,11 +3826,7 @@
      ],
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du déva est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 17)",
-      "Le déva peut lancer les sorts suivants de manière innée, qui nécessitent uniquement une composante verbale : À volonté : détection du mal et du bien 1/jour chacun : communion, rappel à la vie"
+      "La caractéristique d'incantation innée du déva est le Charisme (jet de sauvegarde contre ses sorts DD 17) Le déva peut lancer les sorts suivants de manière innée, qui nécessitent uniquement une composante verbale : À volonté : détection du mal et du bien 1/jour chacun : communion, rappel à la vie"
      ],
      [
       "Résistance à la magie",
@@ -4077,15 +4061,11 @@
      },
      {
       "nom": "Coutille",
-      "texte": "Si la cible n'est ni un mort-vivant, ni un artificiel, elle doit réussir un jet de sauvegarde de Constitution DD 12 ou perdre 5 (1d10) points de vie au début de chacun de ses tours à cause d'une blessure infernale. Chaque fois que le diable touche la créature blessée avec son attaque, les dégâts causés par la blessure augmentent de 5 (1d10). Toute créature peut utiliser une action pour contenir la blessure avec un jet réussi de.",
+      "texte": "Si la cible n'est ni un mort-vivant, ni un artificiel, elle doit réussir un jet de sauvegarde de Constitution DD 12 ou perdre 5 (1d10) points de vie au début de chacun de ses tours à cause d'une blessure infernale. Chaque fois que le diable touche la créature blessée avec son attaque, les dégâts causés par la blessure augmentent de 5 (1d10). Toute créature peut utiliser une action pour contenir la blessure avec un jet réussi de. Sagesse (Médecine) DD 12. La blessure se referme également si la cible reçoit des soins magiques.",
       "toucher": 5,
       "portee": "corps à corps allonge 3 m",
       "degats": "1d10+3",
       "type": "tranchant"
-     },
-     {
-      "nom": "Sagesse (Médecine) DD 12",
-      "texte": "La blessure se referme également si la cible reçoit des soins magiques."
      }
     ],
     "origine": "aidedd",
@@ -4599,14 +4579,10 @@
      },
      {
       "nom": "Création de tourbillon",
-      "texte": "Le djinn crée magiquement un tourbillon de vent de 1,50 mètre de rayon et de 9 mètres de haut, en un point situé dans un rayon de 36 mètres autour du djinn et qu'il peut voir. Le tourbillon reste tant que le djinn maintient sa concentration (comme s'il se concentrait sur un sort). Toute créature, à l'exception du djinn, qui pénètre dans le tourbillon doit réussir un jet de sauvegarde de Force DD 18 ou être entravée par les vents. Le djinn peut déplacer le tourbillon jusqu'à 18 mètres en utilisant une action, et les créatures entravées par le tourbillon se déplacent avec lui. Le tourbillon se termine si le djinn le perd de vue. Une créature peut utiliser son action pour libérer une créature entravée par le tourbillon (elle peut se libérer elle-même), en réussissant un jet de",
+      "texte": "Le djinn crée magiquement un tourbillon de vent de 1,50 mètre de rayon et de 9 mètres de haut, en un point situé dans un rayon de 36 mètres autour du djinn et qu'il peut voir. Le tourbillon reste tant que le djinn maintient sa concentration (comme s'il se concentrait sur un sort). Toute créature, à l'exception du djinn, qui pénètre dans le tourbillon doit réussir un jet de sauvegarde de Force DD 18 ou être entravée par les vents. Le djinn peut déplacer le tourbillon jusqu'à 18 mètres en utilisant une action, et les créatures entravées par le tourbillon se déplacent avec lui. Le tourbillon se termine si le djinn le perd de vue. Une créature peut utiliser son action pour libérer une créature entravée par le tourbillon (elle peut se libérer elle-même), en réussissant un jet de Force DD 18. En cas de réussite, la créature n'est plus entravée et se déplace à l'endroit le plus proche à l'extérieur du tourbillon.",
       "dd": 18,
       "sauvegarde": "FOR",
       "moitie": false
-     },
-     {
-      "nom": "Force DD 18",
-      "texte": "En cas de réussite, la créature n'est plus entravée et se déplace à l'endroit le plus proche à l'extérieur du tourbillon."
      }
     ],
     "origine": "aidedd",
@@ -7840,11 +7816,7 @@
      },
      {
       "nom": "Présence effrayante",
-      "texte": "Chaque créature choisit par le dragon, dans un rayon de 36 mètres autour de lui et consciente de sa présence, doit réussir un jet de sauvegarde de Sagesse"
-     },
-     {
-      "nom": "DD 21 ou être effrayée pendant 1 minute",
-      "texte": "Une créature peut retenter le jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite. Si le jet de sauvegarde d'une créature est réussi ou que l'effet qu'elle subit se termine, celle-ci devient immunisée à la Présence effrayante du dragon pendant les prochaines 24 heures."
+      "texte": "Chaque créature choisit par le dragon, dans un rayon de 36 mètres autour de lui et consciente de sa présence, doit réussir un jet de sauvegarde de Sagesse DD 21 ou être effrayée pendant 1 minute. Une créature peut retenter le jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite. Si le jet de sauvegarde d'une créature est réussi ou que l'effet qu'elle subit se termine, celle-ci devient immunisée à la Présence effrayante du dragon pendant les prochaines 24 heures."
      },
      {
       "nom": "Souffle de feu (Recharge 5-6)",
@@ -8526,11 +8498,7 @@
      ],
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du drider est la Sagesse (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 13)",
-      "Le drider peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : lumières dansantes 1/jour chacun : ténèbres, lueurs féeriques"
+      "La caractéristique d'incantation innée du drider est la Sagesse (jet de sauvegarde contre ses sorts DD 13) Le drider peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : lumières dansantes 1/jour chacun : ténèbres, lueurs féeriques"
      ],
      [
       "Pattes d'araignée",
@@ -8610,11 +8578,7 @@
      ],
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du drow est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 11)",
-      "Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : lumières dansantes 1/jour chacun : ténèbres, lueurs féeriques"
+      "La caractéristique d'incantation innée du drow est le Charisme (jet de sauvegarde contre ses sorts DD 11) Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : lumières dansantes 1/jour chacun : ténèbres, lueurs féeriques"
      ],
      [
       "Sensibilité au soleil",
@@ -9112,11 +9076,7 @@
      },
      {
       "nom": "Submersion (Recharge 4-6)",
-      "texte": "Chaque créature dans l'espace de l'élémentaire doit faire un jet de sauvegarde de Force"
-     },
-     {
-      "nom": "DD 15",
-      "texte": "En cas d'échec, une cible subit 13 (2d8 + 4) dégâts contondants. Si elle est de taille G ou plus petite, elle est également agrippée (évasion DD 14). Tant qu'elle est agrippée, la cible est entravée et incapable de respirer à moins qu'elle puisse respirer sous l'eau. Si le jet de sauvegarde est réussi, la cible est poussée hors de l'espace de l'élémentaire. L'élémentaire peut agripper une créature de taille G ou jusqu'à deux créatures de taille M ou plus petites à la fois. Au début de chaque tour de l'élémentaire, chaque cible agrippée par l'élémentaire prend 13 (2d8 + 4) dégâts contondants. Une créature dans un rayon de 1,50 mètre autour de l'élémentaire peut lui retirer une créature ou un objet en prenant une action pour faire un jet de Force DD 14 et en le réussissant."
+      "texte": "Chaque créature dans l'espace de l'élémentaire doit faire un jet de sauvegarde de Force DD 15. En cas d'échec, une cible subit 13 (2d8 + 4) dégâts contondants. Si elle est de taille G ou plus petite, elle est également agrippée (évasion DD 14). Tant qu'elle est agrippée, la cible est entravée et incapable de respirer à moins qu'elle puisse respirer sous l'eau. Si le jet de sauvegarde est réussi, la cible est poussée hors de l'espace de l'élémentaire. L'élémentaire peut agripper une créature de taille G ou jusqu'à deux créatures de taille M ou plus petites à la fois. Au début de chaque tour de l'élémentaire, chaque cible agrippée par l'élémentaire prend 13 (2d8 + 4) dégâts contondants. Une créature dans un rayon de 1,50 mètre autour de l'élémentaire peut lui retirer une créature ou un objet en prenant une action pour faire un jet de Force DD 14 et en le réussissant."
      }
     ],
     "origine": "aidedd",
@@ -10479,11 +10439,7 @@
      ],
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du géant est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 17)",
-      "Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : détection de la magie, feuille morte, lévitation, lumière 3/jour chacun : contrôle du climat, respiration aquatique"
+      "La caractéristique d'incantation innée du géant est le Charisme (jet de sauvegarde contre ses sorts DD 17) Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : détection de la magie, feuille morte, lévitation, lumière 3/jour chacun : contrôle du climat, respiration aquatique"
      ]
     ],
     "actions": [
@@ -11267,11 +11223,7 @@
      },
      {
       "nom": "Lenteur (Recharge 5-6)",
-      "texte": "Le golem cible une ou plusieurs créatures qu'il peut voir dans un rayon de 3 mètres autour de lui. Chaque cible doit faire un jet de sauvegarde de"
-     },
-     {
-      "nom": "Sagesse DD 17 contre cette magie",
-      "texte": "En cas d'échec, une cible ne peut pas utiliser de réaction, sa vitesse est réduite de moitié, et elle ne peut pas faire plus d'une attaque à son tour. En outre, la cible peut à son tour prendre une action normale ou une action bonus, mais pas les deux. Ces effets durent pendant 1 minute. Une cible peut répéter le jet de sauvegarde à la fin de chacun de ses tours, l'effet se terminant en cas de réussite."
+      "texte": "Le golem cible une ou plusieurs créatures qu'il peut voir dans un rayon de 3 mètres autour de lui. Chaque cible doit faire un jet de sauvegarde de Sagesse DD 17 contre cette magie. En cas d'échec, une cible ne peut pas utiliser de réaction, sa vitesse est réduite de moitié, et elle ne peut pas faire plus d'une attaque à son tour. En outre, la cible peut à son tour prendre une action normale ou une action bonus, mais pas les deux. Ces effets durent pendant 1 minute. Une cible peut répéter le jet de sauvegarde à la fin de chacun de ses tours, l'effet se terminant en cas de réussite."
      }
     ],
     "origine": "aidedd",
@@ -11329,11 +11281,7 @@
      },
      {
       "nom": "Souffle pétrifiant (Recharge 5-6)",
-      "texte": "La gorgone exhale un gaz pétrifiant dans un cône de 9 mètres. Toutes les créatures dans la zone doivent réaliser un jet de sauvegarde de"
-     },
-     {
-      "nom": "Constitution DD 13",
-      "texte": "En cas d'échec, la cible commence à se transformer en pierre et est entravée. La cible entravée doit réitérer le jet de sauvegarde à la fin de son tour suivant. En cas de réussite, l'effet se termine pour la cible. En cas d'échec, la cible est pétrifiée jusqu'à ce qu'elle soit libérée par un sort de restauration supérieure ou par une magie similaire."
+      "texte": "La gorgone exhale un gaz pétrifiant dans un cône de 9 mètres. Toutes les créatures dans la zone doivent réaliser un jet de sauvegarde de Constitution DD 13. En cas d'échec, la cible commence à se transformer en pierre et est entravée. La cible entravée doit réitérer le jet de sauvegarde à la fin de son tour suivant. En cas de réussite, l'effet se termine pour la cible. En cas d'échec, la cible est pétrifiée jusqu'à ce qu'elle soit libérée par un sort de restauration supérieure ou par une magie similaire."
      }
     ],
     "origine": "aidedd",
@@ -12793,11 +12741,7 @@
     "traits": [
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée de la lamie est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 13)",
-      "Elle peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : déguisement (n'importe quelle forme humanoïde), image majeure 3/jour : charme-personne, image miroir, scrutation, suggestion 1/jour : quête"
+      "La caractéristique d'incantation innée de la lamie est le Charisme (jet de sauvegarde contre ses sorts DD 13) Elle peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : déguisement (n'importe quelle forme humanoïde), image majeure 3/jour : charme-personne, image miroir, scrutation, suggestion 1/jour : quête"
      ]
     ],
     "actions": [
@@ -13741,15 +13685,11 @@
      },
      {
       "nom": "Morsure",
-      "texte": "Et si la cible est de taille G ou inférieure, la manteleur s'attache à elle. Si le manteleur a un avantage à son jet d'attaque, il s'attache à la cible en avalant sa tête, ainsi la cible est également aveuglée et incapable de respirer tant que le manteleur est attaché. Tant qu'il est attaché à la cible, le manteleur ne peut effectuer cette attaque que contre cette cible, mais il obtient un avantage aux jets d'attaque contre cette créature. Une créature, dont la cible, peut détacher le manteleur par une action en réussissant un jet de Force.",
+      "texte": "Et si la cible est de taille G ou inférieure, la manteleur s'attache à elle. Si le manteleur a un avantage à son jet d'attaque, il s'attache à la cible en avalant sa tête, ainsi la cible est également aveuglée et incapable de respirer tant que le manteleur est attaché. Tant qu'il est attaché à la cible, le manteleur ne peut effectuer cette attaque que contre cette cible, mais il obtient un avantage aux jets d'attaque contre cette créature. Une créature, dont la cible, peut détacher le manteleur par une action en réussissant un jet de Force. DD 16. Lors de son tour, le manteleur peut se détacher de lui-même de la cible en utilisant 1,50 mètre de son mouvement.",
       "toucher": 6,
       "portee": "corps à corps allonge 1,5 m",
       "degats": "2d6+3",
       "type": "perforant"
-     },
-     {
-      "nom": "DD 16",
-      "texte": "Lors de son tour, le manteleur peut se détacher de lui-même de la cible en utilisant 1,50 mètre de son mouvement."
      },
      {
       "nom": "Queue",
@@ -13993,11 +13933,7 @@
     "traits": [
      [
       "Regard pétrifiant",
-      "Si une créature débute son tour à 9 mètres ou moins de la méduse et que chacun peut voir l'autre, la méduse (si elle n'est pas incapable d'agir) peut forcer la créature à réaliser un jet de sauvegarde de"
-     ],
-     [
-      "Constitution DD 14",
-      "En cas d'échec de 5 points ou plus, la créature est immédiatement pétrifiée. En cas de simple échec, elle commence à se changer en pierre et est entravée. Elle doit retenter le jet de sauvegarde à la fin de son prochain tour. En cas de réussite, l'effet se termine. En cas d'échec, la créature est pétrifiée, jusqu'à ce qu'elle soit délivrée par un sort de restauration supérieure ou par une magie similaire. À moins qu'elle ne soit surprise, une créature peut éviter le regard de la méduse pour éviter un jet de sauvegarde au début de son tour. Dans ce cas, elle ne pourra pas voir la méduse jusqu'au début de son prochain tour, et pourra encore choisir à ce moment d'éviter son regard. Si elle regarde la méduse entretemps, elle devra tenter immédiatement le jet de sauvegarde. Si la méduse voit son propre reflet à 9 mètres ou moins dans des conditions de lumière vive, la méduse, du fait de sa malédiction, sera affectée par son propre regard."
+      "Si une créature débute son tour à 9 mètres ou moins de la méduse et que chacun peut voir l'autre, la méduse (si elle n'est pas incapable d'agir) peut forcer la créature à réaliser un jet de sauvegarde de Constitution DD 14. En cas d'échec de 5 points ou plus, la créature est immédiatement pétrifiée. En cas de simple échec, elle commence à se changer en pierre et est entravée. Elle doit retenter le jet de sauvegarde à la fin de son prochain tour. En cas de réussite, l'effet se termine. En cas d'échec, la créature est pétrifiée, jusqu'à ce qu'elle soit délivrée par un sort de restauration supérieure ou par une magie similaire. À moins qu'elle ne soit surprise, une créature peut éviter le regard de la méduse pour éviter un jet de sauvegarde au début de son tour. Dans ce cas, elle ne pourra pas voir la méduse jusqu'au début de son prochain tour, et pourra encore choisir à ce moment d'éviter son regard. Si elle regarde la méduse entretemps, elle devra tenter immédiatement le jet de sauvegarde. Si la méduse voit son propre reflet à 9 mètres ou moins dans des conditions de lumière vive, la méduse, du fait de sa malédiction, sera affectée par son propre regard."
      ]
     ],
     "actions": [
@@ -15818,11 +15754,7 @@
     "traits": [
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée de l'oni est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 13)",
-      "L'oni peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : ténèbres, invisibilité 1/jour chacun : charme-personne, cône de froid, forme gazeuse, sommeil"
+      "La caractéristique d'incantation innée de l'oni est le Charisme (jet de sauvegarde contre ses sorts DD 13) L'oni peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : ténèbres, invisibilité 1/jour chacun : charme-personne, cône de froid, forme gazeuse, sommeil"
      ],
      [
       "Armes magiques",
@@ -18415,11 +18347,7 @@
      ],
      [
       "Incantation innée",
-      "La caractéristique d'incantation innée du solar est le Charisme (jet de sauvegarde contre ses sorts"
-     ],
-     [
-      "DD 25)",
-      "Le solar peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : détection du mal et du bien, invisibilité (personnel uniquement) 3/jour chacun : barrière de lames, dissipation du mal et du bien, résurrection 1/jour chacun : communion, contrôle du climat"
+      "La caractéristique d'incantation innée du solar est le Charisme (jet de sauvegarde contre ses sorts DD 25) Le solar peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : détection du mal et du bien, invisibilité (personnel uniquement) 3/jour chacun : barrière de lames, dissipation du mal et du bien, résurrection 1/jour chacun : communion, contrôle du climat"
      ],
      [
       "Résistance à la magie",
@@ -18990,11 +18918,7 @@
      },
      {
       "nom": "Présence effrayante",
-      "texte": "Chaque créature choisie par la tarasque, se trouvant à 36 mètres d'elle et consciente de sa présence, doit réussir un jet de sauvegarde de Sagesse"
-     },
-     {
-      "nom": "DD 17 ou être effrayée pendant 1 minute",
-      "texte": "Une créature peut retenter le jet de sauvegarde à la fin de chacun de ses tours, avec un désavantage si la tarasque est dans la ligne de vue, mettant fin à l'effet qui l'affecte en cas de réussite. Si le jet de sauvegarde d'une créature est réussi ou que l'effet qu'elle subit prend fin, celle-ci devient immunisée à la Présence effrayante de la tarasque pendant les prochaines 24 heures."
+      "texte": "Chaque créature choisie par la tarasque, se trouvant à 36 mètres d'elle et consciente de sa présence, doit réussir un jet de sauvegarde de Sagesse DD 17 ou être effrayée pendant 1 minute. Une créature peut retenter le jet de sauvegarde à la fin de chacun de ses tours, avec un désavantage si la tarasque est dans la ligne de vue, mettant fin à l'effet qui l'affecte en cas de réussite. Si le jet de sauvegarde d'une créature est réussi ou que l'effet qu'elle subit prend fin, celle-ci devient immunisée à la Présence effrayante de la tarasque pendant les prochaines 24 heures."
      },
      {
       "nom": "Engloutissement",

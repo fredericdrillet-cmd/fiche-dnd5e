@@ -136,6 +136,27 @@ class FeralTests(unittest.TestCase):
         self.assertEqual(ch.armes_cac[0]["nom"], "Épée longue")
 
 
+    def test_machoires_affamees_attaque_avec_la_morsure(self):
+        """v55 (demande utilisateur) : Mâchoires affamées (Homme-lézard) lance l'attaque à mains nues de la fiche, puis
+        les dégâts de la Morsure ; les PV temporaires (bonus de maîtrise) sont gagnés si elle touche."""
+        for race in ("Homme lézard", "Homme-lézard"):
+            ch = Engine.new_character(DB)
+            ch.race = race
+            eng = Engine(DB, ch)
+            eng.normalize()
+            jaws = next((a for a in eng.race_actions() if a["nom"].startswith("Mâchoires affamées")), None)
+            if jaws is None:
+                continue
+            self.assertEqual(jaws["jet"], "attaque_mains_nues")
+            res = eng.use_class_action(jaws["id"])
+            self.assertTrue(res["ok"], res)
+            self.assertIsNotNone(res["attaque"])
+            self.assertEqual(res["slot"]["nom"], "Mains nues")
+            self.assertTrue(res["degats"].formula.startswith("1d6"))
+            self.assertEqual(res["pv_temp_si_touche"], eng.prof)
+            return
+        self.fail("Homme-lézard introuvable")
+
     def test_attaque_temeraire_lance_l_attaque(self):
         """v55 (demande utilisateur) : Attaque téméraire lance l'attaque au corps à corps avec l'arme équipée, avec
         l'avantage ; sans attaque possible, seul l'état est appliqué."""

@@ -47,6 +47,32 @@ def clean_name(name: str) -> str:
     return re.sub(r"\s+,", ",", re.sub(r"\s*'\s*", "'", name))
 
 
+# Morceaux d'une capacité coupés au mauvais point dans le fichier aidedd (« … un jet de sauvegarde de » puis une
+# « capacité » nommée « Constitution DD 13 ») : ils sont recollés à la précédente.
+_FRAGMENT = re.compile(r"^(DD \d|(Force|Dextérité|Constitution|Intelligence|Sagesse|Charisme)( \([^)]*\))? DD \d|"
+                       r"En cas d|(Le|La|Les) \w+ (ne|peut|est)\b)")
+
+
+def merge_fragments(items: list) -> list:
+    """Recolle les morceaux (traits [nom, texte] ou actions {nom, texte}) au texte de la capacité précédente."""
+    out: list = []
+    for it in items or []:
+        pair = isinstance(it, (list, tuple))
+        name, text = (it[0], it[1]) if pair else (it.get("nom", ""), it.get("texte", ""))
+        if out and _FRAGMENT.match(name or "") and not (not pair and it.get("toucher") is not None):
+            prev = out[-1]
+            sep = "" if name.endswith(")") else "."
+            joined = "{} {}{} {}".format((prev[1] if isinstance(prev, list) else prev.get("texte", "")).rstrip(),
+                                         name, sep, text).strip()
+            if isinstance(prev, list):
+                prev[1] = joined
+            else:
+                prev["texte"] = joined
+            continue
+        out.append([name, text] if pair else dict(it))
+    return out
+
+
 def avg_hp(formula: str) -> int:
     """PV moyens d'une formule « 18d10+36 » (arrondi inférieur, comme le Monster Manual)."""
     m = re.fullmatch(r"\s*(\d+)d(\d+)\s*(?:([+-])\s*(\d+))?\s*", formula or "")
@@ -65,15 +91,16 @@ def from_aidedd(m: dict) -> dict:
            "stats": list(m["stats"]), "fp": str(m["fp"]), "xp": int(m.get("xp") or XP.get(str(m["fp"]), 0)),
            "sauvegardes": dict(m.get("sauvegardes") or {}), "competences": m.get("competences", ""),
            "sens": m.get("sens", ""), "langues": m.get("langues", ""),
-           "traits": [[t[0], t[1]] for t in m.get("traits") or []], "actions": list(m.get("actions") or []),
+           "traits": merge_fragments([[t[0], t[1]] for t in m.get("traits") or []]),
+           "actions": merge_fragments(list(m.get("actions") or [])),
            "origine": "aidedd"}
     for k in ("resistances", "immunites", "immunites_etats", "vulnerabilites", "description"):
         if m.get(k):
             out[k] = m[k]
     if m.get("reactions"):
-        out["reactions"] = list(m["reactions"])
+        out["reactions"] = merge_fragments(list(m["reactions"]))
     if m.get("legendaire"):
-        out["legendaire"] = m["legendaire"]
+        out["legendaire"] = dict(m["legendaire"], actions=merge_fragments(m["legendaire"].get("actions") or []))
     return out
 
 

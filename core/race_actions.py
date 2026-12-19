@@ -201,6 +201,14 @@ class RaceActionsMixin:
                 extra = {"requiert_effet": "longues_dents",   # v54 : morsure seulement pendant la métamorphose
                          "mains_nues": True}     # v55 : jet d'attaque à mains nues (une arme peut rester équipée)
                 jet = "attaque_mains_nues" if jet == "degats" else jet
+            if norm(name).startswith("machoires affamees"):   # v55 : attaque spéciale avec la Morsure (Homme-lézard) :
+                bite = next((t for t in self._race_trait_list()      # le jet à mains nues de la fiche, les dégâts de
+                             if norm(t.get("nom", "")) == "morsure"), None)   # la Morsure, PV temp. si elle touche
+                formula, dtype, _heal = self._race_formula(bite.get("description", "")) if bite else ("", "", False)
+                if not formula:
+                    formula, dtype = "1d6{:+d}".format(self.mod("Force")), "tranchant"
+                extra = dict(extra, mains_nues=True)
+                jet = "attaque_mains_nues"
             if norm(name) == "don feerique":             # v55 : l'action Aider (action bonus) dès le niveau 1 ;
                 lvl, jet, formula = 1, "aucun", ""        # les options (Hospitalité…) au niveau 3
                 extra = {"aide_feerique": True, "options_aide": self.fey_gift_options()}
