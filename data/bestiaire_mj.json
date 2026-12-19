@@ -4675,7 +4675,7 @@
    },
    {
     "id": "dragon_blanc_adulte",
-    "nom": "Dragon blanc , adulte",
+    "nom": "Dragon blanc, adulte",
     "taille": "TG",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -4787,7 +4787,7 @@
    },
    {
     "id": "dragon_blanc_ancien",
-    "nom": "Dragon blanc , ancien",
+    "nom": "Dragon blanc, ancien",
     "taille": "Gig",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -4899,7 +4899,7 @@
    },
    {
     "id": "dragon_blanc_dragonnet",
-    "nom": "Dragon blanc , dragonnet",
+    "nom": "Dragon blanc, dragonnet",
     "taille": "M",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -4952,7 +4952,7 @@
    },
    {
     "id": "dragon_blanc_jeune",
-    "nom": "Dragon blanc , jeune",
+    "nom": "Dragon blanc, jeune",
     "taille": "G",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -5022,7 +5022,7 @@
    },
    {
     "id": "dragon_bleu_adulte",
-    "nom": "Dragon bleu , adulte",
+    "nom": "Dragon bleu, adulte",
     "taille": "TG",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -5130,7 +5130,7 @@
    },
    {
     "id": "dragon_bleu_ancien",
-    "nom": "Dragon bleu , ancien",
+    "nom": "Dragon bleu, ancien",
     "taille": "Gig",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -5238,7 +5238,7 @@
    },
    {
     "id": "dragon_bleu_dragonnet",
-    "nom": "Dragon bleu , dragonnet",
+    "nom": "Dragon bleu, dragonnet",
     "taille": "M",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -5291,7 +5291,7 @@
    },
    {
     "id": "dragon_bleu_jeune",
-    "nom": "Dragon bleu , jeune",
+    "nom": "Dragon bleu, jeune",
     "taille": "G",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -5356,7 +5356,7 @@
    },
    {
     "id": "dragon_d_airain_adulte",
-    "nom": "Dragon d ' airain , adulte",
+    "nom": "Dragon d'airain, adulte",
     "taille": "TG",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -5475,7 +5475,7 @@
    },
    {
     "id": "dragon_d_airain_ancien",
-    "nom": "Dragon d ' airain , ancien",
+    "nom": "Dragon d'airain, ancien",
     "taille": "Gig",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -5597,8 +5597,72 @@
     }
    },
    {
+    "id": "dragon_d_airain_dragonnet",
+    "nom": "Dragon d'airain, dragonnet",
+    "taille": "M",
+    "type": "Dragon (métallique)",
+    "alignement": "chaotique bon",
+    "ca": 16,
+    "ca_note": "armure naturelle",
+    "pv": "3d8+3",
+    "pv_moy": 16,
+    "vitesse": "9 m, creusement 4,50 m, vol 18 m",
+    "stats": [
+     15,
+     10,
+     13,
+     10,
+     11,
+     13
+    ],
+    "fp": "1",
+    "xp": 200,
+    "sauvegardes": {
+     "DEX": 2,
+     "CON": 3,
+     "SAG": 2,
+     "CHA": 3
+    },
+    "competences": "Discrétion +2, Perception +4",
+    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
+    "langues": "draconique",
+    "traits": [],
+    "actions": [
+     {
+      "nom": "Morsure",
+      "texte": "",
+      "toucher": 4,
+      "portee": "corps à corps allonge 1,5 m",
+      "degats": "1d10+2",
+      "type": "perforant"
+     },
+     {
+      "nom": "Souffle de combat (Recharge 5-6)",
+      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
+     },
+     {
+      "nom": "Souffle de feu",
+      "texte": "Le dragon exhale des flammes sur une ligne de 6 mètres de long et de 1,50 mètre de large. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Dextérité DD 11, subissant 14 (4d6) dégâts de feu en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
+      "dd": 11,
+      "sauvegarde": "DEX",
+      "moitie": true,
+      "degats": "4d6",
+      "type": "feu"
+     },
+     {
+      "nom": "Souffle de sommeil",
+      "texte": "Le dragon exhale un gaz soporifique dans un cône de 4,50 mètres. Chaque créature dans cette zone doit réussir un jet de sauvegarde de Constitution DD 11 ou tomber inconsciente pendant 1 minute. Cet effet prend fin pour une créature si elle subit des dégâts ou si quelqu'un utilise son action pour la réveiller.",
+      "dd": 11,
+      "sauvegarde": "CON",
+      "moitie": false
+     }
+    ],
+    "origine": "aidedd",
+    "immunites": "feu"
+   },
+   {
     "id": "dragon_d_airain_jeune",
-    "nom": "Dragon d ' airain , jeune",
+    "nom": "Dragon d'airain, jeune",
     "taille": "G",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -5674,7 +5738,7 @@
    },
    {
     "id": "dragon_d_argent_adulte",
-    "nom": "Dragon d ' argent , adulte",
+    "nom": "Dragon d'argent, adulte",
     "taille": "TG",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -5797,7 +5861,7 @@
    },
    {
     "id": "dragon_d_argent_ancien",
-    "nom": "Dragon d ' argent , ancien",
+    "nom": "Dragon d'argent, ancien",
     "taille": "Gig",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -5919,8 +5983,72 @@
     }
    },
    {
+    "id": "dragon_d_argent_dragonnet",
+    "nom": "Dragon d'argent, dragonnet",
+    "taille": "M",
+    "type": "Dragon (métallique)",
+    "alignement": "loyal bon",
+    "ca": 17,
+    "ca_note": "armure naturelle",
+    "pv": "6d8+18",
+    "pv_moy": 45,
+    "vitesse": "9 m, vol 18 m",
+    "stats": [
+     19,
+     10,
+     17,
+     12,
+     11,
+     15
+    ],
+    "fp": "2",
+    "xp": 450,
+    "sauvegardes": {
+     "DEX": 2,
+     "CON": 5,
+     "SAG": 2,
+     "CHA": 4
+    },
+    "competences": "Discrétion +2, Perception +4",
+    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
+    "langues": "draconique",
+    "traits": [],
+    "actions": [
+     {
+      "nom": "Morsure",
+      "texte": "",
+      "toucher": 6,
+      "portee": "corps à corps allonge 1,5 m",
+      "degats": "1d10+4",
+      "type": "perforant"
+     },
+     {
+      "nom": "Souffle de combat (Recharge 5-6)",
+      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
+     },
+     {
+      "nom": "Souffle de froid",
+      "texte": "Le dragon crache une tempête de glace dans un cône de 4,50 mètres. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Constitution DD 13, subissant 18 (4d8) dégâts de froid en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
+      "dd": 13,
+      "sauvegarde": "CON",
+      "moitie": true,
+      "degats": "4d8",
+      "type": "froid"
+     },
+     {
+      "nom": "Souffle paralysant",
+      "texte": "Le dragon exhale un gaz paralysant dans un cône de 4,50 mètres. Chaque créature présente dans la zone doit réussir un jet de sauvegarde de Constitution DD 13 ou être paralysée pendant 1 minute. Une créature peut retenter son jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite à ce nouveau jet de sauvegarde.",
+      "dd": 13,
+      "sauvegarde": "CON",
+      "moitie": false
+     }
+    ],
+    "origine": "aidedd",
+    "immunites": "froid"
+   },
+   {
     "id": "dragon_d_argent_jeune",
-    "nom": "Dragon d ' argent , jeune",
+    "nom": "Dragon d'argent, jeune",
     "taille": "G",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -5996,7 +6124,7 @@
    },
    {
     "id": "dragon_d_or_adulte",
-    "nom": "Dragon d ' or , adulte",
+    "nom": "Dragon d'or, adulte",
     "taille": "TG",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6123,7 +6251,7 @@
    },
    {
     "id": "dragon_d_or_ancien",
-    "nom": "Dragon d ' or , ancien",
+    "nom": "Dragon d'or, ancien",
     "taille": "Gig",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6250,7 +6378,7 @@
    },
    {
     "id": "dragon_d_or_dragonnet",
-    "nom": "Dragon d ' or , dragonnet",
+    "nom": "Dragon d'or, dragonnet",
     "taille": "M",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6319,7 +6447,7 @@
    },
    {
     "id": "dragon_d_or_jeune",
-    "nom": "Dragon d ' or , jeune",
+    "nom": "Dragon d'or, jeune",
     "taille": "G",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6399,136 +6527,8 @@
     "immunites": "feu"
    },
    {
-    "id": "dragon_d_airain_dragonnet",
-    "nom": "Dragon d'airain, dragonnet",
-    "taille": "M",
-    "type": "Dragon (métallique)",
-    "alignement": "chaotique bon",
-    "ca": 16,
-    "ca_note": "armure naturelle",
-    "pv": "3d8+3",
-    "pv_moy": 16,
-    "vitesse": "9 m, creusement 4,50 m, vol 18 m",
-    "stats": [
-     15,
-     10,
-     13,
-     10,
-     11,
-     13
-    ],
-    "fp": "1",
-    "xp": 200,
-    "sauvegardes": {
-     "DEX": 2,
-     "CON": 3,
-     "SAG": 2,
-     "CHA": 3
-    },
-    "competences": "Discrétion +2, Perception +4",
-    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
-    "langues": "draconique",
-    "traits": [],
-    "actions": [
-     {
-      "nom": "Morsure",
-      "texte": "",
-      "toucher": 4,
-      "portee": "corps à corps allonge 1,5 m",
-      "degats": "1d10+2",
-      "type": "perforant"
-     },
-     {
-      "nom": "Souffle de combat (Recharge 5-6)",
-      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
-     },
-     {
-      "nom": "Souffle de feu",
-      "texte": "Le dragon exhale des flammes sur une ligne de 6 mètres de long et de 1,50 mètre de large. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Dextérité DD 11, subissant 14 (4d6) dégâts de feu en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
-      "dd": 11,
-      "sauvegarde": "DEX",
-      "moitie": true,
-      "degats": "4d6",
-      "type": "feu"
-     },
-     {
-      "nom": "Souffle de sommeil",
-      "texte": "Le dragon exhale un gaz soporifique dans un cône de 4,50 mètres. Chaque créature dans cette zone doit réussir un jet de sauvegarde de Constitution DD 11 ou tomber inconsciente pendant 1 minute. Cet effet prend fin pour une créature si elle subit des dégâts ou si quelqu'un utilise son action pour la réveiller.",
-      "dd": 11,
-      "sauvegarde": "CON",
-      "moitie": false
-     }
-    ],
-    "origine": "aidedd",
-    "immunites": "feu"
-   },
-   {
-    "id": "dragon_d_argent_dragonnet",
-    "nom": "Dragon d'argent, dragonnet",
-    "taille": "M",
-    "type": "Dragon (métallique)",
-    "alignement": "loyal bon",
-    "ca": 17,
-    "ca_note": "armure naturelle",
-    "pv": "6d8+18",
-    "pv_moy": 45,
-    "vitesse": "9 m, vol 18 m",
-    "stats": [
-     19,
-     10,
-     17,
-     12,
-     11,
-     15
-    ],
-    "fp": "2",
-    "xp": 450,
-    "sauvegardes": {
-     "DEX": 2,
-     "CON": 5,
-     "SAG": 2,
-     "CHA": 4
-    },
-    "competences": "Discrétion +2, Perception +4",
-    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
-    "langues": "draconique",
-    "traits": [],
-    "actions": [
-     {
-      "nom": "Morsure",
-      "texte": "",
-      "toucher": 6,
-      "portee": "corps à corps allonge 1,5 m",
-      "degats": "1d10+4",
-      "type": "perforant"
-     },
-     {
-      "nom": "Souffle de combat (Recharge 5-6)",
-      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
-     },
-     {
-      "nom": "Souffle de froid",
-      "texte": "Le dragon crache une tempête de glace dans un cône de 4,50 mètres. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Constitution DD 13, subissant 18 (4d8) dégâts de froid en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
-      "dd": 13,
-      "sauvegarde": "CON",
-      "moitie": true,
-      "degats": "4d8",
-      "type": "froid"
-     },
-     {
-      "nom": "Souffle paralysant",
-      "texte": "Le dragon exhale un gaz paralysant dans un cône de 4,50 mètres. Chaque créature présente dans la zone doit réussir un jet de sauvegarde de Constitution DD 13 ou être paralysée pendant 1 minute. Une créature peut retenter son jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite à ce nouveau jet de sauvegarde.",
-      "dd": 13,
-      "sauvegarde": "CON",
-      "moitie": false
-     }
-    ],
-    "origine": "aidedd",
-    "immunites": "froid"
-   },
-   {
     "id": "dragon_de_bronze_adulte",
-    "nom": "Dragon de bronze , adulte",
+    "nom": "Dragon de bronze, adulte",
     "taille": "TG",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6655,7 +6655,7 @@
    },
    {
     "id": "dragon_de_bronze_ancien",
-    "nom": "Dragon de bronze , ancien",
+    "nom": "Dragon de bronze, ancien",
     "taille": "Gig",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6782,7 +6782,7 @@
    },
    {
     "id": "dragon_de_bronze_dragonnet",
-    "nom": "Dragon de bronze , dragonnet",
+    "nom": "Dragon de bronze, dragonnet",
     "taille": "M",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6851,7 +6851,7 @@
    },
    {
     "id": "dragon_de_bronze_jeune",
-    "nom": "Dragon de bronze , jeune",
+    "nom": "Dragon de bronze, jeune",
     "taille": "G",
     "type": "Dragon (métallique)",
     "alignement": "loyal bon",
@@ -6932,7 +6932,7 @@
    },
    {
     "id": "dragon_de_cuivre_adulte",
-    "nom": "Dragon de cuivre , adulte",
+    "nom": "Dragon de cuivre, adulte",
     "taille": "TG",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -7051,7 +7051,7 @@
    },
    {
     "id": "dragon_de_cuivre_ancien",
-    "nom": "Dragon de cuivre , ancien",
+    "nom": "Dragon de cuivre, ancien",
     "taille": "Gig",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -7173,8 +7173,72 @@
     }
    },
    {
+    "id": "dragon_de_cuivre_dragonnet",
+    "nom": "Dragon de cuivre, dragonnet",
+    "taille": "M",
+    "type": "Dragon (métallique)",
+    "alignement": "chaotique bon",
+    "ca": 16,
+    "ca_note": "armure naturelle",
+    "pv": "4d8+4",
+    "pv_moy": 22,
+    "vitesse": "9 m, escalade 9 m, vol 18 m",
+    "stats": [
+     15,
+     12,
+     13,
+     14,
+     11,
+     13
+    ],
+    "fp": "1",
+    "xp": 200,
+    "sauvegardes": {
+     "DEX": 3,
+     "CON": 3,
+     "SAG": 2,
+     "CHA": 3
+    },
+    "competences": "Discrétion +3, Perception +4",
+    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
+    "langues": "draconique",
+    "traits": [],
+    "actions": [
+     {
+      "nom": "Morsure",
+      "texte": "",
+      "toucher": 4,
+      "portee": "corps à corps allonge 1,5 m",
+      "degats": "1d10+2",
+      "type": "perforant"
+     },
+     {
+      "nom": "Souffle de combat (Recharge 5-6)",
+      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
+     },
+     {
+      "nom": "Souffle d'acide",
+      "texte": "Le dragon crache un jet d'acide une ligne de 6 mètres de long et de 1,50 mètre de large. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Dextérité DD 11, subissant 18 (4d8) dégâts d'acide en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
+      "dd": 11,
+      "sauvegarde": "DEX",
+      "moitie": true,
+      "degats": "4d8",
+      "type": "acide"
+     },
+     {
+      "nom": "Souffle de ralentissement",
+      "texte": "Le dragon exhale un gaz dans un cône de 4,50 mètres. Chaque créature dans cette zone doit effectuer un jet de sauvegarde de Constitution DD 11. En cas d'échec, la créature ne peut plus utiliser de réaction, sa vitesse est réduite de moitié, et elle ne peut plus faire qu'une seule attaque par tour. De plus, la créature ne peut utiliser qu'une action ou une action bonus, mais pas les deux, pendant son tour. Cet effet reste effectif pendant 1 minute. La créature peut retenter ce jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite à ce nouveau jet de sauvegarde.",
+      "dd": 11,
+      "sauvegarde": "CON",
+      "moitie": true
+     }
+    ],
+    "origine": "aidedd",
+    "immunites": "acide"
+   },
+   {
     "id": "dragon_de_cuivre_jeune",
-    "nom": "Dragon de cuivre , jeune",
+    "nom": "Dragon de cuivre, jeune",
     "taille": "G",
     "type": "Dragon (métallique)",
     "alignement": "chaotique bon",
@@ -7249,72 +7313,8 @@
     "immunites": "acide"
    },
    {
-    "id": "dragon_de_cuivre_dragonnet",
-    "nom": "Dragon de cuivre, dragonnet",
-    "taille": "M",
-    "type": "Dragon (métallique)",
-    "alignement": "chaotique bon",
-    "ca": 16,
-    "ca_note": "armure naturelle",
-    "pv": "4d8+4",
-    "pv_moy": 22,
-    "vitesse": "9 m, escalade 9 m, vol 18 m",
-    "stats": [
-     15,
-     12,
-     13,
-     14,
-     11,
-     13
-    ],
-    "fp": "1",
-    "xp": 200,
-    "sauvegardes": {
-     "DEX": 3,
-     "CON": 3,
-     "SAG": 2,
-     "CHA": 3
-    },
-    "competences": "Discrétion +3, Perception +4",
-    "sens": "vision aveugle 3 m, vision dans le noir 18 m, Perception passive 14",
-    "langues": "draconique",
-    "traits": [],
-    "actions": [
-     {
-      "nom": "Morsure",
-      "texte": "",
-      "toucher": 4,
-      "portee": "corps à corps allonge 1,5 m",
-      "degats": "1d10+2",
-      "type": "perforant"
-     },
-     {
-      "nom": "Souffle de combat (Recharge 5-6)",
-      "texte": "Le dragon utilise l'un des souffles de combat présentés ci-dessous."
-     },
-     {
-      "nom": "Souffle d'acide",
-      "texte": "Le dragon crache un jet d'acide une ligne de 6 mètres de long et de 1,50 mètre de large. Chaque créature présente dans la zone doit réaliser un jet de sauvegarde de Dextérité DD 11, subissant 18 (4d8) dégâts d'acide en cas d'échec, ou la moitié de ces dégâts en cas de réussite.",
-      "dd": 11,
-      "sauvegarde": "DEX",
-      "moitie": true,
-      "degats": "4d8",
-      "type": "acide"
-     },
-     {
-      "nom": "Souffle de ralentissement",
-      "texte": "Le dragon exhale un gaz dans un cône de 4,50 mètres. Chaque créature dans cette zone doit effectuer un jet de sauvegarde de Constitution DD 11. En cas d'échec, la créature ne peut plus utiliser de réaction, sa vitesse est réduite de moitié, et elle ne peut plus faire qu'une seule attaque par tour. De plus, la créature ne peut utiliser qu'une action ou une action bonus, mais pas les deux, pendant son tour. Cet effet reste effectif pendant 1 minute. La créature peut retenter ce jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite à ce nouveau jet de sauvegarde.",
-      "dd": 11,
-      "sauvegarde": "CON",
-      "moitie": true
-     }
-    ],
-    "origine": "aidedd",
-    "immunites": "acide"
-   },
-   {
     "id": "dragon_noir_adulte",
-    "nom": "Dragon noir , adulte",
+    "nom": "Dragon noir, adulte",
     "taille": "TG",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7426,7 +7426,7 @@
    },
    {
     "id": "dragon_noir_ancien",
-    "nom": "Dragon noir , ancien",
+    "nom": "Dragon noir, ancien",
     "taille": "Gig",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7538,7 +7538,7 @@
    },
    {
     "id": "dragon_noir_dragonnet",
-    "nom": "Dragon noir , dragonnet",
+    "nom": "Dragon noir, dragonnet",
     "taille": "M",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7596,7 +7596,7 @@
    },
    {
     "id": "dragon_noir_jeune",
-    "nom": "Dragon noir , jeune",
+    "nom": "Dragon noir, jeune",
     "taille": "G",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7666,7 +7666,7 @@
    },
    {
     "id": "dragon_rouge_adulte",
-    "nom": "Dragon rouge , adulte",
+    "nom": "Dragon rouge, adulte",
     "taille": "TG",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7775,7 +7775,7 @@
    },
    {
     "id": "dragon_rouge_ancien",
-    "nom": "Dragon rouge , ancien",
+    "nom": "Dragon rouge, ancien",
     "taille": "Gig",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7884,7 +7884,7 @@
    },
    {
     "id": "dragon_rouge_dragonnet",
-    "nom": "Dragon rouge , dragonnet",
+    "nom": "Dragon rouge, dragonnet",
     "taille": "M",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -7937,7 +7937,7 @@
    },
    {
     "id": "dragon_rouge_jeune",
-    "nom": "Dragon rouge , jeune",
+    "nom": "Dragon rouge, jeune",
     "taille": "G",
     "type": "Dragon (chromatique)",
     "alignement": "chaotique mauvais",
@@ -8002,7 +8002,7 @@
    },
    {
     "id": "dragon_vert_adulte",
-    "nom": "Dragon vert , adulte",
+    "nom": "Dragon vert, adulte",
     "taille": "TG",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -8115,7 +8115,7 @@
    },
    {
     "id": "dragon_vert_ancien",
-    "nom": "Dragon vert , ancien",
+    "nom": "Dragon vert, ancien",
     "taille": "Gig",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -8228,7 +8228,7 @@
    },
    {
     "id": "dragon_vert_dragonnet",
-    "nom": "Dragon vert , dragonnet",
+    "nom": "Dragon vert, dragonnet",
     "taille": "M",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -8287,7 +8287,7 @@
    },
    {
     "id": "dragon_vert_jeune",
-    "nom": "Dragon vert , jeune",
+    "nom": "Dragon vert, jeune",
     "taille": "G",
     "type": "Dragon (chromatique)",
     "alignement": "loyal mauvais",
@@ -9004,7 +9004,7 @@
    },
    {
     "id": "elementaire_de_l_air",
-    "nom": "Élémentaire de l ' air",
+    "nom": "Élémentaire de l'air",
     "taille": "G",
     "type": "Élémentaire",
     "alignement": "neutre",
@@ -9064,7 +9064,7 @@
    },
    {
     "id": "elementaire_de_l_eau",
-    "nom": "Élémentaire de l ' eau",
+    "nom": "Élémentaire de l'eau",
     "taille": "G",
     "type": "Élémentaire",
     "alignement": "neutre",
@@ -10998,7 +10998,7 @@
    },
    {
     "id": "golem_d_argile",
-    "nom": "Golem d ' argile",
+    "nom": "Golem d'argile",
     "taille": "G",
     "type": "Artificiel",
     "alignement": "sans alignement",
@@ -15394,7 +15394,7 @@
    },
    {
     "id": "nuee_d_insectes",
-    "nom": "Nuée d ' insectes",
+    "nom": "Nuée d'insectes",
     "taille": "M",
     "type": "Nuée de bêtes TP",
     "alignement": "sans alignement",

@@ -42,7 +42,9 @@ def slug(name: str) -> str:
 
 
 def clean_name(name: str) -> str:
-    return re.sub(r"\s+-\s+", "-", (name or "").strip())
+    """« Gobelin - chef » -> « Gobelin-chef », « Dragon d ' or , adulte » -> « Dragon d'or, adulte »."""
+    name = re.sub(r"\s+-\s+", "-", (name or "").strip())
+    return re.sub(r"\s+,", ",", re.sub(r"\s*'\s*", "'", name))
 
 
 def avg_hp(formula: str) -> int:
