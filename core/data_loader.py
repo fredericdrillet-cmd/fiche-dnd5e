@@ -451,7 +451,7 @@ UNOFFICIAL_NOTE = "Sous-classe non officielle (création de la communauté)."
 
 
 # fichiers de data/ qui ne sont pas des données de règles (lus ailleurs)
-NOT_RULES_DATA = {"action_icons.json"}
+NOT_RULES_DATA = {"action_icons.json", "bestiaire_mj.json"}   # bestiaire du MJ : lu par l'interface web
 
 
 class Database:

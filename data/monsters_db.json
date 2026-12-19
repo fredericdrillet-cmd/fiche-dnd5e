@@ -3688,5 +3688,293 @@
             "A|Bec. +4, 1,50 m, 2d4+2 perforants",
             "A|Serres. +5, 1,50 m, 2d6+2 tranchants"
         ]
+    },
+    {
+        "nom": "Allosaure",
+        "description_type": "Bête de taille G, sans alignement",
+        "classe_d_armure": "13 (armure naturelle)",
+        "points_de_vie": "51 (6d10 + 18)",
+        "vitesse": "18 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 19,
+                "mod": "+4"
+            },
+            "DEX": {
+                "score": 13,
+                "mod": "+1"
+            },
+            "CON": {
+                "score": 17,
+                "mod": "+3"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 12,
+                "mod": "+1"
+            },
+            "CHA": {
+                "score": 5,
+                "mod": "-3"
+            }
+        },
+        "competences": "Perception +5",
+        "sens": "Perception passive 15",
+        "langues": "—",
+        "puissance": "2 (450 PX)",
+        "traits_et_attaques": [
+            "Bond agressif.",
+            "A|Griffes. +6, 1,50 m, 1d8+4 tranchants",
+            "A|Morsure. +6, 1,50 m, 2d10+4 perforants"
+        ]
+    },
+    {
+        "nom": "Ankylosaure",
+        "description_type": "Bête de taille TG, sans alignement",
+        "classe_d_armure": "15 (armure naturelle)",
+        "points_de_vie": "68 (8d12 + 16)",
+        "vitesse": "9 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 19,
+                "mod": "+4"
+            },
+            "DEX": {
+                "score": 11,
+                "mod": "+0"
+            },
+            "CON": {
+                "score": 15,
+                "mod": "+2"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 12,
+                "mod": "+1"
+            },
+            "CHA": {
+                "score": 5,
+                "mod": "-3"
+            }
+        },
+        "competences": "",
+        "sens": "Perception passive 11",
+        "langues": "—",
+        "puissance": "3 (700 PX)",
+        "traits_et_attaques": [
+            "A|Queue. +7, 3 m, 4d6+4 contondants"
+        ]
+    },
+    {
+        "nom": "Plésiosaure",
+        "description_type": "Bête de taille G, sans alignement",
+        "classe_d_armure": "13 (armure naturelle)",
+        "points_de_vie": "68 (8d10 + 24)",
+        "vitesse": "6 m, nage 12 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 18,
+                "mod": "+4"
+            },
+            "DEX": {
+                "score": 15,
+                "mod": "+2"
+            },
+            "CON": {
+                "score": 16,
+                "mod": "+3"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 12,
+                "mod": "+1"
+            },
+            "CHA": {
+                "score": 5,
+                "mod": "-3"
+            }
+        },
+        "competences": "Discrétion +4, Perception +3",
+        "sens": "Perception passive 13",
+        "langues": "—",
+        "puissance": "2 (450 PX)",
+        "traits_et_attaques": [
+            "Apnée.",
+            "A|Morsure. +6, 3 m, 3d6+4 perforants"
+        ]
+    },
+    {
+        "nom": "Ptéranodon",
+        "description_type": "Bête de taille M, sans alignement",
+        "classe_d_armure": "13 (armure naturelle)",
+        "points_de_vie": "13 (3d8)",
+        "vitesse": "3 m, vol 18 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 12,
+                "mod": "+1"
+            },
+            "DEX": {
+                "score": 15,
+                "mod": "+2"
+            },
+            "CON": {
+                "score": 10,
+                "mod": "+0"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 9,
+                "mod": "-1"
+            },
+            "CHA": {
+                "score": 5,
+                "mod": "-3"
+            }
+        },
+        "competences": "Perception +1",
+        "sens": "Perception passive 11",
+        "langues": "—",
+        "puissance": "1/4 (50 PX)",
+        "traits_et_attaques": [
+            "Repli aérien.",
+            "A|Morsure. +3, 1,50 m, 2d4+1 perforants"
+        ]
+    },
+    {
+        "nom": "Strige",
+        "description_type": "Bête de taille TP, sans alignement",
+        "classe_d_armure": "14 (armure naturelle)",
+        "points_de_vie": "2 (1d4)",
+        "vitesse": "3 m, vol 12 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 4,
+                "mod": "-3"
+            },
+            "DEX": {
+                "score": 16,
+                "mod": "+3"
+            },
+            "CON": {
+                "score": 11,
+                "mod": "+0"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 8,
+                "mod": "-1"
+            },
+            "CHA": {
+                "score": 6,
+                "mod": "-2"
+            }
+        },
+        "competences": "",
+        "sens": "vision dans le noir 18 m, Perception passive 9",
+        "langues": "—",
+        "puissance": "1/8 (25 PX)",
+        "traits_et_attaques": [
+            "A|Absorption de sang. +5, 1,50 m, 1d4+3 perforants"
+        ]
+    },
+    {
+        "nom": "Tricératops",
+        "description_type": "Bête de taille TG, sans alignement",
+        "classe_d_armure": "13 (armure naturelle)",
+        "points_de_vie": "95 (10d12 + 30)",
+        "vitesse": "15 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 22,
+                "mod": "+6"
+            },
+            "DEX": {
+                "score": 9,
+                "mod": "-1"
+            },
+            "CON": {
+                "score": 17,
+                "mod": "+3"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 11,
+                "mod": "+0"
+            },
+            "CHA": {
+                "score": 5,
+                "mod": "-3"
+            }
+        },
+        "competences": "",
+        "sens": "Perception passive 10",
+        "langues": "—",
+        "puissance": "5 (1800 PX)",
+        "traits_et_attaques": [
+            "Charge écrasante.",
+            "A|Corne. +9, 1,50 m, 4d8+6 perforants",
+            "A|Piétinement. +9, 1,50 m, 3d10+6 contondants"
+        ]
+    },
+    {
+        "nom": "Tyrannosaure",
+        "description_type": "Bête de taille TG, sans alignement",
+        "classe_d_armure": "13 (armure naturelle)",
+        "points_de_vie": "136 (13d12 + 52)",
+        "vitesse": "15 m",
+        "caracteristiques": {
+            "FOR": {
+                "score": 25,
+                "mod": "+7"
+            },
+            "DEX": {
+                "score": 10,
+                "mod": "+0"
+            },
+            "CON": {
+                "score": 19,
+                "mod": "+4"
+            },
+            "INT": {
+                "score": 2,
+                "mod": "-4"
+            },
+            "SAG": {
+                "score": 12,
+                "mod": "+1"
+            },
+            "CHA": {
+                "score": 9,
+                "mod": "-1"
+            }
+        },
+        "competences": "Perception +4",
+        "sens": "Perception passive 14",
+        "langues": "—",
+        "puissance": "8 (3900 PX)",
+        "traits_et_attaques": [
+            "A|Attaques multiples.",
+            "A|Morsure. +10, 3 m, 4d12+7 perforants",
+            "A|Queue. +10, 3 m, 3d8+7 contondants"
+        ]
     }
 ]
