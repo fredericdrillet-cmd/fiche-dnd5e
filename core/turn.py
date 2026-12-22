@@ -721,11 +721,14 @@ class TurnMixin:
         return counts
 
     # ------------------------------------------------------------------ utilisation d'une tuile
-    def reckless_weapon_tile(self) -> str:
+    def reckless_weapon_tile(self, acts: Optional[list] = None) -> str:
         """v55 : tuile d'arme de l'Attaque téméraire : la première arme de corps à corps équipée disponible (pas un
-        lancer), sinon les mains nues ; "" si aucune attaque n'est possible (action déjà dépensée…)."""
-        with self.batch():                               # lecture seule
-            tiles = {t["id"]: t for t in self.turn_actions()}
+        lancer), sinon les mains nues ; "" si aucune attaque n'est possible (action déjà dépensée…).
+        `acts` : la liste des tuiles déjà calculée (personnage inchangé depuis)."""
+        if acts is None:
+            with self.batch():                           # lecture seule
+                acts = self.turn_actions()
+        tiles = {t["id"]: t for t in acts}
         for i, slot in enumerate(self.ch.armes_cac):
             tid = "arme:armes_cac:{}".format(i)
             if slot.get("nom") in self.db.weapons and not self.is_ranged_attack(slot) and \
@@ -736,11 +739,13 @@ class TurnMixin:
     def _reckless_attack(self, res: dict) -> None:
         """v55 (demande utilisateur) : l'Attaque téméraire lance aussitôt l'attaque au corps à corps avec l'arme
         équipée, avec l'avantage de l'état ; sans attaque possible, seul l'état est appliqué."""
-        tid = self.reckless_weapon_tile()
+        with self.batch():                               # lecture seule, servie aussi à l'attaque (vitesse)
+            acts = self.turn_actions()
+        tid = self.reckless_weapon_tile(acts)
         if not tid:
             res["message"] += " Aucune attaque au corps à corps disponible ce tour : l'avantage s'appliquera."
             return
-        sub = self.use_turn_action(tid)
+        sub = self.use_turn_action(tid, acts=acts)
         if sub["ok"] and sub.get("attaque") is not None:
             sub["attaque"].title = "Attaque téméraire — " + sub["attaque"].title.split("Attaque — ", 1)[-1]
             res.update(attaque=sub["attaque"], degats=sub.get("degats"), slot=sub.get("slot"),
@@ -757,10 +762,11 @@ class TurnMixin:
 
     SURGE_PENDING = "sursaut:action"                     # v55 : action supplémentaire du Sursaut d'activité
 
-    def use_turn_action(self, tile_id: str, count: int = 0) -> dict:
+    def use_turn_action(self, tile_id: str, count: int = 0, acts: Optional[list] = None) -> dict:
         """Dépense l'économie d'action et renvoie ce qu'il faut animer :
-        {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin, sort (nom à lancer via l'onglet Magie)}."""
-        res = self._use_turn_action(tile_id, count)
+        {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin, sort (nom à lancer via l'onglet Magie)}.
+        `acts` : la liste `turn_actions()` déjà calculée pour ce personnage tel quel (évite de la recalculer)."""
+        res = self._use_turn_action(tile_id, count, acts)
         if res.get("ok"):
             if tile_id == "classe:sursaut":              # v55 : l'action supplémentaire (demande utilisateur)
                 if self.SURGE_PENDING not in self.ch.tour_utilises:
@@ -855,8 +861,8 @@ class TurnMixin:
             self.spend_economy(t["type"])
         return out
 
-    def _use_turn_action(self, tile_id: str, count: int = 0) -> dict:
-        t = next((x for x in self.turn_actions() if x["id"] == tile_id), None)
+    def _use_turn_action(self, tile_id: str, count: int = 0, acts: Optional[list] = None) -> dict:
+        t = next((x for x in (self.turn_actions() if acts is None else acts) if x["id"] == tile_id), None)
         res = {"ok": False, "message": "", "attaque": None, "degats": None, "soin": False, "sort": ""}
         if t is None:
             res["message"] = "Action indisponible."
@@ -865,6 +871,13 @@ class TurnMixin:
             res["message"] = "{} : {}".format(t["nom"], t["raison"])
             return res
         kind, ref = t["type"], t["ref"]
+        cact, cflags = {"id": ""}, (False, False, False, False)
+        if tile_id.startswith("classe:"):                 # lecture seule, une fois (vitesse du site web)
+            with self.batch():
+                cact = next((a for a in self.class_actions() if a["id"] == ref.get("action")), {"id": ""})
+                cflags = (bool(self.after_roll_tile(cact)), bool(self.rider_tile_explains(cact)),
+                          bool(self.defense_tile(cact)),
+                          bool(self.ally_damage(tile_id)) and getattr(self, "tile_damage", None) is None)
         if tile_id.startswith("arme:main_secondaire"):   # combat à deux armes : action bonus, d20 distinct
             slot = self.off_hand_slot()
             nick = self.nick_available(slot)
@@ -959,19 +972,16 @@ class TurnMixin:
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
         elif tile_id == "classe:imposition":             # points et cible demandés par l'interface
             res.update(ok=False, imposition=True, message="Imposition des mains : choisissez les points et la cible.")
-        elif tile_id.startswith("classe:") and self.after_roll_tile(
-                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+        elif tile_id.startswith("classe:") and cflags[0]:
             res.update(ok=False, apres_jet=True, message="{} s'utilise après le jet : bouton « {} » dans la "
                        "fenêtre de dés (l'utilisation est décomptée à ce moment-là).".format(t["nom"], t["nom"]))
-        elif tile_id.startswith("classe:") and self.rider_tile_explains(
-                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+        elif tile_id.startswith("classe:") and cflags[1]:
             res.update(ok=False, au_toucher=True, message="{} s'active quand une attaque touche : cochez-la dans « L'attaque "
                        "touche-t-elle ? » (l'utilisation est décomptée à ce moment-là).".format(t["nom"]))
-        elif tile_id.startswith("classe:") and self.defense_tile(
-                next((a for a in self.class_actions() if a["id"] == ref["action"]), {"id": ""})):
+        elif tile_id.startswith("classe:") and cflags[2]:
             res.update(ok=False, defense=True, message="{} s'utilise quand on vous attaque : bouton dans « 🛡 On "
                        "m'attaque ! » (la réaction est décomptée à ce moment-là).".format(t["nom"]))
-        elif tile_id.startswith("classe:") and self.ally_damage(tile_id) and getattr(self, "tile_damage", None) is None:
+        elif tile_id.startswith("classe:") and cflags[3]:
             res["message"] = "{} : indiquez les dégâts que subit la créature.".format(t["nom"])
         elif tile_id == "classe:cap:protection_projetee" and not self.ward()["pv"]:
             res["message"] = "Protection projetée : votre Égide arcanique n'a plus de PV."
@@ -979,7 +989,7 @@ class TurnMixin:
             res["message"] = "Frappe éclair : seulement pendant l'action Attaquer (renoncez à l'avantage d'une attaque)."
         elif tile_id.startswith("classe:"):
             choice, self.tile_choice = getattr(self, "tile_choice", "") or "", ""
-            act = next((x for x in self.class_actions() if x["id"] == ref["action"]), {})
+            act = cact if cact.get("id") else {}
             spells = act.get("sorts_libres")
             if spells is not None:                       # v55 : capacité qui lance un sort
                 spell = choice if choice in spells else spells[0] if len(spells) == 1 else ""
@@ -1112,7 +1122,8 @@ class TurnMixin:
             res.update(ok=True, potion=True, message="Boire une potion : action bonus.")
         elif tile_id.startswith("commune:"):
             cid = tile_id.split(":", 1)[1]
-            effect = next((c[4] for c in self.common_actions() if c[0] == cid), "")
+            with self.batch():                           # lecture seule (vitesse : DD de lutte par action)
+                effect = next((c[4] for c in self.common_actions() if c[0] == cid), "")
             tests = self.common_action_tests(cid)
             if cid in ("saisir", "bousculer"):           # remplace une attaque de l'action Attaquer
                 self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
