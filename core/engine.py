@@ -2534,6 +2534,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         where : « combat » (Rage, Ki) ou « magie » (points de sorcellerie). Seules les ressources réellement
         possédées (classe, niveau, don de métamagie) sont retournées.
         """
+        if where and self._memo is not None:              # web : un seul calcul complet par lot, puis filtré
+            return [t for t in self.resource_trackers() if t["where"] == where]
         out = []
         barb = self.class_level("Barbare")
         if barb:

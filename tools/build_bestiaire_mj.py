@@ -44,6 +44,10 @@ def slug(name: str) -> str:
 def clean_name(name: str) -> str:
     """« Gobelin - chef » -> « Gobelin-chef », « Dragon d ' or , adulte » -> « Dragon d'or, adulte »."""
     name = re.sub(r"\s+-\s+", "-", (name or "").strip())
+    whole = re.fullmatch(r"\(\s*(.*?)\s*\)", name)       # « ( svirfnebelin ) » -> « Svirfnebelin »
+    if whole:
+        name = whole.group(1)
+        name = name[:1].upper() + name[1:]
     return re.sub(r"\s+,", ",", re.sub(r"\s*'\s*", "'", name))
 
 

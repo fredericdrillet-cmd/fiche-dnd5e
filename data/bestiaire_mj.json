@@ -4,65 +4,6 @@
   "nombre": 339,
   "monstres": [
    {
-    "id": "svirfnebelin",
-    "nom": "( svirfnebelin )",
-    "taille": "P",
-    "type": "Humanoïde (gnome)",
-    "alignement": "neutre bon",
-    "ca": 15,
-    "ca_note": "chemise de mailles",
-    "pv": "3d6+6",
-    "pv_moy": 16,
-    "vitesse": "6 m",
-    "stats": [
-     15,
-     14,
-     14,
-     12,
-     10,
-     9
-    ],
-    "fp": "1/2",
-    "xp": 100,
-    "sauvegardes": {},
-    "competences": "Discrétion +4, Investigation +3, Perception +2",
-    "sens": "vision dans le noir 36 m, Perception passive 12",
-    "langues": "gnome, terreux, commun des profondeurs",
-    "traits": [
-     [
-      "Camouflage dans les rochers",
-      "Le gnome a un avantage aux jets de Dextérité (Discrétion) effectués pour se cacher sur un terrain rocailleux."
-     ],
-     [
-      "Ruse de gnome",
-      "Le gnome a un avantage aux jets de sauvegarde d'Intelligence, de Sagesse et de Charisme contre la magie."
-     ],
-     [
-      "Incantation innée",
-      "La caractéristique d'incantation innée du gnome est l'Intelligence (jet de sauvegarde contre ses sorts DD 11). Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : antidétection (personnel uniquement) 1/jour chacun : cécité/surdité, flou, déguisement"
-     ]
-    ],
-    "actions": [
-     {
-      "nom": "Pic de guerre",
-      "texte": "",
-      "toucher": 4,
-      "portee": "corps à corps allonge 1,5 m",
-      "degats": "1d8+2",
-      "type": "perforant"
-     },
-     {
-      "nom": "Dard empoisonné",
-      "texte": "Et la cible doit réussir un jet de sauvegarde de Constitution DD 12 ou être empoisonnée pendant 1 minute. La cible peut retenter son jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite.",
-      "toucher": 4,
-      "portee": "à distance portée 9/36 m",
-      "degats": "1d4+2",
-      "type": "perforant"
-     }
-    ],
-    "origine": "aidedd"
-   },
-   {
     "id": "aboleth",
     "nom": "Aboleth",
     "taille": "G",
@@ -18717,6 +18658,65 @@
     ],
     "origine": "aidedd",
     "resistances": "froid, feu, foudre, poison ; contondant, perforant et tranchant d'attaques non magiques"
+   },
+   {
+    "id": "svirfnebelin",
+    "nom": "Svirfnebelin",
+    "taille": "P",
+    "type": "Humanoïde (gnome)",
+    "alignement": "neutre bon",
+    "ca": 15,
+    "ca_note": "chemise de mailles",
+    "pv": "3d6+6",
+    "pv_moy": 16,
+    "vitesse": "6 m",
+    "stats": [
+     15,
+     14,
+     14,
+     12,
+     10,
+     9
+    ],
+    "fp": "1/2",
+    "xp": 100,
+    "sauvegardes": {},
+    "competences": "Discrétion +4, Investigation +3, Perception +2",
+    "sens": "vision dans le noir 36 m, Perception passive 12",
+    "langues": "gnome, terreux, commun des profondeurs",
+    "traits": [
+     [
+      "Camouflage dans les rochers",
+      "Le gnome a un avantage aux jets de Dextérité (Discrétion) effectués pour se cacher sur un terrain rocailleux."
+     ],
+     [
+      "Ruse de gnome",
+      "Le gnome a un avantage aux jets de sauvegarde d'Intelligence, de Sagesse et de Charisme contre la magie."
+     ],
+     [
+      "Incantation innée",
+      "La caractéristique d'incantation innée du gnome est l'Intelligence (jet de sauvegarde contre ses sorts DD 11). Il peut lancer les sorts suivants de manière innée, sans avoir besoin de composantes matérielles : À volonté : antidétection (personnel uniquement) 1/jour chacun : cécité/surdité, flou, déguisement"
+     ]
+    ],
+    "actions": [
+     {
+      "nom": "Pic de guerre",
+      "texte": "",
+      "toucher": 4,
+      "portee": "corps à corps allonge 1,5 m",
+      "degats": "1d8+2",
+      "type": "perforant"
+     },
+     {
+      "nom": "Dard empoisonné",
+      "texte": "Et la cible doit réussir un jet de sauvegarde de Constitution DD 12 ou être empoisonnée pendant 1 minute. La cible peut retenter son jet de sauvegarde à la fin de chacun de ses tours, mettant fin à l'effet qui l'affecte en cas de réussite.",
+      "toucher": 4,
+      "portee": "à distance portée 9/36 m",
+      "degats": "1d4+2",
+      "type": "perforant"
+     }
+    ],
+    "origine": "aidedd"
    },
    {
     "id": "sylvanien",

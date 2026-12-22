@@ -15,6 +15,7 @@ de la liste de l'outil (règle 2024 : matières premières à la moitié du prix
 from __future__ import annotations
 
 import math
+import functools
 import re
 from typing import Optional
 
@@ -120,6 +121,11 @@ def instrument_equipment() -> dict:
 
 
 def _key(name: str) -> str:
+    return _key_cached(name) if isinstance(name, str) else re.sub(r"[’']", "'", norm(name or "")).strip()
+
+
+@functools.lru_cache(maxsize=1 << 14)
+def _key_cached(name: str) -> str:                        # web : ≈ 4 000 appels par calcul de fiche (tool_data)
     return re.sub(r"[’']", "'", norm(name or "")).strip()
 
 
