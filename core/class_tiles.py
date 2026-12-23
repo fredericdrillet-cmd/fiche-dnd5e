@@ -158,7 +158,7 @@ TILES = [
     T("forme_etoilee", "Forme étoilée", "✨", "Druide", "astres", 2, "Action bonus",
       "Dépensez une Forme sauvage : Archer (attaque de sort à distance, 1d8 + mod. de Sagesse radiants), Calice "
       "(soins +1d8 + Sag) ou Dragon (10 minimum aux tests d'Int/Sag et JS de concentration).",
-      cout={"ressource": "forme", "n": 1}, degats="1d8+{MOD_SAG}", type_degats="radiant"),
+      cout={"ressource": "forme", "n": 1}, degats={2: "1d8+{MOD_SAG}", 10: "2d8+{MOD_SAG}"}, type_degats="radiant"),
     T("halo_spores", "Halo de spores", "🍄", "Druide", "spores", 2, "Réaction",
       "Une créature entre ou commence son tour à 3 m : JS de Constitution ou dégâts nécrotiques.",
       degats={2: "1d4", 6: "1d6", 10: "1d8", 14: "1d10"}, type_degats="nécrotique", js="SAG",
@@ -194,7 +194,7 @@ TILES = [
       "Dépensez 1+ points de sorcellerie : vol, nage et respiration aquatique, vision des invisibles, ou passage "
       "par les interstices, pendant 10 minutes.", cout=SORC),
     T("retablir_equilibre", "Rétablir l'équilibre", "⚖️", "Ensorceleur", "mecanique", 1, "Réaction",
-      "Une créature à 18 m s'apprête à jouer avec avantage ou désavantage : annulez-le.", uses="MOD:Charisme"),
+      "Une créature à 18 m s'apprête à jouer avec avantage ou désavantage : annulez-le.", uses="BM"),
     T("bastion_loi", "Bastion de la loi", "🛡", "Ensorceleur", "mecanique", 6, "Action",
       "Dépensez 1 à 5 points de sorcellerie : une protection de autant de d8 absorbe les dégâts d'une créature.",
       cout=SORC, degats="1d8"),
@@ -348,7 +348,7 @@ TILES = [
       "Une créature à 1,50 m : JS de Sagesse ou charmée (neutralisée, vitesse 0) jusqu'à la fin de votre prochain "
       "tour.", js="INT", js_carac="Sagesse"),
     T("charme_instinctif", "Charme instinctif", "💫", "Magicien", "enchantement", 6, "Réaction",
-      "Une créature à 9 m vous attaque : JS de Sagesse ou elle vise la créature la plus proche.", uses=1,
+      "Une créature à 9 m vous attaque : JS de Sagesse ou elle vise la créature la plus proche (réussite : immunisée 24 heures).",
       js="INT", js_carac="Sagesse"),
     T("moi_illusoire", "Moi illusoire", "🪞", "Magicien", "illusion", 10, "Réaction",
       "Une créature vous attaque : un double illusoire s'interpose, l'attaque rate automatiquement.", uses=1,
@@ -375,7 +375,7 @@ TILES = [
     T("attraction_magnetique", "Attraction (Gardien parachevé)", "🧲", "Artificier", "armurier", 15, "Réaction",
       "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de 9 m "
       "vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
-      uses="MOD:Intelligence", js="INT", js_carac="Force"),
+      uses="BM", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
       "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 9: "3d8"},
@@ -434,7 +434,7 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "un niveau d'épuisement (appliqué)."),
     T("ajustement_densite", "Ajustement de densité", "⚖️", "Magicien", "graviturgie", 2, "Action",
       "Une créature ou un objet de taille G ou moins à 9 m : poids divisé par deux ou doublé pendant 1 minute "
-      "(concentration).", uses="MOD:Intelligence"),
+      "(concentration)."),
     T("attraction_violente", "Attraction violente", "🌑", "Magicien", "graviturgie", 10, "Réaction",
       "Une créature à 18 m touche avec une attaque d'arme : +1d10 dégâts du type de l'arme (ou dégâts de chute "
       "augmentés).", uses="MOD:Intelligence", degats="1d10"),
@@ -576,6 +576,16 @@ class ClassTilesMixin:
             return 0
         return e["niveau"]
 
+    def _sheet_tiles(self) -> list[dict]:
+        """Tuiles des classes du personnage ; v58 : mécanisme 2024 (TILE_RULES_2024) d'une sous-classe 2024."""
+        from .subclass_2024 import TILE_RULES_2024
+        owned = {e["nom"] for e in self.ch.classes}      # vitesse : tuiles des autres classes écartées d'emblée
+        out = [t for t in TILES + self.generic_feature_tiles() if t["classe"] in owned]   # v53 : tuiles génériques
+        if getattr(self, "sheet_edition", 2014) != 2024:
+            return out
+        return [dict(t, **TILE_RULES_2024[t["id"]]) if t["id"] in TILE_RULES_2024 and self.tile_feature_2024(t)
+                else t for t in out]
+
     def _uses_total(self, t: dict, lvl: int) -> Optional[int]:
         u = _tier(t["uses"], lvl)
         if u is None or u == "":
@@ -596,10 +606,7 @@ class ClassTilesMixin:
 
     def class_tile_trackers(self) -> list[dict]:
         out = []
-        owned = {e["nom"] for e in self.ch.classes}      # vitesse : tuiles des autres classes écartées d'emblée
-        for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
-            if t["classe"] not in owned:
-                continue
+        for t in self._sheet_tiles():
             lvl = self._tile_level(t)
             total = self._uses_total(t, lvl) if lvl else None
             alt = self.tile_feature_2024(t) if lvl else {}      # v52 : sous-classe 2024 renommée
@@ -607,8 +614,8 @@ class ClassTilesMixin:
                 continue
             if lvl and total is not None:
                 out.append({"key": t["id"], "label": alt.get("nom", t["nom"]), "total": total, "kind": "conduit",
-                            "recover": t["recover"], "info": "{} utilisation{} — récupération au {}".format(
-                                total, "s" * (total > 1), t["recover"]), "where": "combat", "de": ""})
+                            "recover": _tier(t["recover"], lvl), "info": "{} utilisation{} — récupération au {}".format(
+                                total, "s" * (total > 1), _tier(t["recover"], lvl)), "where": "combat", "de": ""})
         return out
 
     def class_tile_short_rest_keys(self) -> list[str]:
@@ -633,11 +640,9 @@ class ClassTilesMixin:
                                 "d6")}
 
     def class_tile_actions(self) -> list[dict]:
+        from .subclass_2024 import TILE_RULES_2024
         out = []
-        owned = {e["nom"] for e in self.ch.classes}      # vitesse : tuiles des autres classes écartées d'emblée
-        for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
-            if t["classe"] not in owned:
-                continue
+        for t in self._sheet_tiles():
             lvl = self._tile_level(t)
             if not lvl:
                 continue
@@ -707,6 +712,8 @@ class ClassTilesMixin:
                 a["attaque_arme"] = True
             if t["id"] == "cap:champ_defensif":            # v53 : PV temporaires = niveau d'artificier, appliqués
                 a["pv_temp"] = self.class_level("Artificier")
+            if t.get("pv_temp_niveau"):                  # v58 : Tentacules agrippants
+                a["pv_temp"] = lvl
             if t.get("soin_moitie"):                     # v53 : moitié du maximum de PV (Vengeance ardente…)
                 a["soin_fixe"] = self.hp_max() // 2
             if t.get("rend_pacte"):
@@ -718,7 +725,8 @@ class ClassTilesMixin:
             if t["id"] == "cap:bribes_defunts":
                 a["nom"] = "Bribes des défunts ({} / {})".format(self.soul_trinkets(), self.prof)
             if alt:
-                a.update(nom=alt["nom"], description=alt["description"] + (
+                a.update(nom=alt["nom"], description=TILE_RULES_2024.get(t["id"], {}).get("description",
+                                                                                          alt["description"]) + (
                     " (DD {})".format(desc.rsplit("(DD ", 1)[1].split(" ")[0]) if "(DD " in desc else ""),
                     niveau=alt["niveau"])
             out.append(a)
@@ -737,11 +745,16 @@ class ClassTilesMixin:
             return 0 if lvl < 2 else 2 if lvl < 10 else 4 if lvl < 17 else 6
         return metamagic_known(lvl)
 
+    def metamagic_total(self) -> int:
+        """Options connues : Ensorceleur + 2 par don Adepte de métamagie (v58)."""
+        return self.metamagic_known_count(self.class_level("Ensorceleur")) + 2 * len(self.feat_flag("metamagie"))
+
     def metamagic_option_set(self) -> Optional[dict]:
-        lvl = self.class_level("Ensorceleur")
-        if self.metamagic_known_count(lvl) == 0:
+        total = self.metamagic_total()
+        if total == 0:
             return None
-        return {"key": "metamagie", "label": "Options de métamagie (Ensorceleur)", "total": self.metamagic_known_count(lvl),
+        src = ["Ensorceleur"] * bool(self.class_level("Ensorceleur")) + self.feat_flag("metamagie")
+        return {"key": "metamagie", "label": "Options de métamagie ({})".format(" + ".join(src)), "total": total,
                 "options": {n: "{} point{} de sorcellerie — {}".format(c, "s" * (c > 1), d)
                             for n, (c, d) in self.metamagic_table().items()},
                 "chosen": list((self.ch.options_classe or {}).get("metamagie", []))}
@@ -749,7 +762,7 @@ class ClassTilesMixin:
     def chosen_metamagic(self) -> list[str]:
         table = self.metamagic_table()
         return [n for n in (self.ch.options_classe or {}).get("metamagie", []) if n in table] \
-            if self.metamagic_known_count(self.class_level("Ensorceleur")) else []
+            if self.metamagic_total() else []
 
     def metamagic_actions(self) -> list[dict]:
         out = []

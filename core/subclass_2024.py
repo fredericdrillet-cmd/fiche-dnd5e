@@ -4,7 +4,7 @@ Sous-classes 2024 sans équivalent 2014 (v52) : tuiles d'action et effets automa
 - Tuiles (format `class_tiles.T`, réservées aux fiches 2024 par le champ `ed`) : Voie de l'Arbre-Monde (Force
   vivifiante, Branches de l'Arbre, Voyage au gré de l'arbre), Collège de la Danse (Déplacement exaltant, Pirouettes
   coordonnées), Cercle de la Terre (Aval de la terre, Sanctuaire de dame Nature), Cercle des Mers (Courroux des
-  mers), Credo des Éléments (Lien élémentaire, Décharge élémentaire), Domaine de la Lumière (Halo de lumière),
+  mers), Credo des Éléments (Lien élémentaire, Décharge élémentaire), Sorcellerie draconique (Compagnon draconique),
   Évocateur (Surcharge magique).
 - Effets (`Subclass2024Mixin`) : PV temporaires de la Vitalité de l'arbre à l'entrée en rage, choix du Cœur sauvage
   (Rage du prédateur, Aspect de faune, Puissance de la faune) et résistances de l'Ours, Protégé de dame Nature,
@@ -75,10 +75,10 @@ def tiles_2024() -> list[dict]:
         _t("decharge_elementaire", "Décharge élémentaire", "💥", "Moine", "credo des elements", 6, "Action",
            "Sphère de 6 m à 36 m : JS de Dextérité, trois dés d'arts martiaux (moitié si réussite).",
            cout={"ressource": "ki", "n": 2}, degats="3d{MA}", js="SAG", js_carac="Dextérité"),
-        # Clerc — Domaine de la Lumière
-        _t("halo_lumiere", "Halo de lumière", "☀️", "Clerc", "domaine de la lumiere", 17, "Action",
-           "1 minute : lumière vive sur 18 m ; vos ennemis y ont le désavantage aux JS contre Radiance de l'aube et "
-           "les sorts de feu ou radiants.", uses="MOD:Sagesse"),
+        # Ensorceleur — Sorcellerie draconique
+        _t("compagnon_draconique", "Compagnon draconique", "🐉", "Ensorceleur", "draconique", 18, "Action",
+           "Convocation de dragon sans composante ni emplacement ; vous pouvez renoncer à la concentration (durée : "
+           "1 minute).", uses=1),
         # Magicien — Évocateur
         _t("surcharge_magique", "Surcharge magique", "⚡", "Magicien", "evocateur", 14, "Spécial",
            "Sort de magicien de niveau 1 à 5 : dégâts maximum. La première fois sans contrepartie ; ensuite 2d12 "
@@ -112,9 +112,41 @@ TILES_HIDDEN_2024 = {"cap:frenesie",                     # mécanisme 2024 diff�
                      # correspondante ne doit pas s'afficher sur une fiche 2024 : voir test_v55_tuiles_2024)
                      "cap:obstination_fanatique", "cap:representation_envoutante", "cap:replique_amelioree",
                      "cap:ressourcement", "cap:guerison_lune", "cap:mille_formes", "cap:presence_draconique",
-                     "cap:artiste_ombres", "cap:sombre_delire", "cap:tueur_geants", "cap:escroquerie_polyvalente"}
+                     "cap:artiste_ombres", "cap:sombre_delire", "cap:tueur_geants", "cap:escroquerie_polyvalente",
+                     # v58 : résistance permanente ; amélioration d'un sort ; doublon de la tuile 2024
+                     "cap:affinite_elementaire", "cap:asservissement", "cap:surcharge_magique_2014"}
 from .class_tiles_mains import HIDDEN_2024 as _HAND_HIDDEN  # noqa: E402
 TILES_HIDDEN_2024 |= _HAND_HIDDEN
+
+# v58 : mécanisme 2024 différent de la tuile 2014 (type d'action, utilisations, dés, coût, texte)
+_SHORT = {"recover": SHORT}
+TILE_RULES_2024 = {
+    "cap:presence_intimidante": dict(type="Action bonus", js="FOR", uses=1, ou_cout={"ressource": "rage", "n": 1}),
+    "cap:manteau_inspiration": dict(degats="1{DE_INSP}", description=(
+        "Lancez un dé d'Inspiration bardique : jusqu'à mod. de Charisme autres créatures à 18 m gagnent des PV "
+        "temporaires égaux à DEUX FOIS le résultat du dé et peuvent se déplacer (réaction) sans attaque "
+        "d'opportunité.")),
+    "cap:pretre_guerre": dict(_SHORT),
+    "cap:eclat_protecteur": dict(recover={1: LONG, 6: SHORT}),
+    "cap:couronne_lumiere": dict(uses="MOD:Sagesse"),
+    "cap:eclair_tracant_carte": dict(uses="MOD:Sagesse"),
+    "cap:presage_cosmique_fortune": dict(uses="MOD:Sagesse"),
+    "cap:ailes_dragon": dict(uses=1, ou_cout={"ressource": "sorcellerie", "n": 3}),
+    "cap:chance_alteree": dict(cout={"ressource": "sorcellerie", "n": 1}),
+    "cap:retablir_equilibre": dict(uses="MOD:Charisme"),
+    "cap:plenitude_corps": dict(type="Action bonus", uses="MOD:Sagesse", degats="1d{MA}+{MOD_SAG}"),
+    "cap:presence_feerique": dict(type="Action bonus", uses="MOD:Charisme", recover=LONG),
+    "cap:fuite_brumeuse": dict(uses=None, partage="presence_feerique", ou_cout={"emplacement": True}),
+    "cap:chance_tenebres": dict(uses="MOD:Charisme", recover=LONG),
+    "cap:garde_entropique": dict(type="Spécial", ou_cout={"pacte": True}),
+    "cap:nimbe_sacre": dict(type="Action bonus", degats="{MOD_CHA}+{BM}", ou_cout={"emplacement": True}),
+    "cap:champion_antique": dict(type="Action bonus", ou_cout={"emplacement": True}),
+    "cap:ange_vengeur": dict(type="Action bonus", ou_cout={"emplacement": True}),
+    "cap:embuscade_terrible": dict(uses="MOD:Sagesse", degats={3: "2d6", 11: "2d8"}, type_degats="psychique",
+                                   attaque_arme=False, par_tour=True, description=(
+        "Frappe terrifiante : une fois par tour, quand vous touchez une créature avec une arme, dégâts psychiques "
+        "supplémentaires. (Premier tour du combat : vitesse +3 m.)")),
+}
 
 TERRAIN_RESIST = {"Aride": "feu", "Polaire": "froid", "Tempérée": "foudre", "Tropicale": "poison"}
 BEAR_RESIST = ["acide", "contondant", "feu", "foudre", "froid", "perforant", "poison", "tonnerre", "tranchant"]
@@ -169,9 +201,30 @@ class Subclass2024Mixin:
                 out.append(("Protégé de dame Nature", {"resistances": [TERRAIN_RESIST[terrain]]}))
         if self._sub24("Druide", "cercle des mers", 10) and "courroux_mers" in self.active_effect_keys():
             out.append(("Enfant des tempêtes", {"resistances": ["froid", "foudre", "tonnerre"]}))
+        if self._sub24("Ensorceleur", "draconique", 6) and self.elemental_affinity_type():   # v58
+            out.append(("Affinité élémentaire", {"resistances": [self.elemental_affinity_type()]}))
         if self._sub24("Clerc", "domaine de la guerre", 17):
             out.append(("Avatar de bataille", {"resistances": ["contondant", "perforant", "tranchant"]}))
         return out
+
+    def elemental_affinity_type(self) -> str:
+        """v58 : type de l'Affinité élémentaire — choisi en 2024, celui de l'ancêtre dragon en 2014."""
+        from .engine_extras import DRACONIC
+        if self._sub24("Ensorceleur", "draconique", 6):
+            return norm(self._opt("affinite_draconique"))
+        return norm(DRACONIC.get(self.ch.ascendance_ensorceleur, ("",))[0])
+
+    def subclass_after_rest(self, long: bool) -> None:
+        """v58 : réserves qui ne se remplissent pas simplement — Surtension (une au repos long ; une au repos court
+        s'il n'en reste aucune) et Carapace nécrotique (1d4 repos longs)."""
+        tr = next((t for t in self.class_tile_trackers() if t["key"] == "cap:surtension"), None)
+        if tr and (long or self.resource_used(tr["key"]) >= tr["total"]):
+            self.set_resource_used(tr["key"], tr["total"] - 1)
+        wait = int(self.etat.get("carapace_repos", 0) or 0)
+        if long and wait:
+            self.etat["carapace_repos"] = wait - 1
+            if wait > 1:
+                self.set_resource_used("cap:carapace_necrotique", 1)
 
     def subclass24_darkvision(self) -> float:
         return 18.0 if self._sub24("Barbare", "coeur sauvage", 6) and self._opt("coeur_sauvage_aspect") == "Chouette" \

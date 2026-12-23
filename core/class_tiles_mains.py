@@ -269,7 +269,8 @@ def _barbare():
            type_degats="froid", js="CON", js_carac="Constitution", requiert="rage"),
         _T("fendoir_elementaire", "Fendoir élémentaire", "🪓", B, "voie du geant", 6, "Spécial",
            "En entrant en rage : une arme tenue inflige acide, froid, feu, tonnerre ou foudre et +1d6 dégâts de ce "
-           "type ; elle gagne la propriété lancer (6/18 m) et revient dans votre main.", degats="1d6",
+           "type (2d6 au niveau 14) ; elle gagne la propriété lancer (6/18 m) et revient dans votre main.",
+           degats={6: "1d6", 14: "2d6"},
            requiert="rage", par_tour=False),
         _T("impulsion_puissante", "Impulsion puissante", "🫸", B, "voie du geant", 10, "Action bonus",
            "En rage : déplacez une créature de taille M ou inférieure à votre portée vers un espace libre à 9 m "
@@ -628,12 +629,16 @@ def _ensorceleur():
         _T("phenomene_nouvelle", "Phénomène lunaire : nouvelle lune", "🌑", E, "lunaire", 18, "Action bonus",
            "Créatures choisies à 9 m : JS de Dextérité, 3d10 nécrotiques et vitesse 0 jusqu'à la fin de leur "
            "prochain tour. Vous devenez invisible jusqu'à la fin de votre prochain tour (ou votre attaque / sort).",
-           capacite="Phénomène lunaire", partage="phenomene_pleine", degats="3d10", type_degats="nécrotique",
+           capacite="Phénomène lunaire", uses=1, ou_cout=SORC(5), degats="3d10", type_degats="nécrotique",
            js="CHA", js_carac="Dextérité", effet="invisible", requiert="phase_nouvelle_lune"),
         _T("phenomene_croissant", "Phénomène lunaire : croissant", "🌙", E, "lunaire", 18, "Action bonus",
            "Téléportation à 18 m avec une créature consentante à 1,50 m ; vous deux avez la résistance à tous les "
            "dégâts jusqu'au début de votre prochain tour.", capacite="Phénomène lunaire",
-           partage="phenomene_pleine", requiert="phase_croissant"),
+           uses=1, ou_cout=SORC(5), requiert="phase_croissant"),
+        _T("faveurs_lunaires", "Faveurs lunaires", "🌗", E, "lunaire", 6, "Spécial",
+           "Métamagie sur un sort d'une école de votre phase (pleine lune : abjuration, divination ; nouvelle lune : "
+           "évocation, nécromancie ; croissant : divination, transmutation) : 1 point de sorcellerie rendu.",
+           uses="BM", rend="sorcellerie", rend_n=1),
         _T("sorcellerie_incarnee", "Sorcellerie innée (2 points)", "🔥", E, "", 7, "Action bonus",
            "Sorcellerie incarnée : sans utilisation de Sorcellerie innée, activez-la pour 2 points de sorcellerie. "
            "Pendant qu'elle est active : deux options de Métamagie par sort.", capacite="Sorcellerie incarnée",
@@ -1249,6 +1254,42 @@ def _paladin():
         _T("sentinelle_immortelle", "Sentinelle immortelle", "🌳", P, "anciens", 15, "Spécial",
            "Vous tombez à 0 PV sans mourir : restez à 1 PV et regagnez 3 × votre niveau de paladin PV.", ed=2024,
            uses=1, soin_fixe="{TROIS_NIV}+1"),
+        # v58 : aptitudes à utilisations limitées (compteur, dés) qui n'avaient qu'un texte
+        _T("sentinelle_immortelle_2014", "Sentinelle immortelle", "🌳", P, "anciens", 15, "Spécial",
+           "Vous tombez à 0 PV sans être tué sur le coup : restez à 1 PV.", uses=1, soin_fixe="1"),
+        _T("defense_glorieuse", "Défense glorieuse", "🛡️", P, "gloire", 15, "Réaction",
+           "Vous ou une créature à 3 m êtes touché : + mod. de Charisme à la CA contre cette attaque ; si elle rate, "
+           "une attaque d'arme contre l'attaquant à portée.", uses="MOD:Charisme"),
+        _T("inspiration_contagieuse", "Inspiration contagieuse", "🎶", "Barde", "eloquence", 14, "Réaction",
+           "Une créature à 18 m réussit grâce à votre dé d'inspiration : une autre créature à 18 m reçoit un dé "
+           "d'Inspiration bardique sans utilisation dépensée.", uses="MOD:Charisme"),
+        _T("force_avant_mort", "Force avant la mort", "💀", "Guerrier", "samourai", 18, "Réaction",
+           "Des dégâts vous font tomber à 0 PV sans vous tuer : jouez immédiatement un tour supplémentaire avant de "
+           "tomber inconscient.", uses=1),
+        _T("maitre_duelliste", "Maître duelliste", "🤺", "Roublard", "bretteur", 17, "Spécial",
+           "Vous ratez un jet d'attaque : relancez-le avec l'avantage.", uses=1, recover="repos court"),
+        _T("voleur_sort", "Voleur de sort", "📜", "Roublard", "arnaqueur arcanique", 17, "Réaction",
+           "Juste après un sort qui vous cible ou vous inclut : le lanceur fait un JS avec sa caractéristique "
+           "d'incantation contre le DD de vos sorts ; en cas d'échec, l'effet est annulé contre vous et vous volez le "
+           "sort pendant 8 heures.", uses=1),
+        _T("flammes_cauterisantes", "Flammes cautérisantes", "🔥", "Druide", "fournaises", 10, "Réaction",
+           "Une créature entre dans l'espace d'une flamme spectrale (créature morte à 9 m de vous ou de votre esprit) : "
+           "elle regagne ces PV ou subit ces dégâts de feu.", uses="BM", degats="2d10+{MOD_SAG}", type_degats="feu"),
+        _T("renaissance_flamboyante", "Renaissance flamboyante", "🔥", "Druide", "fournaises", 14, "Spécial",
+           "Vous tombez à 0 PV, votre esprit à 36 m : il tombe à 0 PV, vous récupérez la moitié de vos PV maximum et "
+           "vous vous relevez.", uses=1, soin_moitie=True),
+        _T("dispersion_essaim", "Dispersion de l'essaim", "🐝", "Rôdeur", "gardien des nuees", 15, "Réaction",
+           "Vous subissez des dégâts : résistance à ces dégâts, puis téléportation à 9 m.", uses="BM"),
+        _T("resistance_reflexe", "Lien parfait", "🐲", "Rôdeur", "drake", 15, "Réaction",
+           "Vous ou votre drake subissez des dégâts à 9 m ou moins l'un de l'autre : résistance à ces dégâts.",
+           capacite="Lien parfait", uses="BM"),
+        _T("tentacules_agrippants", "Tentacules agrippants", "🐙", "Occultiste", "insondable", 10, "Action",
+           "Tentacules noirs d'Evard sans emplacement ; PV temporaires égaux à votre niveau d'occultiste (appliqués) ; "
+           "les dégâts ne rompent pas votre concentration sur ce sort.", uses=1, pv_temp_niveau=True),
+        _T("carapace_necrotique", "Carapace nécrotique", "💀", "Occultiste", "mort-vivant", 10, "Réaction",
+           "Vous tomberiez à 0 PV : restez à 1 PV, chaque créature choisie à 9 m subit ces dégâts, et vous gagnez 1 "
+           "niveau d'épuisement. Ensuite, indisponible pendant 1d4 repos longs (lancés et comptés).",
+           uses=1, degats="2d10+{NIV}", type_degats="nécrotique", soin_fixe="1"),
     ]
 
 
@@ -1535,6 +1576,9 @@ def _complements():
            "Une fois par tour, votre sort inflige des dégâts : dépensez une surtension, +moitié de votre niveau de "
            "magicien en dégâts de force. (Une au repos long, une par sort dissipé ou contré ; max = mod. d'Int.)",
            uses="MOD:Intelligence", par_tour=True, degats="{DEMI_NIV}", type_degats="force"),
+        _T("surtension_gain", "Surtension : sort dissipé ou contré", "⚡", "Magicien", "magie de guerre", 6, "Spécial",
+           "Votre Dissipation de la magie ou votre Contresort a mis fin à un sort : une surtension regagnée.",
+           capacite="Surtension", rend="cap:surtension", rend_n=1),
         _T("surcharge_magique_2014", "Surcharge magique", "💥", "Magicien", "ecole d'evocation", 14, "Spécial",
            "Sort de magicien de niveau 1 à 5 qui inflige des dégâts : dégâts maximaux. La première fois sans effet "
            "secondaire ; ensuite, 2d12 nécrotiques par niveau du sort (+1d12 à chaque fois) avant un repos long.",
@@ -1566,9 +1610,9 @@ def _complements():
         _T("benediction_tenebreux_pv", "Bénédiction du ténébreux", "😈", "Occultiste", "le fielon", 1, "Spécial",
            "Vous réduisez une créature hostile à 0 PV : Cha + niveau d'occultiste PV temporaires.",
            pv_temp_des="{MOD_CHA}+{NIV}"),
-        _T("magie_envoutante_occ", "Magie envoûtante", "🧚", "Occultiste", "archifee", 6, "Spécial",
+        _T("magie_envoutante_occ", "Magie envoûtante", "🧚", "Occultiste", "archifee", 14, "Spécial",
            "Juste après un sort d'enchantement ou d'illusion (action + emplacement) : Foulée brumeuse sans "
-           "emplacement.", ed=2024, uses="MOD:Charisme"),
+           "emplacement.", ed=2024),
         _T("destrier_fidele", "Destrier fidèle", "🐴", "Paladin", "", 5, "Spécial",
            "Lancez Appel de destrier sans emplacement.", ed=2024, uses=1),
         _T("camouflage", "Camouflage", "🌿", "Rôdeur", "", 10, "Action",
@@ -1594,7 +1638,7 @@ NO_TILE.update({k: "même capacité qu'une tuile existante" for k in (
 NO_TILE.update({k: "règle ou bonus appliqué au jet (pas d'activation)" for k in (
     "Âme bestiale", "Rage du prédateur", "Pirouettes éblouissantes", "Brûlure des morts-vivants",
     "Illumination améliorée", "Frappe de l'éclair", "Forme lunaire", "Forme parasitaire", "Formes du cercle",
-    "Apothéose arcanique", "Sorcellerie psionique", "Métamagie sanguine", "Faveurs lunaires", "Magie divine",
+    "Apothéose arcanique", "Sorcellerie psionique", "Métamagie sanguine", "Magie divine",
     "Divination experte", "Enchantement partagé", "Inscriptions de pouvoir", "Concentration accrue",
     "Déluge de guérison et de mal", "Déluge de soins et meurtrissures", "Technique de la paume", "Pas fulgurant",
     "Réprimande méprisante", "Expert en infiltration", "Expertise en infiltration", "Âme radieuse",
@@ -1614,7 +1658,12 @@ FORMULES.update({
     "recuperation arcanique": "livre+cycle", "recuperation naturelle : emplacements": "feuille+cycle",
     "recuperation naturelle": "feuille+parchemin", "arpenteur des reves": "lune+portail",
     "restauration de sorcellerie": "gemme+retour", "elan inspirant": "foule+coeur",
-    "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surcharge magique": "explosion+etoile",
+    "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surtension : sort dissipe ou contre": "eclair+gemme",
+    "faveurs lunaires": "lune+gemme",
+    "defense glorieuse": "bouclier+couronne", "inspiration contagieuse": "note+explosion",
+    "force avant la mort": "crane+poing", "flammes cauterisantes": "flamme+soin",
+    "dispersion de l'essaim": "insecte+cycle", "carapace necrotique": "armure+crane", "lien parfait": "dragon+bouclier",
+    "maitre duelliste": "epee+cycle", "renaissance flamboyante": "flamme+coeur", "tentacules agrippants": "toile+main", "surcharge magique": "explosion+etoile",
     "metamorphe": "bete+cycle", "creatures fantasmagoriques": "bete+fantome", "defense superieure": "bouclier+etoile",
     "ame diamantee : relance": "diamant+cycle", "survivant discipline : relance": "diamant+retour",
     "precision infaillible": "cible+retour", "arts des ombres : tenebres": "lune+oeil_clos",

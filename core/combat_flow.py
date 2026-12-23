@@ -214,16 +214,22 @@ class CombatFlowMixin:
         e = self.ch.find_class("Guerrier")
         return e["niveau"] if e and e["niveau"] >= 3 and sub_norm_of(e) == "maitre de guerre" else 0
 
+    def martial_adepts(self) -> list[str]:
+        """v58 — dons Adepte martial : chacun donne 2 manœuvres et 1 dé de supériorité (d6 sans Maître de guerre)."""
+        return self.feat_flag("manoeuvres")
+
     def maneuver_option_set(self) -> Optional[dict]:
-        lvl = self.battle_master_level()
-        if not lvl:
+        lvl, feats = self.battle_master_level(), self.martial_adepts()
+        if not lvl and not feats:
             return None
-        return {"key": "manoeuvres", "label": "Manœuvres (Maître de guerre)", "total": maneuvers_known(lvl),
+        return {"key": "manoeuvres", "label": "Manœuvres ({})".format(" + ".join(["Maître de guerre"] * bool(lvl) +
+                                                                                    feats)),
+                "total": maneuvers_known(lvl) + 2 * len(feats),
                 "options": dict(self.db.maneuvers), "chosen": list((self.ch.options_classe or {}).get("manoeuvres", []))}
 
     def maneuver_actions(self) -> list[dict]:
         lvl = self.battle_master_level()
-        if not lvl:
+        if not lvl and not self.martial_adepts():
             return []
         dc = self.maneuver_dc()
         out = []
@@ -239,8 +245,8 @@ class CombatFlowMixin:
                 formula = R.add_flat(die, self.mod("Dextérité"))
             elif flow == "ralliement":                    # PV temporaires de l'allié = dé + mod. de Charisme
                 formula = R.add_flat(die, self.mod("Charisme"))
-            out.append({"id": "manoeuvre:" + _slug(name), "nom": name, "icone": "🎯", "classe": "Guerrier",
-                        "sous_classe": "Maître de guerre", "niveau": 3, "type": kind,
+            out.append({"id": "manoeuvre:" + _slug(name), "nom": name, "icone": "🎯", "classe": "Guerrier" if lvl else "Don",
+                        "sous_classe": "Maître de guerre" if lvl else "", "niveau": 3 if lvl else 1, "type": kind,
                         "cout": {"ressource": "superiorite", "n": 1}, "jet": "degats", "degats": formula,
                         "type_degats": "", "manoeuvre": name, "flux": flow,
                         "attaque_arme": weapon and kind in ("Action", "Réaction", "Action bonus"),

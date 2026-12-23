@@ -60,6 +60,14 @@ _AASIMAR = {
 
 # (espèce, capacité, ancien texte, nouveau texte) ; ancien texte vide : description remplacée entièrement
 TEXT_FIXES = [
+    # v58 : phrases entières, lues par core/situational.py
+    ("Vedalken", "Détachement vedalken", "Avantage JS Int, Sag et Cha.",
+     "Vous avez l'avantage à tous les jets de sauvegarde d'Intelligence, de Sagesse et de Charisme."),
+    ("Elfe astral", "Ascendance féerique", "Avantage aux JS contre le charme.",
+     "Vous avez l'avantage aux jets de sauvegarde pour éviter ou mettre fin à l'état charmé."),
+    ("Kobold", "Héritage kobold", "Défiance : avantage aux jets",
+     "Défiance : vous avez l'avantage aux jets"),
+    ("Orc", "Poussée d'adrénaline", " (les utilisations reviennent aussi après un repos court)", ""),   # v58 : MotM
     ("Gobelours", "Attaque surprise", " Une seule fois par combat.", ""),
     ("Centaure", "Morphologie équine", "pousser, tirer ou soulever", "pousser ou tirer"),
     ("Elfe des mers", "Ami de la mer", "",

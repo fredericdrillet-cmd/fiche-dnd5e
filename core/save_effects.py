@@ -243,6 +243,8 @@ TILE_JS = {
 
 # ------------------------------------------------------------------ actions et options choisies
 ACTIONS = {
+    "don_peur_dragon": S("", "effrayée 1 minute (nouveau JS chaque fois qu'elle subit des dégâts)", carac="Sagesse",
+                         dd="CHA"),                          # v58 : don Peur du dragon
     # Clerc — Conduit divin de base
     "renvoi": S("", "renvoyée 1 minute ou jusqu'à des dégâts : elle s'éloigne de vous, sans réaction, et ne peut que "
                     "Foncer ou tenter de s'échapper (détruite si son FP ne dépasse pas le seuil de Destruction des "

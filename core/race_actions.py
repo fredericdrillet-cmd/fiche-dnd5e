@@ -136,6 +136,9 @@ class RaceActionsMixin:
             elif m.group(3) == "niveau":
                 flat = self.total_level
             return (m.group(1) + ("{:+d}".format(flat) if flat else "")), dtype, heal
+        m = re.search(r"nombre de d(\d+) egal a votre bonus de maitrise", d)
+        if m:                                            # v58 : Mains guérisseuses (2024, Multivers) — maîtrise × d4
+            return "{}d{}".format(self.prof, m.group(1)), dtype, heal
         m = re.search(r"(?:degats|points de vie|pv)[^.]{0,50}?eg(?:al|ale|aux|ales) a votre (bonus de maitrise|niveau)", d)
         if m:
             return str(self.prof if m.group(1) == "bonus de maitrise" else self.total_level), dtype, heal

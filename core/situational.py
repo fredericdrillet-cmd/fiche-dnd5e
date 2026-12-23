@@ -58,20 +58,29 @@ def _is_condition(text: str) -> bool:
     """Une vraie condition (« basés sur la vue », « contre le poison », « pour vous cacher »…) ?"""
     f = _fold(text).strip()
     return bool(f) and bool(re.match(r"(qui |bases|basees|base |basee|lies|liees|lie |liee|effectues|faits|pour |"
-                                     r"lorsque|quand|contre|dirige|concernant|visant|avec|reposant|si |tant que|"
+                                     r"que vous (?:effectuez|faites) |lorsque|quand|contre|dirige|concernant|visant|avec|reposant|si |tant que|"
                                      r"impliquant|en |afin|destines|relatifs)", f))
 
 
 def parse_situational(text: str, source: str) -> list[dict]:
     """Avantages conditionnels lus dans un texte : [{cible, carac, competence, condition, source}].
     cible : « competence » | « test » | « sauvegarde » | « attaque » ; carac / competence : « » = toutes."""
-    return [dict(d) for d in _parse_situational(text or "", source)]   # v55 : copie d'un résultat mis en cache
+    return [dict(d) for d in _parse_situational(text or "", source)[0]]   # v55 : copie d'un résultat mis en cache
+
+
+def parse_permanent(text: str) -> list[dict]:
+    """v58 : avantages SANS condition (« Vous avez l'avantage aux jets de sauvegarde d'Intelligence, de Sagesse et de
+    Charisme ») — mêmes champs que parse_situational, à appliquer d'office."""
+    return [dict(d) for d in _parse_situational(text or "", "")[1]]
 
 
 @functools.lru_cache(maxsize=4096)
 def _parse_situational(text: str, source: str) -> tuple:
     out: list[dict] = []
+    always: list[dict] = []
     for orig in _sentences(text):
+        orig = re.sub(r"(?i)(avantage aux tests [^.;,]*?) et aux jets de sauvegarde", r"\1, avantage aux jets de sauvegarde",
+                      orig)                               # « aux tests de Force et aux jets de sauvegarde de Force »
         f = _fold(orig)
         for mt in re.finditer(r"(?<!des)avantage (?:a |aux |sur |pour |lors des? |a vos |a tous les |a tout )", f):
             head = f[:mt.start()]
@@ -96,10 +105,14 @@ def _parse_situational(text: str, source: str) -> tuple:
                     cond = ""
                 if precond:
                     cond = (precond + (" — " + cond if cond else ""))
+                if "maintenir votre concentration" in _fold(cond):
+                    continue                              # core/defense.py : JS de concentration
                 if not cond:
-                    continue                              # sans condition : géré ailleurs (appliqué d'office)
+                    if f[pos:seg_end].strip(" .,") and not re.search(r"pour chaque|une fois|prochain", f):
+                        always.append(dict(target, condition="", source=source))
+                    continue                              # sans condition : appliqué d'office (parse_permanent)
                 out.append(dict(target, condition=cond, source=source))
-    return tuple(out)
+    return tuple(out), tuple(always)
 
 
 def _targets(seg_f: str, seg_o: str) -> list[dict]:
@@ -119,10 +132,12 @@ def _targets(seg_f: str, seg_o: str) -> list[dict]:
         cond = _condition(seg_o, multi.end())
         return [{"cible": c, "carac": "", "competence": "", "condition": cond}
                 for c in ("attaque", "sauvegarde", "test")]
-    sv = re.match(r"(?:vos |tous les |les |tout )?jets? de sauvegarde(?: de (" + _AB + r"))?", seg_f)
-    if sv:
-        return [{"cible": "sauvegarde", "carac": ABILITIES.get(sv.group(1) or "", ""), "competence": "",
-                 "condition": _condition(seg_o, sv.end())}]
+    sv = re.match(r"(?:vos |tous les |les |tout )?jets? de sauvegarde((?:(?:,| et|, et)? (?:de |d')(?:" + _AB +
+                  r")\b)*)", seg_f)
+    if sv:                                                # v58 : « d'Intelligence, de Sagesse et de Charisme »
+        cond = _condition(seg_o, sv.end())
+        return [{"cible": "sauvegarde", "carac": ABILITIES.get(ab, ""), "competence": "", "condition": cond}
+                for ab in re.findall(_AB, sv.group(1)) or [""]]
     at = re.match(r"(?:vos |tous les |les |votre |un |au |aux )?(?:prochain )?jets? d'attaque", seg_f)
     if at:
         return [{"cible": "attaque", "carac": "", "competence": "", "condition": _condition(seg_o, at.end())}]

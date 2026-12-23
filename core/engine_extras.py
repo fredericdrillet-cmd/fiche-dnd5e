@@ -159,6 +159,21 @@ class ExtrasMixin:
                     "rage", "forme")
 
     @_batch_memo
+    def race_advantage_modifiers(self) -> list[tuple[str, dict]]:
+        """v58 (vérification des règles) — avantages permanents aux jets de sauvegarde et aux tests d'une caractéristique
+        donnés par un trait d'espèce, sans condition (ceux « contre la magie », « contre l'état charmé »… restent
+        proposés avant le jet : core/situational.py)."""
+        from .situational import parse_permanent
+        out = []
+        for c in self._race_trait_list():
+            m: dict = {}
+            for t in parse_permanent(c.get("description", "")):
+                if t["cible"] in ("sauvegarde", "test") and t["carac"]:
+                    m.setdefault("js" if t["cible"] == "sauvegarde" else "tests", {})[t["carac"]] = [M.ADV]
+            if m:
+                out.append(("Trait racial : " + c.get("nom", ""), m))
+        return out
+
     def imported_race_modifiers(self) -> list[tuple[str, dict]]:
         """v53 — traits des races importées de data/editions (marques draconiques, Wildemount…) lus dans le texte :
         « vous pouvez lancer un d4 et ajouter le résultat » aux jets de Comp. (X) -> +1d4 ; « avantage aux tests de
@@ -330,6 +345,7 @@ class ExtrasMixin:
         out += self.class_passive_modifiers()            # v53 : passifs de classe (core/class_passives.py)
         out += self.subclass_modifiers()                 # v52 : résistances et auras de sous-classe
         out += self.subclass24_modifiers()               # v52 : Ours, Protégé de dame Nature, Avatar de bataille…
+        out += self.race_advantage_modifiers()           # v58 : Ruse gnome (2024), Kalashtar, Verdan, Giff…
         out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…
         out += self.passive_modifiers()                  # v53 : passifs lus (Forgelier, Bracelets de défense…)
         out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)

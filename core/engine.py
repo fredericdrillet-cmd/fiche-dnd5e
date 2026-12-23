@@ -1277,8 +1277,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if sub:
             bonus += int(sub.get("pv_par_niveau", 0))
         race = self.db.races.get(self.ch.race, {})
-        if any("+1 pv par niveau" in norm(c.get("description", "")) for c in race.get("capacites", [])):
-            bonus += 1                                      # ex. « Ténacité naine » du nain des collines
+        if any("+1 pv par niveau" in norm(c.get("description", "")) or norm(c.get("nom", "")) == "tenacite naine"
+               for c in race.get("capacites", [])):
+            bonus += 1                                      # « Ténacité naine » : nain des collines, v58 nain 2024
         if entry["nom"] == "Ensorceleur" and "draconique" in norm(self.active_subclass(entry)):
             bonus += 1
         return bonus
@@ -1527,6 +1528,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             for i, f in enumerate((f for f in feats if norm(f["nom"]).startswith("modele d'armure")), start=1):
                 slots.append({"id": f"{e['nom']}|modele{i}", "kind": "modele", "classe": e["nom"],
                               "niveau_requis": f["niveau"], "debloque": f["debloque"], "source": f["source"]})
+        for f in self.feat_flag("style"):                # v58 : Initié au combat — un style du Guerrier
+            slots.append({"id": "Guerrier|don", "kind": "style", "classe": "Guerrier", "niveau_requis": 1,
+                          "debloque": True, "source": "Don : " + f})
         return slots
 
     def model_names(self) -> list[str]:
@@ -2159,7 +2163,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                     "Druide": ([3, 5, 7, 9], 2)}
     # variantes acceptées selon la longueur de la liste (Tasha : Fournaises, Astres ; homebrew à 3 paliers)
     DOMAIN_TIERS_BY_LEN = {("Druide", 10): ([2, 3, 5, 7, 9], 2), ("Druide", 6): ([3, 5, 7], 2),
-                           ("Druide", 1): ([2], 1)}
+                           ("Druide", 1): ([2], 1),
+                           ("Ensorceleur", 15): ([1, 3, 5, 7, 9], 3)}   # v58 : Sorcellerie lunaire
 
     def domain_spells(self, entry: dict) -> list[str]:
         """
@@ -2443,14 +2448,16 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                                                              norm(paren + before)):
                     usage = "Avec vos emplacements de sort"
                 else:                                    # v53 : utilisation gratuite limitée, avec compteur
-                    total = self.prof if "bonus de maitrise" in dn and "nombre de fois" in dn else 1
                     end = desc.find(".", mt.end())               # recharge lue dans la phrase du sort
                     own = norm(desc[mt.start(): end if end >= 0 else len(desc)])
+                    total = self.prof if "bonus de maitrise" in dn and "nombre de fois" in dn and \
+                        not re.match(r"1 ?(?:fois)? ?/", norm(paren)) else 1   # v58 : « Passage sans trace (1/repos long) »
                     scope = own if "repos" in own else dn
                     recover = "repos court" if "repos court" in scope else "repos long"
                     with_slot = bool(re.search(r"(?:aussi|egalement)[^.]{0,60}emplacements? de sort", dn))
                     key = "racesort:" + norm(spell["nom"]).replace(" ", "_")
-                    if re.search(r"l'un de ces sorts", dn):       # utilisation commune aux sorts du trait
+                    if re.search(r"l'un de ces sorts", dn) and not re.search(   # utilisation commune aux sorts du trait…
+                            r"l'un de ces sorts grace a ce trait, vous ne pouvez plus (?:le|lancer ce sort)\b", dn):   # …v58 : ou une chacun
                         key = "racesort:" + norm(cap.get("nom", "")).replace(" ", "_")
                     left = max(0, total - self.resource_used(key))
                     usage = "{} fois / {} — {} / {} restant{}{}".format(
@@ -3196,6 +3203,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             self.ch.ressources_utilisees.pop("inspiration", None)
         if self.class_level("Ensorceleur") >= 20:
             self.ch.ressources_utilisees["sorcellerie"] = max(0, self.ch.ressources_utilisees.get("sorcellerie", 0) - 4)
+        self.subclass_after_rest(False)                  # v58 : Surtension
 
     def long_rest(self) -> None:
         if isinstance(self.ch.etat_classe, dict):
@@ -3216,6 +3224,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         ch.emplacements_utilises = [0] * 9
         ch.pacte_utilises = 0
         ch.ressources_utilisees = {}                       # rages, ki, points de sorcellerie : tout est récupéré
+        self.subclass_after_rest(True)                     # v58 : Surtension, Carapace nécrotique
         ch.mort_reussites = ch.mort_echecs = 0
         ch.stabilise = False
         if self.ch.race == "Humain (2024)":               # v53 : Ingénieux — Inspiration héroïque

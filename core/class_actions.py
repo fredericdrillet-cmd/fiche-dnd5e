@@ -13,6 +13,7 @@ Ce module :
 from __future__ import annotations
 
 import math
+import random
 import re
 from typing import Optional
 
@@ -96,7 +97,6 @@ STATE_TILES = {
     "cap:escroquerie_polyvalente": {"effet": "escroquerie_polyvalente"},
     "cap:totem_esprit": {"choix": "forme", "options_effet": _TOTEM, "effet": "esprit_ours"},
     "cap:foulee_selene": {"effet": "avantage_prochaine_attaque"},
-    "cap:halo_lumiere": {"effet": "halo_lumiere", "bascule": True},
     "cap:legende_vivante": {"effet": "legende_vivante"},
     "cap:manoeuvre_elegante": {"effet": "manoeuvre_elegante"},
     "cap:pas_ombre_moine": {"effet": "avantage_prochaine_attaque"},
@@ -114,6 +114,8 @@ FREE_SPELL_TILES = {
     "cap:arpenteur_reves": ["Songe", "Scrutation", "Cercle de téléportation"],
     "cap:artiste_ombres": ["Ténèbres", "Vision dans le noir", "Passage sans trace", "Silence"],
     "cap:consulter_esprits": ["Augure", "Clairvoyance"],
+    "cap:compagnon_draconique": ["Convocation de dragon"],
+    "cap:tentacules_agrippants": ["Tentacules noirs d'Evard"],
     "cap:contact_protecteur": ["Contact avec un autre plan"],
     "cap:destrier_fidele": ["Appel de destrier"],
     "cap:magie_envoutante_barde": ["Foulée brumeuse"],
@@ -166,9 +168,14 @@ class ClassActionsMixin:
         entry = self.ch.find_class("Guerrier")
         if ftr >= 3 and entry and sub_norm_of(entry) == norm("Maître de guerre"):
             n, sides = superiority(ftr)
+            n += len(self.martial_adepts())              # v58 : don Adepte martial
             out.append(self._tracker("superiorite", n, "{} dés de supériorité (d{}) — DD des manœuvres {} — "
                                      "récupérés au repos court".format(n, sides, self.maneuver_dc()),
                                      de="d{}".format(sides)))
+        elif self.martial_adepts():                      # v58 : don Adepte martial sans Maître de guerre
+            out.append(self._tracker("superiorite", len(self.martial_adepts()), "Dé de supériorité (d6) du don Adepte "
+                                     "martial — DD des manœuvres {} — récupéré au repos court ou long".format(
+                                         self.maneuver_dc()), de="d6"))
         if self.superior_technique():                     # style de combat (Tasha) : 1 dé de supériorité d6
             out.append(self._tracker("superiorite_tech", 1, "Technique supérieure : 1 dé de supériorité (d6) pour la "
                                      "manœuvre « {} » — DD {} — récupéré au repos court ou long".format(
@@ -193,7 +200,7 @@ class ClassActionsMixin:
                                      "maîtrise — tous récupérés au repos long".format(2 * self.prof, sides),
                                      de="d{}".format(sides)))
             for key, lvl in (("murmures_gratuit", 3), ("voile_gratuit", 13), ("rupture_gratuit", 17)):
-                if rogue["niveau"] >= lvl:
+                if rogue["niveau"] >= lvl and not (key == "rupture_gratuit" and self.sheet_edition == 2024):
                     out.append(dict(self._tracker(key, 1, "Première utilisation gratuite par repos long"),
                                     where="interne"))
             out.append(dict(self._tracker("psi_recup", 1, "Action bonus : récupérer 1 dé (1 / repos court)"),
@@ -282,6 +289,8 @@ class ClassActionsMixin:
                                      "ou un allié à 1,50 m de la cible) ; si elle touche, dégâts de l'arme + {} "
                                      "d'Attaque sournoise.".format(self.sneak_attack_dice()))
             out.append(dict(a, **self.class_action_state(a)))
+        if maneuvers and not self.battle_master_level():  # v58 : don Adepte martial sans Maître de guerre
+            out += [dict(m, **self.class_action_state(m)) for m in maneuvers]
         for a in self.subclass_actions():                # Chevalier runique, Soldat psi, Archer arcanique
             out.append(dict(a, **self.class_action_state(a)))
         tech = self.superior_technique_action()
@@ -297,8 +306,6 @@ class ClassActionsMixin:
             out.append(dict(a, **self.class_action_state(a)))
         if getattr(self, "sheet_edition", 2014) == 2024:
             out = [dict(a, **self.class_action_state(a)) for a in self._actions_2024(out)]
-        if any(a["id"] == "cap:couronne_lumiere" for a in out):   # 2024 : « Halo de lumière » en double
-            out = [a for a in out if a["id"] != "cap:halo_lumiere"]
         return [dict(t, **self.class_action_state(t)) if t is not a else a
                 for a in out for t in [self._state_tile(a)]]
 
@@ -361,6 +368,8 @@ class ClassActionsMixin:
         for a in actions:
             aid = a.get("id", "")
             a = {k: v for k, v in a.items() if k not in ("disponible", "raison", "cout_txt", "formule")}
+            if aid == "rupture":                          # v58 : tuile « Déchirer l'esprit » (2024)
+                continue
             if aid == "sens_divin":                       # 2024 : option de Conduit divin
                 continue
             if aid == "chatiment":
@@ -517,6 +526,9 @@ class ClassActionsMixin:
         a = self._variable_apply(a)
         cost = a.get("cout") or {}
         ok, why, cost_txt = True, "", ""
+        if a.get("trousse") and not self.healer_kit_left():   # v58 : don Soigneur
+            return {"disponible": False, "raison": "Aucune trousse de soins dans le sac.",
+                    "cout_txt": "1 utilisation de la trousse", "formule": ""}
         if a.get("des_de_vie") and not self._hit_die_left():
             return {"disponible": False, "raison": "Plus de dé de vie — récupérés au repos long.", "cout_txt": "1 dé de vie",
                     "formule": ""}
@@ -713,7 +725,7 @@ class ClassActionsMixin:
         values = {
             "ARTS_MARTIAUX": "1d{}".format(self.martial_arts_die(monk)),
             "MOD_FINESSE": "{:+d}".format(max(self.mod("Force"), self.mod("Dextérité"))),
-            "SUPERIORITE": "1d{}".format(sup),
+            "SUPERIORITE": "1d{}".format(sup if self.battle_master_level() else 6),   # v58 : don seul = d6
             "SOURNOISE": "{}d6".format(max(1, math.ceil(rogue / 2))),
             "INSPIRATION": "1d{}".format(bardic_die(self.class_level("Barde"))),
             "CHATIMENT": "{}d8".format(min(5, 1 + max(1, level))),
@@ -811,6 +823,12 @@ class ClassActionsMixin:
         elif cost.get("pacte"):
             self.ch.pacte_utilises += 1
             spent = "emplacement de Pacte"
+        if a["id"] == "cap:carapace_necrotique":         # v58 : 1d4 repos longs avant de pouvoir recommencer
+            n = random.randint(1, 4)
+            self.etat["carapace_repos"] = n
+            spent = "indisponible pendant {} repos long{} — {}".format(n, "s" * (n > 1), self.gain_exhaustion(a["nom"]))
+        if a.get("trousse"):                             # v58 : don Soigneur
+            spent = self.spend_healer_kit()
         if a.get("des_de_vie"):                          # v52 : Récupération rapide (Gaillard) — un dé de vie dépensé
             die = self._hit_die_left()
             used = next(p["utilises"] for p in self.hit_dice_pool() if p["de"] == die)

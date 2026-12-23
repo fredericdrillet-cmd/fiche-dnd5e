@@ -36,6 +36,9 @@ DEFENSE_REACTIONS = {
                            "contre une autre créature de votre choix", None),
     "cap:esquive_instinctive_chasseur": ("degats", "moitie", 0, "moitié des dégâts", None),
     "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
+    "cap:defense_glorieuse": ("attaque", "ca", "CHA", "modificateur de Charisme à la CA", None),   # v58
+    "cap:dispersion_essaim": ("degats", "moitie", 0, "résistance à ces dégâts, téléportation à 9 m", None),
+    "cap:resistance_reflexe": ("degats", "moitie", 0, "votre drake à 9 m : résistance à ces dégâts", None),
 }
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {
@@ -50,6 +53,8 @@ class DefenseMixin:
 
     def defense_tile(self, a: dict) -> bool:
         """v55 : la tuile d'une réaction défensive l'explique seulement : elle s'utilise dans « On m'attaque ! »."""
+        if a.get("type") != "Réaction" or a.get("id") in ("cap:defense_glorieuse", "cap:resistance_reflexe"):
+            return False                                 # v58 : pas une réaction en 2024 ; protège aussi un allié
         return a.get("id") in DEFENSE_REACTIONS or a.get("id") in ("esquive_instinctive", "cap:eclat_protecteur")
 
     def ally_damage(self, tile_id: str) -> Optional[dict]:
@@ -118,6 +123,9 @@ class DefenseMixin:
                             "action": "cap:eclat_protecteur"})
         for aid, (st, effet, val, what, _melee) in DEFENSE_REACTIONS.items():   # v55 : lot 4
             a = acts.get(aid)
+            if a and a.get("type") != "Réaction":        # v58 : Combattant clairvoyant (2024) n'est pas une réaction
+                continue
+            val = max(1, self.mod("Charisme")) if val == "CHA" else val
             if st == stage and a and a.get("disponible"):
                 out.append({"key": aid, "label": "{} ({})".format(a["nom"], what), "effet": effet, "valeur": val,
                             "cout": a.get("cout_txt", "") or "réaction", "action": aid})

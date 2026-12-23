@@ -225,7 +225,6 @@ class QuickSlotsMixin:
         e = self._kit_entry()
         if e is None:
             return "Aucune trousse de soins dans le sac."
-        e["utilisations"] = int(e.get("utilisations", 0) or 0) + 1
         msg = ""
         if on_self:
             ch = self.ch
@@ -235,11 +234,21 @@ class QuickSlotsMixin:
                 msg = "Vous n'êtes pas à 0 PV : la trousse ne fait que panser vos plaies. "
         else:
             msg = "L'allié à 0 PV est stabilisé (sans jet de Médecine). "
+        if "Soigneur" in self.chosen_feats() and "stabilis" in norm(msg):   # v58 : don de 2014
+            msg += "Don Soigneur : la créature stabilisée regagne aussi 1 PV. "
+        return msg + self.spend_healer_kit()
+
+    def spend_healer_kit(self) -> str:
+        """Une utilisation de la trousse en moins (retirée du sac quand elle est vide)."""
+        e = self._kit_entry()
+        if e is None:
+            return "Aucune trousse de soins dans le sac."
+        e["utilisations"] = int(e.get("utilisations", 0) or 0) + 1
         if e["utilisations"] >= HEALER_KIT_USES:
             e.pop("utilisations", None)
             e["qte"] = int(e.get("qte", 1)) - 1
             if e["qte"] <= 0:
                 self.ch.equipement.remove(e)
-            return msg + "La trousse est vide (10 utilisations)."
-        return msg + "Trousse de soins : {} utilisation{} restante{}.".format(
+            return "La trousse est vide (10 utilisations)."
+        return "Trousse de soins : {} utilisation{} restante{}.".format(
             self.healer_kit_left(), "s" * (self.healer_kit_left() > 1), "s" * (self.healer_kit_left() > 1))

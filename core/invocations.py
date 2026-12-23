@@ -393,8 +393,7 @@ class InvocationsMixin:
                 any(n.startswith(("evocation renforcee", "evocation amelioree")) for n in names):     # 2014 / 2024
             out.append(("Évocation renforcée (Intelligence)", self.mod("Intelligence")))
         if self.class_level("Ensorceleur") >= 6 and any(n.startswith("affinite elementaire") for n in names):
-            from .engine_extras import DRACONIC
-            dtype = DRACONIC.get(self.ch.ascendance_ensorceleur, ("",))[0]
+            dtype = self.elemental_affinity_type()
             if dtype and dtype in norm(spell.get("type_degats", "")):
                 out.append(("Affinité élémentaire (Charisme)", self.mod("Charisme")))
         return out

@@ -24,6 +24,11 @@ INIT_LISTS_2014 = {"Barde": "Charisme", "Clerc": "Sagesse", "Druide": "Sagesse",
                    "Occultiste": "Charisme", "Magicien": "Intelligence"}
 INIT_LISTS_2024 = ["Clerc", "Druide", "Magicien"]
 MENTAL = ["Intelligence", "Sagesse", "Charisme"]
+# v58 — runes du don Façonneur de runes (Bigby) : nuage, mort, dragon, ennemi, feu, ami, givre, colline, voyage, roi,
+# montagne, pierre, tempête
+RUNE_SPELLS = ["Nappe de brouillard", "Blessure", "Orbe chromatique", "Déguisement", "Mains brûlantes",
+               "Communication avec les animaux", "Armure d'Agathys", "Baies nourricières", "Grande foulée", "Injonction",
+               "Enchevêtrement", "Sanctuaire", "Vague tonnante"]
 
 
 def feat_base(name: str) -> str:
@@ -107,6 +112,47 @@ REG: dict[tuple, dict] = {
                                    "choix": [{"id": "sort", "label": "sort de niveau 1 (divination ou enchantement)",
                                               "n": 1, "kind": "sort", "niveau": 1,
                                               "ecoles": ["Divination", "Enchantement"]}]},
+    ("affame de magie", 2014): {"sorts": [("Foulée brumeuse", "libre")],
+                                "choix": [{"id": "sort", "label": "sort de niveau 1 (divination ou enchantement)",
+                                           "n": 1, "kind": "sort", "niveau": 1,
+                                           "ecoles": ["Divination", "Enchantement"]}]},   # v58 : Fey Touched (Tasha)
+    # --- v58 (vérification des règles) : dons de 2014 dont les effets n'étaient pas calculés
+    ("prodigieusement doue", 2014): {"choix": [      # Skill Expert
+        {"id": "competence", "label": "compétence maîtrisée", "n": 1, "kind": "competence"},
+        {"id": "expertise", "label": "expertise", "n": 1, "kind": "competence", "mode": "expertise"}]},
+    ("artisan des arcanes", 2014): {"carac_sorts": "Intelligence", "choix": [      # Artificer Initiate
+        {"id": "mineur", "label": "tour de magie d'artificier", "n": 1, "kind": "sort", "niveau": 0,
+         "liste": "Artificier"},
+        {"id": "sort1", "label": "sort de niveau 1 d'artificier", "n": 1, "kind": "sort", "niveau": 1,
+         "liste": "Artificier"},
+        {"id": "outil", "label": "outils d'artisan", "n": 1, "kind": "outil_artisan"}]},
+    ("marque aberrante", 2014): {"carac_sorts": "Constitution", "choix": [      # Aberrant Dragonmark
+        {"id": "mineur", "label": "tour de magie d'ensorceleur", "n": 1, "kind": "sort", "niveau": 0,
+         "liste": "Ensorceleur"},
+        {"id": "sort1", "label": "sort de niveau 1 d'ensorceleur", "n": 1, "kind": "sort", "niveau": 1,
+         "liste": "Ensorceleur", "usage": "libre court"}]},
+    ("faconneur de runes", 2014): {"carac_sorts": "choix", "sorts": [("Compréhension des langues", "libre")], "choix": [
+        {"id": "carac", "label": "caractéristique d'incantation", "n": 1, "kind": "liste", "options": MENTAL},
+        {"id": "runes", "label": "runes connues (sort de la rune)", "n": "demi_prof", "kind": "sort", "niveau": 1,
+         "noms": [norm(x) for x in RUNE_SPELLS]}]},
+    ("percheur", 2014): {"carac_sorts": "liste", "choix": [      # Spell Sniper
+        {"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": list(INIT_LISTS_2014)},
+        {"id": "mineur", "label": "tour de magie avec jet d'attaque", "n": 1, "kind": "sort", "niveau": 0,
+         "liste_de": "liste", "attaque": True}]},
+    ("ritualiste", 2014): {"carac_sorts": "liste", "choix": [      # Ritual Caster
+        {"id": "liste", "label": "liste de sorts", "n": 1, "kind": "liste", "options": list(INIT_LISTS_2014)},
+        {"id": "rituels", "label": "rituels de niveau 1 du livre", "n": 2, "kind": "sort", "niveau": 1,
+         "liste_de": "liste", "rituel": True, "usage": "Rituel (livre de rituels)"}]},
+    ("maitre d'armes", 2014): {"choix": [{"id": "armes", "label": "armes maîtrisées", "n": 4, "kind": "arme"}]},
+    ("amateur d'armes a feu", 2014): {"armes": ["Pistolet", "Mousquet"]},
+    ("maitre des poisons", 2014): {"outils": ["Matériel d’empoisonneur"]},      # Poisoner
+    ("cuir de dragon", 2014): {"mains_nues": 4},      # la CA 13 + Dex est lue dans le texte (core/passives.py)
+    ("initie au combat", 2014): {"style": 1},
+    ("adepte martial", 2014): {"manoeuvres": 2},
+    ("adepte de metamagie", 2014): {"metamagie": 2},
+    ("vigueur naine", 2014): {"actions": ["vigueur_naine"]},
+    ("peur du dragon", 2014): {"actions": ["peur_dragon"]},
+    ("soigneur", None): {"actions": ["soigneur"]},
     ("faveur des ombres", 2024): {"sorts": [("Invisibilité", "libre")],
                                   "choix": [{"id": "sort", "label": "sort de niveau 1 (illusion ou nécromancie)",
                                              "n": 1, "kind": "sort", "niveau": 1, "ecoles": ["Illusion", "Nécromancie"]}]},
@@ -350,6 +396,8 @@ class FeatEffectsMixin:
             names = [t["nom"] for t in self.db.tools if "instrument" in norm(t["nom"]) and "navigateur" not in norm(t["nom"])]
             names += [i["nom"] for i in getattr(self.db, "instruments", []) or []]
             return {n: "" for n in dict.fromkeys(names)} or {"Instrument de musique": ""}
+        if kind == "arme":                               # v58 : Maître d'armes (2014)
+            return {n: w.get("categorie", "") for n, w in self.db.weapons.items() if n != "Mains nues"}
         if kind == "liste":
             return {n: "" for n in c["options"]}
         if kind == "sort":
@@ -364,6 +412,8 @@ class FeatEffectsMixin:
                 if c.get("noms") is not None and norm(s["nom"]) not in c["noms"]:
                     continue
                 if c.get("rituel") and not s.get("rituel"):
+                    continue
+                if c.get("attaque") and s.get("test") != "A":     # v58 : tour de magie avec jet d'attaque
                     continue
                 if not self._spell_allowed(s):
                     continue
@@ -382,6 +432,8 @@ class FeatEffectsMixin:
             c = dict(c)
             if c["n"] == "prof":                         # Magie rituelle : autant que le bonus de maîtrise
                 c["n"] = self.prof
+            elif c["n"] == "demi_prof":                  # v58 : Façonneur de runes
+                c["n"] = self.prof // 2
             if c.get("liste_de"):                        # Favorisé des dieux : liste choisie dans un autre choix
                 picked = self.feat_choice(name, c["liste_de"])
                 if not picked:
@@ -492,6 +544,11 @@ class FeatEffectsMixin:
     def feat_proficiency_sources(self) -> list[dict]:
         out = []
         for name, spec in self.feat_specs():
+            picked = [p for c in self._feat_choices(name, spec) if c.get("kind") == "arme"
+                      for p in self.feat_choice(name, c["id"])]
+            if picked:                                   # v58 : Maître d'armes (2014)
+                out.append({"source": "Don : {}".format(name), "classe": "", "don": name, "armures": [],
+                            "armes": picked, "mode": "don"})
             if spec.get("armures") or spec.get("armes"):
                 out.append({"source": "Don : {}".format(name), "classe": "", "don": name,
                             "armures": list(spec.get("armures", [])), "armes": list(spec.get("armes", [])),
@@ -552,6 +609,9 @@ class FeatEffectsMixin:
             ab = self.feat_choice(name, "carac")
             return ab[0] if ab else "Intelligence"
         src = spec.get("carac_sorts") or ""
+        if src == "liste":                               # v58 : Percheur, Ritualiste (selon la classe choisie)
+            lst = self.feat_choice(name, "liste")
+            return INIT_LISTS_2014.get(lst[0], "Intelligence") if lst else "Intelligence"
         if src == "choix" or src.startswith("don:"):     # v54 : caractéristique choisie (ici ou dans un autre don)
             owner = name if src == "choix" else next((f for f in self.chosen_feats() if feat_base(f) == src[4:]), "")
             ab = self.feat_choice(owner, "carac") if owner else []
@@ -748,6 +808,32 @@ class FeatEffectsMixin:
                                     pv_temp=max(0, amount), description="Après un repos court ou long : jusqu'à six "
                                     "alliés (vous compris) gagnent {} PV temporaires (niveau + mod. de {}) ; les "
                                     "vôtres sont appliqués.".format(amount, ab)))
+                elif aid == "vigueur_naine":             # v58 : Dwarven Fortitude (Xanathar)
+                    die = self._hit_die_formula()
+                    out.append(dict(base, id="don_vigueur_naine", nom="Vigueur naine", icone="💗", type="Spécial",
+                                    cout=None, des_de_vie=True, soin=True, jet="degats",
+                                    degats=R.add_flat(die, self.mod("Constitution")) if die else "",
+                                    description="Quand vous choisissez l'action Esquiver en combat : dépensez un dé de "
+                                    "vie et regagnez le résultat + mod. de Constitution (au moins 1 PV)."))
+                elif aid == "peur_dragon":               # v58 : Dragon Fear (Xanathar)
+                    if self.has_breath():
+                        out.append(dict(base, id="don_peur_dragon", nom="Peur du dragon", icone="🐉", type="Action",
+                                        cout={"ressource": "souffle", "n": 1}, description="Au lieu de cracher, vous "
+                                        "rugissez : chaque créature de votre choix à 9 m ou moins fait un JS de Sagesse "
+                                        "DD {} (8 + maîtrise + Charisme) ou est effrayée 1 minute ; chaque fois qu'elle "
+                                        "subit des dégâts, elle refait le JS. Dépense une utilisation du souffle."
+                                        .format(8 + self.prof + self.mod("Charisme"))))
+                elif aid == "soigneur":                  # v58 : Healer — dépense une utilisation de la trousse
+                    old = self._feat_edition(name) == 2014
+                    die = "1d6" if old else self._hit_die_formula() or "1d8"
+                    flat = 4 + self.total_level if old else self.prof
+                    out.append(dict(base, id="don_soigneur", nom="Soigner avec la trousse", icone="🩹", type="Action",
+                                    cout=None, trousse=True, soin=True, jet="degats", degats=R.add_flat(die, flat),
+                                    description="1 utilisation de la trousse de soins : une créature regagne 1d6 + 4 + "
+                                    "son nombre de dés de vie (votre niveau est utilisé). Une fois par repos court ou "
+                                    "long et par créature." if old else "1 utilisation de la trousse de soins : une "
+                                    "créature à 1,50 m dépense un de ses dés de vie (le vôtre est utilisé pour le jet) "
+                                    "et regagne le résultat + votre bonus de maîtrise ; relancez les 1."))
                 elif aid == "recuperation_rapide":
                     out.append(dict(base, id="don_recuperation_rapide", nom="Récupération rapide", icone="💗",
                                     type="Action bonus", cout=None, des_de_vie=True, soin=True, jet="degats",

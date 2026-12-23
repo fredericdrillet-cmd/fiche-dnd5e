@@ -1822,7 +1822,8 @@ class EspecesNiveauxEtSortsTests(unittest.TestCase):
     def test_sorts_partages_et_a_volonte(self):
         eng = self._eng("Demi-elfe (Marque de détection)", 3)
         keys = {r["cle"] for r in eng.racial_spells()}
-        self.assertEqual(keys, {"racesort:detection_magique"})
+        self.assertEqual(keys, {"racesort:detection_de_la_magie", "racesort:detection_du_poison_et_des_maladies",
+                                "racesort:voir_l'invisible"})        # v58 : « ce sort-là », une fois chacun
         self.assertIn("Voir l'invisible", [r["nom"] for r in eng.racial_spells()])
         yuan = {r["nom"]: r["usage"] for r in self._eng("Yuan-ti", 3).racial_spells()}
         self.assertEqual(yuan["Amitié avec les animaux"], "À volonté")

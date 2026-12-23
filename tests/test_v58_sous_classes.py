@@ -1,0 +1,200 @@
+"""v58 — vérification des sous-classes : sorts toujours préparés, utilisations, récupérations et dés (2014 / 2024)."""
+import unittest
+
+from core.data_loader import Database
+from core.engine import Engine
+
+DB = Database("data")
+
+
+def hero(cls, lvl, sub, ed=2014, **scores):
+    ch = Engine.new_character(DB)
+    ch.edition_mode = str(ed)
+    ch.classes = [{"nom": cls, "niveau": lvl, "sous_classe": sub, "pv_jets": [], "edition": ed}]
+    e = Engine(DB, ch)
+    e.normalize()
+    for k, v in scores.items():
+        ch.scores_achat[k] = v
+    ch.pv_actuels = e.hp_max()
+    return Engine(DB, ch)
+
+
+def acts(e):
+    return {a["id"].replace("cap:", ""): a for a in e.class_actions()}
+
+
+def tracks(e):
+    return {t["key"].replace("cap:", ""): t for t in e.resource_trackers()}
+
+
+class SpellsTest(unittest.TestCase):
+    def names(self, cls, lvl, sub):
+        e = hero(cls, lvl, sub)
+        return e.domain_spells(e.ch.classes[0])
+
+    def test_serments_sans_sorts(self):
+        self.assertEqual(self.names("Paladin", 5, "Parjure"),
+                         ["Représailles infernales", "Blessure", "Couronne du dément", "Ténèbres"])
+        self.assertEqual(self.names("Paladin", 17, "Serment de la Couronne")[-2:], ["Cercle de pouvoir", "Quête"])
+        self.assertEqual(len(self.names("Paladin", 20, "Serment de la Couronne")), 10)
+
+    def test_sorts_lunaires(self):
+        self.assertEqual(self.names("Ensorceleur", 1, "Sorcellerie lunaire"),
+                         ["Flamme sacrée", "Bouclier", "Rayon empoisonné", "Couleurs dansantes"])
+        self.assertEqual(len(self.names("Ensorceleur", 9, "Sorcellerie lunaire")), 16)
+
+    def test_listes_corrigees(self):
+        from core.subclass_fixes import SPELL_FIXES, SPELL_LISTS
+        for cls, sub, old, new in SPELL_FIXES:
+            names = self.names(cls, 20, sub)
+            self.assertIn(new, names, sub)
+            self.assertNotIn(old, names, sub)
+            self.assertEqual(len(names), 10, sub)
+        for key, names in SPELL_LISTS.items():
+            for n in names:
+                self.assertTrue(DB.find_spell(n), (key, n))
+
+
+class Rules2014Test(unittest.TestCase):
+    def test_des(self):
+        self.assertEqual(acts(hero("Barbare", 13, "Voie du géant"))["fendoir_elementaire"]["degats"], "1d6")
+        self.assertEqual(acts(hero("Barbare", 14, "Voie du géant"))["fendoir_elementaire"]["degats"], "2d6")
+        self.assertTrue(acts(hero("Druide", 9, "Cercle des Astres"))["forme_etoilee"]["degats"].startswith("1d8"))
+        self.assertTrue(acts(hero("Druide", 10, "Cercle des Astres"))["forme_etoilee"]["degats"].startswith("2d8"))
+
+    def test_utilisations(self):
+        self.assertEqual(tracks(hero("Ensorceleur", 9, "Âme mécanique"))["retablir_equilibre"]["total"], 4)
+        self.assertEqual(tracks(hero("Artificier", 17, "Armurier"))["attraction_magnetique"]["total"], 6)
+        for cls, lvl, sub, key, n in [
+                ("Paladin", 15, "Serment des Anciens", "sentinelle_immortelle_2014", 1),
+                ("Paladin", 15, "Serment de la Gloire", "defense_glorieuse", 4),
+                ("Barde", 14, "Collège de l'Éloquence", "inspiration_contagieuse", 4),
+                ("Guerrier", 18, "Samouraï", "force_avant_mort", 1),
+                ("Roublard", 17, "Bretteur", "maitre_duelliste", 1),
+                ("Roublard", 17, "Arnaqueur arcanique", "voleur_sort", 1),
+                ("Druide", 10, "Cercle des Fournaises", "flammes_cauterisantes", 4),
+                ("Druide", 14, "Cercle des Fournaises", "renaissance_flamboyante", 1),
+                ("Rôdeur", 15, "Gardien des nuées", "dispersion_essaim", 5),
+                ("Rôdeur", 15, "Gardien de drake", "resistance_reflexe", 5),
+                ("Ensorceleur", 6, "Sorcellerie lunaire", "faveurs_lunaires", 3),
+                ("Occultiste", 10, "L'Insondable", "tentacules_agrippants", 1)]:
+            with self.subTest(sub=sub, key=key):
+                e = hero(cls, lvl, sub, Charisme=18)
+                e.ch.scores_achat["Charisme"] = 18
+                self.assertEqual(tracks(e)[key]["total"], max(1, e.mod("Charisme")) if n == 4 and
+                                 cls in ("Paladin", "Barde") else n)
+                self.assertIn(key, acts(e))
+                nom = acts(e)[key]["nom"].split(" :")[0]
+                tiles = [t for t in e.turn_actions() if t["nom"].split(" :")[0] == nom]
+                self.assertEqual(len(tiles), 1, [t["id"] for t in tiles])
+
+    def test_sans_limite(self):
+        self.assertNotIn("charme_instinctif", tracks(hero("Magicien", 6, "École d'Enchantement")))
+        self.assertNotIn("ajustement_densite", tracks(hero("Magicien", 6, "Graviturgie")))
+
+    def test_surtension(self):
+        e = hero("Magicien", 6, "Magie de guerre", Intelligence=16)
+        left = lambda: tracks(e)["surtension"]["total"] - e.resource_used("cap:surtension")
+        self.assertGreater(tracks(e)["surtension"]["total"], 1)
+        e.long_rest()
+        self.assertEqual(left(), 1)
+        self.assertTrue(e.use_class_action("cap:surtension_gain")["ok"])
+        self.assertEqual(left(), 2)
+        e.short_rest()
+        self.assertEqual(left(), 2)
+        e.set_resource_used("cap:surtension", tracks(e)["surtension"]["total"])
+        e.short_rest()
+        self.assertEqual(left(), 1)
+
+    def test_carapace_1d4_repos(self):
+        e = hero("Occultiste", 10, "Le Mort-vivant")
+        self.assertTrue(e.use_class_action("cap:carapace_necrotique")["ok"])
+        n = e.etat["carapace_repos"]
+        for i in range(n):
+            self.assertFalse(acts(e)["carapace_necrotique"]["disponible"])
+            e.long_rest()
+            e.new_round()
+        self.assertTrue(acts(e)["carapace_necrotique"]["disponible"])
+
+    def test_defense(self):
+        e = hero("Paladin", 15, "Serment de la Gloire", Charisme=16)
+        o = next(x for x in e.defense_options("attaque") if x["key"] == "cap:defense_glorieuse")
+        self.assertEqual(o["valeur"], e.mod("Charisme"))
+        self.assertEqual(e.use_defense(o)["ca"], e.mod("Charisme"))
+        ally = hero("Paladin", 15, "Serment de la Gloire").use_turn_action("classe:cap:defense_glorieuse")
+        self.assertTrue(ally["ok"], ally)                # la tuile sert aussi à protéger un allié
+        goo = hero("Occultiste", 6, "Protecteur Grand Ancien", 2024)
+        self.assertTrue(goo.use_turn_action("classe:cap:garde_entropique")["ok"])
+        self.assertNotIn("cap:garde_entropique", [x["key"] for x in goo.defense_options("attaque")])
+        e = hero("Rôdeur", 15, "Gardien des nuées")
+        o = next(x for x in e.defense_options("degats") if x["key"] == "cap:dispersion_essaim")
+        self.assertTrue(e.use_defense(o)["moitie"])
+
+
+class Rules2024Test(unittest.TestCase):
+    def test_utilisations(self):
+        S, C, L = "Sagesse", "Charisme", "repos long"
+        for cls, lvl, sub, key, ab, rec, kind in [
+                ("Clerc", 3, "Domaine de la guerre", "pretre_guerre", S, "repos court", "Action bonus"),
+                ("Clerc", 5, "Domaine de la lumière", "eclat_protecteur", S, L, "Réaction"),
+                ("Clerc", 6, "Domaine de la lumière", "eclat_protecteur", S, "repos court", "Réaction"),
+                ("Clerc", 17, "Domaine de la lumière", "couronne_lumiere", S, L, "Action"),
+                ("Druide", 17, "Cercle des Astres", "eclair_tracant_carte", S, L, "Action"),
+                ("Druide", 17, "Cercle des Astres", "presage_cosmique_fortune", S, L, "Réaction"),
+                ("Moine", 6, "Credo de la Paume", "plenitude_corps", S, L, "Action bonus"),
+                ("Rôdeur", 3, "Traqueur des ténèbres", "embuscade_terrible", S, L, "Spécial"),
+                ("Occultiste", 3, "Protecteur Archifée", "presence_feerique", C, L, "Action bonus"),
+                ("Occultiste", 6, "Protecteur Fiélon", "chance_tenebres", C, L, "Spécial"),
+                ("Ensorceleur", 17, "Sorcellerie mécanique", "retablir_equilibre", C, L, "Réaction"),
+                ("Paladin", 15, "Serment de Gloire", "defense_glorieuse", C, L, "Réaction")]:
+            with self.subTest(sub=sub, key=key):
+                e = hero(cls, lvl, sub, 2024, Sagesse=16, Charisme=16)
+                t = tracks(e)[key]
+                self.assertEqual((t["total"], t["recover"]), (e.mod(ab), rec))
+                self.assertEqual(acts(e)[key]["type"], kind)
+
+    def test_des_et_couts(self):
+        a = acts(hero("Rôdeur", 11, "Traqueur des ténèbres", 2024))["embuscade_terrible"]
+        self.assertEqual((a["degats"], a["type_degats"]), ("2d8", "psychique"))
+        a = acts(hero("Ensorceleur", 6, "Sorcellerie sauvage", 2024))["chance_alteree"]
+        self.assertEqual(a["cout"]["n"], 1)
+        a = acts(hero("Barde", 5, "Collège de la Séduction", 2024))["manteau_inspiration"]
+        self.assertEqual(a["degats"], "1d8")
+        self.assertIn("DEUX FOIS", a["description"])
+        e = hero("Barbare", 14, "Voie du berserker", 2024, Force=18, Charisme=8)
+        a = acts(e)["presence_intimidante"]
+        self.assertEqual(a["type"], "Action bonus")
+        self.assertIn("DD {}".format(8 + e.prof + e.mod("Force")), a["description"])
+        self.assertTrue(e.use_class_action("cap:presence_intimidante")["ok"])
+        self.assertTrue(acts(e)["presence_intimidante"]["secours"])       # ensuite : une rage
+        for sub, key in (("Serment de dévotion", "nimbe_sacre"), ("Serment de vengeance", "ange_vengeur"),
+                         ("Serment des anciens", "champion_antique")):
+            self.assertEqual(acts(hero("Paladin", 20, sub, 2024))[key]["type"], "Action bonus")
+
+    def test_archifee(self):
+        self.assertNotIn("magie_envoutante_occ", acts(hero("Occultiste", 13, "Protecteur Archifée", 2024)))
+        e = hero("Occultiste", 14, "Protecteur Archifée", 2024, Charisme=16)
+        self.assertNotIn("magie_envoutante_occ", tracks(e))
+        self.assertNotIn("fuite_brumeuse", tracks(e))
+        self.assertTrue(e.use_class_action("cap:fuite_brumeuse")["ok"])
+        self.assertEqual(e.resource_used("cap:presence_feerique"), 1)
+
+    def test_draconique(self):
+        e = hero("Ensorceleur", 18, "Sorcellerie draconique", 2024)
+        self.assertNotIn("affinite_elementaire", acts(e))
+        e.ch.options_classe["affinite_draconique"] = ["Feu"]
+        self.assertEqual(e.elemental_affinity_type(), "feu")
+        self.assertIn("feu", str(e.subclass24_modifiers()).lower())
+        self.assertEqual(acts(e)["compagnon_draconique"]["sorts_libres"], ["Convocation de dragon"])
+        self.assertEqual(tracks(e)["ailes_dragon"]["total"], 1)
+
+    def test_doublons(self):
+        for cls, lvl, sub in (("Magicien", 14, "Évocateur"), ("Roublard", 17, "Âme acérée"),
+                              ("Clerc", 17, "Domaine de la lumière")):
+            names = [a["nom"] for a in hero(cls, lvl, sub, 2024).class_actions()]
+            self.assertEqual(len(names), len(set(names)), names)
+        self.assertNotIn("rupture", acts(hero("Roublard", 17, "Âme acérée", 2024)))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -148,6 +148,8 @@ def merge(db) -> dict:
     if not cat.available():
         from . import race_fixes                         # v54 : corrections des espèces (MotM, Theros)
         race_fixes.apply(db)
+        from . import subclass_fixes                     # v58 : sorts de domaine / serment (2014)
+        subclass_fixes.apply(db)
         from . import spell_fixes                        # v54 : règle de réussite du JS de quelques sorts
         spell_fixes.apply_save_rules(db)
         return stats
@@ -164,6 +166,8 @@ def merge(db) -> dict:
     _merge_gear_2024(db, cat, stats)
     from . import race_fixes                             # v54 : corrections des espèces (MotM, Theros)
     race_fixes.apply(db)
+    from . import subclass_fixes
+    subclass_fixes.apply(db)
     from . import spell_fixes                            # v54 : règle de réussite du JS de quelques sorts
     spell_fixes.apply_save_rules(db)
     db._spell_index = {norm(n): n for n in db.spells}

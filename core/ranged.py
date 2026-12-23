@@ -77,7 +77,7 @@ class RangedMixin:
         reach = self.spell_range_m(spell)
         if reach <= CASE:
             return 0.0
-        if self._has_feat("artillerie magique"):
+        if self._has_feat("artillerie magique") or self._has_feat("percheur"):   # v58 : « Percheur » = 2014
             reach = reach + 18 if self.sheet_edition == 2024 else reach * 2
         return reach
 
@@ -110,7 +110,7 @@ class RangedMixin:
         out = {"ok": True, "desavantage": [], "metres": dist}
         sharp = self._has_feat("tireur d'elite")
         sharp24 = any(norm(f).startswith("tireur d'elite") and "2024" in f for f in self.chosen_feats())
-        crossbow = self._has_feat("expert en arbalete") and ("arbalete" in norm(w.get("nom", ""))
+        crossbow = (self._has_feat("expert en arbalete") or self._has_feat("maitre-arbaletrier")) and ("arbalete" in norm(w.get("nom", ""))
                                                              or self.sheet_edition != 2024)
         if long_ and dist > long_:
             out.update(ok=False, message="Cible à {} m : au-delà de la portée longue ({} m), l'attaque est "
