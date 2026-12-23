@@ -281,6 +281,8 @@ def effect_body(key: str, name: str) -> Optional[str]:
         if key.startswith(prefix):
             return _resist(key[len(prefix):], immune)
     base = name.split(" (")[0].strip()
+    if key.startswith("costume_"):                       # v61 : Costume d'Outremonde (inférieurs / supérieurs)
+        base = "Costume d'Outremonde de Tasha"
     for table in (art_sorts.SPELLS, art_actions.FEATURES):
         for cand, fn in table.items():
             if norm(cand) == norm(base) or norm(cand) == norm(name):

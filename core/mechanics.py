@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 
+from . import buff_spells as BS
 from . import effects as FX
 from .rules import ABILITIES, norm
 
@@ -248,6 +249,14 @@ for _giant, _force in (("des collines", 21), ("des pierres", 23), ("du givre", 2
 for _k, (_label, _icon) in DAMAGE_TYPES.items():
     MECH[f"resist_{_k}"] = {"resistances": [_label]}
     MECH[f"immun_{_k}"] = {"immunites": [_label]}
+
+
+for _key, _nom, _icone, _spell, _niv, _duree, _conc, _text, _mods, _m in BS.SPELLS:   # v61 : core/buff_spells.py
+    _register(_key, _nom, _icone, "Bonus", "Sort de niveau {} ({})".format(_niv, _spell), _duree, _text, _conc, **_mods)
+    if _m:
+        MECH[_key] = _m
+for _key in ("potion_forme_gazeuse", "potion_forme_aqueuse"):   # « dégâts non magiques » ne correspondait à aucun type
+    MECH[_key]["resistances"] = list(BS.NON_MAGIC)
 
 
 def _generic(key: str) -> dict:
@@ -481,7 +490,7 @@ def item_mech(name: str) -> dict:
 
 # ------------------------------------------------------------------------------------------------ sorts -> effets
 SPELL_ALIASES = {"armure_mage": "Armure de mage", "agrandissement": "Agrandissement/Rapetissement",
-                 "rapetissement": "Agrandissement/Rapetissement", "protection_energie": "Protection contre une énergie",
+                 "rapetissement": "Agrandissement/Rapetissement",
                  "vision_veritable": "Vision suprême"}
 PERSONAL_BUFFS = {"passage sans trace"}           # sorts de zone centrés sur le lanceur : appliqués d'office
 # Nombre de créatures qu'un sort de buff peut viser : {nom normalisé: (base, niveau d'emplacement au-delà duquel
@@ -499,6 +508,7 @@ BUFF_TARGETS = {
     "saut": (1, 0, 1),
     "pattes d'araignee": (1, 0, 2),
     "liberte de mouvement": (1, 0, 4),
+    **BS.TARGETS,
 }
 
 
@@ -507,6 +517,8 @@ def spell_buffs(db) -> dict:
     out: dict = {}
     for key, e in FX.EFFECTS.items():
         if e["categorie"] not in ("Bonus", "Aura") and key not in SPELL_ALIASES:   # v53 : Rapetissement (sur soi)
+            continue
+        if key in BS.REPLACED:
             continue
         name = SPELL_ALIASES.get(key)
         if not name:

@@ -16,6 +16,8 @@ Les options du Chaudron de Tasha (« option tasha ») ne s'appliquent jamais d'o
 """
 from __future__ import annotations
 
+from . import buff_spells as BS
+from . import effects as FX
 from .engine_extras import _batch_memo
 from .rules import ABILITIES, norm
 
@@ -435,6 +437,10 @@ class ClassAutoMixin:
         if self._has("rage aveugle") and "rage" in self.active_effect_keys():
             out.setdefault("charme", "Rage aveugle (en rage)")
             out.setdefault("effraye", "Rage aveugle (en rage)")
+        for key, states in BS.IMMUNITIES.items():        # v61 : Héroïsme, Festin des héros, Costume d'Outremonde
+            if key in self.ch.effets_actifs:
+                for state in states:
+                    out.setdefault(state, FX.EFFECTS[key]["nom"])
         if "petrifie" in self.ch.effets_actifs:          # v54 : Pétrifié — immunisé contre Empoisonné (et maladie)
             out.setdefault("empoisonne", "Pétrifié")
             out.setdefault("malade", "Pétrifié")

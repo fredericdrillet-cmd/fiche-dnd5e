@@ -242,6 +242,8 @@ class ExtrasMixin:
         if key in self.ch.effets_retires:                 # trait inné retiré puis rétabli
             self.ch.effets_retires = [k for k in self.ch.effets_retires if k != key]
             return True
+        if key == "image_miroir":                        # v61 : trois doubles, même si le sort est relancé
+            self.ch.etat_classe["images_miroir"] = 3
         if key not in FX.EFFECTS or key in self.ch.effets_actifs:
             return False
         if self.effect_blocked(key):                     # v52 : Aura de dévotion, Aura de courage, Pureté du corps…
@@ -251,9 +253,36 @@ class ExtrasMixin:
         self.ch.effets_actifs.append(key)
         self.start_effect_timer(key)                     # v52 : « 1 minute » = 10 rounds
         msg = self.incapacitation_breaks(key)            # v52 : neutralisé -> concentration rompue
+        if key in M.BS.IMMUNITIES:                       # v61 : Héroïsme… met fin à la peur déjà là
+            self.purge_immune_conditions()
         self.condition_implied(key)                      # v54 : Inconscient -> À terre, Pétrifié -> immunités
         self.last_effect_message = msg
         return True
+
+    # ---- v61 : effets qui protègent des attaques (Image miroir, Armure d'Agathys, Bouclier de feu)
+    def mirror_images(self) -> int:
+        """Doubles illusoires encore debout (Image miroir), 0 sans le sort."""
+        if "image_miroir" not in self.ch.effets_actifs:
+            return 0
+        return max(0, min(3, int((self.ch.etat_classe or {}).get("images_miroir", 3) or 0)))
+
+    def mirror_destroy(self) -> int:
+        """Un double est détruit ; le sort prend fin avec le dernier. Renvoie les doubles restants."""
+        left = max(0, self.mirror_images() - 1)
+        self.ch.etat_classe["images_miroir"] = left
+        if not left and "image_miroir" in self.ch.effets_actifs:
+            self.remove_effect("image_miroir")
+        return left
+
+    def melee_retaliation(self) -> list[tuple[str, str, str]]:
+        """[(source, dégâts, type)] subis par une créature au contact qui vous touche au corps à corps."""
+        out, on = [], self.ch.effets_actifs
+        if "armure_agathys" in on and self.ch.pv_temporaires > 0:
+            out.append(("Armure d'Agathys", str(int((self.ch.etat_classe or {}).get("agathys", 5) or 5)), "froid"))
+        for key, dtype in (("bouclier_feu_chaud", "feu"), ("bouclier_feu_froid", "froid")):
+            if key in on:
+                out.append(("Bouclier de feu", "2d8", dtype))
+        return out
 
     def remove_effect(self, key: str) -> None:
         """Retire un effet ; un trait inné (race / classe) est mémorisé comme « retiré » (l'interface confirme)."""
@@ -927,6 +956,8 @@ class ExtrasMixin:
         spell = self.db.find_spell(spell_name)
         if not spell:
             return False
+        if R.spell_key(spell["nom"]) in M.BS.GROUP:      # v61 : Aura sacrée… : le lanceur et les alliés choisis
+            return False
         if norm(spell.get("portee", "")).startswith("personnel") or R.spell_key(spell["nom"]) in M.PERSONAL_BUFFS:
             return True
         buffs = self.buff_options(spell_name)                    # Maléfice, Marque du chasseur : l'effet bénéfique
@@ -1032,6 +1063,10 @@ class ExtrasMixin:
             self.ch.effets_rounds.pop("concentration", None)
             self.start_effect_timer("concentration", parse_rounds(spell.get("duree", "")))   # v52
             msg += " — concentration" + (f" (remplace {old})" if old and old != spell["nom"] else "")
+        harmful = bool(spell.get("test") or spell.get("degats") and
+                       not norm(spell.get("portee", "")).startswith("personnel"))
+        fragile = [k for k in ("invisibilite_sort", "sanctuaire") if k in self.ch.effets_actifs and
+                   (k != "sanctuaire" or harmful or self.sheet_edition == 2024)]
         if effect and target != "allie":              # sur soi : les bonus s'appliquent à la fiche
             self.add_effect(effect)
             self.start_effect_timer(effect, parse_rounds(spell.get("duree", "")) or None)   # v52 : durée du sort
@@ -1040,7 +1075,13 @@ class ExtrasMixin:
             msg += " — effet « {} » actif sur vous".format(FX.EFFECTS[effect]["nom"])
         elif target == "allie":
             msg += " — lancé sur un allié (aucun bonus sur votre fiche)"
-        if self.reveal_after_attack():                   # v52 : lancer un sort met fin à l'état Caché
+        if effect == "armure_agathys" and target != "allie":   # v61 : froid rendu à qui vous touche au contact
+            self.ch.etat_classe["agathys"] = 5 * max(1, cast_level)
+        for key in fragile:                              # v61 : lancer un sort rompt l'Invisibilité (et le Sanctuaire)
+            if key != effect and key in self.ch.effets_actifs:
+                msg += " — " + self.end_fragile(key).rstrip(".")
+        if "cache" in self.ch.effets_actifs:             # v52 : lancer un sort met fin à l'état Caché
+            self.remove_effect("cache")
             msg += " — vous n'êtes plus caché"
         self.log("Sort lancé : {}{}".format(spell["nom"], (" (emplacement de Pacte, niveau {})" if slot == "pacte" else " (emplacement de niveau {})").format(
             cast_level) if slot else " (rituel)" if ritual else ""))   # v52 : journal de session
@@ -1317,6 +1358,9 @@ class ExtrasMixin:
         if proficient and self.has_feature("talent fiable"):
             spec.d20_min, spec.floor_label = 10, "Talent fiable"
             spec.note = (spec.note + " — " if spec.note else "") + "Talent fiable : un d20 de 9 ou moins compte 10"
+        if ab == "Charisme" and kind == "test" and "bagou" in self.active_effect_keys():   # v61
+            spec.d20_min, spec.floor_label = 15, "Bagou"
+            spec.note = (spec.note + " — " if spec.note else "") + "Bagou : un d20 inférieur à 15 compte 15"
         if ab == "Force" and self.has_feature("puissance indomptable") and (
                 kind == "test" or self.sheet_edition == 2024):
             spec.total_min, spec.floor_label = self.score("Force"), "Puissance indomptable"
@@ -1728,8 +1772,14 @@ class ExtrasMixin:
         before = ch.pv_actuels if ch.pv_actuels >= 0 else self.hp_max()
         overflow = (amount - absorbed) - before                    # dégâts au-delà de 0 PV
         ch.pv_actuels = max(0, before - (amount - absorbed))
+        if absorbed and not ch.pv_temporaires and "armure_agathys" in ch.effets_actifs:   # v61
+            self.remove_effect("armure_agathys")
         text = prefix + "{} dégât(s) subi(s)".format(amount) + (
             " dont {} absorbé(s) par les PV temporaires".format(absorbed) if absorbed else "")
+        if ch.pv_actuels == 0 and before > 0 and "protection_mort" in ch.effets_actifs:   # v61
+            ch.pv_actuels = 1
+            self.remove_effect("protection_mort")
+            text += ". Protection contre la mort : vous restez à 1 PV, le sort prend fin"
         self.pending_concentration = 0
         if ch.concentration and amount > 0:
             last_stand = self.feat_flag("dernier_rempart") and not self.resource_used("don_dernier_rempart")

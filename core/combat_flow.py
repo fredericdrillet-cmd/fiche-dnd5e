@@ -20,6 +20,7 @@ import math
 import re
 from typing import Optional
 
+from . import buff_spells as BS
 from . import dice as D
 from . import effects as FX
 from . import rules as R
@@ -116,10 +117,13 @@ class CombatFlowMixin:
         return True, ""
 
     # ------------------------------------------------------------------ bonus de dégâts des effets actifs
-    def damage_riders(self) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    def damage_riders(self, slot: Optional[dict] = None) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
         """([(source, dés)] toujours ajoutés, [(source, dés)] conditionnels) — Faveur divine, Marque du chasseur…"""
         always, conditional = [], []
+        ranged = bool(slot) and self.is_ranged_attack(slot)
         for key in self.active_effect_keys():
+            if ranged and key in BS.MELEE_ONLY:          # v61 : Fontaine de lune, Maillet occulte
+                continue
             fx = FX.EFFECTS.get(key) or {}
             text = str((fx.get("mods") or {}).get("degats", ""))
             m = re.match(r"^\+\s*(\d*d\d+)", text)
@@ -138,7 +142,7 @@ class CombatFlowMixin:
         st = self.weapon_stats(slot, offhand)
         if not st or not st.get("degats"):
             return None
-        always, conditional = self.damage_riders()
+        always, conditional = self.damage_riders(slot)
         cls_always, cls_once = self.class_weapon_riders(slot)       # v52 : Frappes radiantes, Frappe divine…
         always, conditional = always + cls_always, conditional + cls_once + self.subclass_weapon_riders() + \
             self.subclass24_riders()

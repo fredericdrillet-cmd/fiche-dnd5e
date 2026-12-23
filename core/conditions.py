@@ -147,11 +147,24 @@ class ConditionsMixin:
 
     # ------------------------------------------------------------------ Caché
     def reveal_after_attack(self) -> str:
-        """Attaquer ou lancer un sort met fin à l'état Caché."""
+        """Attaquer ou lancer un sort met fin à l'état Caché ; v61 : attaquer met aussi fin à Invisibilité et Sanctuaire."""
+        out = [self.end_fragile(k) for k in ("invisibilite_sort", "sanctuaire") if k in self.ch.effets_actifs]
         if "cache" in self.ch.effets_actifs:
             self.remove_effect("cache")
-            return "Vous n'êtes plus caché."
-        return ""
+            out.append("Vous n'êtes plus caché.")
+        return " ".join(out)
+
+    def end_fragile(self, key: str) -> str:
+        """v61 — fin d'un sort que sa cible rompt en attaquant. Votre concentration cesse avec lui, sauf si d'autres
+        créatures en profitent encore (`concentration_autres`, posé par l'interface web)."""
+        name = FX.EFFECTS[key]["nom"]
+        if self.ch.concentration and self.ch.concentration_effet == key:
+            if getattr(self, "concentration_autres", False):
+                self.ch.concentration_effet = ""
+            else:
+                self.break_concentration()
+        self.remove_effect(key)
+        return "{} prend fin.".format(name)
 
     # ------------------------------------------------------------------ Se libérer
     def escape_conditions(self) -> list[str]:

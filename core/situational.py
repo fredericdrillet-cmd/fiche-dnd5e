@@ -16,6 +16,8 @@ import functools
 import re
 import unicodedata
 
+from . import effects as FX
+
 ABILITIES = {"force": "Force", "dexterite": "Dextérité", "constitution": "Constitution",
              "intelligence": "Intelligence", "sagesse": "Sagesse", "charisme": "Charisme"}
 _AB = "force|dexterite|constitution|intelligence|sagesse|charisme"
@@ -218,6 +220,36 @@ class SituationalMixin:
                         "source": o["source"]})
         out += self._tool_skill_options(spec)
         return out
+
+    _AGAINST = {"charme": "charm", "effraye": "effra[yi]", "empoisonne": "poison", "paralyse": "paralys",
+                "etourdi": "etourdi", "aveugle": "aveugl", "a_terre": "a terre", "entrave": "entrave", "malade": "maladie"}
+    _NOT_SURE = ("tant que", "lorsque", "vous affectent deja", "plantes", "cible unique", "ne cible que", "situees a",
+                 "lances par", "gaz ", "jusqu'au debut", "concentration", "pieges", "presence terrifiante")
+    _EFFECT_ADV = {"aura_purete": ("aveugle", "charme", "assourdi", "effraye", "paralyse", "empoisonne", "etourdi"),
+                   "protection_poison": ("empoisonne",)}
+
+    def advantages_against(self, spec, states=(), magic: bool = False) -> list[str]:
+        """v61 — avantages sous condition que l'on SAIT remplis, pour un jet de sauvegarde lancé sans fenêtre : `states`
+        en jeu (Brave, Ascendance féerique, Résilience naine), `magic` (Ruse gnomique, Résistance aux sorts)."""
+        out, states = [], [s for s in states or () if s]
+        for o in self.situational_options(spec):
+            cond = _fold(o["detail"])
+            sens = "que vous pouvez voir" in cond
+            if sens:                                     # Sens du danger : pas aveuglé, assourdi ni neutralisé
+                if not {"aveugle", "assourdi", "neutralise", "paralyse", "etourdi", "inconscient"} & \
+                        set(self.active_effect_keys()):
+                    out.append(o["source"])
+                continue
+            if _fold(o["source"]) == "contre-charme" or any(w in cond for w in self._NOT_SURE):
+                continue
+            if any(re.search(self._AGAINST[s], cond) for s in states if s in self._AGAINST) or \
+                    magic and re.search(r"\bsorts?\b|\bmagi", cond):
+                out.append(o["source"])
+        on = self.active_effect_keys()
+        out += [FX.EFFECTS[k]["nom"] for k, v in self._EFFECT_ADV.items() if k in on and set(states) & set(v)]
+        if magic and "cercle_pouvoir" in on:
+            out.append(FX.EFFECTS["cercle_pouvoir"]["nom"])
+        return list(dict.fromkeys(out))
 
     TOOL_SKILL = "Outil + compétence (règle 2024)"
 
