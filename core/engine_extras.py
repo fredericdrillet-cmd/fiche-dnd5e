@@ -1406,11 +1406,10 @@ class ExtrasMixin:
         else:
             racial = next((r for r in self.racial_spells() if r["nom"] == spell["nom"]), None) or \
                 self.feat_spell(spell["nom"])
-            if racial is None and not self.casters():
-                return None
-            ab = racial["carac"] if racial else self.casters()[0]["carac"]
+            # sort accordé par le MJ à un personnage sans magie : maîtrise seule (Guide du MJ, objets magiques)
+            ab = racial["carac"] if racial else self.casters()[0]["carac"] if self.casters() else ""
         detail = [("Bonus de l'objet", "{:+d}".format(override["attaque"]))] if override else \
-            [(R.mod_label(ab), "{:+d}".format(self.mod(ab))), ("Maîtrise", "{:+d}".format(self.prof))]
+            ([(R.mod_label(ab), "{:+d}".format(self.mod(ab)))] if ab else []) + [("Maîtrise", "{:+d}".format(self.prof))]
         ib = self.item_spell_bonuses(caster["classe"] if caster else "") if not override else {"attaque": 0}
         if ib["attaque"]:                                # v53 : objets qui améliorent les attaques de sort
             detail.append(("Objets ({})".format(", ".join(ib["sources"])), "{:+d}".format(ib["attaque"])))

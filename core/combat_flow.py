@@ -343,7 +343,7 @@ class CombatFlowMixin:
             (self.casters()[0] if self.casters() else None)
         racial = next((r for r in self.racial_spells() if r["nom"] == spell["nom"]), None) or \
             self.feat_spell(spell["nom"])                # v52 : sort accordé par un don
-        dc = caster["dc"] if caster else (racial["dc"] if racial else None)
+        dc = caster["dc"] if caster else (racial["dc"] if racial else 8 + self.prof)   # sans magie : sort du MJ
         if getattr(self, "item_spell_override", None):   # v53 : sort lancé par un objet à DD fixe (tatouage)
             dc = self.item_spell_override["dd"]
         test = spell.get("test", "")
