@@ -662,6 +662,19 @@ _e("vol_draconique", "Vol draconique", "🐉", "Aptitude", "Espèce Drakéide (2
 _e("vol_gemme", "Vol gemme", "💎", "Aptitude", "Espèce Drakéide diamantin", "1 minute",
    "Ailes spectrales : vitesse de vol égale à votre vitesse de marche, vol stationnaire possible.",
    vol="marche", notes=["Vol stationnaire"])
+_e("puissance_geants", "Puissance des géants", "🗿", "Aptitude", "Guerrier (Chevalier runique) niv. 3", "1 minute",
+   "Taille G si l'espace le permet : avantage aux tests et aux JS de Force ; une fois par tour, une attaque d'arme ou "
+   "à mains nues qui touche inflige un dé de dégâts en plus.",
+   notes=["Taille G", "Avantage aux tests et JS de Force", "Une fois par tour : dé de dégâts en plus"])
+_e("rune_givre", "Rune du givre", "❄️", "Aptitude", "Guerrier (Chevalier runique)", "10 minutes",
+   "+2 aux tests de caractéristique et aux jets de sauvegarde de Force et de Constitution.",
+   notes=["+2 aux tests et JS de Force et de Constitution"])
+_e("rune_colline", "Rune de la colline", "⛰️", "Aptitude", "Guerrier (Chevalier runique) niv. 7", "1 minute",
+   "Résistance aux dégâts contondants, perforants et tranchants.",
+   resistances=["contondant", "perforant", "tranchant"])
+_e("rune_tempete", "Rune de la tempête", "⛈️", "Aptitude", "Guerrier (Chevalier runique) niv. 7", "1 minute",
+   "État prophétique : par une réaction, avantage ou désavantage au jet d'attaque, au test ou au JS d'une créature que "
+   "vous voyez à 18 m ou moins.", notes=["Réaction : avantage ou désavantage au jet d'une créature à 18 m"])
 _e("forme_de_geant", "Forme de géant", "⛰️", "Aptitude", "Espèce Goliath (2024)", "10 minutes",
    "Taille G : avantage aux tests de Force et +3 m de vitesse.", vitesse_bonus=3.0,
    notes=["Taille G", "Avantage aux tests de Force"])

@@ -100,7 +100,9 @@ class RuneKnightTests(unittest.TestCase):
         a = acts(eng)
         self.assertEqual(a["Rune du feu"]["formule"], "2d6")
         self.assertEqual(a["Rune du nuage"]["type"], "Réaction")
-        self.assertEqual(a["Puissance des géants"]["formule"], "1d6")
+        self.assertEqual(eng.giant_might_dice(), "")
+        eng.use_class_action("puissance_geants")                        # v58 : dé proposé quand on touche, effet actif
+        self.assertEqual(eng.giant_might_dice(), "1d6")
         self.assertTrue(eng.use_class_action("rune:rune-du-feu")["ok"])
         self.assertFalse(eng.use_class_action("rune:rune-du-feu")["ok"])
         eng.short_rest()
@@ -112,7 +114,9 @@ class RuneKnightTests(unittest.TestCase):
     def test_giant_die_and_rune_uses_scale(self):
         eng = make(lvl=15, sub="Chevalier runique")
         eng.set_class_option("runes", 0, "Rune du givre")
-        self.assertEqual(acts(eng)["Puissance des géants"]["formule"], "1d8")
+        self.assertEqual(eng.giant_might_dice(), "")
+        eng.use_class_action("puissance_geants")                        # v58 : dé proposé quand on touche, effet actif
+        self.assertEqual(eng.giant_might_dice(), "1d8")
         tr = next(t for t in eng.resource_trackers("combat") if t["key"] == "rune:rune-du-givre")
         self.assertEqual(tr["total"], 2)                                 # Maître des runes
         self.assertIn("Bouclier runique", acts(eng))

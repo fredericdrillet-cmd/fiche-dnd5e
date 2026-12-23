@@ -348,6 +348,7 @@ class ExtrasMixin:
         out += self.race_advantage_modifiers()           # v58 : Ruse gnome (2024), Kalashtar, Verdan, Giff…
         out += self.imported_race_modifiers()            # v53 : d4 des marques draconiques, Sens incisif…
         out += self.passive_modifiers()                  # v53 : passifs lus (Forgelier, Bracelets de défense…)
+        out += self.rune_modifiers()                     # v58 : passifs des runes (Chevalier runique)
         out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)
         out += self.niche_modifiers()                    # v53 : magie sauvage, génie, crépuscule, fantôme, astre…
         if "densite_legere" in self.ch.effets_actifs:
@@ -1165,6 +1166,9 @@ class ExtrasMixin:
         cls_dv, cls_src = self.class_passive_darkvision()   # v53 : Yeux de la nuit, Yeux de ténèbres
         if cls_dv > best:
             best, src, text = cls_dv, cls_src, "Vision dans le noir à {:g} m ({}).".format(cls_dv, cls_src)
+        from .subclass_features import RUNE_DARKVISION
+        if "Rune de la pierre" in self.known_runes() and best < RUNE_DARKVISION:    # v58
+            best, src, text = RUNE_DARKVISION, "Rune de la pierre", "Vision dans le noir à 36 m (Rune de la pierre)."
         sub_dv = self.subclass_darkvision() or self.subclass24_darkvision()     # v52 : Vision ombreuse, Chouette
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0

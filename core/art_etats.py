@@ -217,6 +217,10 @@ def _special(key: str):
         "ame_radieuse_2014": lambda: over(M["aile"](), M["etoile"](), 7),
         "consomption_radiante_2014": lambda: over(M["soleil"](), M["flamme"](), 7),
         "voile_necrotique_2014": lambda: over(M["aile"](), M["lune"](), 7),
+        "puissance_geants": lambda: over(M["fleche_haut"](), M["poing"](), 7),
+        "rune_givre": lambda: over(M["pierres"](), M["etoile"](), 7),
+        "rune_colline": lambda: over(M["pierres"](), M["bouclier"](), 7),
+        "rune_tempete": lambda: over(M["pierres"](), M["eclair"](), 7),
         "forme_de_geant": lambda: over(M["fleche_haut"](), M["pierres"](), 7),
         "maree_chaos": lambda: over(M["spirale"](), M["etoile"](), 7),                 # v55 : avantage au prochain d20
         "ailes_dragon": lambda: over(M["aile"](), M["flamme"](), 7),                  # v55 : états des capacités

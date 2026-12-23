@@ -10,7 +10,7 @@ Artificier — Armurier (2014, Chaudron de Tasha) (v53) — logique pure mélang
                Pas motorisés (+1,50 m de vitesse) ; Champ d'atténuation (avantage en Discrétion : il annule le
                désavantage de l'armure lourde).
   Les armes du modèle utilisent l'Intelligence au lieu de la Force ou de la Dextérité (si elle est meilleure).
-- Armure parachevée (niv. 15) : Gardien — attraction (réaction, JS de Force, mod. d'Intelligence fois par repos
+- Armure parachevée (niv. 15) : Gardien — attraction (réaction, JS de Force, bonus de maîtrise fois par repos
   long) ; Infiltré — lueur (la cible touchée par le lance-foudre : prochaine attaque contre elle avec avantage,
   +1d6 foudre si elle touche).
 """
@@ -99,8 +99,8 @@ class ArmorerMixin:
                    "temporaires, {} fois par repos long.".format(lvl, self.prof))
             if perfected:
                 txt += (" Armure parachevée : quand une créature de taille TG ou moins termine son tour à 9 m de vous, "
-                        "réaction : JS de Force DD {} ou elle est attirée de 9 m vers vous (et attaquée si elle arrive "
-                        "à 1,50 m), {} fois par repos long.".format(dd, max(1, intm)))
+                        "réaction : JS de Force DD {} ou elle est attirée de 7,50 m au plus vers vous (et attaquée si elle arrive "
+                        "à 1,50 m), {} fois par repos long.".format(dd, self.prof))
             return txt
         if base == "Infiltré":
             txt = ("Lance-foudre : arme courante à distance (27 / 90 m), 1d6 dégâts de foudre (Intelligence possible) ; "

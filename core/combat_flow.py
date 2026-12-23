@@ -624,6 +624,11 @@ class OnHitMixin:
         if slot.get("nom") == "Lance-foudre" and not self.per_turn_used("lance_foudre"):   # v53 : Infiltré
             out.append({"key": "lance_foudre", "label": "Lance-foudre — dégâts de foudre (une fois par tour)",
                         "dice": "1d6", "cout": "1 fois par tour", "action": "", "niveau": 0, "tour": "lance_foudre"})
+        giant = self.giant_might_dice()
+        if giant:                                        # v58 : Chevalier runique
+            out.append({"key": "puissance_geants", "label": "Puissance des géants (une fois par tour)", "dice": giant,
+                        "cout": "1 fois par tour", "action": "", "niveau": 0, "tour": "puissance_geants",
+                        "coche": True})
         sup = next((t for t in self.resource_trackers() if t["key"] == "superiorite"), None)
         sup_left = sup is not None and (sup.get("total") or 0) - self.resource_used("superiorite") > 0
         for a in acts.values():                          # une action « manoeuvre:<nom> » par manœuvre choisie
@@ -671,6 +676,8 @@ class OnHitMixin:
         case dans « L'attaque touche-t-elle ? » ; sa tuile ne fait que l'expliquer (rien n'est dépensé au clic)."""
         if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or a.get("attaque_arme"):
             return False
+        if a["id"] == "rune:rune-du-feu":                 # v58 : « entravée pendant 1 minute » n'est pas une activation
+            return True
         desc = norm(a.get("description", ""))
         if not any(x in desc for x in self._HIT_WORDS) or any(x in desc for x in self._ACTIVATION_WORDS) \
                 or "si vous ratez" in desc:               # Frappes autoguidées : sur un échec, pas au toucher

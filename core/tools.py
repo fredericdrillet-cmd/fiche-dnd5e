@@ -572,7 +572,7 @@ class ToolsMixin:
         return bool(e) and self.class_level("Artificier") >= 6
 
     def tool_expertise(self, name: str) -> bool:
-        if self.artificer_tool_expertise():
+        if self.artificer_tool_expertise() or "Rune du feu" in self.known_runes():   # v58 : passif de la rune
             return True
         return _key(name) in {_key(x) for x in (getattr(self.ch, "outils_expertise", None) or [])}
 

@@ -38,8 +38,23 @@ DEFENSE_REACTIONS = {
     "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
     "cap:defense_glorieuse": ("attaque", "ca", "CHA", "modificateur de Charisme à la CA", None),   # v58
     "cap:dispersion_essaim": ("degats", "moitie", 0, "résistance à ces dégâts, téléportation à 9 m", None),
+    # v58 : réactions qui servent aussi pour un allié (ALLY_TOO)
+    "bouclier_runique": ("attaque", "relance", 0, "l'attaquant relance son d20 et garde le nouveau résultat", None),
+    "cap:dephasage_chronal": ("attaque", "relance", 0, "l'attaquant relance son d20 et garde le nouveau résultat", None),
+    "rune:rune-du-nuage": ("attaque", "redirige", 0, "l'attaque vise une autre créature à 9 m, même jet", None),
+    "cap:manoeuvre_protectrice": ("attaque", "ca_des", "FORMULE", "dé ajouté à la CA ; si elle touche quand même : "
+                                  "résistance aux dégâts", None),
+    "cap:charme_instinctif": ("attaque", "info", 0, "JS de Sagesse de l'attaquant : s'il échoue, il vise la créature "
+                              "la plus proche", None),
+    "psi_champ": ("degats", "reduction", "FORMULE", "dé psi + modificateur d'Intelligence", None),
+    "cap:defenses_captivantes": ("degats", "moitie", 0, "moitié des dégâts ; JS de Sagesse ou l'attaquant subit "
+                                 "autant de dégâts psychiques", None),
+    "cap:deviation_energie": ("degats", "reduction", "FORMULE", "acide, feu, force, foudre, froid ou tonnerre "
+                              "seulement", None),
     "cap:resistance_reflexe": ("degats", "moitie", 0, "votre drake à 9 m : résistance à ces dégâts", None),
 }
+ALLY_TOO = {"cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique", "cap:dephasage_chronal",
+            "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ"}
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {
     "cap:aura_gardien": "Vous subissez ces dégâts à sa place (sans résistance ni immunité).",
@@ -53,7 +68,7 @@ class DefenseMixin:
 
     def defense_tile(self, a: dict) -> bool:
         """v55 : la tuile d'une réaction défensive l'explique seulement : elle s'utilise dans « On m'attaque ! »."""
-        if a.get("type") != "Réaction" or a.get("id") in ("cap:defense_glorieuse", "cap:resistance_reflexe"):
+        if a.get("type") != "Réaction" or a.get("id") in ALLY_TOO:
             return False                                 # v58 : pas une réaction en 2024 ; protège aussi un allié
         return a.get("id") in DEFENSE_REACTIONS or a.get("id") in ("esquive_instinctive", "cap:eclat_protecteur")
 
@@ -125,7 +140,7 @@ class DefenseMixin:
             a = acts.get(aid)
             if a and a.get("type") != "Réaction":        # v58 : Combattant clairvoyant (2024) n'est pas une réaction
                 continue
-            val = max(1, self.mod("Charisme")) if val == "CHA" else val
+            val = max(1, self.mod("Charisme")) if val == "CHA" else a.get("formule") if a and val == "FORMULE" else val
             if st == stage and a and a.get("disponible"):
                 out.append({"key": aid, "label": "{} ({})".format(a["nom"], what), "effet": effet, "valeur": val,
                             "cout": a.get("cout_txt", "") or "réaction", "action": aid})
@@ -152,7 +167,7 @@ class DefenseMixin:
         """Applique une réaction : {ok, message, ca, malus, moitie, reduction}."""
         rng = rng or random
         res = {"ok": True, "message": "", "ca": 0, "malus": 0, "moitie": False, "reduction": 0,
-               "desavantage": False, "rate": False, "normal": False}
+               "desavantage": False, "rate": False, "normal": False, "relance": False}
         if option.get("chance"):                         # v52 : point de chance, pas de réaction
             if not self.spend_luck():
                 return dict(res, ok=False, message="Plus de point de chance.")
@@ -176,6 +191,18 @@ class DefenseMixin:
         if kind == "ca":
             res["ca"] = 0 if option.get("spell") else int(val)          # Bouclier : effet actif, déjà dans la CA
             res["message"] = "{} : +{} à la CA contre cette attaque.".format(option["label"].split(" (")[0], val)
+        elif kind == "ca_des":                           # v58 : Manœuvre protectrice (Cavalier)
+            res["ca"], res["moitie"] = max(0, self._roll_formula(val, rng)), True
+            res["message"] = "{} : +{} à la CA contre cette attaque ; résistance aux dégâts si elle touche.".format(
+                option["label"].split(" (")[0], res["ca"])
+        elif kind == "relance":                          # v58 : Bouclier runique, Déphasage chronal
+            res["relance"] = True
+            res["message"] = "{} : l'attaquant relance son d20 et garde le nouveau résultat.".format(
+                option["label"].split(" (")[0])
+        elif kind == "redirige":                         # v58 : Rune du nuage
+            res["rate"] = True
+            res["message"] = "{} : l'attaque vise une autre créature à 9 m ou moins (pas l'attaquant), avec le même " \
+                             "jet.".format(option["label"].split(" (")[0])
         elif kind == "malus":
             n = self._roll_formula(val, rng)
             res["malus"] = n

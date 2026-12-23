@@ -51,7 +51,7 @@ RUNES = {
                  "à la fin de chacun de ses tours)."},
     "Rune de la colline": {
         "niveau": 7, "icone": "⛰️", "type": "Action bonus",
-        "passif": "Avantage aux jets de sauvegarde contre l'empoisonnement ; résistance aux dégâts de poison.",
+        "passif": "Vous avez l'avantage aux jets de sauvegarde contre l'empoisonnement ; résistance aux dégâts de poison.",
         "actif": "Pendant 1 minute, résistance aux dégâts contondants, perforants et tranchants."},
     "Rune de la tempête": {
         "niveau": 7, "icone": "⛈️", "type": "Action bonus",
@@ -60,6 +60,17 @@ RUNES = {
         "actif": "Pendant 1 minute, état prophétique : par une réaction, vous donnez l'avantage ou le désavantage au "
                  "jet d'attaque, au test ou au jet de sauvegarde d'une créature que vous voyez à 18 m ou moins."},
 }
+
+# v58 : passifs appliqués d'office (core/mechanics.py) et état posé par la rune invoquée
+RUNE_PASSIVES = {
+    "Rune du nuage": {"competences": {"Escamotage": ["avantage"], "Tromperie": ["avantage"]}},
+    "Rune du givre": {"competences": {"Dressage": ["avantage"], "Intimidation": ["avantage"]}},
+    "Rune de la pierre": {"competences": {"Perspicacité": ["avantage"]}},
+    "Rune de la colline": {"resistances": ["poison"]},
+    "Rune de la tempête": {"competences": {"Arcanes": ["avantage"]}},
+}
+RUNE_EFFECTS = {"Rune du givre": "rune_givre", "Rune de la colline": "rune_colline", "Rune de la tempête": "rune_tempete"}
+RUNE_DARKVISION = 36.0
 
 ARCANE_DC = "DD : 8 + bonus de maîtrise + modificateur d'Intelligence"
 # nom : (dés avant / à partir du niveau 18, type de dégâts, effet)
@@ -390,7 +401,8 @@ class SubclassFeaturesMixin:
                 key = "rune:" + _slug(name)
                 out.append(self._act(key, name, r["icone"], r["type"], {"ressource": key, "n": 1},
                                      "{} (DD {}). Passif : {}".format(r["actif"], dc, r["passif"]),
-                                     r.get("degats", ""), r.get("type_degats", ""), sous_classe=sc))
+                                     r.get("degats", ""), r.get("type_degats", ""), sous_classe=sc,
+                                     effet=RUNE_EFFECTS.get(name, "")))
             out.append(self._act("puissance_geants", "Puissance des géants", "🗿", "Action bonus",
                                  {"ressource": "puissance_geants", "n": 1},
                                  "Pendant 1 minute : taille Grande{}, avantage aux tests et JS de Force, et une fois "
@@ -398,7 +410,7 @@ class SubclassFeaturesMixin:
                                  "supplémentaires{}.".format(" (Très grande possible, allonge +1,50 m)" if rk >= 18
                                                             else "", giant_die(rk),
                                                             " (Grande stature, niveau 10)" if rk >= 10 else ""),
-                                 "1d{}".format(giant_die(rk)), "", sous_classe=sc, effet=""))
+                                 "", "", sous_classe=sc, effet="puissance_geants"))   # v58 : dé coché au toucher
             if rk >= 7:
                 out.append(self._act("bouclier_runique", "Bouclier runique", "🛡", "Réaction",
                                      {"ressource": "bouclier_runique", "n": 1},
@@ -470,6 +482,20 @@ class SubclassFeaturesMixin:
                                      "(DD {}).".format(effect, dc), dice, dtype if dice else "",
                                      sous_classe="Archer arcanique"))
         return out
+
+    def known_runes(self) -> list[str]:
+        return self.chosen_options("runes") if self._fighter_sub("Chevalier runique") else []
+
+    def rune_modifiers(self) -> list[tuple[str, dict]]:
+        """v58 : passifs des runes gravées (avantages, résistance au poison)."""
+        return [(n, RUNE_PASSIVES[n]) for n in self.known_runes() if n in RUNE_PASSIVES]
+
+    def giant_might_dice(self) -> str:
+        """v58 : dé de Puissance des géants, tant que l'effet est actif et une fois par tour."""
+        rk = self._fighter_sub("Chevalier runique")
+        if not rk or "puissance_geants" not in self.ch.effets_actifs or self.per_turn_used("puissance_geants"):
+            return ""
+        return "1d{}".format(giant_die(rk))
 
     def subclass_passives(self) -> list[dict]:
         rk = self._fighter_sub("Chevalier runique")

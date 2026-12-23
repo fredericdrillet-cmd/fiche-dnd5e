@@ -373,8 +373,8 @@ TILES = [
     T("champ_defensif", "Champ défensif", "🛡", "Artificier", "armurier", 3, "Action bonus",
       "Modèle Gardien : PV temporaires égaux à votre niveau d'artificier (appliqués).", uses="BM"),
     T("attraction_magnetique", "Attraction (Gardien parachevé)", "🧲", "Artificier", "armurier", 15, "Réaction",
-      "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de 9 m "
-      "vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
+      "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de "
+      "7,50 m au plus vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
       uses="BM", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
@@ -650,7 +650,8 @@ class ClassTilesMixin:
             if alt.get("masquer") or (alt and lvl < alt["niveau"]):
                 continue
             from .armorer import MODEL_TILES               # v53 : Armurier — tuiles propres au modèle choisi
-            if t["id"] in MODEL_TILES and self.armor_model_base() != MODEL_TILES[t["id"]]:
+            if t["id"] in MODEL_TILES and (self.armor_model_base() != MODEL_TILES[t["id"]]
+                                            or not self.arcane_armor_active()):   # v58 : armure portée
                 continue
             surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours

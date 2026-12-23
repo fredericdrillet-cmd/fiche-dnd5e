@@ -172,6 +172,7 @@ class SituationalMixin:
             for f in self.features(e):
                 if f.get("debloque") and not self.feature_replaced(norm_name(f["nom"])):
                     out.append((f["nom"], f.get("description", "") or ""))
+        out += [(p["nom"].replace(" (passif)", ""), p["description"]) for p in self.subclass_passives()]   # v58 : runes
         for name in list(self.chosen_feats()) + list(getattr(self.ch, "dons_mj", []) or []):
             feat = self.db.feats.get(name) or {}
             out.append((name, feat.get("description", "") or ""))
@@ -183,7 +184,8 @@ class SituationalMixin:
                tuple((e.get("equipe", True), e.get("harmonise")) for e in self.ch.objets_magiques),
                self.ch.race, self.ch.sous_race, tuple((e["nom"], e["niveau"], e.get("sous_classe", ""))
                                                       for e in self.ch.classes),
-               tuple(self.chosen_feats()), tuple(getattr(self.ch, "dons_mj", []) or []))
+               tuple(self.chosen_feats()), tuple(getattr(self.ch, "dons_mj", []) or []),
+               tuple((self.ch.options_classe or {}).get("runes", [])))
         if cache and cache[0] == key:
             return cache[1]
         out, seen = [], set()

@@ -209,6 +209,9 @@ MECH: dict[str, dict] = {
     "conquerant_invincible": {"resistances": ["tous les dégâts"]},
     "passage_sans_trace": {"competences": {"Discrétion": [10]}},
     "forme_de_geant": {"tests": {"Force": [ADV]}, "vitesse_bonus": 3.0},              # v54 : transformations
+    "puissance_geants": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]}},         # v58 : Chevalier runique
+    "rune_givre": {"tests": {"Force": [2], "Constitution": [2]}, "js": {"Force": [2], "Constitution": [2]}},
+    "rune_colline": {"resistances": ["contondants", "perforants", "tranchants"]},
     "forme_hybride": {"competences": {"Tromperie": [ADV], "Persuasion": [ADV]}},
     "peau_de_bete": {"ca": 1},
     "pas_rapides": {"vitesse_bonus": 3.0},
