@@ -448,7 +448,8 @@ class InvocationsMixin:
         """
         Valeurs chiffrées d'un sort de niveau 1+ au niveau d'emplacement choisi (0 = niveau effectif par défaut,
         c.-à-d. le niveau du pacte pour un occultiste) :
-        {niveau, base, surclasse, pacte, degats, type_degats, soins, pv_temp, projectiles, texte, regle_sup, bonus}.
+        {niveau, base, surclasse, pacte, degats, type_degats, parts, soins, pv_temp, projectiles, texte, regle_sup, bonus}
+        (`parts` : morceaux (formule, type) d'un sort à deux types de dégâts).
         """
         spell = self.db.find_spell(name)
         if not spell or not spell["niveau"]:
@@ -465,6 +466,11 @@ class InvocationsMixin:
             dmg = "{} × {}".format(sc["projectiles"], per) + (" {:+d}".format(extra) if extra else "")
         elif dmg and bonus:
             dmg = R.add_flat(dmg, sum(v for _, v in bonus))
+        dtype, parts = spell.get("type_degats", ""), []
+        first, dice2, type2 = R.second_damage(spell, sc["niveau"])
+        if dmg and dice2:                                # deux types : tous les dés sont lancés ensemble
+            parts = [(dmg, first), (dice2, type2)]
+            dmg, dtype = "{}+{}".format(dmg, dice2), "{} et {}".format(first, type2)
         heal = sc["soins"]
         if heal and spell.get("soins_mod"):
             caster = next((c for c in self.casters() if c["liste"] in spell.get("classes", [])), None) or \
@@ -478,6 +484,6 @@ class InvocationsMixin:
         count, plvl = self.pact()
         return {"niveau": sc["niveau"], "base": int(spell["niveau"]), "surclasse": sc["niveau"] > int(spell["niveau"]),
                 "pacte": bool(count) and sc["niveau"] == plvl and default == plvl,
-                "degats": dmg, "type_degats": spell.get("type_degats", ""), "soins": heal,
+                "degats": dmg, "type_degats": dtype, "parts": parts, "soins": heal,
                 "pv_temp": sc["pv_temp"], "projectiles": sc["projectiles"], "texte": sc["texte"],
                 "regle_sup": R.upcast_summary(spell), "bonus": bonus}

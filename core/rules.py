@@ -337,6 +337,22 @@ def spell_scaling(spell: dict, slot_level: int = 0) -> dict:
             "texte": spell.get("sup_texte", "")}
 
 
+_SECOND_DAMAGE = re.compile(r"^([^()]+?)\s*\(\+\s*(\d+d\d+)\s+([^(),]+)\)$")
+
+
+def second_damage(spell: dict, slot_level: int = 0) -> tuple[str, str, str]:
+    """
+    Sort à deux types de dégâts (« feu (+4d6 radiant) » : Colonne de flamme, Tempête de grêle, Nuée de météores…) :
+    (premier type, dés du second au niveau d'emplacement, second type) ; ("", "", "") pour les autres sorts.
+    « froid (+2d6 acide, JS Dex) » (Voracité de Hadar) : un autre moment et un autre jet, à lancer à part.
+    """
+    m = _SECOND_DAMAGE.match((spell.get("type_degats") or "").strip())
+    if not m:
+        return "", "", ""
+    extra = max(0, int(slot_level or 0) - int(spell.get("niveau") or 0))
+    return m.group(1), add_dice(m.group(2), spell.get("sup2", ""), extra), m.group(3).strip()
+
+
 _FIRST_DICE = re.compile(r"\d+d\d+")
 _COUNT_WORDS = r"(projectiles?|rayons?|m[ée]t[ée]ores?|sph[èe]res?|munitions?)"
 

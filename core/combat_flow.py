@@ -353,7 +353,7 @@ class CombatFlowMixin:
         if getattr(self, "item_spell_override", None):   # v53 : sort lancé par un objet à DD fixe (tatouage)
             dc = self.item_spell_override["dd"]
         test = spell.get("test", "")
-        rays = 0
+        rays, parts, dtype = 0, [], spell.get("type_degats", "")
         if lvl == 0:
             st = self.cantrip_stats(spell["nom"]) or {}
             formula, heal, level = st.get("degats", ""), "", 0
@@ -362,10 +362,9 @@ class CombatFlowMixin:
         else:
             vals = self.spell_values(spell["nom"], slot_level, class_name) or {}
             formula, heal, level = vals.get("degats", ""), vals.get("soins", ""), vals.get("niveau", lvl)
-            per_ray = ""
-        dtype = spell.get("type_degats", "")
+            per_ray, parts, dtype = "", vals.get("parts") or [], vals.get("type_degats", dtype)
         title = "{}{}".format(spell["nom"], " (niveau {})".format(level) if level and level > lvl else "")
-        dmg = D.DamageSpec("Dégâts — " + title, formula, dtype) if formula and D.has_dice(formula) else None
+        dmg = D.DamageSpec("Dégâts — " + title, formula, dtype, parts=list(parts)) if formula and D.has_dice(formula) else None
         heal_spec = D.DamageSpec("Soins — " + title, heal, "", "", "soins") if heal and D.has_dice(heal) else None
         desc = norm(spell.get("description", ""))
         out = {"nom": spell["nom"], "niveau": level, "dd": dc, "carac": "", "attaque": None, "degats": dmg,

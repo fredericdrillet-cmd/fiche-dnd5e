@@ -1000,11 +1000,12 @@ class MagicTab(BaseTab):
         if sp.get("hors_corpus"):
             extra += "<p><small><i>Sort hors Manuel des joueurs / Xanathar / Tasha : valeurs non auditées.</i></small></p>"
         if formula:
-            dtype = sp.get("type_degats", "")
+            dtype = (vals or sp).get("type_degats", "")
             if table is not self.library and D.has_dice(formula):   # grimoire actif : libellé cliquable -> dés animés
                 self._detail_damage = D.DamageSpec("Dégâts — " + sp["nom"], formula, dtype,
                                                    "Emplacement de niveau {}.".format(vals["niveau"]) if vals else
-                                                   "Sort mineur : dégâts à l'échelle de votre niveau.")
+                                                   "Sort mineur : dégâts à l'échelle de votre niveau.",
+                                                   parts=list((vals or {}).get("parts") or []))
                 if sp.get("test", "") in SAVE_TESTS:      # v54 : DD et demi-dégâts dans la fenêtre des dés
                     res = self.engine.spell_resolution(sp["nom"], slot_level,
                                                        self.current_class() if table is self.chosen else "") or {}

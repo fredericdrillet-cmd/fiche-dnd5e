@@ -105,6 +105,12 @@ CORRECTIONS = {
     "Châtiment courroucé": {"sup": None, "sup_pas": None},      # 2014 : rien aux niveaux supérieurs
     "Onde pulsée": {"sup": "1d6", "sup_pas": 1},
     "Projectile magique de Jim": {"projectiles": 3, "sup_projectiles": 1, "rayons": False},
+    # deux types de dégâts en même temps (rules.second_damage) ; `sup2` : le second type augmente aussi
+    "Colonne de flamme (2024)": {"type_degats": "feu (+5d6 radiant)", "sup2": "1d6"},
+    "Tempête de grêle (2024)": {"type_degats": "contondant (+4d6 froid)"},
+    "Vague destructrice (2024)": {"type_degats": "tonnerre (+5d6 radiant ou nécrotique)"},
+    "Nuée de météores (2024)": {"type_degats": "feu (+20d6 contondant)"},
+    "Tempête radieuse de Jallarzi": {"type_degats": "radiant (+2d10 tonnerre)", "sup2": "1d10"},
     "Épée de Mordenkainen (2024)": {"degats": "4d12", "mod": True},
 }
 

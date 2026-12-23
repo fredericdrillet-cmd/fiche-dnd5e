@@ -3201,7 +3201,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             self.ch.ressources_utilisees.pop(key, None)
         if self.class_level("Barde") >= 5:               # Source d'inspiration : inspiration au repos court
             self.ch.ressources_utilisees.pop("inspiration", None)
-        if self.class_level("Ensorceleur") >= 20:
+        if self.class_level("Ensorceleur") >= 20 and self.sheet_edition != 2024:   # 2014 seulement : en 2024,
+            # Restauration d'ensorceleur (ci-dessus) est la seule récupération au repos court
             self.ch.ressources_utilisees["sorcellerie"] = max(0, self.ch.ressources_utilisees.get("sorcellerie", 0) - 4)
         self.subclass_after_rest(False)                  # v58 : Surtension
 
