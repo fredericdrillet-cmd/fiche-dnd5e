@@ -177,8 +177,8 @@ def summon_count(base: str, ent: dict, level: int, thralls: bool = False) -> int
 
 # ------------------------------------------------------------------------------------------------ moteur
 
-# v54 : actions d'un familier (Appel de familier) : il ne peut pas attaquer (sauf Pacte de la chaîne), mais agit
-# normalement à sa propre initiative — chaque bouton rappelle l'effet de l'action
+# v54 : actions d'un familier (Appel de familier), qui agit normalement à sa propre initiative ; v63 (règle de la table,
+# demande de l'utilisateur) : il peut aussi attaquer — chaque bouton rappelle l'effet de l'action
 FAMILIAR_ACTIONS = [
     {"nom": "Aider", "icone": "🤝", "type": "Action",
      "effet": "Un allié à 1,50 m de la cible du familier a l'avantage à sa prochaine attaque contre elle (avant le "
@@ -203,6 +203,24 @@ FAMILIAR_ACTIONS = [
      "effet": "Quand vous lancez un sort de contact, le familier à 30 m ou moins le transmet avec sa réaction, "
               "comme s'il était le lanceur ; jet d'attaque éventuel avec vos modificateurs."},
 ]
+
+
+
+def weak_blow(ent: dict) -> dict:
+    """v63 (demande de l'utilisateur : « que toutes les créatures convoquées puissent attaquer, même si les dégâts sont
+    faibles ») : attaque d'une créature dont la fiche n'en a aucune (crapaud, hippocampe, lutin, drone…)."""
+    st = ent.get("stats") or {}
+    hit = 2 + max((int(st.get(k) or 10) - 10) // 2 for k in ("str", "dex"))
+    return {"name": "Coup", "description": "Attaque d'arme au corps à corps : {:+d} au toucher, allonge 1,5 m, une cible. "
+            "Touché : 1 dégât contondant.".format(hit), "activation": "action", "uses": None, "attack_type": "melee",
+            "attack_bonus": hit, "range": "1.5m", "damage_dice": "1", "damage_type": "Contondant",
+            "extra_damage_dice": "", "extra_damage_type": "", "save": None}
+
+
+def is_familiar(inst: dict, ent: dict) -> bool:
+    """Vrai familier (Appel de familier, ou ajouté à la main) ; un quasit de Convocation de démons mineurs n'en est pas un."""
+    return ent.get("entity_type") == "familiar" and (inst.get("sort") or "appel de familier") == "appel de familier"
+
 
 class CompanionsMixin:
     """Mélangé à Engine : ménagerie du personnage (ch.menagerie) et fiches calculées des entités."""
@@ -571,6 +589,8 @@ class CompanionsMixin:
             if a.get("save"):
                 row["save"] = dict(a["save"], dc=dc if dc is not None else a["save"].get("dc"))
             actions.append(row)
+        if not any(a.get("attack_type") not in (None, "none") or a.get("damage_dice") for a in actions):
+            actions.append(weak_blow(ent))
         size = ent.get("size", "")
         for lvl, s in sorted((sc.get("size_by_level") or {}).items(), key=lambda kv: int(kv[0])):
             if cur.get("class_level", 0) >= int(lvl):
@@ -715,10 +735,10 @@ class CompanionsMixin:
                 turn = "Sur votre ordre ({})".format("votre action" if phb else "action bonus")
             elif inst.get("sort") and (ent.get("scaling") or {}).get("spell_level_min"):
                 turn = "Agit juste après vous"
-            elif ent.get("entity_type") == "familiar" and chain:
-                turn = "Pacte de la chaîne : attaque à la place d'une de vos attaques (sa réaction)"
-            elif ent.get("entity_type") == "familiar":
-                turn = "Sa propre initiative ; n'attaque pas (action Aider, sort de contact)"
+            elif is_familiar(inst, ent) and chain:
+                turn = "Sa propre initiative ; Pacte de la chaîne : attaque aussi à la place d'une de vos attaques (sa réaction)"
+            elif is_familiar(inst, ent):
+                turn = "Sa propre initiative ; peut attaquer (règle de la table), aider, transmettre un sort de contact"
             elif ent.get("entity_type") == "mount":
                 turn = "Monture : agit à votre initiative si vous la contrôlez"
             else:
@@ -734,9 +754,7 @@ class CompanionsMixin:
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
             actions = []
-            if ent.get("entity_type") == "familiar":     # v54 : un familier n'attaque pas (sauf Pacte de la chaîne)
-                if not chain:                             # mais agit : Aider, se cacher, interagir, sort de contact…
-                    attacks = []
+            if is_familiar(inst, ent):                    # Aider, se cacher, interagir, sort de contact…
                 actions = [dict(a) for a in FAMILIAR_ACTIONS]
             ride = inst.get("monte", "")
             if ride == "Contrôlée":

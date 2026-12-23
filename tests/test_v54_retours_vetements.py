@@ -77,21 +77,40 @@ class ClothingTests(unittest.TestCase):
 
 
 class FamiliarTests(unittest.TestCase):
-    def test_familier_sans_attaque_mais_avec_ses_actions(self):
+    def test_familier_attaque_et_avec_ses_actions(self):
         e = mk("Magicien", level=3)
         e.menagerie_add("belette")
         row = e.creature_rows()[0]
-        self.assertEqual(row["attaques"], [])                     # un familier n'attaque pas
+        self.assertEqual([a["nom"] for a in row["attaques"]], ["Morsure"])   # v63 : règle de la table
         names = [a["nom"] for a in row["actions"]]
         for n in ("Aider", "Se cacher", "Chercher", "Interagir / utiliser un objet", "Esquiver", "Se désengager",
                   "Foncer", "Transmettre un sort de contact"):
             self.assertIn(n, names)
         e = mk("Occultiste", level=3)
-        e.ch.pacte = "Pacte de la chaîne"                         # sauf Pacte de la chaîne : attaque + actions
+        e.ch.pacte = "Pacte de la chaîne"                         # Pacte de la chaîne : pareil
         e.menagerie_add("belette")
         row = e.creature_rows()[0]
         self.assertEqual([a["nom"] for a in row["attaques"]], ["Morsure"])
         self.assertTrue(row["actions"])
+
+    def test_toute_creature_peut_attaquer(self):
+        for eid in DB.entities:
+            e = mk("Magicien", level=9)
+            e.menagerie_add(eid)
+            row = e.creature_rows()[0]
+            self.assertTrue(row["attaques"], eid)
+        e = mk("Magicien", level=9)
+        e.menagerie_add("crapaud")
+        self.assertEqual(e.creature_rows()[0]["attaques"][0]["degats"], "1")
+        res = e.creature_group_attack([e.ch.menagerie[0]["uid"]], 0, 1)
+        self.assertIn(res["degats"], (0, 1, 2))
+
+    def test_quasit_convoque_n_est_pas_un_familier(self):
+        e = mk("Magicien", level=7)
+        e.menagerie_add("quasit").update(sort="convocation de demons mineurs", sort_nom="Convocation de démons mineurs")
+        row = e.creature_rows()[0]
+        self.assertIn("Griffes (Morsure sous forme de bête)", [a["nom"] for a in row["attaques"]])
+        self.assertEqual((row["actions"], row["tour"]), ([], "Sa propre initiative"))
 
     def test_compagnon_du_maitre_des_betes_attaque(self):
         for mode, key in (("2014", "compagnon_rodeur"), ("2024", "compagnon_primitif")):

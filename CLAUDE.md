@@ -32,6 +32,7 @@ CI (`.github/workflows/build-exe.yml`) runs `build_executable.py` on Windows whe
 - **`data/`** — editable JSON database. Files are recognised by **content**, not filename. `Sorts_Listes.json` and `Bonus_Raciaux.json` are project additions (spell class lists, racial bonuses/subraces). Images in `data/images/`.
 - **`tools/`** — one-off/idempotent data generators and fixers that rewrite `data/*.json` (e.g. `apply_class_texts.py` applies `tools/class_texts/<classe>.py` descriptions; `build_spell_lists.py`, `split_magic_items.py`, `audit_regles.py`). Many support `--check`.
 - **Paths** — always go through `core/paths.py`: `get_resource_path()` for read-only resources (works from source and from the PyInstaller `_MEIPASS` bundle), `user_data_dir()` / `working_copy()` for anything written (settings go to `%APPDATA%\Fiche_DnD5E` or `~/.dnd5e_fiche`). Never write next to bundled data.
+- **Every summoned creature attacks (v63, table rule asked by the user)** — familiars keep their attacks with or without Pacte de la chaîne; `companions.weak_blow` gives « Coup » (1 bludgeoning) to a creature whose sheet has no attack at all. The familiar's extra actions (Aider, sort de contact…) and its turn text only go to a real familiar (`is_familiar`: Appel de familier), not to a quasit called by Convocation de démons mineurs.
 
 ## Tests
 

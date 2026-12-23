@@ -124,7 +124,7 @@ class CreaturePanel(QGroupBox):
         tests.setToolTip(rich_tip("Tests et compétences", "Test de caractéristique ou de compétence de la créature."))
         tests.clicked.connect(lambda _=False, row=r: self._on_tests(row))
         items.append(tests)
-        for a in r.get("actions") or []:                 # v54 : actions du familier (il n'attaque pas)
+        for a in r.get("actions") or []:                 # v54 : actions du familier, en plus de ses attaques (v63)
             b = QPushButton("{} {}".format(a["icone"], self.SHORT.get(a["nom"], a["nom"])))
             b.setToolTip(rich_tip("{} ({})".format(a["nom"], a["type"]), a["effet"]))
             b.clicked.connect(lambda _=False, row=r, act=a: self._on_creature_action(row, act))
