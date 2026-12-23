@@ -403,6 +403,8 @@ class CombatFlowMixin:
                 dmg.save = {"dd": dc, "carac": out["carac"], "succes": rule}
         elif heal_spec is not None:
             out["mode"] = "soins"
+        elif dmg is not None and norm(spell["nom"]).replace(" (2024)", "") in self.DAMAGE_LATER:
+            out["degats"], out["degats_plus_tard"] = None, dmg
         elif dmg is not None:
             out["mode"] = "automatique"
         pool = self.hp_pool_spec(spell, slot_level)
@@ -410,6 +412,14 @@ class CombatFlowMixin:
             out.update(mode="reserve", reserve=pool)
         out["jets"] = self.cast_extra_rolls(spell, level or lvl, dc)
         return out
+
+    # v57 (vérification des règles) : sorts dont les dés ne frappent personne au lancement — bonus aux attaques, créature
+    # invoquée qui mord, zone où l'on se déplace, accident… Les dés restent dans le détail du sort et ses effets actifs.
+    DAMAGE_LATER = {
+        "malefice", "marque du chasseur", "faveur divine", "arme elementaire", "fleches enflammees", "aura du croise",
+        "arme sacree", "fontaine de lune", "voile spirituel", "gourdin magique", "foulee d'ashardalon",
+        "croissance d'epines", "interdiction", "bouclier de feu", "chien de garde de mordenkainen", "insecte geant",
+        "fusion dans la pierre", "porte dimensionnelle", "teleportation", "souhait"}
 
     # v55 (site web) : dés lancés au lancement qui ne sont ni l'attaque ni les dégâts principaux (durée, table,
     # PV, éclaboussure) — {nom de base normalisé : [(éditions, titre, formule, note, genre, type, dés par niveau sup.)]}

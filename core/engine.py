@@ -173,6 +173,14 @@ def _m_plus(v) -> str:
     return ("+" if float(v) >= 0 else "−") + R.fmt_meters(abs(float(v))) + " m"
 
 
+# v57 (vérification des règles) : armes dont les dés ou les propriétés changent dans le Manuel 2024 (la base est en 2014)
+WEAPONS_CHANGED_2024 = {
+    "Trident": {"degats": "1d8", "polyvalent": "1d10"},
+    "Pic de guerre": {"polyvalent": "1d10", "proprietes": ["Polyvalente"]},
+    "Lance d’arçon": {"degats": "1d10", "proprietes": ["Allonge", "Deux mains", "Lourde"]},
+}
+
+
 class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
@@ -1686,6 +1694,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             or self.improvised_weapon(slot.get("nom", ""))   # v53 : armurier ; v54 : arme improvisée
         if not w:
             return None
+        if self.sheet_edition == 2024 and w["nom"] in WEAPONS_CHANGED_2024:   # v57 : valeurs du Manuel 2024
+            w = dict(w, **WEAPONS_CHANGED_2024[w["nom"]])
         props = [norm(p) for p in w.get("proprietes", [])]
         monk = self.class_level("Moine")
         unarmed = w["nom"] == "Mains nues"

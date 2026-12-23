@@ -44,7 +44,7 @@ def fix_spell(sp: dict) -> None:
     full = norm((sp.get("description_complete") or "") + " " + (sp.get("description") or ""))
     if sp.get("test") in ("A", "AC") and not sp.get("attaque_sort") and not SPELL_ATTACK.search(full):
         sp["test"] = ""                                  # « jet d'attaque » d'un tiers : pas une attaque de sort
-    if not sp.get("test") and not SPELL_ATTACK.search(base):
+    if not sp.get("test") and not sp.get("sans_js") and not SPELL_ATTACK.search(base):
         m = IMPOSED.search(base)
         if m:
             sp["test"] = ABB[m.group(1)]
@@ -74,9 +74,69 @@ SAVE_RULES = {
 }
 
 
+# v57 (vérification des règles demandée par l'utilisateur) : valeurs contraires au texte officiel du sort. Appliquées
+# d'office en fin de fusion ; une valeur None retire la clé.
+NO_SAVE = {"test": "", "js_succes": None, "sans_js": True}                # le JS cité n'est pas imposé à la cible au lancement
+ALWAYS = {"js_succes": "toujours"}                       # le JS n'évite que l'effet, jamais les dégâts
+HALF = {"js_succes": "moitie"}
+CORRECTIONS = {
+    # sorts de soutien : « avantage aux jets de sauvegarde de… », la cible n'en fait aucun
+    "Hâte": NO_SAVE, "Hâte (2024)": NO_SAVE, "Lueur d'espoir": NO_SAVE, "Lueur d'espoir (2024)": NO_SAVE,
+    "Protection contre le poison": NO_SAVE, "Protection contre le poison (2024)": NO_SAVE,
+    "Cercle de pouvoir": NO_SAVE, "Cercle de pouvoir (2024)": NO_SAVE,
+    "Sanctuaire": NO_SAVE, "Sanctuaire (2024)": NO_SAVE,        # JS de ceux qui attaquent la créature protégée
+    "Aura sacrée": NO_SAVE, "Aura sacrée (2024)": NO_SAVE,      # JS du fiélon ou mort-vivant qui la touche
+    "Arme sacrée": NO_SAVE, "Fontaine de lune": NO_SAVE,        # JS au renvoi de l'arme / en réaction, plus tard
+    "Foulée d'Ashardalon": NO_SAVE,
+    "Danse irrésistible d'Otto": NO_SAVE,                       # 2014 : pas de JS initial (JS de Sagesse par une action)
+    "Rayon affaiblissant": {"test": "A", "js_succes": "aucun"},  # 2014 : attaque de sort à distance
+    "Contagion": {"test": "AC", "js_succes": "aucun"},           # 2014 : attaque de sort au corps à corps
+    # châtiments 2024 : dégâts supplémentaires de l'attaque, comme en 2014
+    "Châtiment calcinant (2024)": ALWAYS, "Châtiment courroucé (2024)": ALWAYS,
+    "Châtiment tonitruant (2024)": ALWAYS, "Châtiment aveuglant (2024)": ALWAYS, "Châtiment de stupeur": ALWAYS,
+    "Métal brûlant (2024)": ALWAYS, "Voracité de Hadar (2024)": ALWAYS,
+    "Vague tonnante (2024)": HALF, "Grêle d'épines (2024)": HALF, "Glyphe de protection (2024)": HALF,
+    "Assassin imaginaire (2024)": HALF, "Sphère de vitriol (2024)": HALF, "Rayons prismatiques (2024)": HALF,
+    "Symbole (2024)": HALF, "Mur prismatique (2024)": {"test": "Dex", "js_succes": "moitie"},
+    "Flèche de foudre (2024)": {"test": "Arme", "js_succes": "aucun"},   # l'attaque d'arme ; l'éclaboussure a son JS
+    "Tempête vengeresse": {"js_succes": "aucun"}, "Tempête vengeresse (2024)": {"js_succes": "aucun"},
+    "Rupture de la réalité": {"js_succes": "aucun"},
+    "Tremblement de terre": {"test": "Dex"},                    # Con : seulement ceux qui se concentrent
+    "Châtiment courroucé": {"sup": None, "sup_pas": None},      # 2014 : rien aux niveaux supérieurs
+    "Onde pulsée": {"sup": "1d6", "sup_pas": 1},
+    "Projectile magique de Jim": {"projectiles": 3, "sup_projectiles": 1, "rayons": False},
+    "Épée de Mordenkainen (2024)": {"degats": "4d12", "mod": True},
+}
+
+
+def apply_corrections(db) -> None:
+    for name, fix in CORRECTIONS.items():
+        spell = db.spells.get(name)
+        for k, v in fix.items() if spell is not None else ():
+            if v is None:
+                spell.pop(k, None)
+            else:
+                spell[k] = v
+
+
+_MORE_TARGETS = re.compile(r"(?:cibler?|affecter) une (?:creature|bete)(?: consentante)? (?:supplementaire|de plus)")
+
+
+def apply_more_targets(db) -> None:
+    """« Vous pouvez cibler une créature supplémentaire par niveau d'emplacement » : dit dans la fenêtre du sort même
+    quand aucune donnée ne le portait (Cécité/Surdité, Amélioration de caractéristique, Grande foulée…)."""
+    for spell in db.spells.values():
+        lvl = int(spell.get("niveau") or 0)
+        if lvl and not spell.get("sup_texte") and not spell.get("sup") and \
+                _MORE_TARGETS.search(norm(spell.get("description_complete") or spell.get("description") or "")):
+            spell["sup_texte"] = "Une cible supplémentaire par niveau au-delà du {}{}".format(lvl, "er" if lvl == 1 else "e")
+
+
 def apply_save_rules(db) -> list[str]:
     """Pose `js_succes` sur les sorts de SAVE_RULES qui n'en ont pas ; renvoie les sorts modifiés."""
     done = []
+    apply_corrections(db)
+    apply_more_targets(db)
     for name, rule in SAVE_RULES.items():
         spell = db.spells.get(name)
         if spell is not None and not spell.get("js_succes"):

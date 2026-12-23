@@ -284,7 +284,7 @@
       "nom": "Pic de guerre",
       "categorie": "Armes de guerre de corps à corps",
       "degats": "1d8 perforants",
-      "proprietes": "Polyvalente (1d10)",
+      "proprietes": "—",
       "botte_arme": "Sape",
       "description_botte": "Inflige un désavantage à la cible touchée sur son prochain jet d'attaque avant votre prochain tour.",
       "poids": "1 kg",
