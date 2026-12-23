@@ -11,6 +11,7 @@ Les phrases d'activation (action, charges, « pendant 1 minute »…) sont ignor
 """
 from __future__ import annotations
 
+import copy
 import re
 
 from .rules import norm
@@ -77,11 +78,32 @@ def needs_resistance_choice(item: dict) -> bool:
     return bool(CHOSEN_TYPE.search((item or {}).get("description", "") or ""))
 
 
+_PASSIVES: dict[tuple, dict] = {}                        # analyses de textes d'objets (item_passive_mech)
+
+
 class ItemPassivesMixin:
     """Mélangé à Engine."""
 
     def item_passive_mech(self, entry: dict, item: dict) -> dict:
-        """Modificateur (format mechanics) des effets passifs lus pour cet objet ; {} s'il n'y en a pas."""
+        """Modificateur (format mechanics) des effets passifs lus pour cet objet ; {} s'il n'y en a pas.
+        Objet du catalogue : l'analyse du texte est mémorisée (tout ce qu'elle lit est dans la clé) et une copie est
+        renvoyée ; objet sur mesure : champs explicites, relus à chaque fois."""
+        if item.get("perso"):
+            return self._read_item_passives(entry, item)
+        try:
+            key = (item.get("description"), item.get("nom"), item.get("type"), bool(item.get("ca")),
+                   bool(item.get("js")), entry.get("resistance_choisie"), self._is_dwarf(),
+                   tuple(getattr(self.db, "skill_names", None) or ()))
+            known = _PASSIVES.get(key)
+        except TypeError:                                # donnée inattendue (non hachable)
+            return self._read_item_passives(entry, item)
+        if known is None:
+            if len(_PASSIVES) >= 4096:
+                _PASSIVES.clear()
+            known = _PASSIVES[key] = self._read_item_passives(entry, item)
+        return copy.deepcopy(known)
+
+    def _read_item_passives(self, entry: dict, item: dict) -> dict:
         m: dict = {}
         res, imm, cond = [], [], []
         if item.get("perso"):                            # objet sur mesure : champs explicites

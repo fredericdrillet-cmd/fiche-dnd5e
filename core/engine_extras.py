@@ -12,6 +12,7 @@ Module pur : l'interface (ui/) appelle ces méthodes ; aucune dépendance Qt. Mi
 """
 from __future__ import annotations
 
+import functools
 import random
 import re
 from typing import Optional
@@ -74,6 +75,21 @@ REACTION_STYLES = [
     ("Interception", "🤚", "Une créature à 1,50 m est touchée (arme ou bouclier en main).",
      "Réduisez les dégâts de 1d10 + votre bonus de maîtrise."),
 ]
+
+
+@functools.lru_cache(maxsize=4096)
+def _innate_keys(description: str, conditional: tuple, innate: re.Pattern) -> tuple:
+    """Effets permanents lus dans le texte d'une aptitude ; ne dépend que du texte (mémorisé)."""
+    out = []
+    activated = False                                    # après une phrase d'activation, la suite décrit un état temporaire
+    for sentence in re.split(r"(?<=[.;])\s+", description):
+        n = norm(sentence)
+        if any(c in n for c in conditional):
+            activated = True
+            continue
+        if not activated and innate.search(sentence):
+            out += M.innate_from_text(sentence)
+    return tuple(out)
 
 
 def _batch_memo(fn):
@@ -183,16 +199,9 @@ class ExtrasMixin:
             for f in self.features(e):
                 if not f["debloque"]:
                     continue
-                activated = False                 # après une phrase d'activation, la suite décrit un état temporaire
-                for sentence in re.split(r"(?<=[.;])\s+", f["description"]):
-                    n = norm(sentence)
-                    if any(c in n for c in self._CONDITIONAL):
-                        activated = True
-                        continue
-                    if not activated and self._INNATE_SENTENCE.search(sentence):
-                        for key in M.innate_from_text(sentence):
-                            out.setdefault(key, "Aptitude de classe : {} ({} niv. {})".format(
-                                f["nom"], e["nom"], f["niveau"]))
+                for key in _innate_keys(f["description"], self._CONDITIONAL, self._INNATE_SENTENCE):
+                    out.setdefault(key, "Aptitude de classe : {} ({} niv. {})".format(
+                        f["nom"], e["nom"], f["niveau"]))
         color = self.ch.ascendance_raciale
         dtype = self.draconic_damage_type()
         if dtype and self.has_breath():                  # Résistance draconique selon l'ascendance choisie

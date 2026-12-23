@@ -6,6 +6,7 @@ classe, repos...). Aucune dépendance à l'interface graphique : ce module est e
 from __future__ import annotations
 
 import functools
+import marshal
 import math
 import random
 import re
@@ -66,6 +67,7 @@ def memo(fn):
             hash(key)
         except TypeError:                     # argument non hachable (dict de classe) : identité de l'objet
             key = (name, tuple(id(a) for a in args))
+            cache.setdefault("_vivants", []).append(args)   # gardé en vie : son identité ne peut pas être réattribuée
         if key in cache:
             return cache[key]
         value = fn(self, *args)
@@ -188,6 +190,32 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         self.ch = char
         self.db = db
         self._memo: Optional[dict] = None
+        self._lot_garde: Optional[tuple] = None           # normalize : (empreinte, calculs) du dernier lot
+
+    # Champs volumineux que `normalize` ne modifie jamais : inutiles à l'empreinte
+    _HORS_EMPREINTE = frozenset(("portrait", "montees_niveau", "journal", "historique_jets"))
+
+    def _state_mark(self) -> Optional[bytes]:
+        """Empreinte exacte (contenu complet, pas un hachage) de la fiche ; None si elle n'est pas sérialisable."""
+        try:
+            return marshal.dumps([(k, v) for k, v in vars(self.ch).items() if k not in self._HORS_EMPREINTE], 2)
+        except ValueError:
+            return None
+
+    @contextmanager
+    def _same_state_batch(self):
+        """Lot de lecture de `normalize` : reprend les calculs du lot précédent si la fiche est restée identique entre
+        les deux (empreinte comparée), repart de zéro au moindre changement."""
+        if self._memo is not None:
+            yield
+            return
+        mark, kept = self._state_mark(), self._lot_garde
+        self._memo = kept[1] if kept is not None and mark is not None and kept[0] == mark else {}
+        try:
+            yield
+        finally:
+            self._lot_garde = (mark, self._memo)
+            self._memo = None
 
     @contextmanager
     def batch(self):
@@ -224,6 +252,13 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
 
     def normalize(self) -> None:
         """Garantit la cohérence de la structure après un chargement ou une modification."""
+        self._lot_garde = None
+        try:
+            self._normalize()
+        finally:
+            self._lot_garde = None                       # rien n'est gardé après : la fiche peut changer
+
+    def _normalize(self) -> None:
         if self._memo is not None:
             self._memo.clear()
         ch = self.ch
@@ -280,7 +315,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if ch.technique_manoeuvre and (not self.superior_technique() or ch.technique_manoeuvre not in self.db.maneuvers):
             ch.technique_manoeuvre = ""
         # ressources de classe : jamais plus de dépenses que le total (rage, ki, sorcellerie)
-        with self.batch():                               # v55 : lecture seule, calculée une fois (très coûteuse sinon)
+        with self._same_state_batch():                   # v55 : lecture seule, calculée une fois (très coûteuse sinon)
             totals = {t["key"]: t["total"] for t in self.resource_trackers()}
             if self.has_breath():                                       # souffle : 1 / repos court (Fizban :
                 totals["souffle"] = int((self.breath_weapon() or {}).get("utilisations") or 1)   # bonus de maîtrise)
@@ -337,19 +372,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         while ch.niveau_total > R.MAX_LEVEL and ch.classes:
             big = max(ch.classes, key=lambda c: c["niveau"])
             big["niveau"] -= 1
-        hp = self.hp_max()
+        with self._same_state_batch():                   # vitesse : lecture seule, avant les écritures qui suivent
+            hp, slots, (n, _) = self.hp_max(), self.spell_slots(), self.pact()
         if ch.pv_actuels < 0 or ch.pv_actuels > hp:
             ch.pv_actuels = hp
-        slots = self.spell_slots()
         for i in range(9):
             ch.emplacements_utilises[i] = max(0, min(ch.emplacements_utilises[i], slots[i]))
-        n, _ = self.pact()
         ch.pacte_utilises = max(0, min(ch.pacte_utilises, n))
         if not isinstance(ch.menagerie, list):
             ch.menagerie = []
         self.menagerie_sync()                            # Esprit du feu sauvage d'office, entrées caduques retirées
         self.sync_game_item()                            # v53 : jeu choisi (Boîte de jeux) dans le sac
-        with self.batch():                               # v55 : lecture seule — modificateurs calculés une fois
+        with self._same_state_batch():                   # v55 : lecture seule — modificateurs calculés une fois
             tops = [self.entity_sheet(m)["pv_max"] for m in ch.menagerie]
         for m, top in zip(ch.menagerie, tops):           # PV des entités : bornés par leur maximum (mise à l'échelle)
             m["pv"] = top if m.get("pv") is None else max(0, min(int(m["pv"]), top))

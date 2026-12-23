@@ -596,7 +596,10 @@ class ClassTilesMixin:
 
     def class_tile_trackers(self) -> list[dict]:
         out = []
+        owned = {e["nom"] for e in self.ch.classes}      # vitesse : tuiles des autres classes écartées d'emblée
         for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
+            if t["classe"] not in owned:
+                continue
             lvl = self._tile_level(t)
             total = self._uses_total(t, lvl) if lvl else None
             alt = self.tile_feature_2024(t) if lvl else {}      # v52 : sous-classe 2024 renommée
@@ -631,7 +634,10 @@ class ClassTilesMixin:
 
     def class_tile_actions(self) -> list[dict]:
         out = []
+        owned = {e["nom"] for e in self.ch.classes}      # vitesse : tuiles des autres classes écartées d'emblée
         for t in TILES + self.generic_feature_tiles():   # v53 : tuiles génériques
+            if t["classe"] not in owned:
+                continue
             lvl = self._tile_level(t)
             if not lvl:
                 continue

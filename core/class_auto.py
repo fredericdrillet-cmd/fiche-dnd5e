@@ -16,6 +16,7 @@ Les options du Chaudron de Tasha (« option tasha ») ne s'appliquent jamais d'o
 """
 from __future__ import annotations
 
+from .engine_extras import _batch_memo
 from .rules import ABILITIES, norm
 
 BARBARIAN_SKILLS = ["Dressage", "Athlétisme", "Intimidation", "Nature", "Perception", "Survie"]
@@ -320,8 +321,12 @@ class ClassAutoMixin:
 
     # ================================================================== sous-classes (2014 et 2024)
     def _has(self, *frags: str) -> bool:
-        names = [n for n in self.unlocked_feature_names() if self.feature_allowed(n)]
+        names = self._allowed_feature_names()
         return any(norm(f) in n for f in frags for n in names)
+
+    @_batch_memo
+    def _allowed_feature_names(self) -> list[str]:
+        return [n for n in self.unlocked_feature_names() if self.feature_allowed(n)]
 
     def crit_min(self) -> int:
         """Plus petit résultat naturel critique des attaques d'arme (Champion : 19, puis 18)."""

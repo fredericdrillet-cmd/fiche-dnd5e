@@ -323,7 +323,7 @@ class CompanionsMixin:
         for eid in sorted(wanted - have):
             self.menagerie_add(eid, auto=True)
         kept = [m for m in self.ch.menagerie if not m.get("sort")]
-        with self.batch():                               # v55 : lecture seule — modificateurs calculés une fois
+        with self._same_state_batch():                   # v55 : lecture seule — modificateurs calculés une fois
             tops = [self.entity_sheet(m)["pv_max"] for m in kept]
         for m, top in zip(kept, tops):                   # v54 : PV max qui suivent le niveau (montée de niveau)
             known = m.get("pv_max_connu")

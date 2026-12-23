@@ -187,7 +187,8 @@ class SubclassFeaturesMixin:
 
     def sanitize_class_options(self) -> None:
         """Choix invalides retirés (sous-classe quittée, rune de niveau insuffisant, trop de choix)."""
-        sets = {s["key"]: s for s in self.option_sets()}
+        with self._same_state_batch():                   # vitesse : lecture seule, calculée une fois
+            sets = {s["key"]: s for s in self.option_sets()}
         clean = {}
         for key, chosen in (self.ch.options_classe or {}).items():
             s = sets.get(key)
