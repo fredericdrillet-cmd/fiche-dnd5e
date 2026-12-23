@@ -3197,6 +3197,10 @@ class CombatTab(BaseTab):
         if r is not None and "sournoise" in (chosen or []):   # v53 : Fantôme — Lamentations sépulcrales
             from . import niche_flows as NF
             NF.wails_flow(win)
+        if r is not None and any(k.startswith("morsure:") for k in chosen or []):   # v63 : Morsure vampirique
+            win.statusBar().showMessage(self.engine.bite_result(chosen, D.typed_totals(
+                [(D.critical_formula(damage_spec.formula) if crit else damage_spec.formula, "")], r)[0][1]), 8000)
+            self.changed()
         if r is not None and drain:                       # v53 : Fureur sanglante — PV = dégâts nécrotiques infligés
             n = 8 if crit else 4
             gained = self.engine.heal(sum(v for faces, v, sign in r.dice[-n:] if faces == 6 and sign > 0))

@@ -23,6 +23,7 @@ from . import mechanics as M
 from . import rules as R
 from . import weapon_actions as WA
 from .rules import norm
+from .vampire_bite import BITE
 from .durations import parse_rounds
 from .feat_effects import feat_base as feat_base_name
 
@@ -415,6 +416,7 @@ class ExtrasMixin:
         out += self.rune_modifiers()                     # v58 : passifs des runes (Chevalier runique)
         out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)
         out += self.niche_modifiers()                    # v53 : magie sauvage, génie, crépuscule, fantôme, astre…
+        out += self.bite_modifiers()                     # v63 : Morsure vampirique (prochain jet)
         if "densite_legere" in self.ch.effets_actifs:
             out.append(("Densité allégée", {"tests": {"Force": ["désavantage"]}, "js": {"Force": ["désavantage"]}}))
         if "densite_lourde" in self.ch.effets_actifs:
@@ -1453,8 +1455,10 @@ class ExtrasMixin:
         heavy = self.heavy_weapon_penalty(self.db.weapons.get(slot.get("nom", "")) or {})   # v53 : petite taille
         reckless = ["Attaque téméraire"] if self.reckless_advantage(st["carac"], not self.is_ranged_attack(slot)) \
             else []
+        bite = ["Morsure vampirique (la moitié des PV ou moins)"] if slot.get("nom") == BITE and self.bite_bloodied() \
+            else []                                       # v63
         spec = D.spec_from_detail("Attaque — " + st.get("affichage", st["nom"]), "attaque", detail + fx["detail"],
-                                  list(fx["avantage"]) + reckless,
+                                  list(fx["avantage"]) + reckless + bite,
                                   list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"], note)
         spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
         if spec.crit_min < 20:
@@ -1967,6 +1971,7 @@ class ExtrasMixin:
         """Historique des lancers (le plus récent en tête), gardé dans la sauvegarde ; format prévu pour un futur
         journal de table partagé : {heure, titre, type, total, detail, mode, des}."""
         import datetime as _dt
+        self.bite_bonus_spent(kind)                      # v63 : bonus en attente de la Morsure vampirique
         entry = {"heure": _dt.datetime.now().strftime("%d/%m %H:%M"), "titre": title, "type": kind,
                  "total": int(total), "detail": detail, "mode": mode, "des": list(dice or []),
                  "ts": self.stamp()}                             # v54 : horodatage précis (bilan de combat)

@@ -9,7 +9,7 @@ NO_SMITE = "Pas de Châtiment"
 
 
 
-EXCLUSIVE = ("manoeuvre", "paume")        # v55 : une case au plus par groupe (cocher remplace)
+EXCLUSIVE = ("morsure", "manoeuvre", "paume")        # v55 : une case au plus par groupe (cocher remplace)
 
 class OnHitDialog(QDialog):
     """Cases à cocher (toutes décochées) ; le Châtiment est une liste (un seul niveau par coup)."""

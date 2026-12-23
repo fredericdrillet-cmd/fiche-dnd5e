@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .rules import norm
+from .vampire_bite import BITE, BITE_WEAPON
 
 MODELS = ("Gardien", "Infiltré")
 MODEL_WEAPONS = {
@@ -65,7 +66,7 @@ class ArmorerMixin:
         return bool(armor) and armor.get("categorie") not in ("aucune", None)
 
     def model_weapon(self, name: str) -> Optional[dict]:
-        return MODEL_WEAPONS.get(name)
+        return MODEL_WEAPONS.get(name) or (BITE_WEAPON if name == BITE else None)   # v63 : Morsure vampirique
 
     def model_weapon_name(self) -> str:
         model = self.armor_model_base()

@@ -523,7 +523,7 @@ class OnHitMixin:
         ki = next((t for t in self.resource_trackers() if t["key"] == "ki"), None)
         if monk >= 5 and self.sheet_edition == 2014 and slot is not None and ki and (ki.get("total") or 0) - self.resource_used("ki") > 0:
             dd = 8 + self.prof + self.mod("Sagesse")     # v53 : Frappe étourdissante (attaque d'arme de corps à corps)
-            w = self.db.weapons.get(slot.get("nom", ""), {}) or {}
+            w = self.db.weapons.get(slot.get("nom", "")) or self.model_weapon(slot.get("nom", "")) or {}
             if slot.get("nom") == "Mains nues" or w.get("type") == "cac":
                 out.append({"key": "frappe_etourdissante", "label": "Frappe étourdissante — 1 ki : JS de Constitution "
                             "DD {} ou étourdie jusqu'à la fin de votre prochain tour".format(dd), "dice": "",
@@ -542,7 +542,7 @@ class OnHitMixin:
             out.append({"key": "bras_renforces", "label": "Bras renforcés — dégâts de force (une fois par tour)",
                         "dice": "1d{}".format(die), "cout": "1 fois par tour", "action": "", "niveau": 0,
                         "tour": "bras_renforces", "coche": True})
-        w = self.db.weapons.get((slot or {}).get("nom", ""), {}) if slot else {}
+        w = (self.db.weapons.get(slot.get("nom", "")) or self.model_weapon(slot.get("nom", "")) or {}) if slot else {}
         props = self._props(slot) if slot else []
         acts = {a["id"]: a for a in self.class_actions()}
         sneak = acts.get("sournoise")
@@ -570,6 +570,7 @@ class OnHitMixin:
                  if self.per_turn_used(k)}
         out = [o for i, o in enumerate(out) if not o["key"].startswith("rider:")
                or (base[i] not in base[i + 1:] and base[i] not in spent)]
+        out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         for a in acts.values():
             if not a.get("disponible") or not self.on_hit_rider(a):
@@ -737,7 +738,7 @@ class OnHitMixin:
 
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
-        out, smite_done, man_done, palm_done = [], False, False, False
+        out, smite_done, man_done, palm_done, bite_done = [], False, False, False, False
         self.last_on_hit_temp = 0
         self.last_on_hit_saves = []                       # v54 : JS imposés par les effets choisis
         for o in options:
@@ -757,6 +758,10 @@ class OnHitMixin:
                 if man_done:
                     continue
                 man_done = True
+            if o.get("groupe") == "morsure":              # v63 : PV ou prochain jet, pas les deux
+                if bite_done:
+                    continue
+                bite_done = True
             if o.get("charge_objet") is not None and not self.spend_item_charge(o["charge_objet"], 10):
                 continue                                  # v53 : charge de l'objet (Fureur sanglante)
             if o.get("tour"):

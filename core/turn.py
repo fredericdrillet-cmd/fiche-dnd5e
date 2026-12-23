@@ -378,6 +378,20 @@ class TurnMixin:
                                                st["type_degats"], " Portée {}.".format(st["portee"]) if st.get(
                                                    "portee") else "", st.get("calcul", "")),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
+        if not beast_form and self.has_vampire_bite():     # v63 : Morsure vampirique = une attaque (jet, puis dégâts)
+            st = self.weapon_stats(self.bite_slot())
+            if st:
+                left = self.bite_uses_left()
+                out.append({"id": "arme:morsure", "nom": "Attaque — " + st["nom"], "icone": "🧛", "type": "Action",
+                            "origine": "arme naturelle (corps à corps){}".format(count_txt),
+                            "description": "Jet de toucher {}{} ; si l'attaque touche : {} {}. Au toucher, contre une "
+                                           "créature ni artificielle ni mort-vivante, vous pouvez vous renforcer ({} / {} "
+                                           "par repos long) : regagner autant de PV que les dégâts de la morsure, ou "
+                                           "ajouter ce nombre à votre prochain test ou jet d'attaque.".format(
+                                               R.fmt_bonus(st["attaque"]), " avec avantage (la moitié des PV ou moins)"
+                                               if self.bite_bloodied() else "", st["degats"], st["type_degats"], left,
+                                               self.prof),
+                            "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"morsure": True}})
         # v53 : mécaniques de sous-classe (core/niche.py)
         for i, v in enumerate(self.portents()):            # Présage : un dé gardé = une tuile
             tile("presage:{}".format(i), "Présage : {}".format(v), "🔮", "Gratuit", "Divination",
@@ -557,6 +571,8 @@ class TurnMixin:
                      ref=ref)
         # actions de classe et de race
         for a in self.class_actions():
+            if a.get("origine") == "race" and norm(a["nom"]) == "morsure vampirique":
+                continue                                 # v63 : c'est une attaque (tuile « arme:morsure »)
             kind = class_economy(a.get("type", ""))
             origin = {"race": "race", "manifestation": "manifestation"}.get(a.get("origine", ""), "classe")
             if a.get("attaque_arme") and kind == "Action":   # manœuvre offensive, Attaque sournoise : une attaque
@@ -900,6 +916,7 @@ class TurnMixin:
             self._spend_one_attack_effects()
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
+                self.bite_slot() if ref.get("morsure") else \
                 self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1

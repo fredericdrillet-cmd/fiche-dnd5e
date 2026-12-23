@@ -136,6 +136,7 @@ from .situational import SituationalMixin  # noqa: E402
 from .automation import AutomationMixin  # noqa: E402
 from .passives import PassivesMixin  # noqa: E402
 from .armorer import ArmorerMixin  # noqa: E402
+from .vampire_bite import VampireBiteMixin  # noqa: E402
 from .infusions import InfusionsMixin  # noqa: E402
 from .elixirs import ElixirsMixin  # noqa: E402
 from .niche import NicheMixin  # noqa: E402
@@ -192,7 +193,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin, ImprovisedMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
-             AutomationMixin, PassivesMixin, ArmorerMixin,
+             AutomationMixin, PassivesMixin, ArmorerMixin, VampireBiteMixin,
              InfusionsMixin, ElixirsMixin, NicheMixin, WildSurgeMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin, SaveEffectsMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
@@ -328,6 +329,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if self.has_breath():                                       # souffle : 1 / repos court (Fizban :
                 totals["souffle"] = int((self.breath_weapon() or {}).get("utilisations") or 1)   # bonus de maîtrise)
         for key in list(ch.ressources_utilisees):
+            if key == "morsure:bonus" and ch.race == "Dhampir":        # v63 : bonus en attente (Morsure vampirique)
+                continue
             if key.startswith("wa:"):                                   # v53 : action d'arme utilisée (1 / repos)
                 ch.ressources_utilisees[key] = min(1, int(ch.ressources_utilisees[key]))
                 continue
@@ -1722,6 +1725,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
         if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
             ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
+        if w.get("naturelle") and (not monk_weapon or self.mod("Constitution") > self.mod(ab)):
+            ab = "Constitution"                           # v63 : Morsure vampirique (au lieu de la Force)
         pact = None if unarmed else self.pact_entry_for_slot(slot)   # v53 : arme de pacte
         if not unarmed and self.hex_warrior_weapon(w, props, pact) and self.mod("Charisme") > self.mod(ab):
             ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
@@ -1736,7 +1741,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
                                "+1d6 foudre si elle touche")
         bow_prof, bow_dmg, bow_src = self.bow_item_bonus(w["nom"])   # v53 : Bracelets d'archer
         auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed or bow_prof \
-            or bool(w.get("modele")) or pact is not None \
+            or bool(w.get("modele") or w.get("naturelle")) or pact is not None \
             or (w.get("categorie") == "improvisee" and self.improvised_proficient())   # v54 : Bagarreur de tavernes
         prof = auto if slot.get("maitrise") is None else bool(slot["maitrise"])
         magic = int(slot.get("bonus", 0))
@@ -1819,7 +1824,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if ma_die and m_die and int(m_die.group(1)) < ma_die:     # v54 : arts martiaux plus grands
                 die = "1d{}".format(ma_die)
             notes.append("Maniée à deux mains : {}".format(w["polyvalent"]))
-        one_hand = (w["type"] == "cac" and not {"deux mains", "lourde"} & set(props) and not unarmed
+        one_hand = (w["type"] == "cac" and not {"deux mains", "lourde"} & set(props) and not unarmed and not w.get("naturelle")
                     and not two_handed_grip)
         duel = 2 if one_hand and self.style_active("Duel") and not offhand and not self.dual_wielding() else 0
         if duel:
