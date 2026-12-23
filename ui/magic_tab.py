@@ -842,7 +842,8 @@ class MagicTab(BaseTab):
             if not picked:
                 return False
             slot_level = labels[picked]
-        fx = "armure_agathys" if "Agathys" in name else ""   # v61 : froid rendu à qui vous touche au contact
+        fx = "armure_agathys" if "Agathys" in name else \
+            "discours_motivant" if name.startswith("Discours motivant") else ""   # v61, v62
         res = eng.cast_spell(name, use_slot and level > 0, "soi", fx, slot_level)
         win.statusBar().showMessage(res["message"], 6000)
         if not res["ok"]:

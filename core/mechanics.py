@@ -255,6 +255,20 @@ for _key, _nom, _icone, _spell, _niv, _duree, _conc, _text, _mods, _m in BS.SPEL
     _register(_key, _nom, _icone, "Bonus", "Sort de niveau {} ({})".format(_niv, _spell), _duree, _text, _conc, **_mods)
     if _m:
         MECH[_key] = _m
+for _key in FX.EFFECTS:                                  # v62 : sur l'arme (weapon_stats), pas sur les attaques de sort
+    if BS.is_weapon_buff(_key):
+        MECH[_key] = {}
+_register("danse_irresistible", "Danse irrésistible", "🕺", "Malus", "Sort de niveau 6 (Danse irrésistible d'Otto)", "1 minute",
+          "Vous dansez sur place : vitesse 0, désavantage aux jets d'attaque et aux jets de sauvegarde de Dextérité, et les "
+          "attaques contre vous ont l'avantage. Une action et un JS de Sagesse réussi y mettent fin.", True,
+          vitesse_mult=0.0, attaque=DIS, notes=["Désavantage aux JS de Dextérité", "Attaques contre vous : avantage",
+                                                "Action : JS de Sagesse pour s'arrêter"])
+MECH["danse_irresistible"] = {"attaque": [DIS], "js": {"Dextérité": [DIS]}, "vitesse_mult": 0.0}
+_register("discours_motivant", "Discours motivant", "📣", "Bonus", "Discours (sort de niveau 3)", "1 heure",
+          "Avantage aux jets de sauvegarde de Sagesse tant qu'il vous reste des PV temporaires du sort. Si une attaque vous "
+          "touche, vous avez l'avantage à votre prochain jet d'attaque (à cocher).", False,
+          notes=["Avantage aux JS de Sagesse"])
+MECH["discours_motivant"] = {"js": {"Sagesse": [ADV]}}
 for _key in ("potion_forme_gazeuse", "potion_forme_aqueuse"):   # « dégâts non magiques » ne correspondait à aucun type
     MECH[_key]["resistances"] = list(BS.NON_MAGIC)
 

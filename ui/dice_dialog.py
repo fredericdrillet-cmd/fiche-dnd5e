@@ -464,7 +464,8 @@ class DiceRollDialog(QDialog):
                                                                                    "attaque", "sort"):
             left = eng.possibility_left()
             if isinstance(left, int) and left > 0:
-                self.frag_btn = QPushButton("🔮 Fragment ({})".format(left))
+                self.frag_btn = QPushButton("{} ({})".format(
+                    "🍀 Faveur" if eng.possibility_name().startswith("Faveur") else "🔮 Fragment", left))
                 self.frag_btn.setToolTip("Dépense un fragment de possibilité : un d20 de plus, vous gardez le "
                                          "meilleur (après l'avantage ou le désavantage du jet d'origine).")
                 self.frag_btn.clicked.connect(lambda _=False: self._fragment())
@@ -732,6 +733,7 @@ class DiceRollDialog(QDialog):
         self._reroll(self.spec.mode)
 
     def _fragment(self) -> None:
+        self.fragment_name = self._eng.possibility_name()   # v62 : ou Faveur de la fortune
         if not self._eng.spend_possibility():
             return
         self.fragment = True
@@ -888,8 +890,8 @@ def roll_dice(win, spec) -> "D.RollResult | None":
             break
         if getattr(dialog, "fragment", False) is True:   # v54 : fragment — d20 retenu + 1 d20, on garde le meilleur
             import dataclasses
-            note = ((spec.note + " — ") if spec.note else "") + "Fragment de possibilité dépensé."
-            spec = dataclasses.replace(spec, luck_dice=[dialog.result.natural], luck_label="Fragment de possibilité",
+            note = ((spec.note + " — ") if spec.note else "") + dialog.fragment_name + " : d20 de plus."
+            spec = dataclasses.replace(spec, luck_dice=[dialog.result.natural], luck_label=dialog.fragment_name,
                                        note=note)
             continue
         if getattr(dialog, "lucky", False) is True:      # v52 : don Chanceux

@@ -356,7 +356,7 @@ class ConsommablesAutomatisesTests(unittest.TestCase):
     def test_bouton_fragment_dans_la_fenetre_des_des(self):
         src = (ROOT / "ui" / "dice_dialog.py").read_text(encoding="utf-8")
         self.assertIn("possibility_left", src)
-        self.assertIn("luck_label=\"Fragment de possibilité\"", src)
+        self.assertIn("luck_label=dialog.fragment_name", src)   # v62 : ou Faveur de la fortune
 
 
 if __name__ == "__main__":

@@ -994,7 +994,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             name, ab = s["nom"], s["carac"]
             st = self.ch.competences.get(name, {})
             prof = bool(st.get("maitrise")) or name in granted_skills     # Présence captivante (manifestation)
-            exp = (bool(st.get("expertise")) or name in feat_exp) and prof
+            exp = (bool(st.get("expertise")) or name in feat_exp or
+                   M.BS.skill_key(name) in self.ch.effets_actifs) and prof   # v62 : Amélioration de compétences
             half, up = False, False
             if not prof:
                 if jack:
@@ -1724,6 +1725,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         pact = None if unarmed else self.pact_entry_for_slot(slot)   # v53 : arme de pacte
         if not unarmed and self.hex_warrior_weapon(w, props, pact) and self.mod("Charisme") > self.mod(ab):
             ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
+        if not unarmed and {"costume_inferieur", "costume_superieur"} & set(self.ch.effets_actifs):   # v62
+            ab = max([ab] + [c["carac"] for c in self.casters() if c.get("carac")], key=self.mod)
         model_notes = []
         if w.get("modele") == "Gardien":
             model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "
@@ -1747,6 +1750,10 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         notes: list[str] = list(model_notes)
         if sharp:
             notes.append("Huile d'affûtage : +3 au toucher et aux dégâts (arme magique)")
+        spell_buff = self.weapon_spell_buff(slot, offhand)   # v62 : Arme magique, Arme élémentaire
+        if spell_buff:
+            attack += spell_buff[1]
+            notes.append("{} : {:+d} au toucher".format(spell_buff[0], spell_buff[1]))
         if w["type"] == "distance" and self.style_active("Archerie"):
             attack += 2
             notes.append("Archerie : +2 au toucher")
@@ -1783,6 +1790,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         if magic:
             terms.append(("Objet magique : {}".format(slot["affichage"]) if slot.get("affichage")
                           else "Arme magique", magic))
+        if spell_buff and spell_buff[2]:
+            flat += spell_buff[2]
+            terms.append((spell_buff[0], spell_buff[2]))
         if bow_dmg:
             flat += bow_dmg
             terms.append(("Objet : " + bow_src, bow_dmg))

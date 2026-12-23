@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from . import effects as FX
 from . import mechanics as M
+from .buff_spells import FRAGILE
 
 INCAPACITATING = ("neutralise", "etourdi", "paralyse", "inconscient", "petrifie")
 ESCAPABLE = ("agrippe", "entrave")
@@ -148,7 +149,7 @@ class ConditionsMixin:
     # ------------------------------------------------------------------ Caché
     def reveal_after_attack(self) -> str:
         """Attaquer ou lancer un sort met fin à l'état Caché ; v61 : attaquer met aussi fin à Invisibilité et Sanctuaire."""
-        out = [self.end_fragile(k) for k in ("invisibilite_sort", "sanctuaire") if k in self.ch.effets_actifs]
+        out = [self.end_fragile(k) for k in FRAGILE if k in self.ch.effets_actifs]
         if "cache" in self.ch.effets_actifs:
             self.remove_effect("cache")
             out.append("Vous n'êtes plus caché.")
@@ -159,12 +160,12 @@ class ConditionsMixin:
         créatures en profitent encore (`concentration_autres`, posé par l'interface web)."""
         name = FX.EFFECTS[key]["nom"]
         if self.ch.concentration and self.ch.concentration_effet == key:
-            if getattr(self, "concentration_autres", False):
+            if key == "double_illusoire" or getattr(self, "concentration_autres", False):   # v62 : le double reste
                 self.ch.concentration_effet = ""
             else:
                 self.break_concentration()
         self.remove_effect(key)
-        return "{} prend fin.".format(name)
+        return "{} prend fin.".format("L'invisibilité de " + name if key == "double_illusoire" else name)
 
     # ------------------------------------------------------------------ Se libérer
     def escape_conditions(self) -> list[str]:

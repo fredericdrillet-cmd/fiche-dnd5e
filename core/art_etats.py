@@ -283,6 +283,10 @@ def effect_body(key: str, name: str) -> Optional[str]:
     base = name.split(" (")[0].strip()
     if key.startswith("costume_"):                       # v61 : Costume d'Outremonde (inférieurs / supérieurs)
         base = "Costume d'Outremonde de Tasha"
+    elif key.startswith("talent_"):                      # v62
+        base = "Amélioration de compétences"
+    elif key == "danse_irresistible":
+        base = "Danse irrésistible d'Otto"
     for table in (art_sorts.SPELLS, art_actions.FEATURES):
         for cand, fn in table.items():
             if norm(cand) == norm(base) or norm(cand) == norm(name):

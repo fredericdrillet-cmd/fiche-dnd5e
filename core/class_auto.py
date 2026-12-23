@@ -450,7 +450,15 @@ class ClassAutoMixin:
 
     def effect_blocked(self, key: str) -> str:
         """Raison pour laquelle un état ne peut pas être ajouté ("" s'il peut l'être)."""
-        src = self.condition_immunities().get(key)
+        if key.startswith("talent_"):                    # v62 : Amélioration de compétences
+            row = next((r for r in self.skill_rows() if BS.skill_key(r["nom"]) == key), None)
+            if not row or not row["maitrise"]:
+                return "Amélioration de compétences : {} n'est pas une compétence maîtrisée.".format(
+                    row["nom"] if row else "cette compétence")
+            return "Amélioration de compétences : expertise déjà acquise en {}.".format(row["nom"]) \
+                if row["expertise"] and key not in self.ch.effets_actifs else ""
+        imm = self.condition_immunities()
+        src = imm.get(key) or (imm.get("charme") if key == "danse_irresistible" else None)   # v62
         return "Immunité : {} — l'état « {} » ne vous affecte pas.".format(src, key.replace("_", " ")) if src else ""
 
     def purge_immune_conditions(self) -> list[str]:

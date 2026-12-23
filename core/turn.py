@@ -212,6 +212,8 @@ class TurnMixin:
             best = 1 + (ftr >= 5) + (ftr >= 11) + (ftr >= 20)
         if best < 2 and any(n.startswith("attaque supplementaire") for n in self.unlocked_feature_names()):
             best = 2
+        if best < 2 and {"costume_inferieur", "costume_superieur"} & set(self.ch.effets_actifs):   # v62
+            best = 2
         if best < 2 and self.thirsting_blade():           # manifestation « Lame assoiffée » (arme de pacte)
             best = 2
         if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)

@@ -251,6 +251,8 @@ class ExtrasMixin:
         if key.startswith("epuisement_"):                  # un seul niveau d'épuisement à la fois
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if not k.startswith("epuisement_")]
         self.ch.effets_actifs.append(key)
+        if isinstance(self.ch.etat_classe, dict):        # v62 : la force d'un ancien lancement est oubliée
+            (self.ch.etat_classe.get("sort_force") or {}).pop(key, None)
         self.start_effect_timer(key)                     # v52 : « 1 minute » = 10 rounds
         msg = self.incapacitation_breaks(key)            # v52 : neutralisé -> concentration rompue
         if key in M.BS.IMMUNITIES:                       # v61 : Héroïsme… met fin à la peur déjà là
@@ -258,6 +260,37 @@ class ExtrasMixin:
         self.condition_implied(key)                      # v54 : Inconscient -> À terre, Pétrifié -> immunités
         self.last_effect_message = msg
         return True
+
+    # ---- v62 : effets plus forts avec un emplacement supérieur (Aide, Arme magique, Arme élémentaire, Festin)
+    def buff_power(self, key: str) -> int:
+        stored = ((self.ch.etat_classe or {}).get("sort_force") or {}).get(key)
+        return max(0, int(stored)) if stored else M.BS.HP.get(key, 1)
+
+    def apply_spell_effect(self, key: str, level: int, new: bool = False, rng=None) -> tuple[bool, str]:
+        """Pose l'effet d'un sort lancé avec un emplacement de niveau `level` : (posé, complément du message). Aide et
+        Festin des héros augmentent aussi les PV actuels ; relancés, ils ne se cumulent pas (le plus fort reste)."""
+        old = self.buff_power(key) if key in self.ch.effets_actifs else 0
+        done = self.add_effect(key)
+        if key not in self.ch.effets_actifs:
+            return done, ""
+        value = max(old, M.BS.power(key, level, new, rng))
+        if not value:
+            return done, ""
+        self.ch.etat_classe.setdefault("sort_force", {})[key] = value
+        if key in M.BS.HP:
+            if value > old:
+                self.heal(value - old)
+            return done, "{:+d} PV maximums et actuels".format(value)
+        return done, "bonus {:+d}".format(value) if M.BS.is_weapon_buff(key) else ""
+
+    def weapon_spell_buff(self, slot: dict, offhand: bool = False) -> Optional[tuple[str, int, int, str, str]]:
+        """(nom, toucher, dégâts fixes, dés, clé) d'Arme magique ou d'Arme élémentaire sur cette arme non magique."""
+        key = next((k for k in self.ch.effets_actifs if M.BS.is_weapon_buff(k)), "")
+        if not key or not slot or offhand or int(slot.get("bonus") or 0) or norm(slot.get("nom", "")) == "mains nues":
+            return None
+        n = self.buff_power(key)
+        return FX.EFFECTS[key]["nom"], n, n if key == "arme_magique" else 0, \
+            "" if key == "arme_magique" else "{}d4".format(n), key
 
     # ---- v61 : effets qui protègent des attaques (Image miroir, Armure d'Agathys, Bouclier de feu)
     def mirror_images(self) -> int:
@@ -365,6 +398,8 @@ class ExtrasMixin:
             m = self.condition_mech(k)                   # v52 : états selon l'édition
             if k.startswith("epuisement_") and self.sheet_edition == 2024:    # v52 : épuisement 2024
                 m = self.exhaustion_mech_2024(int(k.split("_")[1]))
+            if k in M.BS.HP:                             # v62 : Aide, Festin des héros selon le lancement
+                m = dict(m, pv_max=self.buff_power(k))
             if m:
                 out.append((FX.EFFECTS[k]["nom"], m))
         out += self.order_modifiers()                    # v52 : Thaumaturge / Magicien (2024)
@@ -569,14 +604,21 @@ class ExtrasMixin:
 
     def possibility_left(self) -> int:
         """v54 : fragments de possibilité restants (Potion de possibilités)."""
+        luck = int("faveur_fortune" in self.ch.effets_actifs)   # v62 : Faveur de la fortune, même règle
         if "fragments_possibilite" not in self.ch.effets_actifs:
-            return 0
-        return max(0, int(self.ch.etat_classe.get("fragments_possibilite", 0) or 0))
+            return luck
+        return luck + max(0, int(self.ch.etat_classe.get("fragments_possibilite", 0) or 0))
+
+    def possibility_name(self) -> str:
+        return "Faveur de la fortune" if "faveur_fortune" in self.ch.effets_actifs else "Fragment de possibilité"
 
     def spend_possibility(self) -> bool:
         left = self.possibility_left()
         if not left:
             return False
+        if "faveur_fortune" in self.ch.effets_actifs:    # v62 : le sort prend fin
+            self.remove_effect("faveur_fortune")
+            return True
         self.ch.etat_classe["fragments_possibilite"] = left - 1
         if left == 1:
             self.remove_effect("fragments_possibilite")
@@ -647,6 +689,9 @@ class ExtrasMixin:
             dice = re.match(r"(\d+)d(\d+)\+(\d+)", arg)
             n, sides, flat = (int(x) for x in dice.groups())
             total = roll if roll is not None else sum(rng.randint(1, sides) for _ in range(n)) + flat
+            if "lueur_espoir" in self.ch.effets_actifs:   # v62 : Lueur d'espoir, chaque soin au maximum
+                total = max(total, n * sides + flat)
+                msg += "Lueur d'espoir, soin maximal : "
             before = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
             self.ch.pv_actuels = min(self.hp_max(), before + total)
             msg += "{} ({}) → +{} PV".format(total, arg.replace("+", " + "), self.ch.pv_actuels - before)
@@ -1019,6 +1064,9 @@ class ExtrasMixin:
             self.ch.ressources_utilisees[QUICK_RITUAL] = int(self.ch.ressources_utilisees.get(QUICK_RITUAL, 0)) + 1
         if ritual:
             use_slot = False
+        refused = self.effect_blocked(effect) if effect.startswith("talent_") and target != "allie" else ""
+        if refused:                                      # v62 : compétence non maîtrisée — rien n'est dépensé
+            return {"ok": False, "emplacement": None, "message": refused}
         slot = None
         if spell["niveau"] and use_slot:
             slot = self.lowest_free_slot(max(spell["niveau"], int(slot_level or 0)))   # niveau choisi (surclassement)
@@ -1065,14 +1113,14 @@ class ExtrasMixin:
             msg += " — concentration" + (f" (remplace {old})" if old and old != spell["nom"] else "")
         harmful = bool(spell.get("test") or spell.get("degats") and
                        not norm(spell.get("portee", "")).startswith("personnel"))
-        fragile = [k for k in ("invisibilite_sort", "sanctuaire") if k in self.ch.effets_actifs and
+        fragile = [k for k in M.BS.FRAGILE if k in self.ch.effets_actifs and
                    (k != "sanctuaire" or harmful or self.sheet_edition == 2024)]
         if effect and target != "allie":              # sur soi : les bonus s'appliquent à la fiche
-            self.add_effect(effect)
+            extra = self.apply_spell_effect(effect, cast_level, "(2024)" in spell["nom"], rng)[1]
             self.start_effect_timer(effect, parse_rounds(spell.get("duree", "")) or None)   # v52 : durée du sort
             if spell.get("concentration"):
                 self.ch.concentration_effet = effect
-            msg += " — effet « {} » actif sur vous".format(FX.EFFECTS[effect]["nom"])
+            msg += " — effet « {} » actif sur vous".format(FX.EFFECTS[effect]["nom"]) + (" ({})".format(extra) if extra else "")
         elif target == "allie":
             msg += " — lancé sur un allié (aucun bonus sur votre fiche)"
         if effect == "armure_agathys" and target != "allie":   # v61 : froid rendu à qui vous touche au contact
@@ -1774,6 +1822,8 @@ class ExtrasMixin:
         ch.pv_actuels = max(0, before - (amount - absorbed))
         if absorbed and not ch.pv_temporaires and "armure_agathys" in ch.effets_actifs:   # v61
             self.remove_effect("armure_agathys")
+        if absorbed and not ch.pv_temporaires and "discours_motivant" in ch.effets_actifs:   # v62
+            self.remove_effect("discours_motivant")
         text = prefix + "{} dégât(s) subi(s)".format(amount) + (
             " dont {} absorbé(s) par les PV temporaires".format(absorbed) if absorbed else "")
         if ch.pv_actuels == 0 and before > 0 and "protection_mort" in ch.effets_actifs:   # v61

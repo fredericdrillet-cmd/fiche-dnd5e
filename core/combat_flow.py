@@ -124,6 +124,11 @@ class CombatFlowMixin:
         for key in self.active_effect_keys():
             if ranged and key in BS.MELEE_ONLY:          # v61 : Fontaine de lune, Maillet occulte
                 continue
+            if BS.is_weapon_buff(key):                   # v62 : une arme non magique, dés selon l'emplacement
+                buff = self.weapon_spell_buff(slot) if slot else None
+                if buff and buff[3] and buff[4] == key:
+                    always.append((buff[0], buff[3]))
+                continue
             fx = FX.EFFECTS.get(key) or {}
             text = str((fx.get("mods") or {}).get("degats", ""))
             m = re.match(r"^\+\s*(\d*d\d+)", text)

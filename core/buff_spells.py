@@ -4,6 +4,16 @@ Données seules : `mechanics.py` les enregistre dans la bibliothèque d'effets."
 from __future__ import annotations
 
 ADV = "avantage"
+SKILLS = ("Acrobaties", "Arcanes", "Athlétisme", "Discrétion", "Dressage", "Escamotage", "Histoire", "Intimidation",
+          "Investigation", "Médecine", "Nature", "Perception", "Perspicacité", "Persuasion", "Religion", "Représentation",
+          "Survie", "Tromperie")
+
+
+def skill_key(name: str) -> str:
+    from .rules import norm
+    return "talent_" + norm(name)
+
+
 NON_MAGIC = ["contondants non magiques", "perforants non magiques", "tranchants non magiques"]
 _BODY = {"Force": [ADV], "Dextérité": [ADV], "Constitution": [ADV]}
 
@@ -67,6 +77,26 @@ SPELLS = [
                                                   "Avantage aux JS de Constitution", "Ni attaque ni sort"]},
      {"js": _BODY, "resistances": NON_MAGIC}),
 ]
+SPELLS += [
+    ("faveur_fortune", "Faveur de la fortune", "🍀", "Faveur de la fortune", 2, "1 heure", False,
+     "Une fois avant la fin du sort, après un jet d'attaque, un test ou un jet de sauvegarde : lancez un d20 de plus et "
+     "gardez celui de votre choix (bouton de la fenêtre de dés). Aussi contre une attaque qui vous vise.",
+     {"notes": ["Un d20 de plus, une fois"]}, None),
+    ("double_illusoire", "Double illusoire", "👥", "Double illusoire", 5, "1 heure", True,
+     "Vous êtes invisible et un double de vous apparaît à votre place. L'invisibilité prend fin si vous attaquez ou lancez "
+     "un sort ; le double, lui, reste jusqu'à la fin du sort.",
+     {"attaque": ADV, "notes": ["Invisible : attaques contre vous avec désavantage"]}, None),
+]
+for _s in SKILLS:
+    SPELLS.append((skill_key(_s), "Compétence améliorée ({})".format(_s), "🎓", "Amélioration de compétences", 5, "1 heure",
+                   True, "Votre bonus de maîtrise est doublé pour {} (compétence maîtrisée, sans expertise).".format(_s),
+                   {"notes": ["Expertise : " + _s]}, None))
+for _k, _label, _icon in (("acide", "acide", "🧪"), ("froid", "froid", "❄️"), ("feu", "feu", "🔥"),
+                          ("foudre", "foudre", "⚡"), ("tonnerre", "tonnerre", "🔊")):
+    SPELLS.append(("arme_elementaire_" + _k, "Arme élémentaire ({})".format(_label), _icon, "Arme élémentaire", 3, "1 heure",
+                   True, "Une arme non magique gagne +1 au toucher et inflige 1d4 dégâts de {} de plus (+2 et 2d4 avec un "
+                   "emplacement de niveau 5, +3 et 3d4 au niveau 7).".format(_label),
+                   {"attaque": 1, "degats": "+1d4 " + _label}, None))
 for _k, _label, _icon in (("acide", "acide", "🧪"), ("froid", "froid", "❄️"), ("feu", "feu", "🔥"),
                           ("foudre", "foudre", "⚡"), ("tonnerre", "tonnerre", "🔊")):
     SPELLS.append(("protection_energie_" + _k, "Protection contre l'énergie ({})".format(_label), _icon,
@@ -79,10 +109,40 @@ for _k, _nom, _res, _hit, _icon in (("bouclier_feu_chaud", "Bouclier de feu (cha
                    "corps subit 2d8 dégâts de {}.".format(_res, _hit),
                    {"resistances": [_res], "notes": ["2d8 dégâts de {} à l'attaquant au corps à corps".format(_hit)]}, None))
 
-REPLACED = {"protection_energie", "bouclier_feu"}         # anciens effets sans type : gardés pour les sauvegardes
+REPLACED = {"protection_energie", "bouclier_feu", "arme_elementaire"}   # anciens effets sans type : gardés pour les sauvegardes
 GROUP = {"aura sacree", "aura de purete", "festin des heros"}   # portée personnelle, mais des alliés choisis
 TARGETS = {"forteresse d'intellect": (1, 3, 3), "lueur d'espoir": (12, 0, 0), "aura sacree": (12, 0, 0),
-           "aura de purete": (12, 0, 0), "festin des heros": (12, 0, 0), "marche sur le vent": (11, 0, 0)}
+           "aura de purete": (12, 0, 0), "festin des heros": (12, 0, 0), "marche sur le vent": (11, 0, 0),
+           "faveur de la fortune": (1, 2, 2)}
 MELEE_ONLY = {"fontaine_lune", "maillet_occulte"}         # dés ajoutés au corps à corps seulement
 IMMUNITIES = {"heroisme": ("effraye",), "festin_heros": ("effraye", "empoisonne"), "costume_inferieur": ("empoisonne",),
               "costume_superieur": ("charme",)}
+
+# ---- v62 : effets dont la force dépend de l'emplacement dépensé (rangée dans etat_classe["sort_force"])
+HP = {"aide": 5, "festin_heros": 0}                       # PV maximums (et actuels) ajoutés, valeur sans lancement
+INVISIBLE = ("invisibilite_sort", "invisibilite_sup", "double_illusoire")
+FRAGILE = ("invisibilite_sort", "double_illusoire", "sanctuaire")   # rompus en attaquant ou en lançant un sort
+
+
+def is_weapon_buff(key: str) -> bool:
+    return key == "arme_magique" or key.startswith("arme_elementaire")
+
+
+def element(key: str) -> str:
+    """Type de dégâts d'une Arme élémentaire (« » : type non choisi, ancienne sauvegarde)."""
+    return key[len("arme_elementaire_"):] if key.startswith("arme_elementaire_") else ""
+
+
+def power(key: str, level: int, new: bool = False, rng=None) -> int:
+    """Force de l'effet pour un emplacement de niveau `level` (`new` : sort de 2024) ; 0 : l'effet n'en dépend pas."""
+    level = int(level or 0)
+    if key == "aide":
+        return 5 * max(1, level - 1)
+    if key == "arme_magique":
+        return 3 if level >= 6 else 2 if level >= (3 if new else 4) else 1
+    if key.startswith("arme_elementaire"):
+        return 3 if level >= 7 else 2 if level >= 5 else 1
+    if key == "festin_heros":
+        import random
+        return sum((rng or random).randint(1, 10) for _ in range(2))
+    return 0
