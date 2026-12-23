@@ -233,7 +233,8 @@ class ClassAutoMixin:
                            "1d8"))
         clerc = self.class_level("Clerc")
         if not self._ed24 and clerc >= 8 and self._feat_on("frappe divine"):
-            once.append(("Frappe divine (1/tour)", "{}d8".format(2 if clerc >= 14 else 1)))
+            kind = self.divine_strike_type()
+            once.append(("Frappe divine (1/tour{})".format(", " + kind if kind else ""), "{}d8".format(2 if clerc >= 14 else 1)))
         for cls, (key, label, lvl, lvl2, types, _) in BLESSED.items():
             choice = self._blessed_choice(cls)
             if choice.startswith("Frappe"):

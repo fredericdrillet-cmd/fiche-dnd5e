@@ -454,6 +454,20 @@ UNOFFICIAL_NOTE = "Sous-classe non officielle (création de la communauté)."
 NOT_RULES_DATA = {"action_icons.json", "bestiaire_mj.json"}   # bestiaire du MJ : lu par l'interface web
 
 
+def read_extra_damage(act: dict) -> None:
+    """v60 — attaque de créature dont le second type n'est que dans le texte : « plus 5 (1d10) dégâts de poison »,
+    « jet de sauvegarde […] Elle subit 10 (3d6) dégâts de poison » -> extra_damage_dice / extra_damage_type."""
+    if act.get("extra_damage_dice") or act.get("attack_type") in (None, "none") or not act.get("damage_dice"):
+        return
+    text = act.get("description") or ""
+    text = text[text.find("Touché"):] if "Touché" in text else text
+    m = re.search(r"[Pp]lus \d+ \((\d+d\d+)\) dégâts (?:de |d')?(\w+)", text) or re.search(
+        r"jet de sauvegarde[^.]*(?:\.\s+Elle)?[^.]*?subi\w* \d+ \((\d+d\d+)\) dégâts (?:de |d')?(\w+)"
+        r"(?! au début| à la fin)", text)
+    if m:
+        act["extra_damage_dice"], act["extra_damage_type"] = m.group(1), m.group(2).capitalize()
+
+
 class Database:
     """Base de données de règles construite à partir des fichiers JSON du dossier `data_dir`."""
 
@@ -642,6 +656,9 @@ class Database:
             ent["summon_info"] = info
             have = {s.get("name") for s in info.setdefault("sources", [])}
             info["sources"] += [s for s in sources if s.get("name") not in have]
+        for ent in self.entities.values():                   # v60 : second type de dégâts lu dans le texte (SRD)
+            for act in ent.get("actions") or []:
+                read_extra_damage(act)
         self._add_dragon_spirit_2024()
         self.maneuvers = {m["nom"]: m.get("description", "") for m in acts.get("manoeuvres", [])}
         self.cunning_actions = list(acts.get("ruse", []))

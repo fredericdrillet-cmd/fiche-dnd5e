@@ -648,8 +648,7 @@ class CompanionsMixin:
             extra = "2d6" if rlvl >= 15 else "1d6" if rlvl >= 7 else ""
             for row in actions:
                 if row.get("attack_type") not in (None, "none") and extra:
-                    row["damage_dice"] = "{}+{}".format(row["damage_dice"], extra)
-                    row["damage_type"] = "{} + {} {}".format(row.get("damage_type", ""), extra, inst["choix"].lower())
+                    row["extra_damage_dice"], row["extra_damage_type"] = extra, inst["choix"]
             level_feats.append({"name": "Essence draconique : {}".format(inst["choix"]),
                                 "description": "Résistance aux dégâts de ce type ; dégâts d'essence de la Morsure "
                                                "(niveau 7 : +1d6, niveau 15 : +2d6)."})
@@ -730,7 +729,7 @@ class CompanionsMixin:
                     continue                              # Protecteur, Réparation : dés à lancer aussi
                 attacks.append({"index": i, "nom": a["name"], "bonus": a.get("attack_bonus")
                                 if a.get("attack_type") not in (None, "none") else None,
-                                "degats": str(a.get("damage_dice") or ""), "type": (a.get("damage_type") or "").lower(),
+                                "degats": self.creature_dice(a)[0], "type": self.creature_dice(a)[1],
                                 "save": a.get("save"), "description": a.get("description", ""),
                                 "tuile": "compagnon:{}:{}".format(inst["uid"], i)
                                 if commanded and a.get("attack_type") not in (None, "none") else ""})
@@ -969,6 +968,44 @@ class CompanionsMixin:
         return {"dd": sv.get("dc"), "carac": carac, "succes": "", "echec": "", "reussite": sv.get("on_success") or "",
                 "source": action.get("name", "")}
 
+    def creature_damage_spec(self, inst: dict, action: dict, crit: bool = False) -> "D.DamageSpec":
+        """v60 — dégâts d'une attaque de créature, second type compris (« 2d6+3 contondants plus 3d6 nécrotiques »).
+        Un supplément soumis à un jet de sauvegarde (poison d'une morsure) n'y est pas : creature_extra."""
+        dice, kind = str(action.get("damage_dice") or ""), (action.get("damage_type") or "").lower()
+        parts = [(dice, kind)]
+        extra = self.creature_extra(action)
+        if extra and not extra["js"]:
+            parts.append((extra["degats"], extra["type"]))
+        if crit:
+            parts = [(D.critical_formula(f), t) for f, t in parts]
+        spec = D.DamageSpec("{} — {}{}".format(self.entity_sheet(inst)["nom"], action["name"],
+                                               " (critique)" if crit else ""), "+".join(f for f, _t in parts), kind)
+        spec.parts = parts if len(parts) > 1 else []
+        return spec
+
+    @staticmethod
+    def creature_extra(action: dict) -> dict:
+        """v60 — dégâts en plus d'une attaque de créature : {degats, type, js: « JS de Constitution DD 11 » ou "",
+        moitie}, {} sinon."""
+        dice = str(action.get("extra_damage_dice") or "")
+        if not dice:
+            return {}
+        text = action.get("description") or ""
+        m = re.search(r"jet de sauvegarde de (\w+) DD (\d+)", text)
+        cut = text.find("(" + dice + ")") if m else -1
+        js = "JS de {} DD {}".format(*m.groups()) if m and (cut < 0 or cut > m.start()) else ""
+        return {"degats": dice, "type": (action.get("extra_damage_type") or "").lower(), "js": js,
+                "moitie": bool(js) and "moitié" in text}
+
+    @classmethod
+    def creature_dice(cls, action: dict) -> tuple[str, str]:
+        """v60 — dés et types affichés d'une attaque de créature : (« 2d6+3+3d6 », « contondant et nécrotique »)."""
+        dice, kind = str(action.get("damage_dice") or ""), (action.get("damage_type") or "").lower()
+        extra = cls.creature_extra(action)
+        if not dice or not extra or extra["js"]:
+            return dice, kind
+        return "{}+{}".format(dice, extra["degats"]), " et ".join(x for x in (kind, extra["type"]) if x)
+
     def creature_group_attack(self, uids: list, index: int, target_ac: int, rng=None) -> dict:
         """Toutes les créatures d'un groupe attaquent la même cible : un résultat groupé (toucher, dégâts)."""
         lines, hits, total = [], 0, 0
@@ -986,10 +1023,17 @@ class CompanionsMixin:
             line = "{} : d20 {} → {} — {}".format(sh["nom"], r.natural, r.total,
                                                  "critique !" if crit else "touché" if hit else "raté")
             if hit and act.get("damage_dice"):
-                formula = D.critical_formula(str(act["damage_dice"])) if crit else str(act["damage_dice"])
-                dmg = D.roll_damage(D.DamageSpec(act["name"], formula, (act.get("damage_type") or "").lower()), rng)
-                line += ", {} dégâts".format(dmg.total)
+                spec = self.creature_damage_spec(inst, act, crit)
+                dmg = D.roll_damage(spec, rng)
+                split = D.typed_text(spec.parts, dmg)
+                line += ", {} dégâts{}".format(dmg.total, " ({})".format(split) if split else "")
                 total += dmg.total
+                extra = self.creature_extra(act)
+                if extra and extra["js"]:                 # poison : à ajouter selon le JS de la cible
+                    more = D.roll_damage(D.DamageSpec(act["name"], D.critical_formula(extra["degats"]) if crit
+                                                      else extra["degats"], extra["type"]), rng)
+                    line += " + {} {} si {} raté{}".format(more.total, extra["type"], extra["js"],
+                                                           ", moitié si réussi" if extra["moitie"] else "")
             hits += int(hit)
             lines.append(line)
         return {"lignes": lines, "touches": hits, "degats": total}
@@ -1019,3 +1063,6 @@ class CompanionsMixin:
                                   note=note)
         spec.entity = True                               # v54 : pas les bonus du héros
         return spec
+
+
+dice_text = CompanionsMixin.creature_dice                        # v60 : pour l'export de la fiche

@@ -223,10 +223,11 @@ def _companions(eng) -> str:
         speeds = ", ".join("{} {}".format(k.lower(), str(v).replace("m", " m")) for k, v in
                            (sheet.get("vitesses") or {}).items()).replace(".", ",")
         attacks = []
+        from .companions import dice_text
         for a in sheet.get("actions") or []:
             if a.get("attack_type") in ("melee", "ranged") and a.get("damage_dice"):
                 attacks.append("{} {} ({} {})".format(a.get("name", ""), R.fmt_bonus(int(a.get("attack_bonus") or 0)),
-                                                      a["damage_dice"], (a.get("damage_type") or "").lower()))
+                                                      *dice_text(a)))
         multi = sheet.get("attaques_multiples")
         traits = ", ".join(t.get("name", "") for t in (sheet.get("traits") or [])[:4] if t.get("name"))
         name = inst.get("nom") or sheet.get("nom", "")

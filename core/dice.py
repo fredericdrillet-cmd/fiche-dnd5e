@@ -308,9 +308,19 @@ def damage_type_in(text: str) -> str:
     """Type de dégâts cité dans un texte (« 2d6 feu », « Frappe divine (radiants) ») ; '' sinon."""
     import unicodedata
     t = "".join(c for c in unicodedata.normalize("NFD", (text or "").lower()) if unicodedata.category(c) != "Mn")
-    for word, label in DAMAGE_WORDS.items():
-        if re.search(r"\b{}s?\b".format(word), t):
-            return label
+    found = [(m.start(), label) for word, label in DAMAGE_WORDS.items()
+             for m in [re.search(r"\b{}s?\b".format(word), t)] if m]
+    return min(found)[1] if found else ""                # le premier cité (« radiants ou nécrotiques »)
+
+
+def dealt_type(text: str) -> str:
+    """v60 : type des dégâts infligés d'après une description (« 1d8 dégâts supplémentaires de tonnerre ») ; ''."""
+    m = re.search(r"d[ée]g[âa]ts?\s+(?:suppl[ée]mentaires?\s+)?((?:de |d')?[^\W\d_]+)", text or "")
+    while m:
+        kind = damage_type_in(m.group(1))
+        if kind:
+            return kind
+        m = re.compile(m.re.pattern).search(text, m.end())
     return ""
 
 

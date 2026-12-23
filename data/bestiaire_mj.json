@@ -19566,11 +19566,19 @@
      },
      {
       "nom": "Mains nues (forme de vampire uniquement)",
-      "texte": "Plutôt que d'infliger des dégâts, le vampire peut agripper la cible (évasion DD 18) Morsure (forme de vampire ou de chauve-souris uniquement). Attaque au corps à corps avec une arme : +9 au toucher, allonge 1,50 m, une créature consentante ou une créature agrippée par le vampire, incapable d'agir ou entravée. Touché : 7 (1d6 + 4) dégâts perforants + 10 (3d6) dégâts nécrotiques. Le maximum de points de vie de la cible est réduit d'un montant égal à la quantité de dégâts nécrotiques subis, et le vampire récupère un nombre de points de vie équivalent. Cette réduction perdure jusqu'à ce que la cible termine un repos long. La cible meurt si cet effet réduit son maximum de points de vie à 0. Un humanoïde abattu de la sorte puis enterré se relève la nuit suivante en tant que vampirien sous le contrôle du vampire.",
+      "texte": "Plutôt que d'infliger des dégâts, le vampire peut agripper la cible (évasion DD 18).",
       "toucher": 9,
       "portee": "corps à corps allonge 1,5 m",
       "degats": "1d8+4",
       "type": "contondant"
+     },
+     {
+      "nom": "Morsure (forme de vampire ou de chauve-souris uniquement)",
+      "texte": "Contre une créature consentante ou une créature agrippée par le vampire, incapable d'agir ou entravée. Touché : 7 (1d6 + 4) dégâts perforants + 10 (3d6) dégâts nécrotiques. Le maximum de points de vie de la cible est réduit d'un montant égal à la quantité de dégâts nécrotiques subis, et le vampire récupère un nombre de points de vie équivalent. Cette réduction perdure jusqu'à ce que la cible termine un repos long. La cible meurt si cet effet réduit son maximum de points de vie à 0. Un humanoïde abattu de la sorte puis enterré se relève la nuit suivante en tant que vampirien sous le contrôle du vampire.",
+      "toucher": 9,
+      "portee": "corps à corps allonge 1,5 m",
+      "degats": "1d6+4",
+      "type": "perforant"
      },
      {
       "nom": "Charme",

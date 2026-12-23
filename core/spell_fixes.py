@@ -112,6 +112,10 @@ CORRECTIONS = {
     "Nuée de météores (2024)": {"type_degats": "feu (+20d6 contondant)"},
     "Tempête radieuse de Jallarzi": {"type_degats": "radiant (+2d10 tonnerre)", "sup2": "1d10"},
     "Épée de Mordenkainen (2024)": {"degats": "4d12", "mod": True},
+    # type au choix ou tiré au sort, comme en 2014 (un seul type était gardé)
+    "Rayons prismatiques (2024)": {"type_degats": "selon la couleur"},
+    "Esprits gardiens (2024)": {"type_degats": "radiant ou nécrotique"},
+    "Bouclier de feu (2024)": {"type_degats": "feu ou froid"},
 }
 
 

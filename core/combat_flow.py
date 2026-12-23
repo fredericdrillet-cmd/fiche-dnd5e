@@ -125,8 +125,10 @@ class CombatFlowMixin:
             m = re.match(r"^\+\s*(\d*d\d+)", text)
             if not m:
                 continue
+            kind = "" if text.count(",") > 1 else D.damage_type_in(text)     # Arme élémentaire : type au choix
+            label = "{} ({})".format(fx["nom"], kind) if kind else fx["nom"]    # v60 : Faveur divine (radiants)
             (conditional if "(" in text and ("cible" in norm(text) or "1/tour" in norm(text)) else always).append(
-                (fx["nom"], m.group(1)))
+                (label, m.group(1)))
         return always, conditional
 
     def weapon_damage_spec(self, slot: dict, offhand: bool = False, extra: str = "",
@@ -553,6 +555,12 @@ class OnHitMixin:
                                 "chatiment_gratuit" else "emplacement de niveau {}".format(lvl),
                                 "action": aid, "niveau": lvl, "groupe": "chatiment"})
         out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
+        # v60 : un même bonus n'est proposé qu'une fois (dégâts de l'arme et case dédiée), ni après avoir servi ce tour
+        base = [norm(o["label"].split(" (")[0].split(" — ")[0]) for o in out]
+        spent = {n for n, k in (("frappe divine", "frappe_divine"), ("fureur divine", "fureur_divine"))
+                 if self.per_turn_used(k)}
+        out = [o for i, o in enumerate(out) if not o["key"].startswith("rider:")
+               or (base[i] not in base[i + 1:] and base[i] not in spent)]
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         for a in acts.values():
             if not a.get("disponible") or not self.on_hit_rider(a):
@@ -569,7 +577,7 @@ class OnHitMixin:
                 if once and self.per_turn_used("touche:" + a["id"]):
                     continue
                 out.append({"key": a["id"], "label": a["nom"] + ("" if dice else " — " + self._short_text(a.get("description", ""))),
-                            "dice": formula if dice else "",
+                            "dice": formula if dice else "", "type": D.dealt_type(a.get("description", "")) if dice else "",
                             "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0,
                             **({"tour": "touche:" + a["id"]} if once else {}), **({} if dice else {"sans_des": True})})
         return out
@@ -644,7 +652,7 @@ class OnHitMixin:
                         "groupe": "manoeuvre"})
         psi = acts.get("psi_frappe")
         if psi and psi.get("disponible") and psi.get("formule") and not self.per_turn_used("psi_frappe"):
-            out.append({"key": "psi_frappe", "label": "Frappe psionique", "dice": psi["formule"],
+            out.append({"key": "psi_frappe", "label": "Frappe psionique", "dice": psi["formule"], "type": "force",
                         "cout": "1 dé psi, une fois par tour", "action": "psi_frappe", "niveau": 0, "tour": "psi_frappe"})
         col = acts.get("cap:tueur_colosses")
         if col and col.get("formule") and not self.per_turn_used("tueur_colosses"):
@@ -654,18 +662,35 @@ class OnHitMixin:
         passives = {norm(p["nom"]) for p in self.class_passives()}
         blessed = "Frappe divine" in ((self.ch.options_classe or {}).get("frappes_benies") or [])
         if clerc >= 8 and ("frappe divine" in passives or blessed) and not self.per_turn_used("frappe_divine"):
-            out.append({"key": "frappe_divine", "label": "Frappe divine", "dice": "2d8" if clerc >= 14 else "1d8",
+            out.append({"key": "frappe_divine", "label": "Frappe divine", "type": self.divine_strike_type(), "dice": "2d8" if clerc >= 14 else "1d8",
                         "cout": "une fois par tour", "action": "", "niveau": 0, "tour": "frappe_divine"})
-        if "fureur divine" in passives and "rage" in self.ch.effets_actifs and not self.per_turn_used("fureur_divine"):
+        if ("fureur divine" in passives or self.subclass_weapon_riders()) and "rage" in self.ch.effets_actifs and not self.per_turn_used("fureur_divine"):
             out.append({"key": "fureur_divine", "label": "Fureur divine (radiants ou nécrotiques)",
                         "dice": "1d6+{}".format(self.class_level("Barbare") // 2), "cout": "premier coup du tour en rage",
                         "action": "", "niveau": 0, "tour": "fureur_divine"})
+        mult = R.cantrip_multiplier(self.total_level)
+        if mult > 1 and (self.db.weapons.get(slot.get("nom", ""), {}) or {}).get("type") == "cac" \
+                and slot.get("nom") != "Mains nues":     # v60 : tours de magie portés par l'attaque (Tasha)
+            known = {norm(n) for n in self.known_spell_names()} | {
+                norm(s["nom"]) for spells in self.ch.sorts.values() for s in spells}      # mineurs : jamais « préparés »
+            for key, name, kind in (("lame_retentissante", "Lame retentissante", "tonnerre"),
+                                    ("lame_flammes_vertes", "Lame aux flammes vertes", "feu")):
+                if norm(name) in known:
+                    out.append({"key": key, "label": "{} ({}, si l'attaque fait partie de ce sort)".format(name, kind),
+                                "dice": "{}d8".format(mult - 1), "cout": "action Lancer un sort", "action": "",
+                                "niveau": 0, "type": kind, "groupe": "lame"})
         conc = norm(re.sub(r"\s*\(2024\)$", "", self.ch.concentration or ""))
         if conc in ("marque du chasseur", "malefice"):
             out.append({"key": "conc:" + conc, "label": ("Marque du chasseur" if conc.startswith("marque") else
                                                          "Maléfice (nécrotiques)"), "dice": "1d6",
-                        "cout": "sort de concentration actif", "action": "", "niveau": 0})
+                        "cout": "sort de concentration actif", "action": "", "niveau": 0,
+                        "type": "force" if conc.startswith("marque") and self.sheet_edition == 2024 else ""})
         return out
+
+    def divine_strike_type(self) -> str:
+        """v60 : type de la Frappe divine, selon le domaine (Tempête : tonnerre, Vie : radiants…) ; '' : l'arme."""
+        text = next((p.get("description", "") for p in self.class_passives() if norm(p["nom"]) == "frappe divine"), "")
+        return D.dealt_type(text) or ("radiants" if self.sheet_edition == 2024 else "")
 
     _RIDER_OWN = {"sournoise", "chatiment", "chatiment_gratuit", "manoeuvre", "manoeuvre_style", "psi_frappe",
                   "cap:tueur_colosses", "coup_etourdissant"}      # cases dédiées (Frappe étourdissante comprise)
@@ -750,7 +775,9 @@ class OnHitMixin:
                     self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" (")[0]))
                 if o.get("groupe") == "chatiment" and self.sheet_edition == 2024:
                     self.ch.tour_bonus = True                # Châtiment divin 2024 : action bonus
-            out.append((o["label"].split(" (")[0], o["dice"]))
+            label = o["label"].split(" (")[0]
+            kind = o.get("type") or D.damage_type_in(o["label"])    # v60 : chaque bonus garde son type de dégâts
+            out.append((label if not kind or D.damage_type_in(label) else "{} ({})".format(label, kind), o["dice"]))
         if smite_done and SMITE_UNDEAD in chosen:          # v53 : +1d8 contre un fiélon ou un mort-vivant
             out.append(("Châtiment divin — fiélon ou mort-vivant", "1d8"))
         return out

@@ -887,7 +887,7 @@ class ReglesRetours53Tests(unittest.TestCase):
         self.assertEqual(len(crit), 1)
         self.assertTrue(crit[0]["coche"])
         added = eng.apply_on_hit(opts, [o["key"] for o in crit])
-        self.assertEqual(added, [("Épée voleuse de vie", "10")])
+        self.assertEqual(added, [("Épée voleuse de vie (nécrotiques)", "10")])
         self.assertEqual(eng.ch.pv_temporaires, 10)
 
     def test_autres_armes_sur_un_20(self):

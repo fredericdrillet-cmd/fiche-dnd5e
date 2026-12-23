@@ -274,11 +274,15 @@ class CreaturePanel(QGroupBox):
                               yes="Oui : lancer les dégâts", no="Non", default_no=False):
                 return
         if a.get("damage_dice"):
-            formula = D.critical_formula(str(a["damage_dice"])) if crit else str(a["damage_dice"])
-            spec = D.DamageSpec("{} — {}{}".format(sh["nom"], a["name"], " (critique)" if crit else ""), formula,
-                                (a.get("damage_type") or "").lower())
+            spec = eng.creature_damage_spec(inst, a, crit)
             spec.save = save
             roll_damage_dialog(self.win, spec)
+            extra = eng.creature_extra(a)
+            if extra and extra["js"]:                     # v60 : poison d'une morsure, selon le JS de la cible
+                roll_damage_dialog(self.win, D.DamageSpec(
+                    "{} — {} ({})".format(sh["nom"], a["name"], extra["type"]),
+                    D.critical_formula(extra["degats"]) if crit else extra["degats"], extra["type"],
+                    "{} : {} si réussi".format(extra["js"], "moitié" if extra["moitie"] else "aucun dégât")))
         elif save:
             from .dice_dialog import show_save_info
             show_save_info(self.win, save)

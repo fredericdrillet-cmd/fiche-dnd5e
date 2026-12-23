@@ -616,8 +616,7 @@ class TurnMixin:
                 tile("compagnon:{}:{}".format(inst["uid"], i), "{} : {}".format(sheet["nom"], a["name"]), "🐾",
                      "Action" if phb else "Action bonus", "Compagnon", ("Ordre à votre compagnon (votre action) : "
                      if phb else "Ordre à votre compagnon (action bonus, ou à la place d'une de vos attaques) : ") +
-                     "+{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), a.get("damage_dice", ""),
-                                                                 a.get("damage_type", ""), " Deux attaques (Fureur "
+                     "+{} au toucher, {} {}.{}".format(a.get("attack_bonus", 0), *self.creature_dice(a), " Deux attaques (Fureur "
                                                                  "bestiale)." if sheet.get("attaques_multiples") == 2
                                                                  else ""),
                      ref={"compagnon": inst["uid"], "attaque": i})
@@ -955,8 +954,7 @@ class TurnMixin:
                 return res
             self.spend_economy(kind)
             res.update(ok=True, attaque=self.entity_attack_spec(inst, a),
-                       degats=D.DamageSpec("{} — {}".format(sheet["nom"], a["name"]), a.get("damage_dice", ""),
-                                           (a.get("damage_type") or "").lower()),
+                       degats=self.creature_damage_spec(inst, a),
                        message="{} : attaque sur votre ordre.".format(sheet["nom"]))
         elif tile_id.startswith("objet:"):                # v45 : capacité d'un objet magique
             out = self.use_item_power(ref["pouvoir"], count)   # v52 : charges / perles choisies

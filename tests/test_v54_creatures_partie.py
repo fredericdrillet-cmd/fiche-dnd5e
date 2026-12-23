@@ -163,6 +163,7 @@ class CapacitesTests(unittest.TestCase):
         self.assertEqual((row["nom"], row["ca"], row["membres"][0]["pv_max"], row["cout"]),
                          ("Drake (Feu)", 17, 40, "Action bonus"))
         self.assertEqual(row["attaques"][0]["degats"], "1d6+3+1d6")      # essence au niveau 7
+        self.assertIn("et feu", row["attaques"][0]["type"])
 
     def test_spectre_maudit_jusqu_au_repos_long(self):
         eng = sheet("Occultiste", 6, "La Lame maudite")
