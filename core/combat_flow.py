@@ -602,6 +602,7 @@ class OnHitMixin(HitRidersMixin):
                or (base[i] not in base[i + 1:] and base[i] not in spent)]
         out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
+        out += self.item_on_hit(slot)                    # v77 : objets magiques (core/item_effects.py)
         for a in acts.values():
             if not a.get("disponible") or a.get("des_sournoise") or a.get("conduit") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
                     or not self.on_hit_rider(a):
@@ -788,7 +789,7 @@ class OnHitMixin(HitRidersMixin):
         for o in options:
             if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
                 continue
-            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee"):   # v70 : une seule case du groupe
+            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges"):   # v70 : une seule case du groupe
                 if o["groupe"] in groups:
                     continue
                 groups.add(o["groupe"])
@@ -812,8 +813,11 @@ class OnHitMixin(HitRidersMixin):
                 bite_done = True
             if o.get("feinte"):
                 self.etat.pop("feinte", None)
-            if o.get("charge_objet") is not None and not self.spend_item_charge(o["charge_objet"], 10):
+            if o.get("charge_objet") is not None and not self.spend_item_charge(
+                    o["charge_objet"], int(o.get("charge_total") or 10), int(o.get("charge_n") or 1)):
                 continue                                  # v53 : charge de l'objet (Fureur sanglante)
+            if o.get("usage_objet"):                      # v77 : une fois par aube
+                self.spend_item_use(self.ch.objets_magiques[o["usage_objet"][0]], o["usage_objet"][1])
             if o.get("tour"):
                 self.mark_per_turn(o["tour"])
             if o.get("perte"):                            # v71 : Lame de sacrifice — PV perdus, sans réduction

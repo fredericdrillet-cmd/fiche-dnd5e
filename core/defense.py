@@ -174,6 +174,7 @@ class DefenseMixin:
                     out.append({"key": a["id"], "label": "Manœuvre Parade (attaque au corps à corps)",
                                 "effet": "reduction", "valeur": a["formule"], "cout": a.get("cout_txt", ""),
                                 "action": a["id"]})
+        out += self.item_defenses(stage, melee)          # v77 : Emblème gardien, Gants piégeurs de projectiles
         return out
 
     def use_defense(self, option: dict, rng=None) -> dict:
@@ -195,6 +196,10 @@ class DefenseMixin:
             cast = self.cast_spell(option["spell"], slot_level=1, effect="bouclier")   # +5 CA jusqu'à votre tour
             if not cast["ok"]:
                 return dict(res, ok=False, message=cast["message"])
+        elif option.get("objet"):                        # v77 : charge de l'objet magique
+            r = self.use_item_power(option["objet"])
+            if not r.get("ok"):
+                return dict(res, ok=False, message=r.get("message", ""))
         elif option.get("action"):
             r = self.use_class_action(option["action"])
             if not r.get("ok"):

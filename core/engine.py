@@ -164,6 +164,7 @@ def damage_calc(die: str, terms: list, result: str) -> str:
 
 
 from .quick_slots import QuickSlotsMixin  # noqa: E402
+from .item_effects import ItemEffectsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
 
 def _m(v) -> str:
@@ -188,7 +189,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
              FeatPrereq2024Mixin, FeatEffectsMixin, ClassAutoMixin, Subclass2024Mixin,
              TurnRemindersMixin, OnHitMixin, DefenseMixin, NoveltyMixin,
-             RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin,
+             RememberMixin, MasteryFlowMixin, ExhaustionMixin, QuickSlotsMixin, TattoosMixin, ItemEffectsMixin,
              SpellItemBonusMixin,
              DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin, ImprovisedMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,

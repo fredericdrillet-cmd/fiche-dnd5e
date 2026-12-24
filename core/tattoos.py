@@ -159,6 +159,10 @@ class TattoosMixin:
                             type=p["type"], sort=p.get("sort", ""), niveau=0, charges=charges, cout=p["cout"],
                             description=p["description"], effet=p.get("effet", ""), degats=p.get("degats", ""),
                             type_degats=p.get("type_degats", ""), dd=p.get("dd", ""), attaque=p.get("attaque", False)))
+            if p["cle"] == "vrilles":                    # v77 : même résolution que les autres objets
+                out[-1]["regle"] = {"nom": p["nom"], "vise": ("cible", 4.5, 1), "fois": 1, "degats": "3d6", "type_degats": "force",
+                                    "js": {"carac": "Force", "dd": 14, "succes": "aucun", "echec": "Dégâts et agrippée",
+                                           "reussite": "", "source": p["nom"]}}
         return out
 
     def tattoo_on_hit(self, slot: Optional[dict]) -> list[dict]:

@@ -1680,6 +1680,9 @@ class CombatTab(BaseTab):
                     choice["nom"], choice["min"], choice["max"]), choice["min"], choice["min"], choice["max"])
                 if count is None:
                     return
+            kinds = eng.item_type_choices(tile_id)       # v77 : type de dégâts au choix (Fléau de Tiamat…)
+            if kinds:
+                eng.tile_choice = ask_choice(win, "Type de dégâts", "Quel type de dégâts ?", kinds) or kinds[0]
         if tile_id.startswith("sorc:"):                  # v53 : Source de magie — niveau / emplacement choisi
             if tile_id == "sorc:creer":
                 from core.sorcery import SLOT_COST
@@ -1999,6 +2002,8 @@ class CombatTab(BaseTab):
                               self._attack_flow)
             finally:
                 self.engine.item_spell_override = None
+        elif info.get("regle"):                           # v77 : règle exacte (core/item_effects.py)
+            self._use_item_rule(info)
         elif info.get("degats"):                          # v53 : capacité qui inflige des dégâts (Vrilles agrippantes)
             if ask_yes_no(win, "[Objet Magique : {}]".format(info["objet"]), "{}\n\n{}\n\nLancer les dégâts (si la "
                           "cible rate son jet de sauvegarde) ?".format(info["message"], info["description"][:600]),
@@ -2008,6 +2013,33 @@ class CombatTab(BaseTab):
         else:
             ask_yes_no(win, "[Objet Magique : {}]".format(info["objet"]), "{}\n\n{}".format(
                 info["message"], info["description"][:900]), yes="OK", no="Fermer", default_no=False)
+
+    def _use_item_rule(self, info: dict) -> None:
+        """Attaque, jet de sauvegarde, dégâts ou soins d'un objet magique, puis son texte."""
+        win, rule = self.win, info["regle"]
+        title = "{} — {}".format(info["objet"], rule["nom"])
+        if rule.get("soin"):
+            r = roll_damage_dialog(win, D.DamageSpec(title, rule["soin"], kind="soins"))
+            if r is not None and ask_yes_no(win, title, "Ces PV sont-ils pour vous ?", yes="Oui", no="Non : une autre créature",
+                                            default_no=False):
+                self.engine.heal(r.total)
+            return
+        dmg = self.engine.item_damage_spec(title, rule) if rule.get("degats") else None
+        if rule.get("attaque") is not None:
+            spec = D.RollSpec(title=title, kind="attaque", terms=[D.Term(info["objet"], rule["attaque"])])
+            for _ in range(int(rule.get("fois") or 1)):
+                hit = self._attack_flow(spec, dmg, None)
+                more = rule.get("suite")
+                if hit and more:
+                    roll_damage_dialog(win, self.engine.item_damage_spec(title, more))
+            return
+        text = "{}\n\n{}".format(info["message"], info["description"])
+        if dmg is None:
+            ask_yes_no(win, title, text, yes="OK", no="Fermer", default_no=False)
+            return
+        if ask_yes_no(win, title, text + "\n\nLancer les dégâts ?", yes="Lancer les dégâts", no="Fermer", default_no=False):
+            for _ in range(int(rule.get("fois") or 1)):
+                roll_damage_dialog(win, dmg)
 
     # ------------------------------------------------------------------ construction des groupes
     def _weapon_group(self, title: str, key: str, kind: str) -> QGroupBox:

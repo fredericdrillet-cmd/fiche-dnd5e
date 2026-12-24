@@ -621,9 +621,13 @@ class TurnMixin:
             ok, why = True, ""
             if p["cout"] and left is not None and left < p["cout"]:
                 ok, why = False, "Plus assez de charges ({} / {}) — rechargées au repos long.".format(left, p["charges"])
+            elif self.item_power_refusal(p):              # v77 : une fois par aube, objet à activer d'abord
+                ok, why = False, self.item_power_refusal(p)
             elif p["sort"] and blocked:
                 ok, why = False, (self.spell_block_reason() or ("", "Sorts impossibles."))[1]
             charge_txt = " — charges {} / {}".format(left, p["charges"]) if left is not None else ""
+            if p.get("aube"):
+                charge_txt += " — {} / {} par jour".format(self.item_uses_left(entry, p["aube"], p["usage"]), p["aube"])
             tile(p["id"], p["nom"], "✨", p["type"], "[Objet Magique : {}]{}".format(p["objet"], charge_txt),
                  p["description"][:500], ok, why, "{} charge(s)".format(p["cout"]) if p["cout"] else "",
                  ref={"pouvoir": p["id"]})

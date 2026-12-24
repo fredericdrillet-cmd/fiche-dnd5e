@@ -1,0 +1,480 @@
+"""Effets exacts des objets magiques dont le texte ne suffit pas à une tuile « Utiliser ».
+
+EFFETS : nom officiel -> capacités de l'objet (une tuile chacune) : économie, charges, « une fois par aube », jet de
+sauvegarde imposé, dégâts, attaque, visée (mètres), état sur soi, soin. Elles remplacent la tuile générique ; les tuiles
+de sorts lus dans le texte restent, sauf ceux de RETIRE (mal lus). AU_TOUCHER : options de la fenêtre « Touché ! ».
+DEFENSES : réactions de « On m'attaque ! ». Une valeur en tuple suit l'état de l'objet (dormant, éveillé, exalté)."""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from . import effects as FX
+from .rules import norm
+
+ELEMENTS = ("acide", "feu", "foudre", "froid", "poison")
+A, B, R = "Action", "Action bonus", "Réaction"
+REPET = " Nouveau jet à la fin de chacun de ses tours."
+
+
+def _p(cle: str, nom: str, kind: str, texte: str, **k: Any) -> dict:
+    """cout (charges), max (charges au plus : dés multipliés), aube (utilisations par jour), js (carac, DD ou « sorts » /
+    caractéristique, moitie|aucun), echec, degats (dés, type ou choix), attaque (bonus ou caractéristique), vise, effet,
+    soin, consomme, etat (état minimal de l'objet)."""
+    return dict({"cle": cle, "nom": nom, "type": kind, "texte": texte, "cout": 0}, **k)
+
+
+def _cible(m: float, n: int = 1) -> tuple:
+    return ("cible", m, n)
+
+
+EFFETS: dict[str, list[dict]] = {
+    # ---- une créature
+    "Baguette du jovial": [_p("rire", "Faire rire", A, "Un humanoïde visible à 9 m rit pendant 1 minute.", cout=1,
+                              js=("Charisme", 10, "aucun"), echec="Rit pendant 1 minute", vise=_cible(9))],
+    "Baguette du grincheux": [_p("grimace", "Faire la grimace", A, "Un humanoïde visible à 9 m garde une mine renfrognée pendant 1 minute.",
+                                 cout=1, js=("Charisme", 10, "aucun"), echec="Garde une mine renfrognée pendant 1 minute", vise=_cible(9))],
+    "Baguette de paralysie": [_p("rayon", "Rayon paralysant", A, "Un fin rayon bleu vers une créature visible à 18 m.", cout=1,
+                                 js=("Constitution", 15, "aucun"), echec="Paralysée pendant 1 minute." + REPET, vise=_cible(18))],
+    "Corde d'enchevêtrement": [_p("entraver", "Enchevêtrer", A, "La corde s'enroule autour d'une créature visible à 6 m. Elle se libère par une "
+                                  "action (Force ou Dextérité DD 15).", js=("Dextérité", 15, "aucun"),
+                                  echec="Entravée", vise=_cible(6))],
+    "Flasque de fer": [_p("capturer", "Capturer", A, "Une créature visible à 18 m, venue d'un autre plan que celui où vous êtes. Avantage au jet "
+                          "si elle a déjà été capturée.", js=("Sagesse", 17, "aucun"),
+                          echec="Emprisonnée dans la flasque : retirez son jeton de la carte", vise=_cible(18)),
+                       _p("liberer", "Libérer la créature", A, "La créature sort : amicale et obéissante pendant 1 heure, puis selon son "
+                          "caractère. MJ : posez son jeton.")],
+    "Talisman du bien ultime": [_p("fissure", "Ouvrir une fissure", A, "Une créature mauvaise visible au sol à 36 m.", cout=1, js=("Sagesse", 20, "aucun"),
+                                   echec="Détruite : elle tombe dans la fissure et ne laisse aucun reste", vise=_cible(36))],
+    "Talisman du mal absolu": [_p("fissure", "Ouvrir une fissure", A, "Une créature bonne visible au sol à 36 m.", cout=1, js=("Sagesse", 20, "aucun"),
+                                  echec="Détruite : elle tombe dans la fissure et ne laisse aucun reste", vise=_cible(36))],
+    "Gemme d'illumination": [
+        _p("lumiere", "Lumière", A, "Lumière vive sur 9 m et faible sur 9 m de plus, jusqu'à une action bonus pour l'éteindre. Aucune charge."),
+        _p("rayon", "Rayon aveuglant", A, "Un rayon vers une créature visible à 18 m.", cout=1, js=("Constitution", 15, "aucun"),
+           echec="Aveuglée pendant 1 minute." + REPET, vise=_cible(18)),
+        _p("cone", "Cône aveuglant", A, "Chaque créature dans un cône de 9 m.", cout=5, js=("Constitution", 15, "aucun"),
+           echec="Aveuglée pendant 1 minute." + REPET, vise=("cone", 9))],
+    "Carafe intarissable": [_p("ruisseau", "Ruisseau ou fontaine", A, "La carafe verse 4 ou 20 litres d'eau, douce ou salée."),
+                            _p("geyser", "Geyser", B, "Le geyser de 9 m de long touche une créature visible à 9 m (jet s'il s'agit d'une "
+                               "créature, mot « Geyser » par une action).", js=("Force", 13, "aucun"),
+                               degats=("1d4", "contondant"), echec="Dégâts et jetée à terre", vise=_cible(9))],
+    "Fléchette chercheuse": [_p("lancer", "Lancer la fléchette", A, "Elle cherche une cible nommée à 36 m et explose. Elle est détruite.",
+                                js=("Dextérité", 16, "moitie"), degats=("1d4 + 3d4", "perforant + foudre"), vise=_cible(36), consomme=True)],
+    "Ceinture de tempête": [
+        _p("avatar", "Avatar de la tempête", A, "1 minute : immunité à la foudre et au tonnerre ; vos coups contondants infligent du tonnerre, les "
+           "autres de la foudre.", aube=1, effet="objet_tempete"),
+        _p("foudre", "Frapper de la foudre", B, "Avatar de la tempête actif : une créature visible à 9 m.", exige="objet_tempete",
+           js=("Dextérité", 15, "moitie"), degats=(("3d6", "4d6", "5d6"), "foudre"), vise=_cible(9))],
+    "Bouclier du cuirassé ardent": [
+        _p("lave", "Activer la lave", B, "1 minute : immunité au feu, coup de bouclier et feu purificateur.", aube=1, effet="objet_ardent"),
+        _p("coup", "Coup de bouclier", "Gratuit", "À la place d'une attaque de votre action Attaquer, une fois par tour, bouclier actif : une créature à 1,50 m.",
+           exige="objet_ardent", js=("Force", "Force", "moitie"), degats=("3d6 + 3d6", "contondant + feu"),
+           echec="Dégâts et jetée à terre", vise=_cible(1.5)),
+        _p("purifier", "Feu purificateur", A, "Bouclier actif : vous ou une créature visible à 9 m. Une maladie ou un état prend fin (aveuglé, "
+           "charmé, assourdi ou empoisonné) : retirez-le de la cible.", exige="objet_ardent")],
+    "Heaume de perfection potentielle": [_p("rayon", "Rayon draconique", B, "Une créature visible à 27 m.", js=("Dextérité", 20, "moitie"),
+                                            degats=("4d6", ("acide", "feu", "foudre", "froid", "tonnerre")), vise=_cible(27))],
+    "Améthyste magnétique": [
+        _p("vol", "Voler", B, "Pendant 10 minutes : vol à votre vitesse de marche, avec surplace.", cout=1, effet="objet_vol"),
+        _p("poussee", "Poussée de force", A, "Une créature visible à 18 m.", cout=1, js=("Force", 18, "aucun"),
+           echec="Repoussée de 6 m", vise=_cible(18))],
+    "Masse de terreur de Wongo": [_p("terreur", "Attaque psionique de Wongo", A, "Porteur habité par Wongo : une créature visible à 18 m.", js=("Sagesse", 16, "aucun"),
+                                     echec="Étourdie jusqu'à la fin de son prochain tour", vise=_cible(18))],
+    "Fragment du Royaume lointain": [_p("murmure", "Murmures du Royaume lointain", "Gratuit", "Après une option de Métamagie sur un sort : une "
+                                        "créature visible à 9 m.", js=("Charisme", "sorts", "aucun"), degats=("3d6", "psychique"),
+                                        echec="Dégâts et effrayée jusqu'au début de votre prochain tour", vise=_cible(9))],
+    "Couronne perdue de Besilmer": [_p("inspirer", "Inspirer", B, "Une créature visible à 18 m : une fois avant la fin de votre prochain tour, "
+                                       "elle ajoute 1d6 à un test, une attaque ou un jet de sauvegarde. Dites-le au joueur.", cout=1)],
+    # ---- autour de soi
+    "Flûte terrifiante": [_p("melodie", "Mélodie terrifiante", A, "Chaque créature de votre choix à 9 m qui vous entend.", cout=1,
+                             js=("Sagesse", 15, "aucun"), echec="Effrayée pendant 1 minute." + REPET, vise=("autour", 9))],
+    "Masse terrifiante": [_p("vague", "Vague de terreur", A, "Chaque créature de votre choix à 6 m.", cout=1,
+                             js=("Sagesse", 15, "aucun"), echec="Effrayée pendant 1 minute." + REPET, vise=("autour", 6))],
+    "Sceptre de suzeraineté": [_p("obeir", "Imposer l'obéissance", A, "Chaque créature de votre choix visible à 36 m. L'effet cesse si vous ou "
+                                  "vos compagnons lui faites du mal.", aube=1, js=("Sagesse", 15, "aucun"),
+                                  echec="Charmée pendant 8 heures", vise=("autour", 36))],
+    "Présence terrifiante": [_p("presence", "Présence terrifiante", B, "Chaque créature de votre choix à 36 m. Utilisations : bonus de maîtrise "
+                                "par repos long.", aube="maitrise", js=("Sagesse", "Charisme", "aucun"),
+                                echec="Effrayée pendant 1 minute." + REPET, vise=("autour", 36))],
+    "Volonté de la Serre": [
+        _p("presence", "Présence terrifiante", B, "Chaque créature de votre choix à 9 m.", aube=1, etat=1, js=("Sagesse", (13, 15, 17), "aucun"),
+           echec="Effrayée pendant 1 minute." + REPET, vise=("autour", 9))] + [
+        _p("souffle_" + norm(t), "Souffle : " + t, A, zone, aube=1, js=(c, (13, 15, 17), "moitie"), degats=(("3d6", "4d6", "5d6"), t), vise=v)
+        for t, c, zone, v in (("acide", "Dextérité", "Ligne de 9 m.", ("ligne", 9)), ("foudre", "Dextérité", "Ligne de 9 m.", ("ligne", 9)),
+                              ("feu", "Dextérité", "Cône de 4,50 m.", ("cone", 4.5)), ("froid", "Constitution", "Cône de 4,50 m.", ("cone", 4.5)),
+                              ("poison", "Constitution", "Cône de 4,50 m.", ("cone", 4.5)))],
+    "Robe de couleurs scintillantes d'Unkh": [_p("couleurs", "Couleurs scintillantes", A, "Jusqu'à la fin de votre prochain tour : lumière vive, et "
+                                                 "les créatures qui vous voient ont le désavantage contre vous. Au départ, celles qui voient la "
+                                                 "lumière font le jet.", cout=1, effet="objet_scintillant", js=("Sagesse", 15, "aucun"),
+                                                 echec="Étourdie jusqu'à la fin de votre prochain tour", vise=("autour_tous", 9))],
+    "Bâton de tonnerre et de foudre": [
+        _p("eclair", "Éclair", A, "Ligne de 36 m.", aube=1, js=("Dextérité", 17, "moitie"), degats=("9d6", "foudre"), vise=("ligne", 36)),
+        _p("coup", "Coup de tonnerre", A, "Chaque créature à 18 m de vous (sauf vous), audible à 180 m.", aube=1,
+           js=("Constitution", 17, "moitie"), degats=("2d6", "tonnerre"), echec="Dégâts et assourdie pendant 1 minute", vise=("autour_tous", 18)),
+        _p("fureur", "Fureur de l'orage", A, "Éclair et Coup de tonnerre dans la même action, sans dépenser leur utilisation du jour. Lancez les "
+           "deux jets : ligne de 36 m (Dextérité DD 17, 9d6 foudre, moitié), puis 18 m autour de vous (Constitution DD 17, 2d6 tonnerre, "
+           "moitié, assourdie 1 minute).", aube=1)],
+    "Déluge": [_p("onde", "Onde de choc", A, "Frappez le sol : chaque créature de votre choix au sol à 18 m.", aube=1, js=("Constitution", 15, "aucun"),
+                  echec="Étourdie pendant 1 minute." + REPET, vise=("autour", 18))],
+    "Miroir des passés reflétés": [_p("passe", "Activer le miroir", A, "Le miroir flotte devant vous : chaque créature (pas artificielle) à 9 m qui s'y voit. "
+                                      "Une action le désactive.", aube=1,
+                                      js=("Sagesse", 15, "aucun"), echec="Paralysée." + REPET, vise=("autour_tous", 9))],
+    "Poudre à éternuer": [_p("poudre", "Jeter la poudre", A, "Vous et chaque créature à 9 m qui respire. MJ : elle ne respire plus et ne peut pas "
+                             "agir tant que l'effet dure ; faites aussi votre propre jet.", js=("Constitution", 15, "aucun"),
+                             echec="Neutralisée." + REPET, vise=("autour_tous", 9), consomme=True,
+           reste="Faites aussi votre propre jet de Constitution DD 15 : vous êtes dans le nuage.")],
+    "Poussière de disparition": [_p("poussiere", "Jeter la poussière", A, "Vous et chaque créature à 3 m devenez invisibles pendant 2d4 minutes "
+                                    "(jusqu'à attaquer ou lancer un sort). Posez l'état Invisible sur vos compagnons.", effet="invisible",
+                                    consomme=True,
+           reste="Vos compagnons à 3 m deviennent invisibles aussi : ils cochent l'état Invisible sur leur fiche.")],
+    # ---- cônes, lignes, zones
+    "Cor de dévastation": [_p("souffler", "Souffler dans le cor", A, "Cône de 9 m. À chaque usage, 20 % de risque d'explosion : 10d6 dégâts de feu "
+                              "sur vous et le cor est détruit (lancez un d100).", js=("Constitution", 15, "moitie"),
+                              degats=("5d6", "tonnerre"), echec="Dégâts et assourdie pendant 1 minute", vise=("cone", 9),
+           reste="Lancez un d100 : sur 20 ou moins, le cor explose. Vous subissez 10d6 dégâts de feu et il est détruit.")],
+    "Fléau de Tiamat": [_p("souffle", "Souffle de Tiamat", A, "Cône de 27 m, type de dégâts au choix.", aube=1,
+                           js=("Dextérité", 18, "moitie"), degats=("14d6", ELEMENTS), vise=("cone", 27))],
+    "Vase de Kyrzin": [_p("acide", "Jet d'acide", A, "Ligne de 9 m.", aube=1, js=("Dextérité", 15, "moitie"), degats=("8d8", "acide"),
+                          vise=("ligne", 9)),
+                       _p("amorphe", "Devenir amorphe", A, "1 minute : vous passez par une ouverture de 2,5 cm sans vous serrer.", aube=1)],
+    "Baguette de peur": [_p("cone", "Cône de peur", A, "Cône de 18 m.", cout=2, js=("Sagesse", 15, "aucun"),
+                            echec="Effrayée pendant 1 minute." + REPET, vise=("cone", 18))],
+    "Perle de force": [_p("lancer", "Lancer la perle", A, "Jusqu'à 18 m : explosion de 3 m de rayon. Sur un échec, la cible est enfermée 1 minute dans "
+                          "une sphère de force ; sur une réussite, elle est repoussée hors de la zone. La perle est détruite.", js=("Dextérité", 15, "aucun"), degats=("5d4", "force"),
+                          echec="Dégâts et enfermée dans la sphère de force pendant 1 minute", vise=("zone", 18, 3), consomme=True,
+           reste="Les créatures qui ont réussi leur jet sont repoussées hors de la zone : glissez leurs jetons.")],
+    "Crache-tonnerre": [_p("tonnerre", "Coup de tonnerre", B, "Un point à 9 m : 3 m de rayon.", aube=1, js=("Constitution", 14, "moitie"),
+                           degats=("3d6", "tonnerre"), echec="Dégâts et pas de réaction jusqu'à la fin de votre prochain tour",
+                           vise=("zone", 9, 3))],
+    "Sac de haricots": [_p("vider", "Vider le sac", A, "Explosion de 3 m de rayon ; le sac est ensuite vide.", js=("Dextérité", 15, "moitie"),
+                           degats=("5d4", "feu"), vise=("autour_tous", 3)),
+                        _p("planter", "Planter un haricot", A, "Plantez et arrosez : l'effet arrive 1 minute plus tard. MJ : table du Guide du "
+                           "Maître (d100).")],
+    "Forteresse instantanée de Daern": [_p("forteresse", "Déployer la forteresse", A, "Une tour carrée de 6 m de côté et 9 m de haut. Chaque créature "
+                                           "à son emplacement fait le jet, puis est repoussée à côté.", js=("Dextérité", 15, "moitie"),
+                                           degats=("10d10", "contondant"), vise=("cube", 9, 6),
+           reste="Chaque créature de la zone est repoussée à côté de la tour : glissez les jetons.")],
+    "Javeline de foudre": [_p("ligne", "Lancer l'éclair", A, "Ligne de 36 m jusqu'à la cible : jet des créatures traversées, pas de la cible. Attaquez ensuite la "
+                              "cible avec la javeline : +4d6 foudre si elle touche.", aube=1, js=("Dextérité", 13, "moitie"),
+                              degats=("4d6", "foudre"), vise=("ligne", 36),
+           reste="Attaquez maintenant la cible au bout de la ligne avec la javeline : si vous touchez, +4d6 dégâts de foudre.")],
+    "Sillage de la ruine": [_p("eclair", "Éclair", A, "Ligne de 36 m.", aube=1, etat=1, js=("Dextérité", 15, "moitie"),
+                               degats=("8d6", "foudre"), vise=("ligne", 36)),
+                            _p("cri", "Cri de guerre", B, "Vos alliés à 9 m qui vous entendent ont l'avantage à leurs attaques et sauvegardes jusqu'au "
+                               "début de votre prochain tour : dites-le-leur.", aube=1, etat=2)],
+    "Canon arcanique": [
+        _p("acide", "Jet d'acide", A, "Ligne de 90 m sur 1,50 m. Il se recharge en 5 minutes.",
+           js=("Dextérité", 15, "moitie"), degats=("4d10", "acide"),
+           echec="Dégâts et 2d10 dégâts d'acide au début de chacun de ses tours, jusqu'à une action pour laver l'acide", vise=("ligne", 90)),
+        _p("feu", "Jet de feu", A, "Ligne de 90 m sur 1,50 m.", js=("Dextérité", 15, "moitie"), degats=("6d10", "feu"), vise=("ligne", 90)),
+        _p("froid", "Obus de givre", A, "Un point à 360 m : 9 m de rayon.", js=("Constitution", 15, "moitie"), degats=("4d10", "froid"),
+           echec="Dégâts et vitesse réduite de 3 m pendant 1 minute." + REPET, vise=("zone", 360, 9)),
+        _p("foudre", "Décharge de foudre", A, "Un point à 360 m : 6 m de rayon.", js=("Dextérité", 15, "moitie"), degats=("6d10", "foudre"),
+           vise=("zone", 360, 6)),
+        _p("poison", "Nuage de poison", A, "Cône de 18 m.", js=("Constitution", 15, "moitie"), degats=("4d10", "poison"),
+           echec="Dégâts et empoisonnée pendant 1 minute." + REPET, vise=("cone", 18))],
+    "Anneau de feu d'étoiles": [
+        _p("spheres", "Boules de foudre", A, "Une à quatre sphères de foudre à 36 m ; elles frappent une créature qui s'en approche à 1,50 m "
+           "(Dextérité DD 15, moitié) : 4 sphères 2d4, 3 sphères 2d6, 2 sphères 5d4, 1 sphère 4d12. Lancez ces dés à ce moment-là.", cout=2),
+        _p("filantes", "Étoile filante", A, "Un cube de 4,50 m à 18 m. Jusqu'à 3 étoiles par action : pour les suivantes, « Étoile de plus ».", cout=1,
+           js=("Dextérité", 15, "moitie"), degats=("5d4", "feu"), vise=("cube", 18, 4.5)),
+        _p("filante_plus", "Étoile de plus", "Gratuit", "Même action : une deuxième ou une troisième étoile filante (3 au plus).", cout=1,
+           js=("Dextérité", 15, "moitie"), degats=("5d4", "feu"), vise=("cube", 18, 4.5))],
+    # ---- attaques
+    "Anneau du bélier": [_p("belier", "Bélier spectral", A, "1 à 3 charges : attaque à distance (+7) à 18 m, 2d10 de force et 1,50 m de recul par "
+                            "charge. Repoussez la cible d'une case par charge.", cout=1, max=3, attaque=7, recul=True,
+                            degats=("2d10", "force"), vise=("attaque", 18))],
+    "Sceptre tentacule": [_p("tentacules", "Trois tentacules", A, "Trois attaques (+9) à 4,50 m. Si les trois touchent la même cible : Constitution "
+                             "DD 15 ou, pendant 1 minute, vitesse de moitié, désavantage aux sauvegardes de Dextérité et pas de réaction.",
+                             attaque=9, fois=3, degats=("1d6", "contondant"), vise=("attaque", 4.5),
+           reste="Si les trois tentacules ont touché la même cible : elle fait un jet de Constitution DD 15. Raté, pendant 1 minute : vitesse de moitié, désavantage aux sauvegardes de Dextérité, pas de réaction, action ou action bonus mais pas les deux.")],
+    "Liens de fer de Bilarro": [_p("lancer", "Lancer les liens", A, "Attaque à distance (Dextérité et maîtrise) à 18 m : une créature de taille G ou "
+                                   "moins touchée est entravée. MJ : posez l'état Entravé. Elle se libère par une action (Force DD 20).",
+                                   aube=1, attaque="Dextérité", vise=("attaque", 18),
+           reste="Si l'attaque a touché une créature de taille G ou moins : elle est entravée (MJ : posez l'état). Elle se libère par une action, Force DD 20.")],
+    "Bâton de la vipère": [
+        _p("animer", "Animer le serpent", B, "La tête du bâton devient un serpent venimeux pendant 1 minute.", effet="objet_vipere"),
+        _p("morsure", "Morsure du serpent", A, "Serpent animé : attaque au corps à corps, 1d6 perforants, puis Constitution DD 15 ou 3d6 poison "
+           "(second jet).", exige="objet_vipere", attaque="corps", degats=("1d6", "perforant"),
+           suite={"js": ("Constitution", 15, "aucun"), "degats": ("3d6", "poison")}, vise=("attaque", 1.5))],
+    # ---- téléportations
+    "Voile de forêt kagonesti": [_p("pas", "Pas de la forêt", B, "Téléportation à 9 m, puis avantage à votre prochaine attaque ce tour-ci.", aube=1,
+                                    effet="avantage_prochaine_attaque", vise=("teleport", 9))],
+    "Diadème nimbé": [_p("pas", "Pas de brume", B, "Téléportation à 4,50 m.", vise=("teleport", 4.5)),
+                      _p("nuage", "Forme de nuage", A, "1 minute : vol 18 m, résistance aux dégâts contondants, perforants et tranchants.",
+                         aube=1, effet="objet_nuage")],
+    "Amulette du crâne noir": [_p("transport", "Se transporter", A, "Téléportation à 30 m vers un lieu connu. Sauf mort-vivant : faites un jet de "
+                                  "Constitution DD 16, ou vous êtes transformé (table de l'objet, voir le MJ).", cout=1, vise=("teleport", 30),
+           reste="Sauf si vous êtes mort-vivant : faites un jet de Constitution DD 16. Raté, vous êtes transformé (table de l'objet, voir le MJ).")],
+    "Rotor de retour": [_p("retour", "Code de rappel", B, "Téléportation au point de retour choisi, à 150 m au plus.", aube=1,
+                           vise=("teleport", 150)),
+                        _p("emprunt", "Emprunter un objet", A, "Un objet ordinaire de 50 po au plus apparaît pour 10 minutes.", aube=1)],
+    "Fragment astral": [_p("pas", "Pas astral", "Gratuit", "Après une option de Métamagie sur un sort : téléportation à 9 m.",
+                           vise=("teleport", 9))],
+    # ---- effets sur soi
+    "Anneau d'invisibilité": [_p("invisible", "Devenir invisible", A, "Jusqu'à attaquer, lancer un sort ou redevenir visible (action bonus).",
+                                 effet="invisible")],
+    "Cape d'invisibilité": [_p("invisible", "Rabattre la capuche", A, "Invisible tant que la capuche est mise (2 heures en tout). La retirer coûte "
+                               "une action.", effet="invisible")],
+    "Bottes de rapidité": [_p("talons", "Claquer des talons", B, "Vitesse doublée ; les attaques d'opportunité contre vous ont le désavantage. "
+                              "10 minutes en tout par repos long.", effet="objet_bottes_rapidite")],
+    "Cape de vol": [_p("ailes", "Déployer les ailes", A, "Vol 18 m pendant 1 heure ; ensuite, plus d'ailes pendant 1d12 heures.",
+                       effet="objet_ailes")],
+    "Armure d'invulnérabilité": [_p("immunite", "Invulnérabilité", A, "Immunité aux dégâts non magiques pendant 10 minutes.", aube=1,
+                                    effet="objet_invulnerable")],
+    "Écharpe platine": [
+        _p("vie", "Souffle de vie", A, "Une écaille : vous ou une créature touchée regagnez 10d4 PV.", ecaille=True, soin="10d4"),
+        _p("bouclier", "Bouclier de platine", A, "Une écaille devient un bouclier +1 pendant 1 heure ; son porteur est immunisé aux dégâts "
+           "radiants.", ecaille=True),
+        _p("marteau", "Marteau radiant", A, "Une écaille devient un marteau léger magique pendant 1 heure : 2d4 radiants, 2d4 de plus contre un "
+           "dragon chromatique.", ecaille=True)],
+    # ---- réactions
+    "Bouclier de saphir": [_p("riposte", "Riposte de tonnerre", R, "Une créature à 1,50 m vous blesse : elle subit 2d6 dégâts de tonnerre.",
+                              degats=("2d6", "tonnerre")),
+                           _p("aberrations", "Sentir les aberrations", A, "Direction de toutes les aberrations à 1,5 km, jusqu'à la fin de votre "
+                              "prochain tour.", aube=1)],
+    "Anneau d'esquive totale": [_p("esquive", "Esquive totale", R, "Vous ratez un jet de sauvegarde de Dextérité : il est réussi. MJ : passez ce "
+                                   "jet en « Réussi ».", cout=1)],
+    "Scarabée de protection": [_p("echec", "Convertir l'échec", R, "Vous ratez un jet contre un sort de nécromancie ou un mort-vivant : il est réussi. "
+                                  "MJ : passez ce jet en « Réussi ».", cout=1)],
+    "Emblème gardien": [_p("critique", "Annuler un critique", R, "Vous ou une créature visible à 9 m subissez un coup critique : il devient un coup "
+                           "normal. Pour vous : bouton de « On m'attaque ! ».", cout=1)],
+    "Gants piégeurs de projectiles": [_p("attraper", "Attraper le projectile", R, "Une arme à distance vous touche : dégâts réduits de 1d10 + "
+                                         "Dextérité. Bouton de « On m'attaque ! ».")],
+    "Traité fulminant": [_p("fulminer", "Fulminer", R, "Une créature visible subit les dégâts de votre sort d'évocation : 2d6 dégâts de force de plus, "
+                            "et à terre si elle est de taille G ou moins (MJ : posez l'état).", cout=1, degats=("2d6", "force"))],
+    "Atlas des horizons infinis": [_p("esquive", "Se dérober", R, "Une attaque vous touche : téléportation à 3 m. Hors de portée, l'attaque rate. "
+                                      "Glissez votre jeton.", cout=1)],
+    "Instrument à message": [_p("message", "Écrire un message", A, "Un message de six mots au plus (treize pour un barde) apparaît sur une surface visible à 9 m ; il dure 24 heures, "
+                                "dissipation de la magie l'efface.", cout=1)],
+    "Le Sanglant Trépas": [
+        _p("effroi", "Effroi du trépas", "Gratuit", "Vous venez de réduire une créature à 0 PV avec cette arme : chaque créature de votre choix à "
+           "4,50 m.", aube=1, etat=1, js=("Sagesse", (15, 15, 17), "aucun"), echec="Effrayée jusqu'à la fin de votre prochain tour",
+           vise=("autour", 4.5)),
+        _p("riposte", "Riposte psychique", R, "Une créature vous touche au corps à corps : elle subit ces dégâts.", etat=1,
+           degats=(("1d6", "1d6", "2d6"), "psychique"))],
+}
+# sorts nommés par le texte de l'objet mais qu'il ne lance pas
+RETIRE = {"Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",)}
+RETIRE_NORM = {norm(k): {norm(s) for s in v} for k, v in RETIRE.items()}
+EFFETS_NORM = {norm(k): v for k, v in EFFETS.items()}
+
+# « Touché ! » : `avec` arme = l'arme magique tenue, bâton = l'objet équipé et un bâton en main, tout = n'importe quelle attaque
+AU_TOUCHER: dict[str, dict] = {
+    "Manteau du chasseur": {"avec": "tout", "nom": "cible déjà blessée", "des": "1d10", "type": "nécrotique", "charges": 1},
+    "Bâton percussif": {"avec": "baton", "nom": "force", "des": "1d6", "type": "force", "charges": 1, "max": 3},
+    "Bâton de surpuissance": {"avec": "baton", "nom": "Frappe surpuissante", "des": "1d6", "type": "force", "charges": 1},
+    "Bâton de flétrissement": {"avec": "baton", "nom": "flétrir", "des": "2d10", "type": "nécrotique", "charges": 1,
+                               "js": ("Constitution", 15), "echec": "Désavantage pendant 1 heure aux tests et sauvegardes de Force et de "
+                                                                    "Constitution"},
+    "Bâton de tonnerre et de foudre": {"avec": "baton", "nom": "Foudre", "des": "2d6", "type": "foudre", "aube": "touche_foudre"},
+    "Bâton des collines enracinées": {"avec": "baton", "nom": "lianes, premier coup du tour", "tour": True, "js": ("Force", 12),
+                                      "echec": "Entravée jusqu'au début de votre prochain tour"},
+    "Lame de cristal": {"avec": "arme", "nom": "regagner autant de PV que les dégâts radiants", "charges": 1,
+                       "consigne": "Regagnez autant de PV que le dé de dégâts radiants de l'épée (1d8) vient d'infliger : bouton « Soins »."},
+    "Tueuse de géants": {"avec": "arme", "nom": "contre un géant", "js": ("Force", 15), "echec": "Jetée à terre"},
+    "Fouet d'immolation": {"avec": "arme", "nom": "rune du feu (réaction)", "des": "1d6", "type": "feu", "aube": "rune"},
+}
+AU_TOUCHER_2: dict[str, dict] = {
+    "Bâton de tonnerre et de foudre": {"avec": "baton", "nom": "Tonnerre", "aube": "touche_tonnerre", "js": ("Constitution", 17),
+                                       "echec": "Étourdie jusqu'à la fin de votre prochain tour"},
+}
+_HIT = [(norm(k), k, v) for d in (AU_TOUCHER, AU_TOUCHER_2) for k, v in d.items()]
+
+_ETATS = {
+    "objet_tempete": ("Avatar de la tempête (ceinture)", "⛈️", "1 minute", "Immunité à la foudre et au tonnerre ; vos coups infligent du tonnerre "
+                      "(contondant) ou de la foudre (perforant, tranchant).", {"immunites": ["foudre", "tonnerre"]}),
+    "objet_ardent": ("Bouclier ardent", "🔥", "1 minute", "Immunité au feu ; coup de bouclier et feu purificateur disponibles.", {"immunites": ["feu"]}),
+    "objet_vipere": ("Serpent animé", "🐍", "1 minute", "La tête du bâton mord (allonge 1,50 m). CA 15, 20 PV : à 0, le bâton est détruit.",
+                     {"notes": ["Morsure du serpent disponible"]}),
+    "objet_scintillant": ("Robe scintillante", "🌈", "Jusqu'à la fin de votre prochain tour", "Les créatures qui vous voient ont le désavantage "
+                          "contre vous.", {"notes": ["Attaques contre vous : désavantage"]}),
+    "objet_bottes_rapidite": ("Bottes de rapidité", "👢", "10 minutes", "Vitesse de marche doublée ; attaques d'opportunité contre vous avec "
+                              "désavantage.", {"vitesse_mult": 2.0, "notes": ["Attaques d'opportunité contre vous : désavantage"]}),
+    "objet_vol": ("Vol (objet magique)", "🪽", "10 minutes", "Vitesse de vol égale à votre vitesse de marche.", {"vol": "marche"}),
+    "objet_ailes": ("Ailes de la cape", "🪽", "1 heure", "Vitesse de vol de 18 m.", {"vol": 18.0}),
+    "objet_nuage": ("Forme de nuage", "☁️", "1 minute", "Vol 18 m ; résistance aux dégâts contondants, perforants et tranchants.",
+                    {"vol": 18.0, "resistances": ["contondant", "perforant", "tranchant"]}),
+    "objet_invulnerable": ("Armure d'invulnérabilité", "💎", "10 minutes", "Immunité aux dégâts non magiques.",
+                           {"immunites": ["dégâts non magiques"]}),
+}
+for _k, (_n, _i, _d, _t, _m) in _ETATS.items():
+    FX.EFFECTS[_k] = {"nom": _n, "icone": _i, "categorie": "Bonus", "source": "Objet magique", "duree": _d, "concentration": False,
+                      "description": _t, "mods": _m}
+
+
+def _at(value: Any, index: int) -> Any:
+    return value[min(max(index, 0), len(value) - 1)] if isinstance(value, tuple) else value
+
+
+def times(formula: str, n: int) -> str:
+    """« 2d10 » × 3 -> « 6d10 »."""
+    count, sides = formula.split("d", 1)
+    return "{}d{}".format(int(count or 1) * n, sides)
+
+
+class ItemEffectsMixin:
+    """Mélangé à Engine."""
+
+    def _item_dc(self, dc: Any) -> int:
+        if dc == "sorts":
+            return self.save_dc_for("SORT")
+        return 8 + self.prof + self.mod(dc) if isinstance(dc, str) else int(dc)
+
+    def item_uses_left(self, entry: dict, total: int, key: str) -> int:
+        return max(0, int(total) - int((entry.get("usages") or {}).get(key, 0)))
+
+    def spend_item_use(self, entry: dict, key: str) -> None:
+        uses = dict(entry.get("usages") or {})
+        uses[key] = int(uses.get(key, 0)) + 1
+        entry["usages"] = uses
+
+    def exact_item_powers(self, i: int, e: dict, item: dict, label: str, charges: int, rules: dict) -> Optional[list[dict]]:
+        """Capacités de la table (None : objet absent, lecture générique du texte)."""
+        rows = EFFETS_NORM.get(norm(item.get("nom", "")))
+        if rows is None:
+            return None
+        key, stage, out = e.get("uid") or "i{}".format(i), self.evolution_index(e), []
+        for p in rows:
+            if p.get("etat") and stage < p["etat"]:
+                continue
+            row = {"id": "objet:{}:{}".format(key, p["cle"]), "entree": i, "objet": label, "nom": "{} — {}".format(p["nom"], label),
+                   "type": p["type"], "sort": "", "niveau": 0, "charges": charges if p["cout"] else 0, "cout": p["cout"],
+                   "multi": bool(p.get("max")), "max": p.get("max", 0), "elements": "", "destruction": rules["destroy"],
+                   "effet": p.get("effet", ""), "consomme": bool(p.get("consomme")), "exige": p.get("exige", ""), "cle": p["cle"]}
+            if p.get("aube") or p.get("ecaille"):         # l'écharpe partage ses trois écailles
+                row.update(aube=self.prof if p.get("aube") == "maitrise" else p.get("aube") or 3,
+                           usage="ecailles" if p.get("ecaille") else p["cle"])
+            rule: dict = {"nom": p["nom"], "vise": p.get("vise"), "fois": p.get("fois", 1), "soin": p.get("soin", ""),
+                          "reste": p.get("reste", ""), "effet": bool(p.get("effet")), "recul": bool(p.get("recul"))}
+            text = p["texte"]
+            if p.get("degats"):
+                kind = p["degats"][1]
+                rule.update(degats=_at(p["degats"][0], stage), type_degats="" if isinstance(kind, tuple) else kind,
+                            choix=list(kind) if isinstance(kind, tuple) else [])
+            if p.get("attaque"):
+                atk = p["attaque"]
+                rule["attaque"] = atk if isinstance(atk, int) else self.prof + (max(self.mod("Force"), self.mod("Dextérité"))
+                                                                                if atk == "corps" else self.mod(atk))
+            if p.get("js"):
+                rule["js"] = self._item_save(p["js"], stage, p.get("echec", ""), rule, item)
+                text += " Jet de {} DD {}{}.".format(rule["js"]["carac"], rule["js"]["dd"], self._item_save_words(rule))
+            elif rule.get("degats") and rule["degats"] not in text:
+                text += " {} {}.".format(rule["degats"], rule["type_degats"]).replace("  ", " ")
+            if p.get("suite"):
+                extra = {"degats": p["suite"]["degats"][0], "type_degats": p["suite"]["degats"][1]}
+                rule["suite"] = dict(extra, js=self._item_save(p["suite"]["js"], stage, "", extra, item))
+            out.append(dict(row, regle=rule, description=text))
+        return out
+
+    def _item_save(self, js: tuple, stage: int, fail: str, rule: dict, item: dict) -> dict:
+        return {"carac": js[0], "dd": self._item_dc(_at(js[1], stage)), "succes": js[2],
+                "echec": fail or ("Dégâts" if rule.get("degats") else ""), "reussite": "", "source": item.get("nom", "")}
+
+    @staticmethod
+    def _item_save_words(rule: dict) -> str:
+        words = " : {}".format(" ".join(x for x in (rule.get("degats", ""), rule.get("type_degats") or "(type au choix)") if x)) \
+            if rule.get("degats") else ""
+        fail = rule["js"]["echec"].rstrip(".")
+        if fail and fail != "Dégâts":
+            words += " ; échec : " + fail[0].lower() + fail[1:]
+        return words + (" ; moitié des dégâts si réussi" if rule["js"]["succes"] == "moitie" else "")
+
+    def item_power_refusal(self, p: dict) -> str:
+        """Raison qui empêche la capacité (utilisée aujourd'hui, objet pas encore activé), « » sinon."""
+        entry = self.ch.objets_magiques[p["entree"]]
+        if p.get("aube") and self.item_uses_left(entry, p["aube"], p["usage"]) < 1:
+            return "Déjà utilisé : revient au repos long (à l'aube)."
+        if p.get("exige") and p["exige"] not in self.ch.effets_actifs:
+            return "Activez d'abord : {}.".format(FX.EFFECTS[p["exige"]]["nom"])
+        return ""
+
+    def item_type_choices(self, power_id: str) -> list[str]:
+        """Types de dégâts au choix de cette capacité."""
+        p = next((x for x in self.magic_item_powers() if x["id"] == power_id), None) if power_id.startswith("objet:") else None
+        return list(((p or {}).get("regle") or {}).get("choix") or [])
+
+    def spent_rule(self, p: dict, spent: int) -> dict:
+        """Règle de la capacité pour ce qui vient d'être dépensé : dés par charge, type choisi."""
+        rule = dict(p["regle"])
+        if p.get("max") and rule.get("degats"):
+            rule["degats"] = times(rule["degats"], spent)
+        if rule.get("recul"):                             # Anneau du bélier : 1,50 m par charge
+            rule["pousse"] = spent
+        choice, self.tile_choice = getattr(self, "tile_choice", None), None
+        if rule.get("choix"):
+            rule["type_degats"] = choice if choice in rule["choix"] else rule["choix"][0]
+        return rule
+
+    @staticmethod
+    def item_damage_spec(title: str, rule: dict) -> Any:
+        """Dégâts de la règle ; « contondant + feu » : un morceau de formule par type."""
+        from . import dice as D
+        kinds, pieces = rule.get("type_degats", "").split(" + "), rule["degats"].split(" + ")
+        return D.DamageSpec(title, rule["degats"], kinds[0], save=dict(rule.get("js") or {}),
+                            parts=list(zip(pieces, kinds)) if len(kinds) > 1 else [])
+
+    # ------------------------------------------------------------------ « Touché ! »
+    def item_on_hit(self, slot: Optional[dict]) -> list[dict]:
+        if not slot:
+            return []
+        held, _item = self._slot_magic(slot)
+        staff, out = norm(slot.get("nom", "")).startswith("baton"), []
+        for i, e in enumerate(self.ch.objets_magiques):
+            item = self.entry_item(e) if e.get("equipe") and not e.get("detruit") else None
+            if not item or (item.get("lien") and not e.get("harmonise")):
+                continue
+            name, label = norm(item.get("nom", "")), self.magic_display_name(e)
+            for n, (known, _k, o) in enumerate(_HIT):
+                if known != name or (o["avec"] == "arme" and e is not held) or \
+                        (o["avec"] == "baton" and not staff and e is not held):
+                    continue
+                total = item_total(item) if o.get("charges") else 0
+                left = self.item_charges_left(e, total)
+                if o.get("charges") and left < 1 or o.get("aube") and self.item_uses_left(e, 1, o["aube"]) < 1:
+                    continue
+                turn = "objet_touche:{}".format(n) if o.get("tour") else ""
+                if turn and self.per_turn_used(turn):
+                    continue
+                for c in range(1, min(left, o.get("max", 1)) + 1 if o.get("charges") else 2):
+                    dice = times(o["des"], c) if o.get("des") else ""
+                    row = {"key": "objet:{}:{}:{}".format(i, n, c), "label": "{} — {}{}{}".format(
+                        label, o["nom"], " : {} {}".format(dice, o["type"]) if o.get("des") else "",
+                        " ; JS de {} DD {}, sinon {}".format(*o["js"], o["echec"][0].lower() + o["echec"][1:]) if o.get("js") else ""),
+                        "dice": dice, "type": o.get("type", ""), "action": "", "niveau": 0,
+                        "cout": "{} charge{} ({} / {})".format(c, "s" * (c > 1), left, total) if o.get("charges") else
+                                "1 fois par tour" if turn else "1 fois par jour" if o.get("aube") else ""}
+                    if o.get("charges"):
+                        row.update(charge_objet=i, charge_total=total, charge_n=c)
+                    if o.get("max"):
+                        row["groupe"] = "objet_charges"
+                    if o.get("aube"):
+                        row["usage_objet"] = (i, o["aube"])
+                    if turn:
+                        row["tour"] = turn
+                    if o.get("consigne"):
+                        row["consigne"] = o["consigne"]
+                    if o.get("js"):
+                        row["save"] = {"carac": o["js"][0], "dd": o["js"][1], "succes": "aucun", "echec": o["echec"], "reussite": "",
+                                       "source": label}
+                    out.append(row)
+        return out
+
+    # ------------------------------------------------------------------ « On m'attaque ! »
+    def item_defenses(self, stage: str, melee: Optional[bool]) -> list[dict]:
+        out = []
+        for p in self.magic_item_powers():
+            kind = {("critique", "attaque"): ("Emblème gardien", "normal", 0),
+                    ("attraper", "degats"): ("Gants piégeurs", "reduction", "1d10{:+d}".format(self.mod("Dextérité")))}.get(
+                        (p.get("cle", ""), stage))
+            if kind is None or (p["cle"] == "attraper" and melee) or \
+                    p["cout"] and self.item_charges_left(self.ch.objets_magiques[p["entree"]], p["charges"]) < p["cout"]:
+                continue
+            what = "le critique devient un coup normal, 1 charge" if kind[1] == "normal" else "arme à distance : −1d10 − Dextérité aux dégâts"
+            out.append({"key": p["id"], "label": "{} ({})".format(kind[0], what), "effet": kind[1], "valeur": kind[2], "cout": "réaction",
+                        "action": "", "objet": p["id"]})
+        return out
+
+
+def item_total(item: dict) -> int:
+    from .magic_gear import item_charge_total
+    return item_charge_total(item.get("description", "") or "")

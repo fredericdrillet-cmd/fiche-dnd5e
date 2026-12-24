@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from .item_effects import RETIRE_NORM
 from .rules import norm
 
 GEAR_TIER = re.compile(r"^(Arme|Armure|Bouclier|Munition) \+(\d)$")
@@ -523,6 +524,9 @@ class MagicGearMixin:
             if rules["elements"] and e.get("elements") is not None:   # v52 : perles… comptées comme des charges
                 charges = int(e["elements"])
             spells = self._item_spells(desc)
+            lost = RETIRE_NORM.get(norm(item.get("nom", "")))   # v77 : sorts cités mais pas lancés par l'objet
+            if lost:
+                spells = [sp for sp in spells if norm(sp["nom"]) not in lost]
             if item.get("sort_perso"):                   # v52 : objet sur mesure — sort choisi dans la liste
                 sp = self.db.find_spell(item["sort_perso"])
                 spells = [sp] if sp else []
@@ -530,6 +534,9 @@ class MagicGearMixin:
                 economy = ""
             label = self.magic_display_name(e)
             key = e.get("uid") or "i{}".format(i)
+            exact = self.exact_item_powers(i, e, item, label, charges, rules)   # v77 : effets exacts (item_effects.py)
+            if exact is not None:
+                out += exact
             if not (economy or charges or spells):
                 continue
             kind = economy or "Action"
@@ -540,7 +547,7 @@ class MagicGearMixin:
                                  "nom": "{} — d100".format(label), "type": kind, "sort": "", "charges": charges,
                                  "cout": 1 if charges else 0, "description": desc, "table": True}, **extra))
                 continue
-            if not spells:                                # objet à sorts : une tuile par sort suffit
+            if not spells and exact is None:              # objet à sorts : une tuile par sort suffit
                 out.append(dict({"id": "objet:{}:effet".format(key), "entree": i, "objet": label,
                                  "nom": "Utiliser — " + label, "type": kind, "sort": "", "charges": charges,
                                  "cout": 1 if charges else 0, "description": desc}, **extra))
@@ -637,7 +644,8 @@ class MagicGearMixin:
         left = self.item_charges_left(self.ch.objets_magiques[p["entree"]], p["charges"])
         if left < max(1, p["cout"]):
             return None
-        return {"min": max(1, p["cout"]), "max": left, "nom": p.get("elements") or "charges", "objet": p["objet"]}
+        top = min(left, p["max"]) if p.get("max") else left
+        return {"min": max(1, p["cout"]), "max": top, "nom": p.get("elements") or "charges", "objet": p["objet"]}
 
     def set_item_elements(self, index: int, count: int) -> None:
         entry = self.ch.objets_magiques[index]
@@ -675,6 +683,11 @@ class MagicGearMixin:
             return {"ok": False, "message": "Capacité d'objet indisponible."}
         entry = self.ch.objets_magiques[p["entree"]]
         spent = max(int(count or 0), p["cout"]) if (p.get("multi") or p.get("elements")) else p["cout"]
+        if p.get("max"):
+            spent = min(spent, p["max"])
+        why = self.item_power_refusal(p)
+        if why:
+            return {"ok": False, "message": "{} — {}".format(p["nom"], why)}
         level = p.get("niveau", 0)
         if p["cout"]:
             left = self.item_charges_left(entry, p["charges"])
@@ -686,7 +699,7 @@ class MagicGearMixin:
                 level += spent - p["cout"]
         left = self.item_charges_left(entry, p["charges"]) if p["charges"] else None
         word = p.get("elements") or "charges"
-        msg = "[Objet Magique : {}] {}{}{}.".format(p["objet"], p["sort"] or "capacité utilisée",
+        msg = "[Objet Magique : {}] {}{}{}.".format(p["objet"], p["sort"] or (p.get("regle") or {}).get("nom") or "capacité utilisée",
                                                     " (niveau {})".format(level) if p["sort"] and spent > 1 else "",
                                                     " — {} : {} / {}".format(word, left, p["charges"])
                                                     if left is not None else "")
@@ -698,6 +711,10 @@ class MagicGearMixin:
             destroy = True
             msg += " Dernière charge : lancez le d20 (sur un 1, l'objet est détruit)."
         extra = {}
+        if p.get("aube"):                                # v77 : utilisations par jour (« plus avant l'aube »)
+            self.spend_item_use(entry, p["usage"])
+        if p.get("regle"):
+            extra["regle"] = self.spent_rule(p, spent)
         if p.get("table"):                               # v54 : d100 sur la table de l'objet
             row = self.item_table_roll(p["description"], rng)
             msg += " d100 = {} : {}".format(row["d100"], row["texte"])
@@ -758,6 +775,7 @@ class MagicGearMixin:
         rolls = rolls or {}
         msgs = []
         for i, e in enumerate(self.ch.objets_magiques):
+            e.pop("usages", None)                        # v77 : « une fois par aube »
             used = int(e.get("charges_utilisees", 0))
             if not used or e.get("detruit") or e.get("elements") is not None:
                 continue
