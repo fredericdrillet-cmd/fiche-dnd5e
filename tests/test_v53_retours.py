@@ -601,7 +601,7 @@ class AutomatisationAjoutsTests(unittest.TestCase):
         e, ch = self.sheet("Drakéide métallique")
         ch.ascendance_raciale = "Or"
         e.normalize()
-        second = next(a for a in e.race_actions() if a["nom"] == "Arme de souffle métallique")
+        second = next(a for a in e.race_actions() if a["nom"] == "Souffle affaiblissant")
         self.assertEqual((second["utilisations"], second["niveau"]), (1, 5))
 
     def test_rafale_de_vent_tour_de_magie(self):

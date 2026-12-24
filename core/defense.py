@@ -156,6 +156,12 @@ class DefenseMixin:
                 out.append({"key": "cap:parade_projectiles", "label": "{} ({})".format(a["nom"], what),
                             "effet": "reduction", "valeur": a["formule"], "cout": "réaction",
                             "action": "cap:parade_projectiles"})
+            for a in acts.values():                      # v72 : Endurance de pierre (Goliath), Esquive hadozi
+                if a.get("origine") == "race" and a.get("disponible") and a.get("type") == "Réaction" and \
+                        D.has_dice(str(a.get("formule") or "")) and "les degats de ce total" in norm(
+                                a.get("description", "")):
+                    out.append({"key": a["id"], "label": a["nom"], "effet": "reduction", "valeur": a["formule"],
+                                "cout": a.get("cout_txt", "") or "réaction", "action": a["id"]})
             for a in acts.values():
                 if a.get("manoeuvre") == "Parade" and a.get("disponible") and melee is not False:
                     out.append({"key": a["id"], "label": "Manœuvre Parade (attaque au corps à corps)",

@@ -40,8 +40,7 @@ class RaceActionTests(unittest.TestCase):
         self.assertEqual(fury["formule"], str(eng.prof))
         tr = next(t for t in eng.resource_trackers("combat") if t["key"] == fury["id"])
         self.assertEqual((tr["total"], tr["recover"]), (eng.prof, "repos long"))
-        self.assertIn("Fuite agile", acts)
-        self.assertEqual(acts["Fuite agile"]["type"], "Action bonus")
+        self.assertEqual({acts["Fuite agile : " + n]["type"] for n in ("Se désengager", "Se cacher")}, {"Action bonus"})
 
     def test_spend_lock_and_rest(self):
         eng = make("Gobelin")

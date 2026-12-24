@@ -49,7 +49,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(all_tiles["⚠ Attaque — Épée longue (à deux mains) (main principale)"]["type"], "Action")
         self.assertEqual(all_tiles["Projectile magique"]["type"], "Action")
         self.assertEqual(all_tiles["Bouclier"]["type"], "Réaction")
-        self.assertEqual(all_tiles["Fuite agile"]["type"], "Action bonus")          # race
+        self.assertEqual(all_tiles["Fuite agile : Se cacher"]["type"], "Action bonus")          # race
         self.assertEqual(all_tiles["Attaque d'opportunité"]["type"], "Réaction")
         for name in ("Foncer", "Se désengager", "Esquiver", "Aider", "Se cacher", "Saisir", "Interagir"):
             self.assertIn(name, all_tiles)

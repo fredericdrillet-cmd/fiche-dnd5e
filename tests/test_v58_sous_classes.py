@@ -28,6 +28,77 @@ def tracks(e):
     return {t["key"].replace("cap:", ""): t for t in e.resource_trackers()}
 
 
+class TraitsEspeceTests(unittest.TestCase):
+    """v72 : traits d'espèce — JS imposés, tuiles à deux options, armes naturelles, réactions qui réduisent les dégâts."""
+    def of(self, race, lvl=6, pick=None, cls="Guerrier", sub="Champion"):
+        e = hero(cls, lvl, sub, 2014, Constitution=16, Charisme=16)
+        e.ch.race = race
+        if pick:
+            e.ch.options_classe["espece:ascendance_gigante"] = [pick]
+        return e, {a["id"].split(":", 2)[-1]: a for a in e.class_actions() if a.get("origine") == "race"}
+
+    def test_js(self):
+        for race, tile, carac in (("Léonin", "rugissement-intimidant", "Sagesse"), ("Kender", "provocation", "Sagesse"),
+                                  ("Aasimar déchu", "voile-necrotique", "Charisme")):
+            e, a = self.of(race)
+            save = e.action_save(a[tile], "")
+            self.assertEqual((save["carac"], save["dd"]), (carac, 8 + e.prof + e.mod("Constitution" if race == "Léonin" else "Charisme")), race)
+            self.assertTrue(save["echec"])
+
+    def test_deux_options(self):
+        e, a = self.of("Myconide éveillé", 11)
+        self.assertEqual((a["spores-pacifiantes-ou-toxiques"]["degats"], a["spores-pacifiantes-ou-toxiques:pacifiantes"]["degats"]),
+                         ("3d6", ""))
+        self.assertTrue(e.use_class_action("race:myconide-eveille:spores-pacifiantes-ou-toxiques:pacifiantes")["ok"])
+        key = "race:myconide-eveille:spores-pacifiantes-ou-toxiques"
+        self.assertEqual(e.resource_used(key), 1)         # une seule réserve pour les deux
+        self.assertEqual([t["key"] for t in e.race_action_trackers()].count(key), 1)
+        e, a = self.of("Drakéide métallique")
+        self.assertEqual({x["js_race"]["carac"] for k, x in a.items() if k.startswith("arme-de-souffle-metallique")},
+                         {"Constitution", "Force"})
+
+    def test_types_d_action(self):
+        self.assertEqual(self.of("Drakéide diamantin")[1]["vol-gemme"]["type"], "Action bonus")
+        self.assertEqual(self.of("Aasimar fléau")[1]["consomption-radiante"]["type"], "Action")
+        e, a = self.of("Goliath (2024)", pick="Endurance de la pierre (géants des pierres)")
+        self.assertNotIn("ascendance-gigante", a)
+        stone = a["endurance-de-la-pierre-geants-des-pierres"]
+        self.assertEqual((stone["type"], stone["degats"]), ("Réaction", "1d12+3"))
+
+    def test_reduire_les_degats(self):
+        for race in ("Goliath", "Hadozi"):
+            e, _a = self.of(race)
+            opt = next(o for o in e.defense_options("degats") if o["key"].startswith("race:"))
+            self.assertEqual(opt["effet"], "reduction")
+            got = e.use_defense(opt)
+            self.assertTrue(got["ok"] and got["reduction"] > 0, got)
+            self.assertEqual(e.defense_options("degats"), [])   # réaction dépensée
+
+    def test_etats_et_attaques(self):
+        e, a = self.of("Minotaure")
+        got = e.use_class_action("race:minotaure:ruee-cornue")
+        self.assertIsNotNone(got["attaque"])
+        self.assertTrue(got["degats"].formula.startswith("1d6"))
+        e, a = self.of("Minotaure")
+        e.ch.armes_cac = [{"nom": "Épée longue"}]
+        opts = e.on_hit_options(e.ch.armes_cac[0])
+        key = "race:minotaure:cornes-martelantes"
+        self.assertIn(key, [o["key"] for o in opts])
+        e.apply_on_hit(opts, [key])
+        self.assertEqual((e.last_on_hit_saves[0]["carac"], e.last_on_hit_saves[0]["echec"]), ("Force", "repoussée de 3 m"))
+        self.assertTrue(e.ch.tour_bonus)                 # une seule action bonus par tour
+        self.assertNotIn(key, [o["key"] for o in e.on_hit_options(e.ch.armes_cac[0])])
+        e, a = self.of("Tortle")
+        ca = e.armor_class()[0]
+        e.use_class_action("race:tortle:defense-de-carapace")
+        self.assertEqual((e.armor_class()[0], e.speed()), (ca + 4, 0))
+        e, a = self.of("Firbolg")
+        e.use_class_action("race:firbolg:pas-invisible")
+        self.assertEqual(e.effect_rounds("invisibilite_sort"), 1)
+        self.assertEqual({t["nom"] for t in self.of("Gobelin")[0].class_actions() if t["id"].startswith("ruse_")},
+                         {"Fuite agile : Se désengager", "Fuite agile : Se cacher"})
+
+
 class ZeroPVTests(unittest.TestCase):
     """v72 : à 0 PV tout est grisé, sauf ce qui sert justement à se relever."""
     def down(self, cls, lvl, sub, ed=2014, race="", rage=False):

@@ -243,6 +243,8 @@ def _special(key: str):
         "presence_zelee": lambda: over(M["ondes"](), M["etoile"](), 7),
         "rouages_efficacite": lambda: over(M["outil"](), M["botte"](), 7),
         "tentacule_profondeurs": lambda: M["tentacules"](),
+        "benediction_corbeau": lambda: over(M["aile"](), M["bouclier"](), 7),
+        "defense_carapace": lambda: over(M["bouclier"](), M["pierres"](), 7),
         "chair_vol": lambda: over(M["aile"](), M["tentacules"](), 7),
         "chair_nage": lambda: over(M["vague"](), M["tentacules"](), 7),
         "chair_vision": lambda: over(M["oeil"](), M["tentacules"](), 7),

@@ -669,6 +669,12 @@ _e("consomption_radiante_2014", "Consomption radiante", "🌟", "Aptitude", "Aas
    "égaux à la moitié de votre niveau ; une fois par tour, + niveau dégâts radiants.",
    notes=["Fin de votre tour : dégâts radiants (moitié du niveau) à 3 m, vous compris",
           "Une fois par tour : + niveau dégâts radiants"])
+_e("benediction_corbeau", "Bénédiction de la Reine corbeau", "🐦‍⬛", "Bonus", "Shadar-kai", "1 round",
+   "Résistance à tous les dégâts jusqu'au début de votre prochain tour.", resistances=list(_ALL_DMG))
+_e("defense_carapace", "Dans la carapace", "🐢", "Aptitude", "Tortle", "Jusqu'à ce que vous en sortiez",
+   "+4 à la CA, avantage aux JS de Force et de Constitution ; à terre, vitesse 0, désavantage aux JS de Dextérité, ni "
+   "réaction ni autre action que d'en sortir (action bonus).", ca=4, vitesse_mult=0.0,
+   notes=["Seule action possible : sortir de la carapace (action bonus)", "Pas de réaction"])
 _e("voile_necrotique_2014", "Voile nécrotique", "🦇", "Aptitude", "Aasimar déchu", "1 minute",
    "À l'activation, les créatures à 3 m font un JS de Charisme ou sont effrayées jusqu'à la fin de votre prochain "
    "tour ; une fois par tour, dégâts nécrotiques supplémentaires égaux à votre niveau.",

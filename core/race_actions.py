@@ -43,6 +43,32 @@ REVELATIONS = {"Ailes célestes": "revelation_ailes", "Âme radieuse": "revelati
 _RACE_SAVE = re.compile(r"jet de sauvegarde de (force|dexterite|constitution|intelligence|sagesse|charisme) \(dd 8 \+ "
                         r"votre bonus de maitrise \+ votre modificateur de (force|dexterite|constitution|intelligence|"
                         r"sagesse|charisme)\)")
+# v72 : JS imposé par un trait sans dés : (JS de la cible, caractéristiques du DD — la meilleure —, effet d'un échec)
+_SCARED = "effrayée jusqu'à la fin de votre prochain tour"
+RACE_SAVES = {
+    "rugissement intimidant": ("Sagesse", ("Constitution",), _SCARED),
+    "voile necrotique": ("Charisme", ("Charisme",), _SCARED),
+    "cornes martelantes": ("Force", ("Force",), "repoussée de 3 m"),
+    "provocation": ("Sagesse", ("Intelligence", "Sagesse", "Charisme"),
+                    "désavantage aux attaques contre les autres que vous jusqu'au début de votre prochain tour"),
+}
+# v72 : traits à deux options, une tuile chacune sur les mêmes utilisations : (suffixe, nom, JS, effet d'un échec)
+TWO_WAYS = {
+    "spores pacifiantes ou toxiques": (
+        ("", "Spores toxiques", "Constitution", "empoisonnée jusqu'à la fin de votre prochain tour",
+         "Une créature à 3 m : JS de Constitution — échec : {} dégâts de poison et empoisonnée jusqu'à la fin de votre prochain "
+         "tour."),
+        (":pacifiantes", "Spores pacifiantes", "Constitution", "pas de réaction jusqu'à la fin de votre prochain tour",
+         "Une créature à 3 m : JS de Constitution — échec : pas de réaction jusqu'à la fin de votre prochain tour.")),
+    "arme de souffle metallique": (
+        ("", "Souffle affaiblissant", "Constitution", "neutralisée jusqu'au début de votre prochain tour",
+         "Remplace une des attaques de l'action Attaquer. Cône de 4,50 m : JS de Constitution — échec : neutralisée jusqu'au "
+         "début de votre prochain tour."),
+        (":repulsif", "Souffle répulsif", "Force", "repoussée de 6 m et à terre",
+         "Remplace une des attaques de l'action Attaquer. Cône de 4,50 m : JS de Force — échec : repoussée de 6 m et à terre.")),
+}
+# v72 : attaque avec l'arme naturelle d'un autre trait : le jet à mains nues de la fiche, les dégâts de ce trait
+NATURAL_ATTACK = {"machoires affamees": "morsure", "ruee cornue": "cornes", "charge": "sabots"}
 _ICONS = {"Action": "✋", "Action bonus": "⚡", "Réaction": "🛡", "Spécial": "✦"}
 
 
@@ -66,8 +92,9 @@ def is_race_action(name: str, description: str) -> bool:
 def action_type(description: str) -> str:
     d = norm(description)
     found = []                                           # le premier déclencheur cité l'emporte
-    for kind, rx in (("Réaction", r"votre reaction"), ("Action bonus", r"(par|comme) une action bonus"),
-                     ("Action", r"par une action(?! bonus)")):
+    for kind, rx in (("Réaction", r"votre reaction|utiliser une reaction"),
+                     ("Action bonus", r"(par|comme|utiliser) une action bonus"),
+                     ("Action", r"par une action(?! bonus)|utiliser votre action\b(?! bonus)")):
         m = re.search(rx, d)
         if m:
             found.append((m.start(), kind))
@@ -131,6 +158,8 @@ class RaceActionsMixin:
             flat = 0
             if m.group(4):
                 flat = self.mod(_ABILITY.get(m.group(4), "Force"))
+            elif re.search(r"ajoutez votre modificateur de constitution au resultat", d):   # v72 : Endurance de la pierre
+                flat = self.mod("Constitution")
             elif m.group(3) == "bonus de maitrise":
                 flat = self.prof
             elif m.group(3) == "niveau":
@@ -168,6 +197,8 @@ class RaceActionsMixin:
                 is_breath = True                         # v55 : Drakéide 2024, souffle dans l'Ascendance draconique
             if is_breath and any(a["id"] == "souffle" for a in out):
                 continue                                 # v55 : une seule tuile de souffle par personnage
+            if norm(name) == "ascendance gigante" and self.race_choice("ascendance_gigante"):
+                continue                                 # v72 : seule l'option choisie a sa tuile (et ses utilisations)
             second = "souffle metallique" in norm(name)  # v53 : 2e souffle (Fizban), 1 / repos long, niveau 5
             if not is_breath and not second and not is_race_action(name, desc):
                 continue
@@ -204,9 +235,10 @@ class RaceActionsMixin:
                 extra = {"requiert_effet": "longues_dents",   # v54 : morsure seulement pendant la métamorphose
                          "mains_nues": True}     # v55 : jet d'attaque à mains nues (une arme peut rester équipée)
                 jet = "attaque_mains_nues" if jet == "degats" else jet
-            if norm(name).startswith("machoires affamees"):   # v55 : attaque spéciale avec la Morsure (Homme-lézard) :
+            natural = next((v for k, v in NATURAL_ATTACK.items() if norm(name).startswith(k)), "")
+            if natural:                                  # v55 : attaque spéciale avec la Morsure (Homme-lézard) :
                 bite = next((t for t in self._race_trait_list()      # le jet à mains nues de la fiche, les dégâts de
-                             if norm(t.get("nom", "")) == "morsure"), None)   # la Morsure, PV temp. si elle touche
+                             if norm(t.get("nom", "")) == natural), None)   # la Morsure, PV temp. si elle touche
                 formula, dtype, _heal = self._race_formula(bite.get("description", "")) if bite else ("", "", False)
                 if not formula:
                     formula, dtype = "1d6{:+d}".format(self.mod("Force")), "tranchant"
@@ -219,6 +251,18 @@ class RaceActionsMixin:
                 extra = dict(extra, souffle={"carac": breath["js"], "dd": breath["dd"], "succes": "moitie",
                                              "echec": "", "reussite": "", "source": name},
                              teinte=SO.BREATH_TINTS.get(breath["couleur"], ""))
+            elif norm(name) in RACE_SAVES or extra.get("effet") == "revelation_linceul":
+                carac, mods, fail = RACE_SAVES.get(norm(name)) or RACE_SAVES["voile necrotique"]
+                extra = dict(extra, js_race={"carac": carac, "dd": 8 + self.prof + max(self.mod(m) for m in mods),
+                                             "succes": "aucun", "echec": fail, "reussite": "", "source": name})
+            elif norm(name) == "pas invisible":          # v72 : Firbolg — un tour, rompu en attaquant
+                extra = {"effet": "invisibilite_sort", "etat_rounds": 1}
+            elif norm(name) == "defense de carapace":    # Tortle
+                extra = {"effet": "defense_carapace", "bascule": True}
+                if "defense_carapace" in self.ch.effets_actifs:   # en sortir : une action bonus
+                    extra.update(type="Action bonus", nom="Sortir de la carapace", description=desc)
+            elif norm(name) == "benediction de la reine corbeau" and self.total_level >= 3:   # Shadar-kai
+                extra = {"effet": "benediction_corbeau", "etat_rounds": 1}
             elif jet == "degats" and not heal and _RACE_SAVE.search(norm(desc)):
                 m = _RACE_SAVE.search(norm(desc))
                 half = "moitie" in norm(desc)
@@ -236,6 +280,14 @@ class RaceActionsMixin:
                         "recuperation": (breath.get("recuperation") or "repos court") if is_breath else
                         recovery_of(desc) if uses else ""},
                             **extra))
+            if norm(name) in TWO_WAYS:                   # v72 : une tuile par option, mêmes utilisations
+                out += self._two_ways(out.pop(), TWO_WAYS[norm(name)])
+            if norm(name) == "fuite agile":              # v72 : Se désengager / Se cacher, comme l'Action astucieuse
+                base = out.pop()
+                if self.class_level("Roublard") < 2:
+                    out += [dict(t, nom=t["nom"].replace("Action astucieuse", name),
+                                 description=t["description"].replace("Action astucieuse du roublard", name))
+                            for t in self.cunning_actions_tiles(base) if t["effet"] != "foncer"]
         if "potion_souffle" in self.ch.effets_actifs:    # v55 : Potion de souffle enflammé — 3 souffles, puis
             out.append({"id": "potion_souffle", "nom": "Souffle enflammé (potion)", "icone": "🐉",   # l'état finit
                         "classe": "", "race": "Potion de souffle enflammé", "niveau": 1, "type": "Action bonus",
@@ -250,6 +302,21 @@ class RaceActionsMixin:
                                     "source": "Souffle enflammé (potion)"}})
         level = self.total_level
         return [a for a in out if level >= a["niveau"]]
+
+    def _two_ways(self, base: dict, ways: tuple) -> list[dict]:
+        """Trait à deux options : une tuile par option, qui dépense la même ressource (un seul compteur)."""
+        out, lvl = [], self.total_level
+        dice = "{}d6".format(1 + (lvl >= 6) + (lvl >= 11) + (lvl >= 16))
+        for suffix, name, carac, fail, text in ways:
+            hurts = "{}" in text
+            save = {"carac": carac, "dd": 8 + self.prof + self.mod("Constitution"), "succes": "aucun", "echec": fail,
+                    "reussite": "", "source": base["nom"]}
+            out.append(dict(base, id=base["id"] + suffix, nom=name, description=text.format(dice), js_race=save,
+                            jet="degats" if hurts else "aucun", degats=dice if hurts else "",
+                            type_degats="poison" if hurts else "",
+                            type="Action" if "Attaquer" in text else base["type"],
+                            ressource_race=base["ressource_race"] if not suffix else ""))
+        return out
 
     def _revelation_extra(self) -> dict:
         """Révélation céleste : forme choisie une fois (Multivers) ou à chaque transformation (2024)."""

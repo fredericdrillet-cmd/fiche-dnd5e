@@ -606,6 +606,8 @@ class OnHitMixin(HitRidersMixin):
             if not a.get("disponible") or a.get("des_sournoise") or a.get("conduit") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
                     or not self.on_hit_rider(a):
                 continue
+            if a.get("origine") == "race" and a.get("type") == "Action bonus" and self.ch.tour_bonus:
+                continue                                 # v72 : Cornes martelantes après une Ruée cornue
             desc = norm(a.get("description", ""))
             formula = str(a.get("formule") or "").strip()
             dice = D.has_dice(formula) or (formula.isdigit() and int(formula) > 0)
@@ -620,7 +622,8 @@ class OnHitMixin(HitRidersMixin):
                 out.append({"key": a["id"], "label": a["nom"] + ("" if dice else " — " + self._short_text(a.get("description", ""))),
                             "dice": formula if dice else "", "type": D.dealt_type(a.get("description", "")) if dice else "",
                             "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0,
-                            **({"tour": "touche:" + a["id"]} if once else {}), **({} if dice else {"sans_des": True})})
+                            **({"tour": "touche:" + a["id"]} if once else {}), **({} if dice else {"sans_des": True}),
+                            **({"action_bonus": True} if a.get("origine") == "race" and a.get("type") == "Action bonus" else {})})
         return out
 
     def _save_on_hit(self, slot: Optional[dict], monk: int, ki: Optional[dict]) -> list[dict]:
@@ -835,6 +838,8 @@ class OnHitMixin(HitRidersMixin):
                         o = dict(o, seconde=dict(o["seconde"], save=res.get("save")))
                     if not res.get("ok"):
                         continue
+                    if o.get("action_bonus"):             # v72 : Cornes martelantes
+                        self.ch.tour_bonus = True
                 self._rider_fx(o)
                 continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
