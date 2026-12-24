@@ -79,6 +79,7 @@ SAVE_RULES = {
 NO_SAVE = {"test": "", "js_succes": None, "sans_js": True}                # le JS cité n'est pas imposé à la cible au lancement
 ALWAYS = {"js_succes": "toujours"}                       # le JS n'évite que l'effet, jamais les dégâts
 HALF = {"js_succes": "moitie"}
+SUMMONED = {"test": "", "degats": "", "type_degats": "", "js_succes": None}
 CORRECTIONS = {
     # sorts de soutien : « avantage aux jets de sauvegarde de… », la cible n'en fait aucun
     "Hâte": NO_SAVE, "Hâte (2024)": NO_SAVE, "Lueur d'espoir": NO_SAVE, "Lueur d'espoir (2024)": NO_SAVE,
@@ -105,6 +106,15 @@ CORRECTIONS = {
     "Châtiment courroucé": {"sup": None, "sup_pas": None},      # 2014 : rien aux niveaux supérieurs
     "Onde pulsée": {"sup": "1d6", "sup_pas": 1},
     "Projectile magique de Jim": {"projectiles": 3, "sup_projectiles": 1, "rayons": False},
+    # v66 : l'attaque et les dés lus dans le texte sont ceux de la créature appelée, pas du sort
+    "Convocation de dragon": SUMMONED,
+    "Appel de destrier (2024)": SUMMONED, "Convocation de bête (2024)": SUMMONED, "Convocation de céleste (2024)": SUMMONED,
+    "Convocation d'élémentaire (2024)": SUMMONED, "Convocation de fiélon (2024)": SUMMONED,
+    "Convocation de mort-vivant (2024)": SUMMONED, "Convocation de démon majeur": NO_SAVE,   # JS à la fin des tours du démon
+    "Animation d'objets (2024)": dict(SUMMONED, sup_texte="Dégâts du Coup : +1d4 (taille M ou moins), +1d6 (G) ou +1d12 (TG) "
+                                                          "par niveau au-delà du 5e"),
+    "Invocation d'élémentaire (2024)": {"degats": "8d8", "type_degats": "au choix", "sup": "2d8", "sup_pas": 1},
+    "Invocation de céleste (2024)": {"sup": "1d12", "sup_pas": 1},
     # deux types de dégâts en même temps (rules.second_damage) ; `sup2` : le second type augmente aussi
     "Colonne de flamme (2024)": {"type_degats": "feu (+5d6 radiant)", "sup2": "1d6"},
     "Tempête de grêle (2024)": {"type_degats": "contondant (+4d6 froid)"},

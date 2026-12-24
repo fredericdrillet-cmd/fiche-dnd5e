@@ -112,11 +112,15 @@ SUMMON_ALIASES = {"convocation de rejeton d'ombre": "convocation d'engeance de l
 NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs", "invocation d'etres des bois",
                     "invocation de fee", "invocation d'elementaire", "invocation de celeste"}
 # sorts dont la version 2024 appelle une autre créature (sources marquées "edition": 2024)
-EDITION_2024_ONLY = {"appel de destrier", "convocation de dragon"}   # v54 : Esprit draconique 2024
+EDITION_2024_ONLY = {"appel de destrier", "convocation de dragon", "animation d'objets"}   # v54 : Esprit draconique 2024
 # tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
 FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
                    "cap:compagnon_sauvage_druide_sort": "Appel de familier"}
 # créatures par facteur de puissance (Invocation d'animaux, d'élémentaires mineurs, d'êtres des bois — 2014)
+# v66 : Animation d'objets — ce que compte un objet de cette taille (2014 : sur 10, +2 par niveau ; 2024 : sur le
+# modificateur d'incantation)
+_OBJECTS = {"objet_anime_tp": 1, "objet_anime_p": 1, "objet_anime_m": 2, "objet_anime_g": 4, "objet_anime_tg": 8,
+            "objet_anime_2024_m": 1, "objet_anime_2024_g": 2, "objet_anime_2024_tg": 3}
 _BY_CR = {"0": 8, "1/8": 8, "1/4": 8, "1/2": 4, "1": 2, "2": 1}
 _SCALE = {"invocation d'animaux": (3, {5: 2, 7: 3, 9: 4}), "invocation d'elementaires mineurs": (4, {6: 2, 8: 3}),
           "invocation d'etres des bois": (4, {6: 2, 8: 3}), "convocation de demons mineurs": (3, {6: 2, 8: 3})}
@@ -156,7 +160,7 @@ PERMANENT_SUMMONS = {"appel de destrier", "appel de destrier superieur", "capaci
 THRALL_SPELLS = {"animation des morts", "creation de mort-vivant"}
 
 
-def summon_count(base: str, ent: dict, level: int, thralls: bool = False) -> int:
+def summon_count(base: str, ent: dict, level: int, thralls: bool = False, mod: int = 0) -> int:
     """Nombre de créatures appelées par un emplacement de ce niveau (« jusqu'à »)."""
     eid = ent.get("id", "")
     if base == "animation des morts":
@@ -168,6 +172,10 @@ def summon_count(base: str, ent: dict, level: int, thralls: bool = False) -> int
             return 2 if level < 9 else 3
         if eid == "momie":
             return 2
+    if base == "animation d'objets":                      # 0 : trop grand pour ce lanceur
+        return (max(1, mod) if "2024" in eid else 10 + 2 * max(0, level - 5)) // _OBJECTS.get(eid, 1)
+    if base == "serviteur miniature":
+        return 1 + 2 * max(0, level - 3)
     if base in _SCALE:
         lvl0, mult = _SCALE[base]
         k = max([1] + [m for lv, m in mult.items() if level >= lv])
@@ -284,9 +292,10 @@ class CompanionsMixin:
                 if "pacte de la chaine" in tag and not chain:
                     continue
                 note = "accord du MJ" if "variante" in tag else "Pacte de la chaîne" if "pacte" in tag else ""
-                out.append({"id": e["id"], "nom": e["name"], "nombre": summon_count(base, e, level, base == "animation des morts" and
-                                                                    bool(self.undead_thralls_level())), "note": note,
-                            "fp": e.get("cr")})
+                count = summon_count(base, e, level, base == "animation des morts" and bool(self.undead_thralls_level()),
+                                     self.mod(self._caster_ability()))
+                if count:
+                    out.append({"id": e["id"], "nom": e["name"], "nombre": count, "note": note, "fp": e.get("cr")})
                 break
         return sorted(out, key=lambda o: (o["note"] != "", norm(o["nom"])))
 
@@ -585,6 +594,9 @@ class CompanionsMixin:
             if a.get("damage_dice") and (a.get("attack_type") not in (None, "none") or dice_of_formula
                                          and split_damage(str(a["damage_dice"]))[0] == dice_of_formula):
                 dice, flat = split_damage(str(a["damage_dice"]))
+                if sc.get("dice_per_level"):              # v66 : objet animé 2024, un dé de plus par niveau
+                    n, die = dice.split("d")
+                    dice = "{}d{}".format(int(n) + cur["spell_level"] - int(sc["spell_level_min"]), die)
                 row["damage_dice"] = join_damage(dice, flat + dmg_delta)
             if a.get("save"):
                 row["save"] = dict(a["save"], dc=dc if dc is not None else a["save"].get("dc"))
@@ -956,6 +968,9 @@ class CompanionsMixin:
         inst = self.menagerie_get(uid)
         if inst is None or amount <= 0:
             return ""
+        if inst.get("id") == "monture_fantome":           # v66 : le sort finit au premier dégât
+            self.menagerie_remove(uid)
+            return "{} subit des dégâts et s'estompe : le cavalier a 1 minute pour mettre pied à terre.".format(inst.get("nom", ""))
         tmp = int(inst.get("pv_temp") or 0)
         absorbed = min(tmp, amount)
         inst["pv_temp"] = tmp - absorbed

@@ -842,6 +842,899 @@
     "ac_formula": "14",
     "hp_formula": "2 * class_level"
    }
+  },
+  {
+   "id": "objet_anime_tp",
+   "name": "Objet animé — taille très petite",
+   "name_en": "Animated Object (TP)",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "TP",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 18,
+   "ac_note": "armure naturelle",
+   "hp_formula": "20",
+   "hp_base": 20,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 4,
+    "dex": 18,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +8 au toucher, allonge 1,5 m, une cible. Touché : 1d4+4 dégâts contondants (tranchants ou perforants selon l'objet, au choix du MJ).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 8,
+     "range": "1.5m",
+     "damage_dice": "1d4+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Dix objets au plus : une taille M compte pour 2, G pour 4, TG pour 8 ; +2 objets par niveau au-delà du 5e."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Action bonus du lanceur : ordre mental à toutes les créatures du sort à la fois (150 m). Sans ordre, elles se défendent."
+   },
+   "scaling": null
+  },
+  {
+   "id": "objet_anime_p",
+   "name": "Objet animé — taille petite",
+   "name_en": "Animated Object (P)",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "P",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 16,
+   "ac_note": "armure naturelle",
+   "hp_formula": "25",
+   "hp_base": 25,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 6,
+    "dex": 14,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m, une cible. Touché : 1d8+2 dégâts contondants (tranchants ou perforants selon l'objet, au choix du MJ).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "1d8+2",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Dix objets au plus : une taille M compte pour 2, G pour 4, TG pour 8 ; +2 objets par niveau au-delà du 5e."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Action bonus du lanceur : ordre mental à toutes les créatures du sort à la fois (150 m). Sans ordre, elles se défendent."
+   },
+   "scaling": null
+  },
+  {
+   "id": "objet_anime_m",
+   "name": "Objet animé — taille moyenne",
+   "name_en": "Animated Object (M)",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "M",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 13,
+   "ac_note": "armure naturelle",
+   "hp_formula": "40",
+   "hp_base": 40,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 10,
+    "dex": 12,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m, une cible. Touché : 2d6+1 dégâts contondants (tranchants ou perforants selon l'objet, au choix du MJ).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1.5m",
+     "damage_dice": "2d6+1",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Dix objets au plus : une taille M compte pour 2, G pour 4, TG pour 8 ; +2 objets par niveau au-delà du 5e."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Action bonus du lanceur : ordre mental à toutes les créatures du sort à la fois (150 m). Sans ordre, elles se défendent."
+   },
+   "scaling": null
+  },
+  {
+   "id": "objet_anime_g",
+   "name": "Objet animé — taille grande",
+   "name_en": "Animated Object (G)",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "G",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 10,
+   "ac_note": "armure naturelle",
+   "hp_formula": "50",
+   "hp_base": 50,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 14,
+    "dex": 10,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +6 au toucher, allonge 1,5 m, une cible. Touché : 2d10+2 dégâts contondants (tranchants ou perforants selon l'objet, au choix du MJ).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "2d10+2",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Dix objets au plus : une taille M compte pour 2, G pour 4, TG pour 8 ; +2 objets par niveau au-delà du 5e."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Action bonus du lanceur : ordre mental à toutes les créatures du sort à la fois (150 m). Sans ordre, elles se défendent."
+   },
+   "scaling": null
+  },
+  {
+   "id": "objet_anime_tg",
+   "name": "Objet animé — taille très grande",
+   "name_en": "Animated Object (TG)",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "TG",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 10,
+   "ac_note": "armure naturelle",
+   "hp_formula": "80",
+   "hp_base": 80,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 18,
+    "dex": 6,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +8 au toucher, allonge 1,5 m, une cible. Touché : 2d12+4 dégâts contondants (tranchants ou perforants selon l'objet, au choix du MJ).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 8,
+     "range": "1.5m",
+     "damage_dice": "2d12+4",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB",
+      "notes": "Dix objets au plus : une taille M compte pour 2, G pour 4, TG pour 8 ; +2 objets par niveau au-delà du 5e."
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Action bonus du lanceur : ordre mental à toutes les créatures du sort à la fois (150 m). Sans ordre, elles se défendent."
+   },
+   "scaling": null
+  },
+  {
+   "id": "objet_anime_2024_m",
+   "name": "Objet animé — taille M ou moins",
+   "name_en": "Animated Object 2024 (m)",
+   "entity_type": "summons",
+   "source": "PHB 2024",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "M",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 15,
+   "ac_note": "armure naturelle",
+   "hp_formula": "10",
+   "hp_base": 10,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 10,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "Poison",
+    "Psychique"
+   ],
+   "condition_immunities": [
+    "Charmé",
+    "Épuisement",
+    "Effrayé",
+    "Paralysé",
+    "Empoisonné"
+   ],
+   "languages": "Comprend les langues du lanceur",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : bonus d'attaque des sorts du lanceur, allonge 1,5 m, une cible. Touché : 1d4 + 3 dégâts de force (+1d4 par niveau d'emplacement au-delà du 5e).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "1d4+3",
+     "damage_type": "Force",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB 2024",
+      "notes": "Autant d'objets que le modificateur d'incantation : une taille G compte pour 2, TG pour 3.",
+      "edition": 2024
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Agissent juste après le lanceur ; action bonus : ordre mental à toutes à la fois (150 m). Sans ordre : Esquiver."
+   },
+   "scaling": {
+    "spell_level_min": 5,
+    "reference": {
+     "BM": 3,
+     "ability_mod": 3,
+     "spell_attack_modifier": 6,
+     "spell_save_dc": 14,
+     "spell_level": 5
+    },
+    "attack_bonus_formula": "spell_attack_modifier",
+    "damage_formula": "1d4 + 3",
+    "dice_per_level": "1d4"
+   }
+  },
+  {
+   "id": "objet_anime_2024_g",
+   "name": "Objet animé — grande taille",
+   "name_en": "Animated Object 2024 (g)",
+   "entity_type": "summons",
+   "source": "PHB 2024",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "G",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 15,
+   "ac_note": "armure naturelle",
+   "hp_formula": "20",
+   "hp_base": 20,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 10,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "Poison",
+    "Psychique"
+   ],
+   "condition_immunities": [
+    "Charmé",
+    "Épuisement",
+    "Effrayé",
+    "Paralysé",
+    "Empoisonné"
+   ],
+   "languages": "Comprend les langues du lanceur",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : bonus d'attaque des sorts du lanceur, allonge 1,5 m, une cible. Touché : 2d6 + 3 + modificateur d'incantation dégâts de force (+1d6 par niveau d'emplacement au-delà du 5e).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "2d6+6",
+     "damage_type": "Force",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB 2024",
+      "notes": "Autant d'objets que le modificateur d'incantation : une taille G compte pour 2, TG pour 3.",
+      "edition": 2024
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Agissent juste après le lanceur ; action bonus : ordre mental à toutes à la fois (150 m). Sans ordre : Esquiver."
+   },
+   "scaling": {
+    "spell_level_min": 5,
+    "reference": {
+     "BM": 3,
+     "ability_mod": 3,
+     "spell_attack_modifier": 6,
+     "spell_save_dc": 14,
+     "spell_level": 5
+    },
+    "attack_bonus_formula": "spell_attack_modifier",
+    "damage_formula": "2d6 + 3 + ability_mod",
+    "dice_per_level": "1d6"
+   }
+  },
+  {
+   "id": "objet_anime_2024_tg",
+   "name": "Objet animé — très grande taille",
+   "name_en": "Animated Object 2024 (tg)",
+   "entity_type": "summons",
+   "source": "PHB 2024",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "TG",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 15,
+   "ac_note": "armure naturelle",
+   "hp_formula": "40",
+   "hp_base": 40,
+   "speed": {
+    "walk": "9m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 10,
+    "con": 10,
+    "int": 3,
+    "wis": 3,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 9 m (aveugle au-delà)",
+   "passive_perception": 6,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "Poison",
+    "Psychique"
+   ],
+   "condition_immunities": [
+    "Charmé",
+    "Épuisement",
+    "Effrayé",
+    "Paralysé",
+    "Empoisonné"
+   ],
+   "languages": "Comprend les langues du lanceur",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : bonus d'attaque des sorts du lanceur, allonge 1,5 m, une cible. Touché : 2d12 + 3 + modificateur d'incantation dégâts de force (+1d12 par niveau d'emplacement au-delà du 5e).",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 6,
+     "range": "1.5m",
+     "damage_dice": "2d12+6",
+     "damage_type": "Force",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Animation d'objets",
+      "kind": "spell",
+      "level_min": 5,
+      "book": "PHB 2024",
+      "notes": "Autant d'objets que le modificateur d'incantation : une taille G compte pour 2, TG pour 3.",
+      "edition": 2024
+     }
+    ],
+    "concentration": true,
+    "duration": "Concentration, 1 minute",
+    "control": "Agissent juste après le lanceur ; action bonus : ordre mental à toutes à la fois (150 m). Sans ordre : Esquiver."
+   },
+   "scaling": {
+    "spell_level_min": 5,
+    "reference": {
+     "BM": 3,
+     "ability_mod": 3,
+     "spell_attack_modifier": 6,
+     "spell_save_dc": 14,
+     "spell_level": 5
+    },
+    "attack_bonus_formula": "spell_attack_modifier",
+    "damage_formula": "2d12 + 3 + ability_mod",
+    "dice_per_level": "1d12"
+   }
+  },
+  {
+   "id": "serviteur_miniature",
+   "name": "Serviteur miniature",
+   "name_en": "Tiny Servant",
+   "entity_type": "summons",
+   "source": "XGtE",
+   "category": "summon_spell",
+   "type": "Créature artificielle",
+   "size": "TP",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 15,
+   "ac_note": "armure naturelle",
+   "hp_formula": "4d4",
+   "hp_base": 10,
+   "speed": {
+    "walk": "9m",
+    "climb": "9m"
+   },
+   "stats": {
+    "str": 4,
+    "dex": 16,
+    "con": 10,
+    "int": 2,
+    "wis": 10,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Vision aveugle 18 m (aveugle au-delà)",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [
+    "Poison",
+    "Psychique"
+   ],
+   "condition_immunities": [
+    "Assourdi",
+    "Aveuglé",
+    "Charmé",
+    "Épuisement",
+    "Effrayé",
+    "Paralysé",
+    "Empoisonné",
+    "Pétrifié"
+   ],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Objet animé",
+     "description": "À 0 PV, il reprend sa forme d'objet et les dégâts restants sont reportés sur elle."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Coup",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m, une cible. Touché : 5 (1d4+3) dégâts contondants.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1.5m",
+     "damage_dice": "1d4+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Serviteur miniature",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "XGtE",
+      "notes": "Un objet très petit ; +2 par niveau au-delà du 3e."
+     }
+    ],
+    "concentration": false,
+    "duration": "8 heures",
+    "control": "Action bonus du lanceur : ordre mental à tous ses serviteurs à la fois (36 m). Sans ordre, il se défend."
+   },
+   "scaling": null
+  },
+  {
+   "id": "serviteur_invisible",
+   "name": "Serviteur invisible",
+   "name_en": "Unseen Servant",
+   "entity_type": "summons",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Force magique",
+   "size": "M",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 10,
+   "ac_note": "",
+   "hp_formula": "1",
+   "hp_base": 1,
+   "speed": {
+    "walk": "4.5m"
+   },
+   "stats": {
+    "str": 2,
+    "dex": 10,
+    "con": 10,
+    "int": 1,
+    "wis": 10,
+    "cha": 1
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Invisible",
+     "description": "C'est une force sans forme : on ne peut pas la voir."
+    },
+    {
+     "name": "Serviteur",
+     "description": "Il accomplit des tâches simples (porter, ouvrir, nettoyer, allumer un feu…). Le sort dit qu'il ne peut pas attaquer ; à votre table, toute créature appelée a au moins un Coup faible."
+    }
+   ],
+   "actions": [],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Serviteur invisible",
+      "kind": "spell",
+      "level_min": 1,
+      "book": "PHB",
+      "notes": "Force invisible sans esprit."
+     }
+    ],
+    "concentration": false,
+    "duration": "1 heure",
+    "control": "Action bonus du lanceur : le déplacer de 4,50 m et lui faire manipuler un objet. Le sort finit à plus de 18 m de lui."
+   },
+   "scaling": null
+  },
+  {
+   "id": "monture_fantome",
+   "name": "Monture fantôme",
+   "name_en": "Phantom Steed",
+   "entity_type": "mount",
+   "source": "PHB",
+   "category": "summon_spell",
+   "type": "Illusion",
+   "size": "G",
+   "alignment": "Non aligné",
+   "cr": null,
+   "ac": 10,
+   "ac_note": "",
+   "hp_formula": "2d10 + 2",
+   "hp_base": 13,
+   "speed": {
+    "walk": "30m"
+   },
+   "stats": {
+    "str": 16,
+    "dex": 10,
+    "con": 12,
+    "int": 2,
+    "wis": 11,
+    "cha": 7
+   },
+   "saves": {},
+   "skills": {},
+   "senses": "Aucun sens particulier",
+   "passive_perception": 10,
+   "damage_vulnerabilities": [],
+   "damage_resistances": [],
+   "damage_immunities": [],
+   "condition_immunities": [],
+   "languages": "Aucune",
+   "traits": [
+    {
+     "name": "Quasi réelle",
+     "description": "Le sort prend fin dès que la monture subit des dégâts ; elle s'estompe alors en 1 minute, le temps de mettre pied à terre."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Sabots",
+     "description": "Attaque d'arme au corps à corps : +5 au toucher, allonge 1,5 m, une cible. Touché : 2d4 + 3 dégâts contondants.",
+     "activation": "action",
+     "uses": null,
+     "attack_type": "melee",
+     "attack_bonus": 5,
+     "range": "1.5m",
+     "damage_dice": "2d4+3",
+     "damage_type": "Contondant",
+     "extra_damage_dice": "",
+     "extra_damage_type": "",
+     "save": null
+    }
+   ],
+   "reactions": [],
+   "summon_info": {
+    "origin": "spell",
+    "sources": [
+     {
+      "name": "Monture fantôme",
+      "kind": "spell",
+      "level_min": 3,
+      "book": "PHB",
+      "notes": "Statistiques d'un cheval de selle, vitesse 30 m."
+     }
+    ],
+    "concentration": false,
+    "duration": "1 heure",
+    "control": "Monture contrôlée : agit à l'initiative du cavalier."
+   },
+   "scaling": null
   }
  ],
  "liens_sources": {

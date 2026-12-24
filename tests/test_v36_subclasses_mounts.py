@@ -176,7 +176,7 @@ class ArcaneArcherTests(unittest.TestCase):
 class MountTests(unittest.TestCase):
     def test_seven_mounts(self):
         mounts = {e["id"]: e for e in DB.entities.values() if e["entity_type"] == "mount"
-                  and not e["id"].startswith(("srd_", "destrier_outremonde_"))}   # v54 : destriers SRD / 2024 à part
+                  and not e["id"].startswith(("srd_", "destrier_outremonde_", "monture_fantome"))}   # v54 : destriers SRD / 2024 à part
         self.assertIn("srd_griffon", DB.entities)
         self.assertEqual(set(mounts), {"cheval_selle", "cheval_trait", "cheval_guerre", "poney", "mule", "chameau",
                                        "matin"})

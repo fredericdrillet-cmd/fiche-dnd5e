@@ -264,5 +264,43 @@ class UiTests(unittest.TestCase):
         self.assertEqual(C.FEATURE_SUMMONS["cap:compagnon_sauvage"], "Appel de familier")
 
 
+class ObjetsEtServiteursTests(unittest.TestCase):
+    """v66 : Animation d'objets, Serviteur miniature / invisible, Monture fantôme."""
+    def test_objets_2014(self):
+        o = ids(make().summon_options("Animation d'objets", 5))
+        self.assertEqual(o, {"objet_anime_tp": 10, "objet_anime_p": 10, "objet_anime_m": 5, "objet_anime_g": 2, "objet_anime_tg": 1})
+        self.assertEqual(ids(make().summon_options("Animation d'objets", 7))["objet_anime_g"], 3)
+
+    def test_objets_2024(self):
+        e = make(ed="2024")
+        e.ch.bonus_divers["Intelligence"] = 10
+        mod = e.mod("Intelligence")
+        o = ids(e.summon_options("Animation d'objets (2024)", 7))
+        self.assertEqual(o["objet_anime_2024_m"], mod)
+        self.assertEqual(o["objet_anime_2024_g"], mod // 2)
+        inst = e.summon_cast("Animation d'objets (2024)", 7, "objet_anime_2024_g", 1)[0]
+        a = e.entity_sheet(inst)["actions"][0]
+        self.assertEqual((a["damage_dice"], a["attack_bonus"]), ("4d6+{}".format(3 + mod), e.prof + mod))
+
+    def test_serviteurs_et_monture(self):
+        e = make()
+        self.assertEqual(ids(e.summon_options("Serviteur miniature", 5)), {"serviteur_miniature": 5})
+        for n in ("Serviteur invisible", "Serviteur invisible (2024)"):
+            self.assertEqual(ids(e.summon_options(n, 1)), {"serviteur_invisible": 1})
+        inst = e.summon_cast("Serviteur invisible", 1, "serviteur_invisible", 1)[0]
+        self.assertEqual([a["damage_dice"] for a in e.entity_sheet(inst)["actions"]], ["1"])   # règle de la table : un Coup faible
+        steed = e.summon_cast("Monture fantôme (2024)", 3, "monture_fantome", 1)[0]
+        self.assertTrue(e.is_rideable(steed))
+        self.assertIn("estompe", e.creature_damage(steed["uid"], 1))
+        self.assertIsNone(e.menagerie_get(steed["uid"]))
+
+    def test_le_sort_n_attaque_pas(self):
+        """L'attaque lue dans le texte est celle de la créature : le lanceur n'en fait pas."""
+        names = [n for n in DB.spells if make().summon_options(n, 9)]
+        self.assertGreater(len(names), 30)
+        for n in names:
+            self.assertFalse(DB.find_spell(n).get("test") or DB.find_spell(n).get("degats"), n)
+
+
 if __name__ == "__main__":
     unittest.main()
