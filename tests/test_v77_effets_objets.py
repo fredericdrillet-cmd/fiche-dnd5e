@@ -306,6 +306,75 @@ class BonusLusTests(unittest.TestCase):
         got = {tile_icon(t)[:2] for t in eng.turn_actions() if t["id"].startswith("objet:")}
         self.assertEqual(got, {("sort", s) for s in ("Doigt de mort", "Sommeil", "Lenteur", "Téléportation")})
 
+    def _spells(self, name):
+        eng = make()
+        put(eng, name)
+        return eng, {p["sort"]: p for p in eng.magic_item_powers() if p["sort"]}
+
+    def test_sorts_cites_mais_pas_lances(self):
+        for name in ("Épée vengeresse", "Armure de vulnérabilité", "Robe de vision totale", "Grimoire Infinitus", "Clé-charme"):
+            self.assertEqual(self._spells(name)[1], {}, name)
+        self.assertNotIn("Souhait", self._spells("Épée de Kas")[1])
+
+    def test_instruments_de_barde(self):
+        eng, got = self._spells("Harpe d'Anstruth")
+        self.assertEqual(set(got), {"Contrôle du climat", "Soins", "Mur d'épines", "Vol", "Invisibilité", "Lévitation",
+                                    "Protection contre le mal et le bien"})
+        self.assertEqual((got["Soins"]["niveau"], got["Soins"]["type"]), (5, "Action"))
+        self.assertTrue(eng.use_item_power(got["Vol"]["id"])["ok"])
+        self.assertFalse(eng.use_item_power(got["Vol"]["id"])["ok"])          # une fois par sort…
+        self.assertTrue(eng.use_item_power(got["Soins"]["id"])["ok"])
+        eng.recharge_magic_items()
+        self.assertTrue(eng.use_item_power(got["Vol"]["id"])["ok"])           # … jusqu'à l'aube
+
+    def test_limites_des_sorts_d_objet(self):
+        eng, got = self._spells("Bâton des collines enracinées")              # la rune ne sert qu'une fois, pour l'un ou l'autre
+        self.assertTrue(eng.use_item_power(got["Immobilisation de personne"]["id"])["ok"])
+        self.assertFalse(eng.use_item_power(got["Communication avec les plantes"]["id"])["ok"])
+        eng, got = self._spells("Hache des seigneurs nains")
+        self.assertTrue(eng.use_item_power(got["Téléportation"]["id"])["ok"])
+        for ok in (False, False, True):
+            eng.recharge_magic_items()
+            self.assertEqual(eng.use_item_power(got["Téléportation"]["id"])["ok"], ok)
+        eng, got = self._spells("Gemme élémentaire")
+        n = len(eng.ch.objets_magiques)
+        self.assertTrue(eng.use_item_power(got["Invocation d'élémentaire"]["id"])["ok"])
+        self.assertEqual(len(eng.ch.objets_magiques), n - 1)
+        eng, got = self._spells("Charme de Botte-de-paille")
+        for _ in range(3):
+            eng.recharge_magic_items()                                         # trois utilisations en tout, sans recharge
+            self.assertTrue(eng.use_item_power(got["Forme éthérée"]["id"])["ok"])
+        self.assertEqual(len(eng.ch.objets_magiques), n - 1)
+        eng, got = self._spells("Heaume scintillant")
+        pid, casts = got["Rayons prismatiques"]["id"], 0
+        while eng.use_item_power(pid)["ok"]:
+            casts += 1
+        self.assertTrue(1 <= casts <= 10)
+        self.assertTrue(eng.use_item_power(got["Boule de feu"]["id"])["ok"])
+        eng, got = self._spells("Robe aux étoiles")
+        self.assertEqual((got["Projectile magique"]["niveau"], got["Projectile magique"]["charges"]), (5, 6))
+        eng, got = self._spells("Collier de perles de prière")
+        n = got["Soins"]["charges"]
+        for _ in range(n):
+            self.assertTrue(eng.use_item_power(got["Soins"]["id"])["ok"])
+        self.assertFalse(eng.use_item_power(got["Soins"]["id"])["ok"])
+        eng.recharge_magic_items()
+        self.assertTrue(eng.use_item_power(got["Soins"]["id"])["ok"])
+
+    def test_regles_du_parchemin(self):
+        eng = make()
+        self.assertEqual([eng.scroll_stats(n)["dd"] for n in range(10)], [13, 13, 13, 15, 15, 17, 17, 18, 18, 19])
+        self.assertEqual(eng.quick_tile_type("Parchemin de sort : Bouclier"), "Réaction")
+        self.assertEqual(eng.quick_tile_type("Parchemin de sort : Boule de feu"), "Action")
+        self.assertEqual(eng.scroll_reading("Souhait")["hors_liste"], not eng.casters())
+
+    def test_action_de_chaque_sort_d_objet(self):
+        self.assertEqual({p["type"] for p in self._spells("Bâton du thaumaturge")[1].values()}, {"Action"})   # était « Réaction »
+        self.assertEqual({p["type"] for p in self._spells("Grovelthrash")[1].values()}, {"Action"})
+        self.assertEqual({p["type"] for p in self._spells("Collier de perles de prière")[1].values()}, {"Action bonus"})
+        self.assertEqual(self._spells("Bracelet bienfaisant de Bigby")[1]["Main de Bigby"]["niveau"], 9)
+        self.assertEqual(self._spells("Mastix, le fouet d'Érèbe")[1]["Cercle de mort"]["stats"]["dd"], 18)
+
     def test_ancien_objet_double_de_vecna(self):
         eng = make()
         eng.ch.objets_magiques = [{"nom": "Oeil et Main de Vecna", "bonus": 0, "equipe": True, "harmonise": True, "charges_utilisees": 3}]

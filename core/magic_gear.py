@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .item_effects import RETIRE_NORM
+from .item_effects import CHARGES_NORM, FORCE_NORM, GEMMES, INSTRUMENTS_BARDE, LIMITES_NORM, RETIRE_NORM, added_spells, roll_dice, spell_limit
 from .rules import norm
 
 GEAR_TIER = re.compile(r"^(Arme|Armure|Bouclier|Munition) \+(\d)$")
@@ -49,7 +49,22 @@ def item_charge_total(desc: str) -> int:
 LIST_DC = re.compile(r"sorts? suivants?[^:(]{0,60}?\((?:sauvegarde )?DD (?:de sauvegarde )?(?:des sorts )?(?:de )?(\d+)",
                      re.I)
 GLOBAL_DC = re.compile(r"(?:sorts?|effets?)[^.]{0,60}?(?:ont|a|utilisent?) un DD (?:de sauvegarde )?(?:des sorts )?(?:de )?"
-                       r"(\d+)|DD de sauvegarde des sorts (?:de |est de )?(\d+)", re.I)
+                       r"(\d+)|DD de sauvegarde (?:des sorts|de ces sorts|du sort) (?:de |est de |est )?(\d+)", re.I)
+
+
+def item_spell_economy(desc: str, spell: str) -> str:
+    """Action dépensée par CE sort : la mention la plus proche dans sa phrase. « » si la phrase n'en dit rien."""
+    names = [norm(spell)] + [k for k, v in ITEM_SPELL_ALIASES.items() if v == spell]
+    for sentence in re.split(r"(?<=[a-zé)])\.\s|\n|•", desc or ""):
+        pos = min((i for i in (norm(sentence).find(n) for n in names) if i >= 0), default=-1)
+        if pos < 0:
+            continue
+        hits = [(m.start() > pos, abs(m.start() - pos), kind) for kind, rx in ECONOMY_PATTERNS for m in rx.finditer(sentence)]
+        if hits:
+            return min(hits)[2]
+    return ""
+
+
 def item_spell_stats(desc: str, spell: str) -> Optional[dict]:
     """v53 — DD (et bonus d'attaque) fixes d'un sort lancé depuis un objet : « boule de feu (sauvegarde DD 15) »,
     « les sorts lancés à partir de l'anneau ont un DD de sauvegarde de 17 ». None si l'objet utilise le DD du
@@ -96,7 +111,7 @@ ITEM_SPELL_ALIASES = {
     "connaissance des legendes": "Mythes et légendes", "suggestion de masse": "Suggestion de groupe",
     "forteresse intellectuelle": "Forteresse d'intellect", "communication avec un autre plan":
     "Contact avec un autre plan", "allie extraplanaire": "Allié planaire", "cage d'ame": "Cage des âmes",
-    "fascination": "Discours captivant", "ouverture": "Déblocage", "chute amortie": "Feuille morte",
+    "fascination": "Discours captivant", "ouverture": "Déblocage", "ecorce": "Peau d'écorce", "chute amortie": "Feuille morte",
     "comprehension des langages": "Compréhension des langues", "creation de nourriture et d'eau":
     "Création de nourriture et d'eau", "creation ou destruction d'eau": "Création ou destruction d'eau"}
 AS_SPELL = re.compile(r"comme (?:une?|le sort)\s+([^,.;(]{3,40}?)\s+de niveau (\d)", re.I)
@@ -196,7 +211,7 @@ RIDER_OVERRIDES = {
 }
 
 # v54 : objets dont l'effet se tire sur une table d100 de leur description (une seule tuile, plus de sort au choix)
-TABLE_ITEMS = {"Baguette des merveilles": {"dd": 15}}
+TABLE_ITEMS = {"Baguette des merveilles": {"dd": 15}, "Corne d'I'jin (baguette de prodiges)": {"dd": 15}}
 
 class MagicGearMixin:
     """Mélangé à Engine."""
@@ -579,14 +594,18 @@ class MagicGearMixin:
                 continue
             hits = [(m.start(), k) for k, rx in ECONOMY_PATTERNS for m in [rx.search(desc)] if m]
             economy = min(hits)[1] if hits else ""         # la première mention de l'économie d'action
-            charges = item_charge_total(desc)            # v53 : « possède 5 charges » avant « dépenser 2 charges »
+            charges = CHARGES_NORM.get(norm(item.get("nom", ""))) or item_charge_total(desc)   # v53 : « possède 5 charges » avant « dépenser 2 charges »
             rules = self.item_rules(item)
             if rules["elements"] and e.get("elements") is not None:   # v52 : perles… comptées comme des charges
                 charges = int(e["elements"])
             spells = self._item_spells(desc)
             lost = RETIRE_NORM.get(norm(item.get("nom", "")))   # v77 : sorts cités mais pas lancés par l'objet
             if lost:
-                spells = [sp for sp in spells if norm(sp["nom"]) not in lost]
+                spells = [sp for sp in spells if norm(sp["nom"]) not in lost and "*" not in lost]
+            for name, level in added_spells(item):       # v77 : instruments de barde et sorts que la lecture ne voit pas
+                sp = self.db.find_spell(ITEM_SPELL_ALIASES.get(norm(name)) or name)
+                if sp and sp["nom"] not in {x["nom"] for x in spells}:
+                    spells.append(dict(sp, item_niveau=level) if level else sp)
             if item.get("sort_perso"):                   # v52 : objet sur mesure — sort choisi dans la liste
                 sp = self.db.find_spell(item["sort_perso"])
                 spells = [sp] if sp else []
@@ -614,12 +633,22 @@ class MagicGearMixin:
             for sp in spells:
                 cost = (1 if charges else 0) if item.get("sort_perso") else \
                     (self._spell_charge_cost(desc, sp["nom"]) if charges else 0)
+                limit = {} if item.get("sort_perso") else spell_limit(item, sp["nom"])
+                rule = LIMITES_NORM.get(norm(item.get("nom", "")))
+                if isinstance(rule, dict) and rule.get(norm(sp["nom"])):   # une fois par jour ou à volonté : pas de charge
+                    cost = 0
+                if norm(item.get("nom", "")) == "heaume scintillant" and sp["nom"] in GEMMES:
+                    limit["gemme"] = GEMMES[sp["nom"]]
+                if norm(item.get("nom", "")) == "collier de perles de priere":   # une perle par sort, rendue à l'aube
+                    limit.update(multi=False, elements="")
                 out.append(dict({"id": "objet:{}:sort:{}".format(key, sp["nom"]), "entree": i, "objet": label,
-                                 "nom": "{} — {}".format(sp["nom"], label), "type": kind if economy else
-                                 self._spell_economy_label(sp), "sort": sp["nom"],
+                                 "nom": "{} — {}".format(sp["nom"], label), "type": item_spell_economy(desc, sp["nom"]) or self._spell_economy_label(sp), "sort": sp["nom"],
                                  "niveau": int(sp.get("item_niveau") or sp.get("niveau") or 0),
                                  "charges": charges if cost else 0, "cout": cost, "description": desc,
-                                 "stats": item_spell_stats(desc, sp["nom"])}, **dict(extra, **self._spell_scaling(desc, sp["nom"]))))
+                                 "stats": item_spell_stats(desc, sp["nom"])}, **dict(extra, **dict(self._spell_scaling(desc, sp["nom"]), **limit),
+                                     **FORCE_NORM.get((norm(item.get("nom", "")), norm(sp["nom"])), {}),
+                                     **FORCE_NORM.get((norm(item.get("nom", "")), "*"), {}),
+                                     **({"type": "Action"} if INSTRUMENTS_BARDE.search(desc) else {}))))
         return out
 
     def _item_spells(self, desc: str) -> list[dict]:
@@ -698,7 +727,7 @@ class MagicGearMixin:
     def item_rules(self, item: dict) -> dict:
         """{recharge: formule | "toutes" | None, destroy, multi, elements: (formule, nom) | None}."""
         desc = (item or {}).get("description", "") or ""
-        m = RECHARGE.search(desc)
+        m = RECHARGE.search(desc) or re.search(r"(\d+d\d+) étoiles prélevées réapparaissent", desc)
         el = ELEMENTS.search(desc)
         elements = (el.group(1).replace(" ", ""), el.group(2).lower()) if el and not CHARGES.search(desc) else None
         d = DESTROY.search(desc)
@@ -786,6 +815,14 @@ class MagicGearMixin:
         elif left == 0 and p.get("destruction"):
             destroy = True
             msg += " Dernière charge : lancez le d20 (sur un 1, l'objet est détruit)."
+        if p.get("gemme"):                               # Heaume scintillant : la gemme est détruite
+            name = p["gemme"][0]
+            gems = dict(entry.get("gemmes") or {n: roll_dice(f) for n, f in GEMMES.values()})
+            gems[name] = max(0, gems[name] - 1)
+            entry["gemmes"] = gems
+            msg += " Une gemme est détruite, il reste : {} {}.".format(gems[name], name)
+        if left == 0 and p["objet"] and norm(entry.get("nom", "")) == norm("Charme de Botte-de-paille"):
+            p["consomme"] = True
         price = self.vecna_price(entry, p)
         msg += price
         extra = {}
@@ -862,6 +899,8 @@ class MagicGearMixin:
                 e["attente"] = int(e["attente"]) - 1
                 if e["attente"] <= 0:
                     e.pop("attente")
+            if norm(e.get("nom", "")) == "collier de perles de priere":
+                e.pop("charges_utilisees", None)         # chaque perle resservira « à la prochaine aube »
             used = int(e.get("charges_utilisees", 0))
             if not used or e.get("detruit") or e.get("elements") is not None:
                 continue

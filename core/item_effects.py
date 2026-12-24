@@ -7,6 +7,7 @@ DEFENSES : réactions de « On m'attaque ! ». Une valeur en tuple suit l'état 
 from __future__ import annotations
 
 import random
+import re
 
 from typing import Any, Optional
 
@@ -23,6 +24,13 @@ def _p(cle: str, nom: str, kind: str, texte: str, **k: Any) -> dict:
     caractéristique, moitie|aucun), echec, degats (dés, type ou choix), attaque (bonus ou caractéristique), vise, effet,
     soin, consomme, etat (état minimal de l'objet)."""
     return dict({"cle": cle, "nom": nom, "type": kind, "texte": texte, "cout": 0}, **k)
+
+
+def roll_dice(formula: str) -> int:
+    """« 1d10+10 », « 3 »."""
+    from . import dice as D
+    dice, flat = D.parse_damage(formula)
+    return flat + sum(s * sum(random.randint(1, f) for _ in range(n)) for s, n, f in dice)
 
 
 def _cible(m: float, n: int = 1) -> tuple:
@@ -293,8 +301,101 @@ EFFETS: dict[str, list[dict]] = {
                                            "pendant votre tour.", aube=1, effet="objet_poings")],
 }
 # sorts nommés par le texte de l'objet mais qu'il ne lance pas
-RETIRE = {"Orbe des dragons": ("Suggestion",), "Main de Vecna": ("Suggestion", "Souhait"), "Œil de Vecna": ("Souhait",), "Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",)}
+RETIRE = {"Orbe des dragons": ("Suggestion",), "Main de Vecna": ("Suggestion", "Souhait"), "Œil de Vecna": ("Souhait",), "Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",),
+          # cités dans une malédiction, une comparaison ou la façon de détruire l'objet
+          "Épée vengeresse": ("Bannissement",), "Armure de vulnérabilité": ("Délivrance des malédictions",), "Robe de vision totale": ("Lumière",),
+          "Cartes merveilleuses": ("Souhait",), "Sphère d'annihilation": ("Portail",), "Épée de Kas": ("Souhait",), "Bouteille de l'éfrit": ("Souhait",),
+          "Chaudron de renaissance": ("Scrutation", "Retour à la vie"), "Lanterne de lumière éternelle": ("Flamme éternelle",),
+          "Lanterne fantôme": ("Dissipation du mal et du bien",), "Clé-charme": ("Alarme", "Glyphe de protection"),
+          "Sacoche de butin vivante": ("Coffre secret de Léomund",), "Orbe de Murgaxor": ("Détection de la magie",),
+          "Grimoire Infinitus": ("*",)}                   # un livre de sorts : on les prépare, il ne les lance pas
 RETIRE_NORM = {norm(k): {norm(s) for s in v} for k, v in RETIRE.items()}
+
+# Sorts que la lecture du texte ne trouve pas. (nom, niveau de lancement ou 0 = niveau du sort)
+AJOUTS: dict[str, tuple] = {
+    "Bâton d'envoûtement": ("Injonction", "Compréhension des langues"), "Déluge": ("Localisation d'objet",),
+    "Boule de cristal": ("Scrutation",), "Boule de cristal de vision véritable": ("Scrutation",), "Globe flottant": ("Lumière", "Lumière du jour"),
+    "Robe aux étoiles": (("Projectile magique", 5),), "Lyre de réfection": ("Terraformage", "Passe-muraille"),
+    "Cape de la chauve-souris": ("Métamorphose",), "Harnois éthéré": ("Forme éthérée",), "Hache des seigneurs nains": ("Invocation d'élémentaire",),
+    "Collier de perles de prière": ("Bénédiction", ("Soins", 2), "Restauration partielle", "Restauration supérieure", "Châtiment révélateur",
+                                    "Allié planaire", "Marche sur le vent"),
+    "Herminette d'Annam": ("Fabrication",), "Marque-page": ("Compulsion",), "Armure de préservation": ("Lueur d'espoir",), "Sac à dos ballon": ("Lévitation",),
+    "Croc-de-fer": ("Fracassement",), "Mastix, le fouet d'Érèbe": ("Cercle de mort", "Domination de monstre"), "Mante mistral": ("Tempête de neige",),
+    "Aiguille de raccommodage": ("Réparation",), "Amulette sanctuaire": ("Stabilisation",), "Pierre parlante": ("Communication à distance",),
+    "Bâton des collines enracinées": ("Communication avec les plantes",), "Horloge de voyage": ("Grande foulée",),
+    "Roue des étoiles": ("Lumières dansantes", "Assistance", "Message", "Vol", "Lévitation"),
+    "Chronique cristalline": ("Main de mage", "Piqûre mentale", "Message"), "Lanterne fantôme": ("Main de mage",)}
+# Niveau, DD et attaque écrits en toutes lettres.
+FORCE_NORM = {(norm("Bracelet bienfaisant de Bigby"), norm("Main de Bigby")): {"niveau": 9, "stats": {"dd": 21, "attaque": 13, "mod": 0}},
+              (norm("Marque-page"), norm("Porte dimensionnelle")): {"type": "Action bonus"},
+              (norm("Marque-page"), norm("Compulsion")): {"type": "Action bonus", "stats": {"dd": 15, "attaque": None, "mod": 0}},
+              (norm("Ephixis, arc de Nylea"), norm("Mur d'épines")): {"stats": {"dd": 18, "attaque": None, "mod": 0}},
+              (norm("Ephixis, arc de Nylea"), norm("Tempête de grêle")): {"stats": {"dd": 18, "attaque": None, "mod": 0}},
+              (norm("Collier de perles de prière"), "*"): {"type": "Action bonus"}}
+AJOUTS_NORM = {norm(k): [(s, 0) if isinstance(s, str) else s for s in v] for k, v in AJOUTS.items()}
+
+# Usage limité, revenu au repos long (« à l'aube », « au crépuscule »). « chacun » : chaque sort une fois ; « commun » : une fois pour tous ;
+# un nombre : autant de fois par jour ; « N jours » : attente en jours ; « libre » : à volonté ; « consomme » : l'objet disparaît.
+LIMITES: dict[str, object] = {
+    "Diadème de destruction": "chacun", "Heaume de télépathie": {"Suggestion": "chacun"}, "Éventail enchanté": "chacun",
+    "Brasero de contrôle des élémentaires du feu": "chacun", "Encensoir de contrôle des élémentaires de l'air": "chacun",
+    "Jatte de contrôle des élémentaires de l'eau": "chacun", "Pierre de contrôle des élémentaires de la terre": "chacun",
+    "Cape du prestidigitateur": "chacun", "Cape de l'arachnide": "chacun", "Boule de cristal de télépathie": {"Suggestion": "chacun"},
+    "Boule de cristal (légendaire)": {"Suggestion": "chacun"}, "Boule de cristal (version légendaire)": {"Suggestion": "chacun"},
+    "Déluge": "chacun", "Noir rasoir": "chacun", "Hache des seigneurs nains": {"Téléportation": "3 jours", "Invocation d'élémentaire": "chacun"},
+    "Les Chapitres interdits": "chacun", "Épée de Kas": "chacun", "Akmon, marteau de Purphoros": "chacun",
+    "Bracelet bienfaisant de Bigby": {"Main de Bigby": "chacun"}, "Lame des miroirs brisés": "chacun", "Marque-page": "chacun", "Ephixis, arc de Nylea": "chacun",
+    "Couronne de la hargne": "chacun", "Visière de Danoth": "chacun", "Dekella, le Bident de Thassa": "chacun", "Noyade": "chacun",
+    "Brise-crépuscule": "chacun", "Engrenage lointain": "chacun", "Lunettes du chercheur": "chacun", "Lunettes de lecture d'objet": "chacun",
+    "Grovelthrash": "chacun", "Harpe d'abondance mordorée": {"Festin des héros": "1d10+10 jours", "Apaisement des émotions": 5},
+    "Peau du gardien sauvage": "chacun", "Clé de l'infiltrateur": "chacun", "Tarokka des Âmes de Luba": "chacun",
+    "Destructeur resplendissant": {"Rayon de soleil": "chacun"},
+    "Lyre de réfection": {"Fabrication": "chacun", "Terraformage": "chacun", "Passe-muraille": "chacun"}, "Charme de mascarade": "chacun",
+    "Abaque de l'occultant": "chacun", "Portée psionique": "chacun", "Accordéon du noceur": "chacun", "Rancœur soyeuse": "chacun",
+    "Lyre au chant de sirène": "chacun", "Bâton des collines enracinées": "commun", "Cuirasse du brisepierre": "chacun",
+    "Ceinture de tempête": "chacun", "Le Sanglant Trépas": "chacun", "Horloge de voyage": {"Téléportation": "chacun"}, "Frappe-amadou": "chacun",
+    "Annihilateur topaze": "chacun", "Poumons ventilateurs": "chacun", "Linceul de vermine": "chacun", "Kit de vote (kit clandestin)": "chacun",
+    "Bottes du bourlingueur": "chacun", "Jarre à murmures": "commun", "Girouette": "chacun", "Armure du zéphyr": "chacun",
+    "Globe flottant": {"Lumière du jour": "chacun"}, "Cape de la chauve-souris": "chacun", "Harnois éthéré": "chacun", "Herminette d'Annam": "chacun",
+    "Armure de préservation": "chacun", "Mastix, le fouet d'Érèbe": "chacun", "Mante mistral": "chacun",
+    "Roue des étoiles": {"Vol": "commun", "Lévitation": "commun"},
+    "Chronique cristalline": {"Main de mage": "libre", "Piqûre mentale": "libre", "Message": "libre"},
+    "Croc-de-fer": {"Domination de monstre": "chacun"},
+    "Gemme élémentaire": "consomme", "Cierge d'invocation": "consomme", "Poussière de réincarnation": "consomme"}
+LIMITES_NORM = {norm(k): v if not isinstance(v, dict) else {norm(s): x for s, x in v.items()} for k, v in LIMITES.items()}
+# Charges que le texte écrit autrement (« trois utilisations », « six étoiles »).
+CHARGES_NORM = {norm("Robe aux étoiles"): 6, norm("Charme de Botte-de-paille"): 3}
+# Heaume scintillant : une gemme détruite par sort ; le nombre de chaque gemme est tiré au premier usage.
+GEMMES = {"Lumière du jour": ("opales", "4d10"), "Boule de feu": ("opales de feu", "3d10"), "Rayons prismatiques": ("diamants", "1d10"),
+          "Mur de feu": ("rubis", "2d10")}
+INSTRUMENTS_BARDE = re.compile(r"[Ss]orts (?:de|propres [àa]) cet instrument\s*:\s*([^.]+)")
+SORTS_BARDE = ("Vol", "Invisibilité", "Lévitation", "Protection contre le mal et le bien")
+
+
+def added_spells(item: dict) -> list[tuple]:
+    """[(sort, niveau ou 0)] que l'objet lance en plus de ceux lus dans son texte."""
+    m = INSTRUMENTS_BARDE.search(item.get("description", "") or "")
+    if m:
+        own = [(re.sub(r"\(.*?\)", "", part).strip(), int((re.search(r"niveau (\d)", part) or [0, 0])[1]))
+               for part in re.split(r",(?![^(]*\))|;", m.group(1).split("ainsi que")[0])]
+        return [x for x in own if x[0]] + [(s, 0) for s in SORTS_BARDE]
+    return AJOUTS_NORM.get(norm(item.get("nom", "")), [])
+
+
+def spell_limit(item: dict, spell: str) -> dict:
+    """Champs de la tuile : aube + usage (fois par jour), jours, consomme. {} : à volonté."""
+    if INSTRUMENTS_BARDE.search(item.get("description", "") or ""):
+        rule: object = "chacun"
+    else:
+        rule = LIMITES_NORM.get(norm(item.get("nom", "")))
+        rule = rule.get(norm(spell)) if isinstance(rule, dict) else rule
+    if rule in (None, "libre"):
+        return {}
+    if rule == "consomme":
+        return {"consomme": True}
+    if isinstance(rule, str) and rule.endswith(" jours"):
+        return {"jours": rule[:-6]}
+    return {"aube": rule if isinstance(rule, int) else 1, "usage": "sorts" if rule == "commun" else "sort:" + norm(spell)}
 EFFETS["Main de Vecna"] = [
     _p("gelee", "Toucher : os en gelée", A, "Attaque au corps à corps, à 1,50 m. Touchée, une créature qui a un squelette fait un jet de Constitution DD 18 : raté, elle "
        "tombe à 0 PV. (Œil et Main ensemble.)", attaque="toucher", vise=("attaque", 1.5), vecna=True,
@@ -488,6 +589,9 @@ class ItemEffectsMixin:
         entry = self.ch.objets_magiques[p["entree"]]
         if p.get("aube") and self.item_uses_left(entry, p["aube"], p["usage"]) < 1:
             return "Déjà utilisé : revient au repos long (à l'aube)."
+        gem = p.get("gemme") and (entry.get("gemmes") or {}).get(p["gemme"][0])
+        if gem == 0:
+            return "Plus de {} sur le heaume.".format(p["gemme"][0])
         if p.get("jours") and entry.get("attente"):
             return "Encore {} jour{} (repos longs) à attendre.".format(entry["attente"], "s" * (int(entry["attente"]) > 1))
         if p.get("exige") and p["exige"] not in self.ch.effets_actifs:
@@ -529,7 +633,7 @@ class ItemEffectsMixin:
     def vecna_price(self, entry: dict, p: dict) -> str:
         """Ce que coûte un sort de l'Œil (5 % : Vecna prend le corps) ou de la Main (suggestion sur le porteur)."""
         if p.get("jours"):
-            entry["attente"] = int(p["jours"])
+            entry["attente"] = roll_dice(str(p["jours"]))
         name = norm(entry.get("nom", ""))
         if not p.get("cout") or not p.get("sort"):
             return ""

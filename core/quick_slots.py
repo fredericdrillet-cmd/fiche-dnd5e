@@ -15,6 +15,7 @@ from .rules import norm
 
 QUICK_SLOTS = 4
 SCROLL_PREFIX = "Parchemin de sort : "                  # v53 : parchemin sur mesure (« Parchemin de sort : Sommeil »)
+SCROLL_STATS = ((2, 13, 5), (4, 15, 7), (6, 17, 9), (8, 18, 10), (9, 19, 11))   # (niveau au plus, DD, bonus d'attaque) du parchemin
 HEALER_KIT = "Trousse de soins"
 HEALER_KIT_USES = 10
 
@@ -96,7 +97,28 @@ class QuickSlotsMixin:
             return "Gratuit"
         if self.quick_kind(name) == "potion" and self.rule_active("potion_action_bonus"):
             return "Action bonus"
+        if self.scroll_spell_name(name):                  # v77 : « le temps d'incantation normal du sort »
+            from .turn import spell_economy
+            return spell_economy(self.db.find_spell(self.scroll_spell_name(name)) or {}) or "Action"
         return "Action"
+
+    # ------------------------------------------------------------------ v77 : règles du parchemin de sort
+    def scroll_stats(self, level: int) -> dict:
+        """DD et bonus d'attaque écrits sur le parchemin, selon le niveau de son sort (jamais ceux du lecteur)."""
+        _top, dc, atk = next(row for row in SCROLL_STATS if int(level or 0) <= row[0])
+        return {"dd": dc, "attaque": atk, "mod": 0}
+
+    def scroll_reading(self, spell_name: str) -> dict:
+        """{hors_liste, test: {carac, dd} | None} : sort hors des listes du personnage (illisible), ou trop puissant pour lui
+        (test de sa caractéristique d'incantation, DD 10 + niveau du sort ; raté, le parchemin est perdu)."""
+        sp = self.db.find_spell(spell_name) or {}
+        level = int(sp.get("niveau") or 0)
+        mine = [c for c in self.casters() if c.get("liste") in (sp.get("classes") or [])]
+        if not mine:
+            return {"hors_liste": True, "test": None}
+        if not level or max(int(c.get("niveau_max") or 0) for c in mine) >= level:
+            return {"hors_liste": False, "test": None}
+        return {"hors_liste": False, "test": {"carac": max(mine, key=lambda c: c["mod"])["carac"], "dd": 10 + level}}
 
     def scroll_spell_name(self, name: str) -> str:
         """v53 : sort d'un parchemin sur mesure « Parchemin de sort : Boule de feu » (« » sinon)."""
@@ -115,8 +137,8 @@ class QuickSlotsMixin:
             return None
         if "sort mineur" in n or "tour de magie" in n:
             return 0
-        m = re.search(r"niveau\s*(\d)", n)
-        return int(m.group(1)) if m else None
+        m = re.search(r"niveau\s*(\d)|(\d)(?:er|e|eme) niveau", n)
+        return int(m.group(1) or m.group(2)) if m else None
 
     def scroll_spells(self, name: str) -> list[str]:
         """Sorts que peut contenir le parchemin (sorts de son niveau, édition de la fiche)."""
@@ -165,8 +187,9 @@ class QuickSlotsMixin:
                     "trousse": "soigner : stabiliser une créature à 0 PV sans jet de Médecine (1 utilisation sur "
                                "10 — reste {})".format(self.healer_kit_left()),
                     "parchemin": "lire le parchemin : le sort est lancé, le parchemin disparaît. Le sort doit figurer "
-                                 "dans la liste de sorts de votre classe ; sinon, s'il est de niveau supérieur à ce que "
-                                 "vous pouvez lancer, test d'Arcanes (DD 10 + niveau du sort)"}[s["genre"]]
+                                 "dans la liste de sorts de votre classe ; s'il est de niveau supérieur à ce que vous pouvez "
+                                 "lancer, test de votre caractéristique d'incantation (DD 10 + niveau du sort) : raté, le "
+                                 "parchemin est perdu"}[s["genre"]]
             tile("rapide:{}".format(n), s["nom"], {"parchemin": "📜", "trousse": "🩹"}.get(s["genre"], "🧪"), s["type"],
                  "Emplacement rapide {} — ×{}".format(n + 1, s["qte"]),
                  "{}.\n{}".format(what[0].upper() + what[1:], desc), cost="1 {}".format(s["nom"]))
