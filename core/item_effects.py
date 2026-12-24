@@ -375,7 +375,7 @@ _ETATS = {
     "objet_poings": ("Poings spectraux", "👊", "1 minute", "Vos frappes à mains nues portent à 9 m pendant votre tour. Attaque d'opportunité à mains "
                      "nues réussie : jet de Force (DD 8 + maîtrise + Force) ou à terre.", {"notes": ["Mains nues : allonge 9 m pendant votre tour"]}),
     "objet_invulnerable": ("Armure d'invulnérabilité", "💎", "10 minutes", "Immunité aux dégâts non magiques.",
-                           {"immunites": ["dégâts non magiques"]}),
+                           {"immunites": ["contondants non magiques", "perforants non magiques", "tranchants non magiques"]}),
 }
 for _k, (_n, _i, _d, _t, _m) in _ETATS.items():
     FX.EFFECTS[_k] = {"nom": _n, "icone": _i, "categorie": "Bonus", "source": "Objet magique", "duree": _d, "concentration": False,

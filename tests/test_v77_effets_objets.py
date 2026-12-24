@@ -245,6 +245,31 @@ class BonusLusTests(unittest.TestCase):
                 "Épée de réponse": 3, "Marque-page": 3, "Perceur": 1, "Lame sanguinaire": 0}
         self.assertEqual({n: text_weapon_bonus(DB.magic_items[n]) for n in want}, want)
 
+    def test_resistances_exactes(self):
+        def hit(eng, kind, magical=False):
+            return eng.damage_after_defenses(20, kind, magical)[0]
+        for name, kind in (("Bottes des terres gelées", "froid"), ("Armure vivante", "psychique"), ("Armure d'invulnérabilité", "tranchants"),
+                           ("Anneau de contrôle des élémentaires du feu", "feu")):
+            eng = make()
+            put(eng, name)
+            self.assertEqual(hit(eng, kind), 10, name)
+        eng = make()
+        put(eng, "Armure d'invulnérabilité")
+        self.assertEqual(hit(eng, "tranchants", True), 20)
+        eng.ch.effets_actifs.append("objet_invulnerable")
+        self.assertEqual((hit(eng, "tranchants"), hit(eng, "tranchants", True)), (0, 20))
+        eng = make()
+        put(eng, "Armure de vulnérabilité")
+        eng.ch.objets_magiques[-1]["resistance_choisie"] = "perforant"
+        self.assertEqual([hit(eng, k) for k in ("perforants", "tranchants", "contondants")], [10, 40, 40])
+
+    def test_armure_vivante_et_orbe(self):
+        self.assertEqual([make().magic_gear_tier(DB.magic_items[n]) for n in ("Armure vivante", "Bouclier antiprojectiles")], [1, 0])
+        eng = make()
+        before = eng.concentration_save_spec(10).flat, eng.save_spec("Constitution").flat
+        put(eng, "Orbe de Skoraeus")
+        self.assertEqual((eng.concentration_save_spec(10).flat, eng.save_spec("Constitution").flat), (before[0] + 2, before[1]))
+
     def test_type_choisi_par_le_mj(self):
         from core.item_passives import type_question
         eng = make()

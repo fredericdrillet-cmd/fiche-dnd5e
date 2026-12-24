@@ -81,6 +81,21 @@ def needs_resistance_choice(item: dict) -> bool:
 BREATH_ARMS = {"arme de courroux du dragon": ("", "1d6", "2d6", "3d6"), "arc de l'essor draconique": ("1d6",)}   # dés par état
 
 
+PHYSICAL = ["contondant", "perforant", "tranchant"]
+EXACT_RESISTANCES = {                                     # v77 : tournures que la lecture du texte ne reconnaît pas
+    "bottes des terres gelees": ["froid"], "armure vivante": ["nécrotique", "poison", "psychique"],
+    "armure d'invulnerabilite": [t + "s non magiques" for t in PHYSICAL], "anneau de controle des elementaires du feu": ["feu"]}
+
+
+def _plain(item: dict) -> str:
+    return norm((item or {}).get("nom", "")).replace("\u2019", "'")
+
+
+def type_options(item: dict) -> list[str]:
+    """Types de dégâts proposés par `type_question`."""
+    return list(PHYSICAL) if _plain(item) == "armure de vulnerabilite" else list(DAMAGE_TYPES)
+
+
 def is_breath_arm(item: dict) -> bool:
     return norm((item or {}).get("nom", "")).replace("\u2019", "'") in BREATH_ARMS
 
@@ -89,7 +104,9 @@ def type_question(item: dict) -> str:
     """Question posée à l'ajout d'un objet dont un type de dégâts dépend du MJ (`resistance_choisie`), « » sinon."""
     if is_breath_arm(item):
         return "Type de dégâts du souffle du dragon qui imprègne l'arme (choisi par le MD ou tiré au hasard) ?"
-    return "Résistance à quel type de dégâts (choisi par le MD ou tiré au hasard) ?" if needs_resistance_choice(item) else ""
+    if needs_resistance_choice(item) or _plain(item) == "armure de vulnerabilite":
+        return "Résistance à quel type de dégâts (choisi par le MD ou tiré au hasard) ?"
+    return ""
 
 
 _PASSIVES: dict[tuple, dict] = {}                        # analyses de textes d'objets (item_passive_mech)
@@ -181,6 +198,11 @@ class ItemPassivesMixin:
             if needs_resistance_choice(item) and entry.get("resistance_choisie") and not re.match(
                     r"potion|parchemin", norm(item.get("type", "") or "")):   # v54 : la potion agit quand on la boit
                 res.append(entry["resistance_choisie"])
+        if not item.get("perso"):
+            res += EXACT_RESISTANCES.get(_plain(item), [])
+            if _plain(item) == "armure de vulnerabilite" and entry.get("resistance_choisie") in PHYSICAL:
+                res.append(entry["resistance_choisie"])   # maudite : vulnérable aux deux autres
+                m["vulnerabilites"] = [t for t in PHYSICAL if t != entry["resistance_choisie"]]
         if res:
             m["resistances"] = list(dict.fromkeys(res))
         if imm:

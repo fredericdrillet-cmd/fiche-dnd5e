@@ -326,10 +326,10 @@ def add_scroll(win, engine, level: int) -> str:
 
 def ask_damage_type(win, engine, item: dict) -> None:
     """v52 / v77 : type de dégâts choisi par le MD (résistance, souffle du dragon) pour l'objet qui vient d'être ajouté."""
-    from core.item_passives import DAMAGE_TYPES, type_question
+    from core.item_passives import type_options, type_question
     if type_question(item) and engine.ch.objets_magiques:
         from .dialogs import ask_choice
-        picked = ask_choice(win, item["nom"], type_question(item), [t.capitalize() for t in DAMAGE_TYPES])
+        picked = ask_choice(win, item["nom"], type_question(item), [t.capitalize() for t in type_options(item)])
         if picked:
             engine.ch.objets_magiques[-1]["resistance_choisie"] = picked.lower()
 

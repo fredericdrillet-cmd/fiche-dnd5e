@@ -210,7 +210,11 @@ class MagicGearMixin:
         if named and not item.get("variable"):
             return int(named.group(1))
         if self.magic_gear_kind(item) in ("armure", "bouclier"):
-            return int(item.get("ca") or 0)
+            if item.get("ca"):
+                return int(item["ca"])                    # sinon le texte (Armure vivante), sauf « à la CA contre… »
+            m = re.search(r"beneficiez d['\u2019]un bonus de \+(\d) a la (?:ca|classe d['\u2019]armure)\b(?! contre)",
+                          norm(item.get("description", "") or ""))
+            return int(m.group(1)) if m else 0
         return text_weapon_bonus(item)                   # v53 : Épée vorpale, Vengeresse sacrée… (+N du texte)
 
     def magic_base_options(self, name: str) -> list[str]:
