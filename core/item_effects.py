@@ -6,6 +6,8 @@ de sorts lus dans le texte restent, sauf ceux de RETIRE (mal lus). AU_TOUCHER : 
 DEFENSES : réactions de « On m'attaque ! ». Une valeur en tuple suit l'état de l'objet (dormant, éveillé, exalté)."""
 from __future__ import annotations
 
+import random
+
 from typing import Any, Optional
 
 from . import effects as FX
@@ -291,8 +293,16 @@ EFFETS: dict[str, list[dict]] = {
                                            "pendant votre tour.", aube=1, effet="objet_poings")],
 }
 # sorts nommés par le texte de l'objet mais qu'il ne lance pas
-RETIRE = {"Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",)}
+RETIRE = {"Orbe des dragons": ("Suggestion",), "Main de Vecna": ("Suggestion", "Souhait"), "Œil de Vecna": ("Souhait",), "Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",)}
 RETIRE_NORM = {norm(k): {norm(s) for s in v} for k, v in RETIRE.items()}
+EFFETS["Main de Vecna"] = [
+    _p("gelee", "Toucher : os en gelée", A, "Attaque au corps à corps, à 1,50 m. Touchée, une créature qui a un squelette fait un jet de Constitution DD 18 : raté, elle "
+       "tombe à 0 PV. (Œil et Main ensemble.)", attaque="toucher", vise=("attaque", 1.5), vecna=True,
+       suite={"js": ("Constitution", 18, "aucun"), "echec": "Tombe à 0 PV", "chute": {"sauf": ["vase", "plante", "elementaire"]}}),
+    _p("souhait", "Souhait", A, "Lance le sort Souhait. Une fois tous les 30 jours. (Œil et Main ensemble.)", vecna=True, sort="Souhait", jours=30)]
+EFFETS["Œil de Vecna"] = [_p("rayons", "Vision aux rayons X", A, "Vous voyez à travers la matière jusqu'à 9 m, comme avec l'Anneau de vision aux rayons X. Sans la "
+                             "Main : s'en servir à nouveau avant un repos long demande un jet de Constitution DD 15, sinon un niveau d'épuisement. "
+                             "Une action bonus y met fin.")]
 for _n in (1, 2, 3):
     EFFETS["Sceptre du gardien des pactes +{}".format(_n)] = [_p("pacte", "Récupérer un emplacement de pacte", A, "Vous récupérez un emplacement de sort "
                                                                  "d'occultiste. Une fois par repos long.", aube=1, rend="pacte")]
@@ -356,6 +366,7 @@ AU_TOUCHER_3: list[tuple[str, dict]] = [
                                            "consigne": "Si le jet est raté, regagnez la moitié des dégâts nécrotiques : bouton « Soins »."}),
     ("Sceptre de puissance seigneuriale", {"avec": "arme", "nom": "Paralyser", "aube": "touche_paralysie", "js": ("Force", 17),
                                            "echec": "Paralysée pendant 1 minute." + REPET}),
+    ("Main de Vecna", {"avec": "tout", "melee": True, "nom": "attaque de cette main", "des": "2d8", "type": "froid", "coche": True}),
     ("Gantelets de pugilat draconique", {"avec": "mains", "nom": "force", "des": "1d6", "type": "force", "coche": True}),
 ] + [("Fléau de Tiamat", {"avec": "arme", "nom": "souffle", "des": "5d4", "type": t, "groupe": "objet_charges"})
      for t in ELEMENTS]
@@ -420,10 +431,11 @@ class ItemEffectsMixin:
             return None
         key, stage, out = e.get("uid") or "i{}".format(i), self.evolution_index(e), []
         for p in rows:
-            if p.get("etat") and stage < p["etat"] or p.get("etat_max") and stage > p["etat_max"] or p.get("arme") and self.held_item_slot(e) is None:
+            if p.get("etat") and stage < p["etat"] or p.get("etat_max") and stage > p["etat_max"] or p.get("arme") and self.held_item_slot(e) is None or \
+                    p.get("vecna") and not self.vecna_pair():
                 continue
             row = {"id": "objet:{}:{}".format(key, p["cle"]), "entree": i, "objet": label, "nom": "{} — {}".format(p["nom"], label),
-                   "type": p["type"], "sort": "", "niveau": 0, "charges": charges if p["cout"] else 0, "cout": p["cout"],
+                   "type": p["type"], "sort": p.get("sort", ""), "niveau": 9 if p.get("sort") else 0, "jours": p.get("jours", 0), "charges": charges if p["cout"] else 0, "cout": p["cout"],
                    "multi": bool(p.get("max")), "max": p.get("max", 0), "elements": "", "destruction": rules["destroy"],
                    "effet": p.get("effet", ""), "consomme": bool(p.get("consomme")), "exige": p.get("exige", ""), "cle": p["cle"],
                    "rend": p.get("rend", "")}
@@ -441,7 +453,8 @@ class ItemEffectsMixin:
                             choix=list(kind) if isinstance(kind, tuple) else [])
             if p.get("attaque"):
                 atk = p["attaque"]
-                rule["attaque"] = atk if isinstance(atk, int) else self.prof + (max(self.mod("Force"), self.mod("Dextérité"))
+                rule["attaque"] = max(self.prof + max(self.mod("Force"), self.mod("Dextérité")), self.save_dc_for("SORT") - 8) \
+                    if atk == "toucher" else atk if isinstance(atk, int) else self.prof + (max(self.mod("Force"), self.mod("Dextérité"))
                                                                                 if atk == "corps" else self.mod(atk))
             if p.get("js"):
                 rule["js"] = self._item_save(p["js"], stage, p.get("echec", ""), rule, item)
@@ -449,8 +462,11 @@ class ItemEffectsMixin:
             elif rule.get("degats") and rule["degats"] not in text:
                 text += " {} {}.".format(rule["degats"], rule["type_degats"]).replace("  ", " ")
             if p.get("suite"):
-                extra = {"degats": p["suite"]["degats"][0], "type_degats": p["suite"]["degats"][1]}
-                rule["suite"] = dict(extra, js=self._item_save(p["suite"]["js"], stage, "", extra, item))
+                more = p["suite"].get("degats")
+                extra = {"degats": more[0], "type_degats": more[1]} if more else {}
+                rule["suite"] = dict(extra, js=self._item_save(p["suite"]["js"], stage, p["suite"].get("echec", ""), extra, item))
+                if p["suite"].get("chute"):
+                    rule["suite"]["js"]["chute"] = dict(p["suite"]["chute"])
             out.append(dict(row, regle=rule, description=text))
         return out
 
@@ -472,6 +488,8 @@ class ItemEffectsMixin:
         entry = self.ch.objets_magiques[p["entree"]]
         if p.get("aube") and self.item_uses_left(entry, p["aube"], p["usage"]) < 1:
             return "Déjà utilisé : revient au repos long (à l'aube)."
+        if p.get("jours") and entry.get("attente"):
+            return "Encore {} jour{} (repos longs) à attendre.".format(entry["attente"], "s" * (int(entry["attente"]) > 1))
         if p.get("exige") and p["exige"] not in self.ch.effets_actifs:
             return "Activez d'abord : {}.".format(FX.EFFECTS[p["exige"]]["nom"])
         if norm(entry.get("nom", "")).startswith("marteau de tonnerre") and not self.thunder_hammer():
@@ -494,6 +512,40 @@ class ItemEffectsMixin:
         """Objet porté (harmonisé s'il le faut) dont le nom normalisé commence par `start`."""
         return any(norm(e.get("nom", "")).startswith(start) and e.get("equipe") and not e.get("detruit") and
                    (e.get("harmonise") or not self.needs_attunement(e)) for e in self.ch.objets_magiques)
+
+    # ------------------------------------------------------------------ Œil et Main de Vecna
+    def vecna_pair(self) -> bool:
+        return self.wears_magic("main de vecna") and self.wears_magic(norm("Œil de Vecna"))
+
+    def split_vecna(self) -> None:
+        """L'ancien objet double devient la Main et l'Œil (à la fin, l'ordre du sac ne bouge pas), chacun avec ses 8 charges."""
+        for e in list(self.ch.objets_magiques):
+            if norm(e.get("nom", "")) == norm("Oeil et Main de Vecna"):
+                eye = dict(e, nom="Œil de Vecna")
+                eye.pop("charges_utilisees", None)
+                e["nom"] = "Main de Vecna"
+                self.ch.objets_magiques.append(eye)
+
+    def vecna_price(self, entry: dict, p: dict) -> str:
+        """Ce que coûte un sort de l'Œil (5 % : Vecna prend le corps) ou de la Main (suggestion sur le porteur)."""
+        if p.get("jours"):
+            entry["attente"] = int(p["jours"])
+        name = norm(entry.get("nom", ""))
+        if not p.get("cout") or not p.get("sort"):
+            return ""
+        if name == "main de vecna":
+            return " ⚠ La Main lance Suggestion sur vous : jet de Sagesse DD 18, raté, vous commettez l'acte mauvais que le MJ vous souffle."
+        if name == norm("Œil de Vecna"):
+            d = random.randint(1, 100)
+            return " d100 = {} : {}".format(d, "☠ Vecna dévore votre âme et prend votre corps, le personnage passe au MJ." if d <= 5 else
+                                             "Vecna ne se manifeste pas (5 ou moins l'aurait fait).")
+        return ""
+
+    def vecna_turn_start(self) -> list[str]:
+        if not self.vecna_pair() or self.ch.pv_actuels < 1:
+            return []
+        got = self.heal(random.randint(1, 10))
+        return ["Œil et Main de Vecna : +{} PV".format(got)] if got else []
 
     def thunder_hammer(self) -> str:
         """Fléau des géants (Marteau de tonnerre) : +4 en Force, tant qu'on porte aussi un ceinturon de force de géant et les gantelets
@@ -546,7 +598,7 @@ class ItemEffectsMixin:
             for n, (known, _k, o) in enumerate(_HIT):
                 if known != name or (o["avec"] == "arme" and e is not held) or \
                         (o["avec"] == "baton" and not staff and e is not held) or (o["avec"] == "mains" and slot.get("nom") != "Mains nues") or \
-                        o.get("crit") and not crit or o.get("etat") and self.evolution_index(e) < o["etat"] or \
+                        o.get("melee") and self.is_ranged_attack(slot) or o.get("crit") and not crit or o.get("etat") and self.evolution_index(e) < o["etat"] or \
                         name == "marteau de tonnerre" and not self.thunder_hammer():
                     continue
                 total = item_total(item) if o.get("charges") else 0

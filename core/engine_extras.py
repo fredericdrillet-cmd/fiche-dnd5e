@@ -447,6 +447,9 @@ class ExtrasMixin:
             if m and entry.get("equipe", True) and not entry.get("detruit") and (
                     entry.get("harmonise") or not item.get("lien")):
                 out.append(("Objet : " + entry["nom"], m))
+        if self.vecna_pair():                              # v77 : Œil et Main réunis
+            out.append(("Œil et Main de Vecna", {"immunites": ["poison"], "notes": [
+                "Jamais surpris (prémonitions)", "Immunisé aux maladies", "Rayons X de l'Œil sans épuisement"]}))
         if with_equipment:
             armor = self.db.armors.get(self.ch.armure.get("nom", ""))
             no_armor = not armor or armor.get("categorie") == "aucune"
@@ -963,6 +966,7 @@ class ExtrasMixin:
         ending = [FX.EFFECTS[k]["nom"] for k in ending] + self.tick_effects(1)    # v52 : durées en rounds
         if "champion_antique" in self.ch.effets_actifs and self.ch.pv_actuels > 0:   # v55 : 10 PV par tour
             applied = list(applied) + ["Champion antique : +{} PV".format(self.heal(10))]
+        applied = list(applied) + self.vecna_turn_start()   # v77 : 1d10 PV avec l'Œil et la Main
         if ending:
             applied = list(applied) + ["Fin de : " + ", ".join(ending)]
         return applied

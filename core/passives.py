@@ -155,6 +155,8 @@ def _parse_passives(text: str, kind: str = "race") -> dict:
             label = {"vision lucide": "vision véritable", "vision veritable": "vision véritable"}.get(
                 mt.group(1), mt.group(1))
             spec.setdefault("sens", {})[label] = _num(mt.group(2))
+        if kind == "objet" and re.search(r"vous possedez la vision veritable\.", n):   # Œil de Vecna : portée non écrite
+            spec.setdefault("sens", {})["vision véritable"] = 36.0
         # ---- objets : bonus de compétence, langues, PV par niveau, maladies
         if kind == "objet":
             for mt in re.finditer(r"bonus de \+(\d+) aux (?:jets|tests) de \w+ \(([^)]+)\)", s, re.I):

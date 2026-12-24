@@ -287,4 +287,6 @@ class ItemPassivesMixin:
         for label, m in self.passive_modifiers() if hasattr(self, "passive_modifiers") else []:
             for key in m.get("etats_immunises", []):     # v53 : Amulette de santé (maladies)
                 out.setdefault(key, label)
+        if self.vecna_pair():                            # v77 : les deux artéfacts réunis
+            out.update({k: out.get(k) or "Œil et Main de Vecna" for k in ("empoisonne", "malade")})
         return out

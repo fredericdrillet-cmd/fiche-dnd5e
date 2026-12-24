@@ -618,8 +618,8 @@ class MagicGearMixin:
                                  "nom": "{} — {}".format(sp["nom"], label), "type": kind if economy else
                                  self._spell_economy_label(sp), "sort": sp["nom"],
                                  "niveau": int(sp.get("item_niveau") or sp.get("niveau") or 0),
-                                 "charges": charges, "cout": cost, "description": desc,
-                                 "stats": item_spell_stats(desc, sp["nom"])}, **extra))
+                                 "charges": charges if cost else 0, "cout": cost, "description": desc,
+                                 "stats": item_spell_stats(desc, sp["nom"])}, **dict(extra, **self._spell_scaling(desc, sp["nom"]))))
         return out
 
     def _item_spells(self, desc: str) -> list[dict]:
@@ -663,12 +663,28 @@ class MagicGearMixin:
 
     @staticmethod
     def _spell_charge_cost(desc: str, spell: str) -> int:
-        m = re.search(re.escape(spell) + r"[^.;,]{0,40}?\((\d+)\s+(?:de\s+)?charges?", desc, re.I)
+        if re.search(r"sans (?:utiliser|d[ée]penser)(?: de| aucune) charges? *:[^.]*?" + re.escape(spell) + r"|" + re.escape(spell) +
+                     r"[^.,;:()]{0,40}? sans (?:utiliser|d[ée]penser)(?: de| aucune) charge", desc, re.I):
+            return 0                                      # « … depuis l'orbe sans utiliser de charge »
+        m = re.search(re.escape(spell) + r"[^.;,()]{0,40}?\([^()]*?(\d+)\s+(?:de\s+)?charges?", desc, re.I)
         if m:
             return int(m.group(1))
         m = re.search(r"d[ée]penser?\s+(?:de\s+)?(\d+)\s+(?:ou plus\s+|ou plusieurs\s+)?(?:de\s+)?(?:ses\s+)?charges?",
                       desc, re.I)
         return int(m.group(1)) if m else 1
+
+    @staticmethod
+    def _spell_scaling(desc: str, spell: str) -> dict:
+        """Coût écrit à côté du sort : fixe (« mur de feu (4 charges) »), donc sans surclassement, ou « 1 charge par niveau d'emplacement,
+        jusqu'au niveau 4 ». {} si le texte n'en écrit pas (baguettes : une charge de plus = un niveau de plus)."""
+        m = re.search(re.escape(spell) + r"[^.;,()]{0,40}?\(([^()]*?\d+\s+(?:de\s+)?charges?[^()]*)\)", desc, re.I)
+        if not m:
+            return {}
+        if not re.search(r"par niveau|ou plus", norm(m.group(1))):
+            level = re.search(r"niveau (\d)", norm(m.group(1)))   # « boule de feu (emplacement de sort niveau 5, 5 charges) »
+            return dict({"multi": False}, **({"niveau": int(level.group(1))} if level else {}))
+        top = re.search(r"jusqu'au niveau (\d)", norm(m.group(1)).replace("\u2019", "'"))
+        return {"max": int(top.group(1))} if top else {}
 
     @staticmethod
     def _spell_economy_label(spell: dict) -> str:
@@ -770,6 +786,8 @@ class MagicGearMixin:
         elif left == 0 and p.get("destruction"):
             destroy = True
             msg += " Dernière charge : lancez le d20 (sur un 1, l'objet est détruit)."
+        price = self.vecna_price(entry, p)
+        msg += price
         extra = {}
         if p.get("aube"):                                # v77 : utilisations par jour (« plus avant l'aube »)
             self.spend_item_use(entry, p["usage"])
@@ -799,6 +817,8 @@ class MagicGearMixin:
         if p.get("consomme"):                            # le tatouage disparaît une fois le sort lancé
             self.remove_magic_item(p["entree"])
             msg += " L'objet disparaît."
+        if price:
+            extra["rappel"] = price
         return dict({"ok": True, "message": msg, "sort": p["sort"], "niveau": level, "description": p["description"],
                      "objet": p["objet"], "destruction": destroy, "entree": p["entree"]}, **extra)
 
@@ -838,6 +858,10 @@ class MagicGearMixin:
         msgs = []
         for i, e in enumerate(self.ch.objets_magiques):
             e.pop("usages", None)                        # v77 : « une fois par aube »
+            if e.get("attente"):                         # Souhait de Vecna : 30 jours, un par repos long
+                e["attente"] = int(e["attente"]) - 1
+                if e["attente"] <= 0:
+                    e.pop("attente")
             used = int(e.get("charges_utilisees", 0))
             if not used or e.get("detruit") or e.get("elements") is not None:
                 continue

@@ -57,7 +57,7 @@ class TableTests(unittest.TestCase):
                     for one in dice.split(" + "):
                         if one not in text.replace(" d", "d"):
                             bad.append((name, p["cle"], one))
-                for m in (() if p.get("arme") else (p.get("vise") or ())[1:2]):
+                for m in (() if p.get("arme") or p.get("vecna") else (p.get("vise") or ())[1:2]):
                     if not re.search(r"\b{}(?:,?0+)? ?m".format(str(m).replace(".", "[,.]")), text):
                         bad.append((name, p["cle"], "portée", m))
         for d in (list(IE.AU_TOUCHER.items()), list(IE.AU_TOUCHER_2.items()), IE.AU_TOUCHER_3):
@@ -72,7 +72,7 @@ class TableTests(unittest.TestCase):
             eng = make("Magicien", 12)
             put(eng, name)
             got = {p.get("cle"): p for p in eng.magic_item_powers()}
-            self.assertEqual({p["cle"] for p in rows if not p.get("etat_max") or p["etat_max"] > 2} - set(got), set(), name)
+            self.assertEqual({p["cle"] for p in rows if not p.get("etat_max") or p["etat_max"] > 2} - set(got) - {p["cle"] for p in rows if p.get("vecna")}, set(), name)
             self.assertFalse(any(k.endswith(":effet") for k in (p["id"] for p in got.values())), name)
             for p in rows:
                 for fx in (p.get("effet"), p.get("exige")):
@@ -141,10 +141,10 @@ class UsageTests(unittest.TestCase):
         self.assertEqual(r["regle"]["js"]["dd"], 8 + eng.prof + eng.mod("Force"))
 
     def test_sort_mal_lu(self):
-        for name in IE.RETIRE:
+        for name, lost in IE.RETIRE.items():
             eng = make()
             put(eng, name)
-            self.assertFalse([p for p in eng.magic_item_powers() if p["sort"]], name)
+            self.assertFalse([p for p in eng.magic_item_powers() if p["sort"] in lost], name)
 
     def test_sorts_gardes(self):
         eng = make()
@@ -258,12 +258,74 @@ class BonusLusTests(unittest.TestCase):
             put(eng, name)
             self.assertEqual(eng.score(ab), before + delta, name)
         eng = make()
-        put(eng, "Oeil et Main de Vecna")
+        put(eng, "Main de Vecna")
         self.assertEqual(eng.score("Force"), 20)
         eng = make()
         eng.ch.bonus_divers = {"Sagesse": 11}
         put(eng, "Orbe du Voile")
         self.assertEqual(eng.score("Sagesse"), 22)
+
+    def test_main_et_oeil_de_vecna(self):
+        """Chacun ses 8 charges et ses sorts (DD 18) ; les deux ensemble : gelée, Souhait (30 jours), poison, 1d10 PV par tour."""
+        eng = make()
+        put(eng, "Main de Vecna")
+        sorts = lambda e: {p["sort"]: p["cout"] for p in e.magic_item_powers() if p["sort"]}
+        self.assertEqual(sorts(eng), {"Doigt de mort": 5, "Sommeil": 1, "Lenteur": 2, "Téléportation": 3})
+        self.assertFalse(any("gelée" in p["nom"] for p in eng.magic_item_powers()))
+        self.assertNotIn("empoisonne", eng.item_condition_immunities())
+        self.assertEqual(eng.vecna_turn_start(), [])
+        res = eng.use_item_power(next(p["id"] for p in eng.magic_item_powers() if p["sort"] == "Doigt de mort"))
+        self.assertIn("Suggestion", res["message"])
+        self.assertIn("charges : 3 / 8", res["message"])
+        put(eng, "Œil de Vecna")
+        self.assertEqual({k: v for k, v in sorts(eng).items() if k not in ("Doigt de mort", "Sommeil", "Lenteur", "Téléportation")},
+                         {"Clairvoyance": 2, "Couronne du dément": 1, "Désintégration": 4, "Domination de monstre": 5, "Mauvais œil": 4,
+                          "Souhait": 0})
+        res = eng.use_item_power(next(p["id"] for p in eng.magic_item_powers() if p["sort"] == "Désintégration"))
+        self.assertIn("charges : 4 / 8", res["message"])      # réserve à part de celle de la Main
+        self.assertIn("d100", res["message"])
+        self.assertIn("empoisonne", eng.item_condition_immunities())
+        self.assertIn("poison", [t for t, _ in eng.defenses()["immunites"]])
+        self.assertTrue(any("Vision véritable" in s for s in eng.passive_senses()))
+        wish = next(p["id"] for p in eng.magic_item_powers() if p["sort"] == "Souhait")
+        self.assertTrue(eng.use_item_power(wish)["ok"])
+        self.assertIn("30 jours", eng.use_item_power(wish)["message"])
+        for _ in range(30):
+            eng.recharge_magic_items()
+        self.assertTrue(eng.use_item_power(wish)["ok"])
+        eng.ch.pv_actuels = 1
+        eng.vecna_turn_start()
+        self.assertGreater(eng.ch.pv_actuels, 1)
+        eng.ch.pv_actuels = 0
+        self.assertEqual(eng.vecna_turn_start(), [])
+
+    def test_icone_du_sort_lance_par_l_objet(self):
+        from core.tile_icons import tile_icon
+        eng = make()
+        put(eng, "Main de Vecna")
+        got = {tile_icon(t)[:2] for t in eng.turn_actions() if t["id"].startswith("objet:")}
+        self.assertEqual(got, {("sort", s) for s in ("Doigt de mort", "Sommeil", "Lenteur", "Téléportation")})
+
+    def test_ancien_objet_double_de_vecna(self):
+        eng = make()
+        eng.ch.objets_magiques = [{"nom": "Oeil et Main de Vecna", "bonus": 0, "equipe": True, "harmonise": True, "charges_utilisees": 3}]
+        eng.normalize()
+        eng.normalize()
+        self.assertEqual([e["nom"] for e in eng.ch.objets_magiques], ["Main de Vecna", "Œil de Vecna"])
+        self.assertTrue(eng.vecna_pair())
+
+    def test_cout_et_niveau_des_sorts_d_objet(self):
+        def rows(name):
+            eng = make()
+            put(eng, name)
+            return {p["sort"]: (p["niveau"], p["cout"], bool(p["multi"])) for p in eng.magic_item_powers() if p["sort"]}
+        got = rows("Bâton du thaumaturge")
+        self.assertEqual((got["Boule de feu"], got["Lumière"][1], got["Verrou magique"][1]), ((7, 7, False), 0, 0))
+        self.assertEqual(rows("Bâton de surpuissance")["Éclair"], (5, 5, False))
+        got = rows("Orbe des dragons")
+        self.assertEqual((got["Soins"][:2], got["Détection de la magie"][1], "Suggestion" in got), ((5, 3), 0, False))
+        self.assertEqual(rows("Bâton de feu")["Mur de feu"], (4, 4, False))
+        self.assertEqual(rows("Baguette de boules de feu")["Boule de feu"], (3, 1, True))
 
     def test_objets_manies_comme_des_armes(self):
         from core.magic_gear import WIELDED

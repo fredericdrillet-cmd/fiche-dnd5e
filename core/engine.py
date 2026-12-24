@@ -361,6 +361,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if not item or not item["lien"]:
                 entry["harmonise"] = False
         self.purge_natural_attacks()                     # v41 : « Mains nues » n'est pas un objet d'inventaire
+        self.split_vecna()
         self.adopt_wielded()                             # v77 : bâtons magiques… maniés comme des armes
         self.sync_equipment_slots()                      # v31 : une case du mannequin par objet porté
         self.sync_magic_gear()                           # v45 : armes / armures magiques liées aux cases
@@ -2870,6 +2871,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             dice, flat = D.parse_damage(elements[0])
             entry["elements"] = flat + sum(s * sum(_random.randint(1, f) for _ in range(n)) for s, n, f in dice)
         self.ch.objets_magiques.append(entry)
+        self.split_vecna()
         return True
 
     @staticmethod

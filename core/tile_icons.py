@@ -124,6 +124,13 @@ def tile_icon(x: dict) -> tuple[str, str, str]:
         return "action", base, "attaque"
     if group == "generiques":
         return "icone", _find(name, COMMON) or "type_action", "commune"
+    if tid.startswith("objet:"):                       # v77 : sort lancé par un objet (icône du sort), pouvoirs de Vecna
+        if ":sort:" in tid:
+            return "sort", tid.split(":sort:", 1)[1], ""
+        own = {"souhait": ("sort", "Souhait", ""), "gelee": ("icone", "ecole_necromancie", "objet"),
+               "rayons": ("icone", "vision_noir", "objet")}.get(tid.rsplit(":", 1)[-1])
+        if own:
+            return own
     if group == "objets":
         return "icone", _find(name, ITEMS) or "objet", "objet"
     if tid.startswith("classe:manoeuvre"):              # manœuvres du Maître de guerre : une icône chacune
