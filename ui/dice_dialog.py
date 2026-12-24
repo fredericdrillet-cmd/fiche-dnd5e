@@ -478,7 +478,7 @@ class DiceRollDialog(QDialog):
             self.favor_btn.clicked.connect(lambda _=False: self._favor())
             modes.addWidget(self.favor_btn)
         self.class_btns = {}                              # v55 : relances de classe (Inflexible, Coup de chance…)
-        acts = eng.after_roll_actions(spec.kind, spec.mode) if eng is not None and hasattr(eng, "after_roll_actions") \
+        acts = eng.after_roll_actions(spec.kind, spec.mode, spec.title) if eng is not None and hasattr(eng, "after_roll_actions") \
             and spec.mode != "échec" else []
         for o in acts:
             b = QPushButton("{} {}".format(o["icone"], o["nom"]))
@@ -664,13 +664,16 @@ class DiceRollDialog(QDialog):
                 opt["bonus"]), 1, 1, opt["max"])
             if points is None:
                 return
-        use = self._eng.use_after_roll(opt["id"], self.spec.kind, self.spec.mode, points)
+        use = self._eng.use_after_roll(opt["id"], self.spec.kind, self.spec.mode, points, self.spec.title)
         if not use["ok"]:
             return
         for b in self.class_btns.values():
             b.setEnabled(False)
         if use["effet"] == "relance":
             self._reroll(self.spec.mode)
+            return
+        if use["effet"] == "relance_avantage":
+            self._reroll("avantage")
             return
         if use["effet"] == "sans_desavantage":
             self._reroll("")

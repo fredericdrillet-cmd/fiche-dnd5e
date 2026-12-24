@@ -24,6 +24,7 @@ from . import buff_spells as BS
 from . import dice as D
 from . import effects as FX
 from . import rules as R
+from .hit_riders import EXTRA, MANEUVERS_FX, MANEUVERS_NOT, RIDERS, SHOTS, HitRidersMixin
 from .rules import norm
 from .features_2024 import sub_norm_of
 
@@ -268,7 +269,8 @@ class CombatFlowMixin:
     # ------------------------------------------------------------------ Roublard
     def sneak_attack_dice(self) -> str:
         rogue = self.class_level("Roublard")
-        return "{}d6".format(max(1, math.ceil(rogue / 2))) if rogue else ""
+        weak = 3 if getattr(self, "weakness_seen", False) and rogue >= 17 and "enqueteur" in self._sub_of("Roublard") else 0
+        return "{}d6".format(max(1, math.ceil(rogue / 2)) + weak) if rogue else ""   # + Sens de la faiblesse (Enquêteur 17)
 
     def sneak_weapon(self) -> Optional[dict]:
         """Arme utilisable pour l'Attaque sournoise : finesse (main principale ou secondaire) ou arme à distance."""
@@ -515,7 +517,7 @@ class CombatFlowMixin:
                        "couleurs dansantes": "Non affectées : créatures inconscientes et créatures qui ne voient pas."}
 
 
-class OnHitMixin:
+class OnHitMixin(HitRidersMixin):
     """v52 — « Quand vous touchez » : bonus de dégâts à cocher avant de lancer les dégâts (rien n'est coché d'office :
     l'Attaque sournoise dépend de l'avantage ou d'un allié, le Châtiment se décide après avoir touché)."""
 
@@ -528,9 +530,9 @@ class OnHitMixin:
     _ACTIVATION_WORDS = ("designez", "pendant 1 minute", "jusqu'a la fin du tour", "votre prochaine attaque")
 
     def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None,
-                       crit: bool = False) -> list[dict]:
+                       crit: bool = False, psy: bool = False) -> list[dict]:
         """[{key, label, dice, cout, action, niveau}] proposés après un coup réussi (crit : effets d'un 20 naturel
-        de l'arme magique, cochés d'office — v53)."""
+        de l'arme magique, cochés d'office — v53 ; psy : lame psychique du roublard, sans emplacement d'arme — v70)."""
         out = [{"key": "rider:{}".format(i), "label": label, "dice": dice, "cout": "", "action": "", "niveau": 0}
                for i, (label, dice) in enumerate(riders or [])]
         if crit and slot is not None:
@@ -562,7 +564,7 @@ class OnHitMixin:
         props = self._props(slot) if slot else []
         acts = {a["id"]: a for a in self.class_actions()}
         sneak = acts.get("sournoise")
-        if sneak and not self.per_turn_used("sournoise") and slot and ("finesse" in props or w.get("type") == "distance"):
+        if sneak and not self.per_turn_used("sournoise") and (psy or slot and ("finesse" in props or w.get("type") == "distance")):
             out.append({"key": "sournoise", "label": "Attaque sournoise (une fois par tour : avantage, ou allié à "
                         "1,50 m de la cible)", "dice": self.sneak_attack_dice(), "cout": "1 fois par tour",
                         "action": "sournoise_hit", "niveau": 0})
@@ -579,6 +581,7 @@ class OnHitMixin:
                                 "dice": self.class_action_formula(a, lvl), "cout": "gratuit" if aid ==
                                 "chatiment_gratuit" else "emplacement de niveau {}".format(lvl),
                                 "action": aid, "niveau": lvl, "groupe": "chatiment"})
+        out += self.table_riders(slot, acts, psy)        # v70 : fioritures, tirs arcaniques, Lame de sang…
         out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
         # v60 : un même bonus n'est proposé qu'une fois (dégâts de l'arme et case dédiée), ni après avoir servi ce tour
         base = [norm(o["label"].split(" (")[0].split(" — ")[0]) for o in out]
@@ -589,7 +592,8 @@ class OnHitMixin:
         out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         for a in acts.values():
-            if not a.get("disponible") or not self.on_hit_rider(a):
+            if not a.get("disponible") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
+                    or not self.on_hit_rider(a):
                 continue
             desc = norm(a.get("description", ""))
             formula = str(a.get("formule") or "").strip()
@@ -665,12 +669,14 @@ class OnHitMixin:
         sup = next((t for t in self.resource_trackers() if t["key"] == "superiorite"), None)
         sup_left = sup is not None and (sup.get("total") or 0) - self.resource_used("superiorite") > 0
         for a in acts.values():                          # une action « manoeuvre:<nom> » par manœuvre choisie
-            if not a["id"].startswith("manoeuvre:") or not sup_left or not a.get("formule"):
+            if not a["id"].startswith("manoeuvre:") or not sup_left or not a.get("formule") or a["nom"] in MANEUVERS_NOT:
                 continue
             desc = norm(self.db.maneuvers.get(a["nom"], a.get("description", "")))
             if "aux degats" in desc and "subit" not in desc.split("aux degats")[0][-40:]:
                 out.append({"key": "man:" + a["nom"], "label": "Manœuvre : " + a["nom"], "dice": a["formule"],
-                            "cout": "1 dé de supériorité", "action": a["id"], "niveau": 0, "groupe": "manoeuvre"})
+                            "cout": "1 dé de supériorité", "action": a["id"], "niveau": 0, "groupe": "manoeuvre",
+                            **MANEUVERS_FX.get(a["nom"], {})})
+        out += self.maneuver_riders(acts)                # v70 : balayage, feinte préparée…
         tech = acts.get("manoeuvre_style")
         if tech and tech.get("disponible") and "aux degats" in norm(self.db.maneuvers.get(self.ch.technique_manoeuvre, "")):
             out.append({"key": "man_style", "label": "Manœuvre : " + self.ch.technique_manoeuvre, "dice": "1d6",
@@ -726,6 +732,8 @@ class OnHitMixin:
         case dans « L'attaque touche-t-elle ? » ; sa tuile ne fait que l'expliquer (rien n'est dépensé au clic)."""
         if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or a.get("attaque_arme"):
             return False
+        if a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible":   # v70
+            return True
         if a["id"] == "rune:rune-du-feu":                 # v58 : « entravée pendant 1 minute » n'est pas une activation
             return True
         desc = norm(a.get("description", ""))
@@ -754,12 +762,18 @@ class OnHitMixin:
 
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
-        out, smite_done, man_done, palm_done, bite_done = [], False, False, False, False
+        out, smite_done, man_done, palm_done, bite_done, groups = [], False, False, False, False, set()
+        less = sum(int(o.get("moins_sournoise") or 0) for o in options if o["key"] in chosen)
+        self.last_on_hit_fx = []                          # v70 : seconde cible, recul, soin, CA… (appliqués par le site)
         self.last_on_hit_temp = 0
         self.last_on_hit_saves = []                       # v54 : JS imposés par les effets choisis
         for o in options:
-            if o["key"] not in chosen:
+            if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
                 continue
+            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee"):   # v70 : une seule case du groupe
+                if o["groupe"] in groups:
+                    continue
+                groups.add(o["groupe"])
             if o.get("groupe") == "paume":                # v54 : un seul effet de Technique de la paume
                 if palm_done:
                     continue
@@ -778,6 +792,8 @@ class OnHitMixin:
                 if bite_done:
                     continue
                 bite_done = True
+            if o.get("feinte"):
+                self.etat.pop("feinte", None)
             if o.get("charge_objet") is not None and not self.spend_item_charge(o["charge_objet"], 10):
                 continue                                  # v53 : charge de l'objet (Fureur sanglante)
             if o.get("tour"):
@@ -792,25 +808,42 @@ class OnHitMixin:
             if not o.get("dice"):
                 if o.get("action") and o.get("sans_des"):     # v55 : effet au toucher sans dés (à terre, JS…)
                     res = self.use_class_action(o["action"], 0)
-                    if res.get("ok") and res.get("save"):
-                        self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" — ")[0]))
+                    if res.get("ok") and res.get("save") and not (o.get("seconde") or {}).get("seule"):
+                        self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" — ")[0],
+                                                           **({"echec": o["echec"]} if o.get("echec") else {})))
+                    if res.get("ok") and o.get("seconde"):
+                        o = dict(o, seconde=dict(o["seconde"], save=res.get("save")))
+                    if not res.get("ok"):
+                        continue
+                self._rider_fx(o)
                 continue                                  # sans dés : PV temporaires, Frappe étourdissante…
             if o["action"] == "sournoise_hit":
                 self.mark_per_turn("sournoise")
+                if less:                                  # v70 : Tir ciblé
+                    n = int(o["dice"].split("d")[0]) - less
+                    if n < 1:
+                        continue
+                    o = dict(o, dice="{}d6".format(n))
             elif o["action"]:
                 res = self.use_class_action(o["action"], o.get("niveau") or 0)
                 if not res.get("ok"):
                     continue
                 if res.get("save"):                       # v54 : manœuvre au toucher (Croc-en-jambe…)
-                    self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" (")[0]))
+                    self.last_on_hit_saves.append(dict(res["save"], source=o["label"].split(" (")[0].split(" — ")[0]))
                 if o.get("groupe") == "chatiment" and self.sheet_edition == 2024:
                     self.ch.tour_bonus = True                # Châtiment divin 2024 : action bonus
-            label = o["label"].split(" (")[0]
+            self._rider_fx(o)
+            label = o["label"].split(" (")[0].split(" — ")[0]
             kind = o.get("type") or D.damage_type_in(o["label"])    # v60 : chaque bonus garde son type de dégâts
             out.append((label if not kind or D.damage_type_in(label) else "{} ({})".format(label, kind), o["dice"]))
         if smite_done and SMITE_UNDEAD in chosen:          # v53 : +1d8 contre un fiélon ou un mort-vivant
             out.append(("Châtiment divin — fiélon ou mort-vivant", "1d8"))
         return out
+
+    def _rider_fx(self, o: dict) -> None:
+        fx = {k: o[k] for k in EXTRA if o.get(k)}
+        if fx:
+            self.last_on_hit_fx.append(dict(fx, nom=o["label"].replace("Manœuvre : ", "").split(" — ")[0], des=o.get("dice", "")))
 
 
 SMITE_UNDEAD = "chatiment:fielon_mort_vivant"            # case de la fenêtre « touche ? » (Châtiment divin)

@@ -939,6 +939,7 @@ class ExtrasMixin:
         self.ch.tour_attaques = 0
         self.ch.tour_deplacement = 0.0
         self.ch.tour_utilises = []                       # Attaque sournoise… : de nouveau disponibles
+        self.etat.pop("feinte", None)                    # v70 : Attaque avec feinte, « ce tour »
         ending = [k for k in self.ch.effets_actifs if norm(FX.EFFECTS.get(k, {}).get("duree", "")).startswith(
             ("jusqu'au debut de votre prochain tour", "jusqu'a la fin du tour"))]   # Bouclier, Esquiver, Foncer…
         for k in ending:

@@ -979,6 +979,10 @@ class ClassActionsMixin:
                 dmg.save = save
             return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": False,
                     "lancer_maintenant": False, "save": save}
+        if a["id"] == "manoeuvre:attaque-avec-feinte":   # v70 : avantage maintenant, le dé s'ajoute si l'attaque touche
+            self.etat["feinte"] = 1
+            self.add_effect("avantage_prochaine_attaque")
+            a = dict(a, jet="aucun")
         slot = None
         with self.batch():                               # v55 : lectures seules, après la dépense
             if a.get("mains_nues") and a.get("jet") == "attaque_mains_nues":

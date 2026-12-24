@@ -24,6 +24,7 @@ import re
 from functools import lru_cache
 from typing import Optional
 
+from . import dice as D
 from .paths import get_resource_path
 from .rules import norm
 
@@ -354,27 +355,46 @@ class NicheMixin:
         "cap:chance_ivrogne": {"jets": ("attaque", "test", "competence", "sauvegarde"), "effet": "sans_desavantage",
                                "icone": "🍺"},
         "cap:visee_concentree": {"jets": ("attaque",), "effet": "points", "bonus": 2, "max": 3, "icone": "🎯"},
+        # v70 : dé de la capacité ajouté au total (manœuvres sans attaque, Chance du ténébreux, dé psionique…)
+        "manoeuvre:attaque-precise": {"jets": ("attaque",), "effet": "de", "icone": "🎯"},
+        "manoeuvre:presence-imposante": {"jets": ("test", "competence"), "effet": "de", "icone": "👑",
+                                         "titre": ("intimidation", "representation", "persuasion")},
+        "manoeuvre:evaluation-tactique": {"jets": ("test", "competence"), "effet": "de", "icone": "🧭",
+                                          "titre": ("investigation", "histoire", "perspicacite")},
+        "manoeuvre:embuscade": {"jets": ("test", "competence", "initiative"), "effet": "de", "icone": "🌫",
+                                "titre": ("discretion", "initiative")},
+        "frappes_autoguidees": {"jets": ("attaque",), "effet": "de", "icone": "🧠", "titre": ("lame psychique", "lames psychiques")},
+        "savoir_faire": {"jets": ("test", "competence"), "effet": "de", "icone": "🧠"},
+        "cap:chance_tenebres": {"jets": ("test", "competence", "sauvegarde"), "effet": "de", "icone": "😈"},
+        "cap:capacite_inegalee": {"jets": ("test", "competence"), "effet": "de", "icone": "🎓"},
+        "cap:maitre_duelliste": {"jets": ("attaque",), "effet": "relance_avantage", "icone": "🤺"},
+        "cap:obstination_fanatique": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🙏"},
     }
     AFTER_ROLL_HELP = {
         "relance": "Relancez le d20 : le nouveau résultat s'impose.",
         "vingt": "Le d20 devient un 20 (une attaque ratée touche, un test raté réussit).",
         "sans_desavantage": "Annulez le désavantage : le jet est relancé normalement.",
         "points": "+{bonus} au jet par point dépensé ({max} au plus).",
+        "de": "Lancez {de} et ajoutez-le au total, après avoir vu le d20.",
+        "relance_avantage": "Attaque ratée : relancez le d20 avec l'avantage.",
     }
 
-    def after_roll_actions(self, kind: str, mode: str = "") -> list[dict]:
-        """Capacités de classe utilisables maintenant sur ce jet de d20 : [{id, nom, effet, aide, max, bonus}]."""
+    def after_roll_actions(self, kind: str, mode: str = "", title: str = "") -> list[dict]:
+        """Capacités de classe utilisables maintenant sur ce jet de d20 : [{id, nom, effet, aide, max, bonus}].
+        `title` : intitulé du jet (v70), pour celles d'une compétence ou d'une arme précise."""
+        low = norm(title)
         found = [aid for aid, spec in self.AFTER_ROLL.items() if kind in spec["jets"]
+                 and (not spec.get("titre") or any(x in low for x in spec["titre"]))
                  and (spec["effet"] != "sans_desavantage" or mode == "désavantage")]
         if found:                                        # seulement les capacités du personnage
             with self.batch():
-                mine = {a["id"] for a in self.class_actions()}
+                mine = {a["id"]: a for a in self.class_actions()}
             found = [aid for aid in found if aid in mine]
         if not found:
             return []
         out = []
         with self.batch():
-            tiles = {t["id"]: t for t in self.turn_actions() if t["id"].startswith("classe:cap:")}
+            tiles = {t["id"]: t for t in self.turn_actions() if t["id"].startswith("classe:")}
         for aid in found:
             t = tiles.get("classe:" + aid)
             if t is None or not t["disponible"]:
@@ -385,9 +405,12 @@ class NicheMixin:
                 n = self._after_roll_points(aid, spec["max"])
                 if n < 1:
                     continue
+            die = str(mine[aid].get("formule") or "") if spec["effet"] == "de" else ""
+            if spec["effet"] == "de" and not die:
+                continue
             out.append({"id": aid, "nom": t["nom"], "effet": spec["effet"], "icone": spec["icone"], "max": n,
-                        "bonus": spec.get("bonus", 0), "cout": t.get("cout", ""),
-                        "aide": self.AFTER_ROLL_HELP[spec["effet"]].format(bonus=spec.get("bonus", 0), max=n)
+                        "bonus": spec.get("bonus", 0), "cout": t.get("cout", ""), "de": die,
+                        "aide": self.AFTER_ROLL_HELP[spec["effet"]].format(bonus=spec.get("bonus", 0), max=n, de=die)
                         + (" Coût : {}.".format(t["cout"]) if t.get("cout") else "")})
         return out
 
@@ -404,9 +427,9 @@ class NicheMixin:
         each = int(cost.get("n") or 1)
         return max(0, min(most, (tr["total"] - self.resource_used(key)) // max(1, each)))
 
-    def use_after_roll(self, aid: str, kind: str, mode: str = "", points: int = 1) -> dict:
+    def use_after_roll(self, aid: str, kind: str, mode: str = "", points: int = 1, title: str = "", rng=None) -> dict:
         """Dépense la capacité (ressource et économie d'action) : {ok, effet, bonus, text}."""
-        opt = next((o for o in self.after_roll_actions(kind, mode) if o["id"] == aid), None)
+        opt = next((o for o in self.after_roll_actions(kind, mode, title) if o["id"] == aid), None)
         if opt is None:
             return {"ok": False, "effet": "", "bonus": 0, "text": ""}
         n = max(1, min(int(points or 1), opt["max"])) if opt["effet"] == "points" else 1
@@ -419,6 +442,11 @@ class NicheMixin:
         if kind_eco in ("Action", "Action bonus"):
             self.spend_economy(kind_eco)
         bonus = opt["bonus"] * n if opt["effet"] == "points" else 0
+        if opt["effet"] == "de":                          # v70 : dé de supériorité, d10 du fiélon, dé psionique…
+            groups, flat = D.parse_damage(opt["de"])
+            roll = (rng or random.Random()).randint
+            bonus = max(1, flat + sum(sg * sum(roll(1, f) for _ in range(k)) for sg, k, f in groups))
+            return {"ok": True, "effet": "de", "bonus": bonus, "text": "{} +{} ({})".format(opt["nom"], bonus, opt["de"])}
         text = "{}{}".format(opt["nom"], " +{} ({} point{})".format(bonus, n, "s" * (n > 1)) if bonus else "")
         return {"ok": True, "effet": opt["effet"], "bonus": bonus, "text": text}
 
@@ -502,6 +530,8 @@ class NicheMixin:
             out.append(("Présent élémentaire ({})".format(single), {"resistances": [single]}))
         if "sanctuaire_crepuscule" in active and self.twilight_level() >= 17:
             out.append(("Linceul crépusculaire", {"ca": 2, "js": {"Dextérité": [2]}}))
+        if self.flourish_ac():                            # v70 : Fioriture défensive
+            out.append(("Fioriture défensive", {"ca": self.flourish_ac()}))
         if self.phantom_level() >= 9 and self.soul_trinkets() > 0:
             out.append(("Babiole d'âme", {"js": {"Constitution": ["avantage"], "mort": ["avantage"]}}))
         if "visage_astral" in active:

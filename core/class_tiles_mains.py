@@ -49,6 +49,8 @@ EFFECTS = [
      "difficile ; 5 dégâts de force si vous finissez votre tour dans un objet).",
      {"resistances": ["acide", "contondant", "feu", "foudre", "froid", "nécrotique", "perforant", "poison",
                       "psychique", "tonnerre", "tranchant"]}),
+    ("fioriture_defensive", "Fioriture défensive", "🗡", "Bonus", "Collège des Épées",
+     "Jusqu'au début de votre prochain tour", "Le dé d'inspiration lancé s'ajoute à votre CA.", {}),
     ("transe_ordre", "Transe d'ordre", "⚙️", "Bonus", "Âme mécanique", "1 minute",
      "Les attaques contre vous ne peuvent pas avoir l'avantage ; un 9 ou moins au d20 de vos jets d'attaque, "
      "tests et JS compte comme un 10.", {}),
@@ -305,7 +307,8 @@ EFFECT_FORMULES = {
     "corps_vide": "fantome+etoile", "avatar_tempete": "nuage+eclair", "aspect_ver": "dragon+bouclier",
     "lame_affutee": "epee+eclat", "linceul_ombre": "fantome+lune",
     "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
-    "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "transe_ordre": "cerveau+cycle",
+    "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
+    "transe_ordre": "cerveau+cycle",
     "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
     "couronne_lumiere": "couronne+soleil",
 }
