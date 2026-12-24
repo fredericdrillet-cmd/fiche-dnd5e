@@ -86,6 +86,10 @@ SPELLS += [
      "Vous êtes invisible et un double de vous apparaît à votre place. L'invisibilité prend fin si vous attaquez ou lancez "
      "un sort ; le double, lui, reste jusqu'à la fin du sort.",
      {"attaque": ADV, "notes": ["Invisible : attaques contre vous avec désavantage"]}, None),
+    ("voir_invisible", "Voir l'invisible", "👁️", "Voir l'invisible", 2, "1 heure", False,
+     "Vous voyez les créatures et les objets invisibles comme s'ils étaient visibles, et vous voyez dans le plan Éthéré : "
+     "l'invisibilité ne gêne plus vos attaques et n'aide plus celles qui vous visent.",
+     {"notes": ["Voit les créatures invisibles"]}, None),
 ]
 for _s in SKILLS:
     SPELLS.append((skill_key(_s), "Compétence améliorée ({})".format(_s), "🎓", "Amélioration de compétences", 5, "1 heure",

@@ -139,6 +139,10 @@ class ForceDesSortsTests(unittest.TestCase):
         self.assertTrue(e.save_mods("Dextérité")["desavantage"])
         self.assertEqual(e.buff_options("Danse irrésistible d'Otto"), [])
 
+    def test_voir_invisible(self):
+        self.assertIn("Voir l'invisible", FX.EFFECTS["voir_invisible"]["source"])
+        self.assertFalse(hero("voir_invisible").attack_mods()["avantage"])
+
     def test_dessins(self):
         for k in [s[0] for s in BS.SPELLS] + ["danse_irresistible", "discours_motivant"]:
             self.assertTrue(effect_body(k, FX.EFFECTS[k]["nom"]), k)
