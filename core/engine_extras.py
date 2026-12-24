@@ -1712,6 +1712,13 @@ class ExtrasMixin:
         """Aucun sort possible : forme sauvage (avant Sorts bestiaux, niveau 18) ou armure / bouclier non maîtrisé."""
         return self.spell_block_reason() is not None
 
+    def beast_multiattack(self) -> int:
+        """Nombre d'attaques de l'action « Attaques multiples » de la bête active (scorpion géant : 3) ; 1 sans elle."""
+        beast = self.wild_form()
+        if beast is None or not any(norm(a).startswith("attaques multiples") for a in beast.get("actions", [])):
+            return 1
+        return 3 if norm(beast["nom"]) == "scorpion geant" else 2
+
     def beast_attacks(self) -> list[dict]:
         """
         Attaques de la bête : [{nom, attaque, carac, mod, maitrise, portee, degats, type, estime}] calculées avec

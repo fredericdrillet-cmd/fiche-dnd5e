@@ -218,6 +218,8 @@ class TurnMixin:
             best = 2
         if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)
             best = max(best, 3)
+        elif self.ch.forme_active:                        # v64 : « Attaques multiples » du profil de la bête
+            best = max(best, self.beast_multiattack())
         if "cap:frappe_eclair_samourai" in (self.ch.tour_utilises or []):   # Frappe éclair : une attaque de plus
             best += 1
         if "conquerant_invincible" in self.ch.effets_actifs:   # v55 : Conquérant invincible
@@ -777,6 +779,33 @@ class TurnMixin:
                 return slot
         return self.unarmed_slot()
 
+    def opportunity_beast(self) -> Optional[int]:
+        """v64 : rang de l'attaque d'opportunité sous une forme de bête (celle qui frappe le plus fort au contact)."""
+        rows = [(i, a) for i, a in enumerate(self.beast_attacks()) if "/" not in a["portee"]]
+
+        def mean(f: str) -> float:
+            dice = re.findall(r"(\d+)d(\d+)", f)
+            flat = re.sub(r"\d+d\d+", "", f)
+            return sum(int(n) * (int(k) + 1) / 2 for n, k in dice) + sum(int(x) for x in re.findall(r"[+-]?\d+", flat))
+        return max(rows, key=lambda r: mean(r[1]["degats"]))[0] if rows else None
+
+    def _beast_hit(self, index: int) -> dict:
+        """Jet d'attaque et dégâts de l'attaque `index` de la forme active."""
+        a = self.beast_attacks()[index]
+        dmg = a["degats"]
+        rage = self.rage_damage_bonus() if ("rage" in self.active_effect_keys() and a.get("carac") == "FOR"
+                                           and "distance" not in norm(a.get("portee", ""))) else 0
+        if rage:                                         # v53 : rage en forme sauvage (attaques de Force)
+            dmg = R.add_flat(dmg, rage) if "d" in dmg else str(int(dmg) + rage)
+        dtype, parts = a["type"], []
+        extra = re.fullmatch(r"(\S+)\s*\+\s*(\d+d\d+)\s+(\S+)", a["type"] or "")
+        if extra:                                        # v54 : « 2d10+8 perforants + 2d6 feu » (morsure de dragon)
+            dtype, parts = extra.group(1), [(dmg, extra.group(1)), (extra.group(2), extra.group(3))]
+            dmg = "{}+{}".format(dmg, extra.group(2))
+        return {"attaque": self.beast_attack_spec(a),
+                "degats": D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
+                                       (" (rage +{})".format(rage) if rage else ""), dmg, dtype, parts=parts)}
+
     SURGE_PENDING = "sursaut:action"                     # v55 : action supplémentaire du Sursaut d'activité
 
     def use_turn_action(self, tile_id: str, count: int = 0, acts: Optional[list] = None) -> dict:
@@ -948,20 +977,9 @@ class TurnMixin:
                 return res
             self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
-            dmg = a["degats"]
-            rage = self.rage_damage_bonus() if ("rage" in self.active_effect_keys() and a.get("carac") == "FOR"
-                                               and "distance" not in norm(a.get("portee", ""))) else 0
-            if rage:                                     # v53 : rage en forme sauvage (attaques de Force)
-                dmg = R.add_flat(dmg, rage) if "d" in dmg else str(int(dmg) + rage)
-            dtype, parts = a["type"], []
-            extra = re.fullmatch(r"(\S+)\s*\+\s*(\d+d\d+)\s+(\S+)", a["type"] or "")
-            if extra:                                    # v54 : « 2d10+8 perforants + 2d6 feu » (morsure de dragon)
-                dtype, parts = extra.group(1), [(dmg, extra.group(1)), (extra.group(2), extra.group(3))]
-                dmg = "{}+{}".format(dmg, extra.group(2))
-            res.update(ok=True, attaque=self.beast_attack_spec(a),
-                       degats=D.DamageSpec("{} — {}".format(self.ch.forme_active, a["nom"]) +
-                                           (" (rage +{})".format(rage) if rage else ""), dmg, dtype, parts=parts),
-                       message="{} : attaque.".format(t["nom"]))
+            res.update(self._beast_hit(ref["bete"]), ok=True, bete=ref["bete"], message="{} : attaque{}.".format(
+                t["nom"], " {} / {}".format(self.ch.tour_attaques, self.attacks_per_action())
+                if self.attacks_per_action() > 1 else ""))
         elif tile_id.startswith("monture:"):              # v54 : descendre de selle
             res.update(ok=True, message=self.mount_toggle(ref["monture"]))
         elif tile_id.startswith("compagnon:"):            # v52 : attaque du compagnon sur votre ordre
@@ -1048,7 +1066,13 @@ class TurnMixin:
         elif tile_id.startswith("reaction:"):
             self.ch.reaction_utilisee = ref["reaction"]
             res.update(ok=True, message="{} : réaction du round utilisée.".format(t["nom"].lstrip("★ ")))
-            if ref["reaction"] == "opportunite":           # v55 : attaque de base au corps à corps
+            beast = self.opportunity_beast() if ref["reaction"] == "opportunite" else None
+            if beast is not None:                          # v64 : sous une forme, l'attaque de la bête, jamais l'arme
+                res["bete"], hit = beast, self._beast_hit(beast)
+                hit["attaque"].title = "Attaque d'opportunité — " + hit["attaque"].title
+                res.update(hit, message="Attaque d'opportunité ({}) : réaction du round utilisée.".format(
+                    self.beast_attacks()[beast]["nom"]))
+            elif ref["reaction"] == "opportunite":         # v55 : attaque de base au corps à corps
                 slot = self.opportunity_slot()
                 with self.batch():                       # lecture seule, après la dépense
                     res["slot"] = slot
