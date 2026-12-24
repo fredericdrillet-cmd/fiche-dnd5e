@@ -141,13 +141,17 @@ def _match_names(pool: list[str], prec: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-TEXT_BONUS = re.compile(r"\+(\d) (?:aux|a vos) jets d'attaque et (?:aux jets )?de degats")
+TEXT_BONUS = re.compile(r"\+(\d) (?:(?:aux|a vos) jets d['\u2019]attaque et (?:aux jets )?de degats|"
+                        r"a l['\u2019]attaque et aux (?:jets de )?degats)")
+NAMED_BONUS = {"marque-page": 3, "perceur": 1}           # « cette dague +3 », « une épée courte +1 »
 
 
 def text_weapon_bonus(item: dict) -> int:
     """v53 — bonus +N d'une arme nommée, lu dans son texte (« vous gagnez un bonus de +3 aux jets d'attaque et de
     dégâts effectués avec cette arme magique ») ; 0 s'il est sous condition (« tant que la tête radiante est
     active, … ») ou s'il n'y en a pas."""
+    if norm((item or {}).get("nom", "")) in NAMED_BONUS:
+        return NAMED_BONUS[norm(item["nom"])]
     for sentence in re.split(r"(?<=[.!?])\s+|\n", norm((item or {}).get("description", "") or "")):
         m = TEXT_BONUS.search(sentence)
         if m and not re.search(r"\b(?:tant que (?:la|le|l')|lorsque|quand|si |contre)\b", sentence[:m.start()]):
@@ -158,6 +162,12 @@ def text_weapon_bonus(item: dict) -> int:
 
 # v54 : dégâts supplémentaires mal lus dans le texte de l'objet -> décrits à la main (une case à cocher chacun)
 RIDER_OVERRIDES = {
+    "Tueuse de dragons": [{"des": "3d6", "type": "", "condition": "cible", "note": "contre un dragon"}],
+    "Tueuse de cadavres": [{"des": "1d8", "type": "", "condition": "cible", "note": "contre un mort-vivant"}],
+    "Arme axiomatique": [{"des": "1d6", "type": "", "condition": "cible", "note": "contre une créature d'alignement chaotique"}],
+    "Marteau de lancer nain": [{"des": "1d8", "type": "contondants", "condition": "cible", "note": "arme lancée — cible qui n'est pas un géant"},
+                               {"des": "2d8", "type": "contondants", "condition": "cible",
+                                "note": "arme lancée contre un géant — à la place du 1d8"}],
     "Déluge": [{"des": "1d8", "type": "contondants", "condition": "cible",
                 "note": "arme lancée — cible qui n'est pas un géant"},
                {"des": "2d8", "type": "contondants", "condition": "cible",
@@ -242,7 +252,7 @@ class MagicGearMixin:
         if entry.get("base"):
             item = self.entry_item(entry) or {"nom": name}
             return self._gear_display(name, entry["base"], self.magic_gear_tier(item, entry)) + (
-                " · " + state if state else "")
+                " · " + state if state else "") + (" · " + entry["resistance_choisie"] if entry.get("resistance_choisie") else "")
         name = name.replace("+1, +2 ou +3", "+{}".format(entry["bonus"])) if entry.get("bonus") else name
         detail = entry.get("resistance_choisie") or entry.get("palier") or entry.get("sort_tatouage") or state
         return name + (" ({})".format(detail) if detail else "")
@@ -410,6 +420,13 @@ class MagicGearMixin:
         if item.get("lien") and not entry.get("harmonise"):
             return always, conditional                    # pas harmonisée : aucun pouvoir
         name = self.magic_display_name(entry)
+        from .item_passives import BREATH_ARMS, is_breath_arm
+        if is_breath_arm(item):                           # v77 : souffle du dragon choisi à l'ajout, dés selon l'état
+            steps = BREATH_ARMS[norm(item["nom"]).replace("\u2019", "'")]
+            dice, kind = steps[min(max(self.evolution_index(entry), 0), len(steps) - 1)], entry.get("resistance_choisie") or ""
+            if dice:
+                always.append(("{} : +{} {}".format(name, dice, kind or "(type du souffle)"), dice, kind))
+            return always, conditional
         extra = item.get("degats_sup") or RIDER_OVERRIDES.get(item.get("nom", ""))   # v54 : textes à corriger
         for d in extra or []:
             dice, dtype = str(d.get("des", "")).strip(), str(d.get("type", "")).strip()

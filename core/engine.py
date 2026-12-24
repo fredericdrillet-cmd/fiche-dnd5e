@@ -850,6 +850,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         total = raw + ch.bonus_divers.get(ab, 0)
         fx_bonus, fx_floor, fx_src = self.ability_effects(ab)      # potions de force de géant, sorts...
         effective = max(min(total + fx_bonus, max(cap, total)), fx_floor)
+        hammer = self.thunder_hammer() if ab == "Force" else ""   # v77 : +4, au-delà de 20 mais pas de 30
+        if hammer and effective < 30:
+            effective, fx_src = min(30, effective + 4), list(fx_src) + [hammer]
         return {"base": base, "race": race, "asi": asi, "divers": ch.bonus_divers.get(ab, 0),
                 "total": effective, "champion": champion, "sans_effets": total,
                 "effets": effective - total, "effets_sources": fx_src}

@@ -260,6 +260,9 @@ EFFETS: dict[str, list[dict]] = {
     "Cimeterre de rapidité": [_p("rapide", "Attaque rapide", B, "Une attaque de plus avec ce cimeterre, à chacun de vos tours.", arme=True,
                                  vise=("attaque", 1.5))],
     "Voleuse des neuf vies": [],
+    "Arme de courroux du dragon": [_p("cone" + str(m), "Libérer le souffle", A, "Cône de {} m d'énergie du souffle du dragon.".format(m), aube=1, etat=e,
+                                      etat_max=x, js=("Dextérité", dc, "moitie"), degats=(d, "souffle"), vise=("cone", m))
+                                   for m, e, x, dc, d in ((9, 2, 2, 16, "8d6"), (18, 3, 3, 18, "12d6"))],
     "Marteau de tonnerre": [_p("lancer", "Lancer le marteau", A, "Attaque à distance avec le marteau (portée 6 m, 18 m avec un désavantage).", cout=1, arme=True,
                                lancer=True, vise=("attaque", 18),
            reste="Au-delà de 6 m, l'attaque a un désavantage. Si elle touche : tuile « Coup de tonnerre » sur la cible."),
@@ -344,9 +347,13 @@ AU_TOUCHER_3: list[tuple[str, dict]] = [
                              "echec": "Meurt", "chute": {"types": ["geant"]}}),
     ("Fendeur d'orcs", {"avec": "arme", "crit": True, "coche": True, "nom": "contre un orc", "js": ("Constitution", 17), "echec": "Tombe à 0 PV",
                         "chute": {"types": ["orc"]}}),
+    ("Arme de courroux du dragon", {"avec": "arme", "crit": True, "coche": True, "nom": "20 naturel : 5 dégâts autour de la cible",
+                                    "consigne": "Chaque créature de votre choix à 1,50 m ou moins de la cible subit 5 dégâts du type du souffle : le MJ les "
+                                                "retire sur leurs jetons."}),
     ("Mortier et Pilon de Baba Yaga", {"avec": "baton", "nom": "force du pilon", "des": "1d8", "type": "force", "charges": 1, "max": 3}),
     ("Gantelets de pugilat draconique", {"avec": "mains", "nom": "force", "des": "1d6", "type": "force", "coche": True}),
-]
+] + [("Fléau de Tiamat", {"avec": "arme", "nom": "souffle", "des": "5d4", "type": t, "groupe": "objet_charges"})
+     for t in ELEMENTS]
 _HIT = [(norm(k), k, v) for d in (AU_TOUCHER, AU_TOUCHER_2) for k, v in d.items()] + [(norm(k), k, v) for k, v in AU_TOUCHER_3]
 
 _ETATS = {
@@ -408,7 +415,7 @@ class ItemEffectsMixin:
             return None
         key, stage, out = e.get("uid") or "i{}".format(i), self.evolution_index(e), []
         for p in rows:
-            if p.get("etat") and stage < p["etat"] or p.get("arme") and self.held_item_slot(e) is None:
+            if p.get("etat") and stage < p["etat"] or p.get("etat_max") and stage > p["etat_max"] or p.get("arme") and self.held_item_slot(e) is None:
                 continue
             row = {"id": "objet:{}:{}".format(key, p["cle"]), "entree": i, "objet": label, "nom": "{} — {}".format(p["nom"], label),
                    "type": p["type"], "sort": "", "niveau": 0, "charges": charges if p["cout"] else 0, "cout": p["cout"],
@@ -424,7 +431,7 @@ class ItemEffectsMixin:
                 rule.update(arme=e.get("uid"), lancer=bool(p.get("lancer")))
             text = p["texte"]
             if p.get("degats"):
-                kind = p["degats"][1]
+                kind = p["degats"][1] if p["degats"][1] != "souffle" else e.get("resistance_choisie") or "force"
                 rule.update(degats=_at(p["degats"][0], stage), type_degats="" if isinstance(kind, tuple) else kind,
                             choix=list(kind) if isinstance(kind, tuple) else [])
             if p.get("attaque"):
@@ -462,6 +469,8 @@ class ItemEffectsMixin:
             return "Déjà utilisé : revient au repos long (à l'aube)."
         if p.get("exige") and p["exige"] not in self.ch.effets_actifs:
             return "Activez d'abord : {}.".format(FX.EFFECTS[p["exige"]]["nom"])
+        if norm(entry.get("nom", "")).startswith("marteau de tonnerre") and not self.thunder_hammer():
+            return "Portez aussi un ceinturon de force de géant et les gantelets de puissance d'ogre."
         if p.get("rend") == "pacte" and (not self.pact()[0] or self.ch.pacte_utilises < 1):
             return "Aucun emplacement de pacte à récupérer."
         if p.get("rend") == "inspiration" and self.resource_used("inspiration") < 1:
@@ -475,6 +484,13 @@ class ItemEffectsMixin:
             return " Un emplacement de pacte récupéré."
         self.set_resource_used("inspiration", max(0, self.resource_used("inspiration") - 1))
         return " Une Inspiration bardique récupérée."
+
+    def thunder_hammer(self) -> str:
+        """Fléau des géants (Marteau de tonnerre) : +4 en Force, tant qu'on porte aussi un ceinturon de force de géant et les gantelets
+        de puissance d'ogre ; sans eux, le marteau n'a que son +1."""
+        worn = [norm(e.get("nom", "")) for e in self.ch.objets_magiques if e.get("equipe") and not e.get("detruit")]
+        parts = ("marteau de tonnerre", "ceinturon de force de", "gantelets de puissance d'ogre")
+        return "Marteau de tonnerre : Force +4" if all(any(w.startswith(p) for w in worn) for p in parts) else ""
 
     def held_item_slot(self, entry: dict) -> Optional[dict]:
         """Case d'arme qui tient cet objet."""
@@ -520,7 +536,8 @@ class ItemEffectsMixin:
             for n, (known, _k, o) in enumerate(_HIT):
                 if known != name or (o["avec"] == "arme" and e is not held) or \
                         (o["avec"] == "baton" and not staff and e is not held) or (o["avec"] == "mains" and slot.get("nom") != "Mains nues") or \
-                        o.get("crit") and not crit or o.get("etat") and self.evolution_index(e) < o["etat"]:
+                        o.get("crit") and not crit or o.get("etat") and self.evolution_index(e) < o["etat"] or \
+                        name == "marteau de tonnerre" and not self.thunder_hammer():
                     continue
                 total = item_total(item) if o.get("charges") else 0
                 left = self.item_charges_left(e, total)

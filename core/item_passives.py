@@ -78,6 +78,20 @@ def needs_resistance_choice(item: dict) -> bool:
     return bool(CHOSEN_TYPE.search((item or {}).get("description", "") or ""))
 
 
+BREATH_ARMS = {"arme de courroux du dragon": ("", "1d6", "2d6", "3d6"), "arc de l'essor draconique": ("1d6",)}   # dés par état
+
+
+def is_breath_arm(item: dict) -> bool:
+    return norm((item or {}).get("nom", "")).replace("\u2019", "'") in BREATH_ARMS
+
+
+def type_question(item: dict) -> str:
+    """Question posée à l'ajout d'un objet dont un type de dégâts dépend du MJ (`resistance_choisie`), « » sinon."""
+    if is_breath_arm(item):
+        return "Type de dégâts du souffle du dragon qui imprègne l'arme (choisi par le MD ou tiré au hasard) ?"
+    return "Résistance à quel type de dégâts (choisi par le MD ou tiré au hasard) ?" if needs_resistance_choice(item) else ""
+
+
 _PASSIVES: dict[tuple, dict] = {}                        # analyses de textes d'objets (item_passive_mech)
 
 
@@ -131,6 +145,10 @@ class ItemPassivesMixin:
                 if conditional_block and (n.lstrip().startswith("•") or n.startswith("de plus")):
                     continue
                 conditional_block = False
+                one = re.search(r"\bvous (?:avez|beneficiez d'|gagnez|obtenez) ?un bonus de \+(\d) aux jets de sauvegarde (?:de |d')"
+                                r"(force|dexterite|constitution|intelligence|sagesse|charisme)", n.replace("\u2019", "'"))
+                if one and not item.get("js"):           # Chronolomètre, Roue des étoiles… : une seule sauvegarde
+                    m.setdefault("js", {}).setdefault(_ABILITY[one.group(2)], []).append(int(one.group(1)))
                 if any(w in n for w in ACTIVE_WORDS) or not re.search(r"\bvous\b", n) or "ignore" in n:
                     continue
                 for mt in re.finditer(r"resistan\w* aux degats (.{0,100}?)(?:tant que|lorsque|quand|\.|$)", n):

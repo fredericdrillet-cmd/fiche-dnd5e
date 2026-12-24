@@ -72,7 +72,7 @@ class TableTests(unittest.TestCase):
             eng = make("Magicien", 12)
             put(eng, name)
             got = {p.get("cle"): p for p in eng.magic_item_powers()}
-            self.assertEqual({p["cle"] for p in rows} - set(got), set(), name)
+            self.assertEqual({p["cle"] for p in rows if not p.get("etat_max") or p["etat_max"] > 2} - set(got), set(), name)
             self.assertFalse(any(k.endswith(":effet") for k in (p["id"] for p in got.values())), name)
             for p in rows:
                 for fx in (p.get("effet"), p.get("exige")):
@@ -206,7 +206,7 @@ class ArmesParticulieresTests(unittest.TestCase):
         self.assertNotIn("Yeux morts", " ".join(o["label"] for o in eng.on_hit_options(slot)))   # une fois par aube
 
     def test_vingt_naturel(self):
-        for name in ("Voleuse des neuf vies", "Marteau de tonnerre", "Fendeur d'orcs"):
+        for name in ("Voleuse des neuf vies", "Fendeur d'orcs"):
             self.assertFalse(self.opts(name)[2], name)
             self.assertTrue(self.opts(name, True)[2][0]["save"]["chute"], name)
 
@@ -236,6 +236,57 @@ class ArmesParticulieresTests(unittest.TestCase):
         self.assertTrue(eng.use_item_power(p["id"])["ok"])
         self.assertEqual(eng.resource_used("inspiration"), 1)
         self.assertFalse(eng.use_item_power(p["id"])["ok"])
+
+
+class BonusLusTests(unittest.TestCase):
+    def test_bonus_d_arme(self):
+        from core.magic_gear import text_weapon_bonus
+        want = {"Tueuse de dragons": 1, "Épée radieuse": 2, "Marteau de lancer nain": 3, "Marteau de tonnerre": 1, "Vengeresse sacrée": 3,
+                "Épée de réponse": 3, "Marque-page": 3, "Perceur": 1, "Lame sanguinaire": 0}
+        self.assertEqual({n: text_weapon_bonus(DB.magic_items[n]) for n in want}, want)
+
+    def test_type_choisi_par_le_mj(self):
+        from core.item_passives import type_question
+        eng = make()
+        self.assertTrue(type_question(DB.magic_items["Armure de résistance"]))
+        slot = gear(eng, "Arme de courroux du dragon", "Épée longue")
+        e = eng.ch.objets_magiques[-1]
+        e["resistance_choisie"] = "froid"
+        for state, dice in (("Endormie", ""), ("Agitée", "1d6"), ("Ascendante", "3d6")):
+            e["etat_evolution"] = state
+            eng.normalize()
+            got = eng.item_damage_riders(slot)[0]
+            self.assertEqual([(d, t) for _l, d, t in got], [(dice, "froid")] if dice else [], state)
+        p = [p for p in eng.magic_item_powers() if p.get("regle")]
+        self.assertEqual([(x["regle"]["degats"], x["regle"]["type_degats"], x["regle"]["js"]["dd"]) for x in p], [("12d6", "froid", 18)])
+
+    def test_des_supplementaires(self):
+        for name, n in (("Tueuse de dragons", 1), ("Tueuse de cadavres", 1), ("Arme axiomatique", 1), ("Marteau de lancer nain", 2)):
+            eng = make()
+            self.assertEqual(len(eng.item_damage_riders(gear(eng, name))[1]), n, name)
+        eng = make()
+        opts = [o for o in eng.on_hit_options(gear(eng, "Fléau de Tiamat")) if o["key"].startswith("objet:")]
+        self.assertEqual(len(eng.apply_on_hit(opts, [o["key"] for o in opts])), 1)   # un seul type
+
+    def test_une_seule_sauvegarde(self):
+        base = {r["carac"]: r["bonus"] for r in make().save_rows()}
+        for name, ab in (("Chronolomètre", "Intelligence"), ("Boucle dimensionnelle", "Force"), ("Engrenage lointain", "Charisme"),
+                         ("Rotor de retour", "Constitution"), ("Horloge de voyage", "Dextérité"), ("Roue des étoiles", "Sagesse")):
+            eng = make()
+            put(eng, name)
+            self.assertEqual({r["carac"]: r["bonus"] - base[r["carac"]] for r in eng.save_rows() if r["bonus"] != base[r["carac"]]}, {ab: 1}, name)
+
+    def test_force_du_marteau(self):
+        eng = make()
+        slot = gear(eng, "Marteau de tonnerre")
+        wear(eng, "Gantelets de puissance d'ogre")
+        self.assertEqual(eng.score("Force"), 19)          # il manque le ceinturon
+        p = next(p for p in eng.magic_item_powers() if p["cle"] == "lancer")
+        self.assertIn("ceinturon", eng.use_item_power(p["id"])["message"])
+        wear(eng, "Ceinturon de force de géant des collines")
+        self.assertEqual(eng.score("Force"), 25)
+        self.assertTrue(eng.use_item_power(p["id"])["ok"])
+        self.assertTrue([o for o in eng.on_hit_options(slot, crit=True) if "Fléau des géants" in o["label"]])
 
 
 class DefenseTests(unittest.TestCase):

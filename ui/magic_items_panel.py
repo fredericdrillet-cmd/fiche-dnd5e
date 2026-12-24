@@ -324,6 +324,16 @@ def add_scroll(win, engine, level: int) -> str:
     return engine.create_spell_scroll(spell) if spell else ""
 
 
+def ask_damage_type(win, engine, item: dict) -> None:
+    """v52 / v77 : type de dégâts choisi par le MD (résistance, souffle du dragon) pour l'objet qui vient d'être ajouté."""
+    from core.item_passives import DAMAGE_TYPES, type_question
+    if type_question(item) and engine.ch.objets_magiques:
+        from .dialogs import ask_choice
+        picked = ask_choice(win, item["nom"], type_question(item), [t.capitalize() for t in DAMAGE_TYPES])
+        if picked:
+            engine.ch.objets_magiques[-1]["resistance_choisie"] = picked.lower()
+
+
 def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
     """Ajoute un objet du catalogue ; une arme / armure / un bouclier magique demande d'abord son objet de base.
     Renvoie le nom affiché (« » si annulé)."""
@@ -334,17 +344,12 @@ def add_catalog_item(win, engine, item: dict, bonus: int = 0) -> str:
         base = ask_gear_base(win, engine, item)
         label = engine.add_magic_gear(item["nom"], base, bonus) if base else ""
         if label:
+            ask_damage_type(win, engine, item)            # Armure de résistance, armes de souffle
             ask_evolution(win, engine)
         return label
     if not engine.add_magic_item(item["nom"], bonus):
         return ""
-    from core.item_passives import needs_resistance_choice, DAMAGE_TYPES
-    if needs_resistance_choice(item) and engine.ch.objets_magiques:   # v52 : type choisi par le MD
-        from .dialogs import ask_choice
-        picked = ask_choice(win, item["nom"], "Résistance à quel type de dégâts (choisi par le MD ou tiré au "
-                            "hasard) ?", [t.capitalize() for t in DAMAGE_TYPES])
-        if picked:
-            engine.ch.objets_magiques[-1]["resistance_choisie"] = picked.lower()
+    ask_damage_type(win, engine, item)
     kind = engine.tattoo_choice(item["nom"]) or ("palier" if engine.rarity_choice_needed(item) else "")   # v53
     if kind and engine.ch.objets_magiques:
         from .dialogs import ask_choice
