@@ -369,6 +369,8 @@ class NicheMixin:
         "cap:capacite_inegalee": {"jets": ("test", "competence"), "effet": "de", "icone": "🎓"},
         "cap:maitre_duelliste": {"jets": ("attaque",), "effet": "relance_avantage", "icone": "🤺"},
         "cap:obstination_fanatique": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🙏"},
+        "meta:sort_guide": {"jets": ("sort",), "effet": "relance", "icone": "🔮"},       # v78 : attaque de sort ratée
+        "meta:sort_chercheur": {"jets": ("sort",), "effet": "relance", "icone": "🔮"},
         "conduit:frappe-guidee": {"jets": ("attaque",), "effet": "de", "de": "10", "icone": "🔆",   # v71 : +10, sans dé
                                   "aide": "+10 à ce jet d'attaque, après avoir vu le d20."},
     }

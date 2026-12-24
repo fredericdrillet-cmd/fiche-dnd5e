@@ -113,6 +113,8 @@ class InvocationsMixin:
 
     def concentration_advantage(self) -> list[str]:
         out = ["Esprit occulte"] if "concentration_avantage" in self.invocation_effects() else []
+        if self.ch.concentration and (self.ch.etat_classe or {}).get("conc_etendue") == self.ch.concentration:
+            out.append("Sort étendu")                    # v78 : métamagie 2024
         return out + self.feat_flag("concentration")      # v52 : don Mage de guerre
 
     # ------------------------------------------------------------------ sorts accordés : limites d'usage

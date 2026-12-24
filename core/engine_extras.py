@@ -1146,7 +1146,7 @@ class ExtrasMixin:
             self.ch.concentration = spell["nom"]
             self.ch.concentration_cible = target or "soi"
             self.ch.effets_rounds.pop("concentration", None)
-            self.start_effect_timer("concentration", parse_rounds(spell.get("duree", "")))   # v52
+            self.start_effect_timer("concentration", self.spell_rounds(spell))   # v52
             msg += " — concentration" + (f" (remplace {old})" if old and old != spell["nom"] else "")
         harmful = bool(spell.get("test") or spell.get("degats") and
                        not norm(spell.get("portee", "")).startswith("personnel"))
@@ -1154,7 +1154,7 @@ class ExtrasMixin:
                    (k != "sanctuaire" or harmful or self.sheet_edition == 2024)]
         if effect and target != "allie":              # sur soi : les bonus s'appliquent à la fiche
             extra = self.apply_spell_effect(effect, cast_level, "(2024)" in spell["nom"], rng)[1]
-            self.start_effect_timer(effect, parse_rounds(spell.get("duree", "")) or None)   # v52 : durée du sort
+            self.start_effect_timer(effect, self.spell_rounds(spell) or None)   # v52 : durée du sort
             if spell.get("concentration"):
                 self.ch.concentration_effet = effect
             msg += " — effet « {} » actif sur vous".format(FX.EFFECTS[effect]["nom"]) + (" ({})".format(extra) if extra else "")

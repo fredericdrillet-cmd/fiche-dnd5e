@@ -489,12 +489,15 @@ class TurnMixin:
         blocked = self.spells_blocked()
         free = self.smite_levels()
         seen = set()
+        quick = "accelere" in self.metamagic_armed()     # v78 : Sort accéléré prêt — action bonus au lieu d'une action
         for name in self.known_spell_names() + [s["nom"] for s in self.ch.sorts_mineurs if s.get("nom")]:
             spell = self.db.find_spell(name)
             if not spell or spell["nom"] in seen:
                 continue
             seen.add(spell["nom"])
             kind = spell_economy(spell)
+            if quick and kind == "Action":
+                kind = "Action bonus"
             gm = any(norm(g["nom"]) == norm(spell["nom"]) for g in self.ch.sorts_mj)
             if not kind and gm:                          # v55 : sort du MJ à incantation longue (Appel de destrier
                 kind = "Gratuit"                         # supérieur) : tuile quand même, hors combat

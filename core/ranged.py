@@ -84,6 +84,8 @@ class RangedMixin:
         reach = self.spell_range_m(spell)
         if reach <= CASE:
             return 0.0
+        if "distant" in self.metamagic_running(spell.get("nom") or ""):   # v78 : Sort distant
+            reach *= 2
         if self._has_feat("artillerie magique") or self._has_feat("percheur"):   # v58 : « Percheur » = 2014
             reach = reach + 18 if self.sheet_edition == 2024 else reach * 2
         return reach

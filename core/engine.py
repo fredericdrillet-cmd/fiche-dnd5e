@@ -164,6 +164,7 @@ def damage_calc(die: str, terms: list, result: str) -> str:
 
 
 from .quick_slots import QuickSlotsMixin  # noqa: E402
+from .metamagic import MetamagicMixin  # noqa: E402
 from .item_effects import ItemEffectsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
 
@@ -183,7 +184,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,

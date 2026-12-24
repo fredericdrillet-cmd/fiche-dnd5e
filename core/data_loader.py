@@ -438,10 +438,11 @@ def normalize_equipment(e: dict) -> dict:
 def normalize_spell(s: dict, classes: dict[str, list[str]]) -> dict:
     mech = parse_spell_mechanics(s.get("description", ""))
     conc = bool(s.get("concentration"))
+    length = (s.get("duree") or "").replace("’", "'")    # v78 : « Concentration, jusqu'à 1 minute » gardé (sorts 2024)
     out = {"nom": s["nom"], "niveau": int(s.get("niveau", 0)), "ecole": str(s.get("ecole", "")).capitalize(),
            "temps": s.get("incantation", s.get("temps", "")), "portee": s.get("portee", ""),
            "composantes": s.get("composantes", ""), "concentration": conc, "rituel": bool(s.get("rituel")),
-           "duree": "Concentration" if conc else s.get("duree", ""), "description": s.get("description", ""),
+           "duree": length if conc and length else "Concentration" if conc else s.get("duree", ""), "description": s.get("description", ""),
            "classes": classes.get(norm(s["nom"]), s.get("classes", []))}
     out.update(mech)
     return out
