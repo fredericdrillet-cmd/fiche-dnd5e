@@ -52,9 +52,16 @@ DEFENSE_REACTIONS = {
     "cap:deviation_energie": ("degats", "reduction", "FORMULE", "acide, feu, force, foudre, froid ou tonnerre "
                               "seulement", None),
     "cap:resistance_reflexe": ("degats", "moitie", 0, "votre drake à 9 m : résistance à ces dégâts", None),
+    # v72 : dons
+    "don_mj_deuxieme_chance": ("attaque", "relance", 0, "l'attaquant relance son d20 et garde le nouveau résultat", None),
+    "don_mj_don_des_dragons_metalliques": ("attaque", "ca", "PROF", "bonus de maîtrise à la CA", None),
+    "don_mj_ruse_du_geant_des_nuages": ("degats", "moitie", 0, "résistance, puis téléportation jusqu'à 9 m : glissez "
+                                        "votre jeton", None),
+    "don_mj_don_des_dragons_chromatiques_2": ("degats", "moitie", 0, "acide, froid, feu, foudre ou poison seulement", None),
+    "don_mj_benediction_de_resilience": ("degats", "moitie", 0, "acide, froid, feu, foudre ou tonnerre seulement", None),
 }
 ALLY_TOO = {"cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique", "cap:dephasage_chronal",
-            "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ"}
+            "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ", "don_mj_don_des_dragons_metalliques"}
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {
     "cap:aura_gardien": "Vous subissez ces dégâts à sa place (sans résistance ni immunité).",
@@ -140,7 +147,7 @@ class DefenseMixin:
             a = acts.get(aid)
             if a and a.get("type") != "Réaction":        # v58 : Combattant clairvoyant (2024) n'est pas une réaction
                 continue
-            val = max(1, self.mod("Charisme")) if val == "CHA" else a.get("formule") if a and val == "FORMULE" else val
+            val = self.prof if val == "PROF" else max(1, self.mod("Charisme")) if val == "CHA" else a.get("formule") if a and val == "FORMULE" else val
             if st == stage and a and a.get("disponible"):
                 out.append({"key": aid, "label": "{} ({})".format(a["nom"], what), "effet": effet, "valeur": val,
                             "cout": a.get("cout_txt", "") or "réaction", "action": aid})

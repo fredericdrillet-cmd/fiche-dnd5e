@@ -25,6 +25,10 @@ class LuckMixin:
         """Réglages communs à tous les jets de d20 lancés par la fenêtre de dés (Chanceux du Halfelin)."""
         if spec is not None and getattr(spec, "kind", "") in D20_KINDS and self.halfling_lucky():
             spec.reroll_ones = "Chanceux (halfelin)"
+        if spec is not None and getattr(spec, "kind", "") in ("attaque", "sort") and not getattr(spec, "entity", False) \
+                and self._has_feat("precision elfique") and not any(   # v72 : pas en Force ni en Constitution
+                    x in str(t.label) for t in spec.terms for x in ("Force", "Constitution", "FOR", "CON")):
+            spec.third_die = "Précision elfique"
         return spec
 
     def luck_tracker(self):

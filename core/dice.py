@@ -44,6 +44,7 @@ class RollSpec:
     reroll_ones: str = ""                                # v52 : Chanceux du Halfelin (relance des 1 naturels)
     luck_dice: list[int] = field(default_factory=list)   # v52 : don Chanceux 2014 (d20 déjà lancés, + 1)
     luck_label: str = "Chanceux"                       # v54 : ou « Fragment de possibilité »
+    third_die: str = ""                       # v72 : Précision elfique — un d20 de plus avec l'avantage, le meilleur est gardé
     ability: str = ""                                    # v53 : caractéristique du jet (avantages sous condition)
     skill: str = ""                                      # v53 : compétence du jet
     forced_d20: int = 0                                  # v53 : Présage (dé gardé à la place du d20)
@@ -99,6 +100,8 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
         d20s = luck + [rng.randint(1, 20)]
         natural = max(d20s)
     else:
+        if mode == "avantage" and getattr(spec, "third_die", ""):
+            count = 3
         d20s = [rng.randint(1, 20) for _ in range(count)]
         natural = max(d20s) if mode == "avantage" else min(d20s) if mode == "désavantage" else d20s[0]
     lucky_note = ""
@@ -118,6 +121,8 @@ def roll_d20(spec: RollSpec, rng=None) -> RollResult:
         adjust = "{} : total {} → {}".format(spec.floor_label or "Plancher", total, floor)
         total = floor
     crit = "succes" if natural >= getattr(spec, "crit_min", 20) else "echec" if natural == 1 else ""
+    if len(d20s) == 3 and not luck:
+        adjust = "{} : trois d20{}".format(spec.third_die, " ; " + adjust if adjust else "")
     if lucky_note:
         adjust = lucky_note + (" ; " + adjust if adjust else "")
     return RollResult(d20s, natural, values, total, crit, auto_fail=mode == "échec", adjust=adjust)

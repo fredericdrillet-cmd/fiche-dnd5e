@@ -68,6 +68,15 @@ REACTION_FEATS = [
     ("tueur de mages", "🔮", "Une créature à 1,50 m lance un sort.", "Attaque d'arme au corps à corps contre elle."),
     ("maitre des armes d'hast", "🔱", "Une créature entre dans votre allonge.",
      "Attaque d'opportunité avec votre arme d'hast."),
+    # v72 : rappels manquants
+    ("maitre d'hast", "🔱", "Une créature entre dans votre allonge.", "Attaque d'opportunité avec votre arme d'hast."),
+    ("lanceur de sorts", "✨", "Une créature quitte votre allonge.", "Au lieu d'une attaque d'opportunité, lancez sur elle seule "
+     "un sort d'une action."),
+    ("mage de guerre", "✨", "Une créature quitte votre allonge.", "Au lieu d'une attaque d'opportunité, lancez sur elle seule un "
+     "sort d'une action."),
+    ("vigueur du geant des collines", "⛰", "Un effet vous déplacerait ou vous mettrait à terre.", "Vous n'êtes ni déplacé "
+     "ni à terre."),
+    ("disciple de purphoros", "⚒", "Un effet vous repousserait.", "Vous n'êtes pas repoussé."),
     ("defenseur", "🛡", "Une attaque vous vise.", "Ajoutez votre bonus de maîtrise à votre CA contre cette attaque."),
 ]
 REACTION_STYLES = [
@@ -916,7 +925,7 @@ class ExtrasMixin:
                                 "effet": curated[3] if curated else f["description"]})
         for feat in self.chosen_feats():
             c = next((c for c in REACTION_FEATS if c[0] in norm(feat)), None)
-            if c:
+            if c and not (c[0] == "tueur de mages" and "2024" in feat):   # v72 : plus de réaction en 2024
                 out.append({"cle": "don:" + feat, "nom": feat, "icone": c[1], "source": "Don",
                             "declencheur": c[2], "effet": c[3]})
         for feat, spec in self.feat_specs():             # v52 : réactions des dons du registre (Duelliste défensif)

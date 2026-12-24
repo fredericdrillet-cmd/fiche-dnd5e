@@ -226,6 +226,7 @@ MECH: dict[str, dict] = {
     "lien_protection": {"ca": 1, "js": {"*": [1]}, "resistances": ["tous les dégâts"]},
     "arme_sacree": {"attaque": ["mod:Charisme"]},
     "aide": {"pv_max": 5},
+    "protection_divine": {"ca": 1},
     "defense_carapace": {"ca": 4, "vitesse_mult": 0.0, "js": {"Force": [ADV], "Constitution": [ADV], "Dextérité": [DIS]}},
     "ivresse_magique": {"attaque": ["+1d4"], "js": {"*": ["+1d4"]}},
     "potion_escalade": {"competences": {"Athlétisme": [ADV]}},

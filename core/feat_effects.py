@@ -198,7 +198,14 @@ REG: dict[tuple, dict] = {
                                                   "ou au repos court ou long.")},
     ("effacement", 2014): {"pouvoir": _power(1, "repos court", "Réaction", "Juste après avoir subi des dégâts : "
                                              "invisible jusqu'à la fin de votre prochain tour (ou jusqu'à ce que vous "
-                                             "attaquiez, infligiez des dégâts ou imposiez un JS).")},
+                                             "attaquiez, infligiez des dégâts ou imposiez un JS).",
+                                             effet="invisibilite_sort", etat_rounds=2)},
+    ("devot de keranos", 2014): {"pouvoir": _power("mod:Intelligence", "repos long", "Spécial", "Une fois par tour, quand "
+                                                   "vous touchez avec une arme : 1d6 dégâts de foudre supplémentaires.",
+                                                   degats="1d6", type_degats="foudre")},
+    ("tueur de mages", 2024): {"pouvoir": _power(1, "repos court", "Spécial", "Esprit gardé : vous venez de rater un JS "
+                                                 "d'Intelligence, de Sagesse ou de Charisme : il est réussi à la place "
+                                                 "(dites-le au MJ).")},
     ("fureur orc", 2014): {"pouvoir": _power(1, "repos court", "Spécial", "Quand une attaque d'arme courante ou de "
                                              "guerre touche : relancez un dé de dégâts de l'arme et ajoutez-le. Après "
                                              "Acharnement : attaque d'arme par une réaction.")},
@@ -221,33 +228,39 @@ REG: dict[tuple, dict] = {
                "d'acide, de froid, de feu, de foudre ou de poison.", nom="Résistance réactive")]},
     ("don des dragons diamantins", 2014): {"pouvoir": _power(
         "prof", "repos long", "Réaction", "Représailles télékinésiques : la créature à 3 m qui vous a blessé fait un JS "
-        "de Force — 2d8 dégâts de force et repoussée de 3 m (moitié et pas repoussée sur une réussite).", js=True)},
+        "de Force — 2d8 dégâts de force et repoussée de 3 m (moitié et pas repoussée sur une réussite).", js=True,
+        jet="degats", degats="2d8", type_degats="force", save=("Force", "moitie", "repoussée de 3 m"))},
     ("adresse du geant des pierres", 2014): {"vision_noir_plus": 18, "pouvoir": _power(
         "prof", "repos long", "Action bonus", "Lancer de pierre : attaque de sort à distance (18 m), 1d10 dégâts de "
         "force, puis JS de Force ou la cible tombe à terre.", jet="degats", degats="1d10")},
     ("braises du geant du feu", 2014): {"mods": {"resistances": ["feu"]}, "pouvoir": _power(
         "prof", "repos long", "Spécial", "Ignition incandescente : à la place d'une attaque, sphère de 4,50 m — JS de "
-        "Dextérité, 1d8 + maîtrise dégâts de feu et aveuglé (moitié sur une réussite). Une fois par tour.", js=True)},
+        "Dextérité, 1d8 + maîtrise dégâts de feu et aveuglé (moitié sur une réussite). Une fois par tour.", js=True,
+        jet="degats", degats="1d8+PROF", type_degats="feu",
+        save=("Dextérité", "moitie", "aveuglée jusqu'au début de votre prochain tour"))},
     ("fureur du geant du givre", 2014): {"mods": {"resistances": ["froid"]}, "pouvoir": _power(
         "prof", "repos long", "Réaction", "Riposte glaciale : la créature à 9 m qui vous a touché fait un JS de "
-        "Constitution — 1d8 + maîtrise dégâts de froid et vitesse 0 jusqu'à la fin de son prochain tour.", js=True)},
+        "Constitution — 1d8 + maîtrise dégâts de froid et vitesse 0 jusqu'à la fin de son prochain tour.", js=True,
+        jet="degats", degats="1d8+PROF", type_degats="froid",
+        save=("Constitution", "aucun", "vitesse 0 jusqu'à la fin de son prochain tour"))},
     ("ame du geant des tempetes", 2014): {"pouvoir": _power(
         "prof", "repos long", "Action bonus", "Aura de maelström (3 m, jusqu'au début de votre prochain tour) : "
         "résistance foudre et tonnerre, désavantage aux attaques contre vous, JS de Force ou vitesse réduite de "
-        "moitié pour qui commence son tour dans l'aura.", js=True)},
+        "moitié pour qui commence son tour dans l'aura.", js=True, effet="aura_maelstrom", etat_rounds=1,
+        save=("Force", "aucun", "vitesse réduite de moitié jusqu'au début de son prochain tour"))},
     ("ruse du geant des nuages", 2014): {"pouvoir": _power(
         "prof", "repos long", "Réaction", "Fuite nuageuse : touché par une attaque, résistance à ses dégâts puis "
         "téléportation jusqu'à 9 m.")},
     ("chevalier de l'epee", 2014): {"pouvoir": _power(
-        "prof", "repos long", "Spécial", "Frappe démoralisante (une fois par tour, en touchant avec une arme) : JS de "
-        "Sagesse ou effrayée jusqu'à la fin de votre prochain tour ; désavantage à sa prochaine attaque sinon.",
-        js=True)},
+        "prof", "repos long", "Spécial", "Frappe démoralisante, une fois par tour, quand vous touchez avec une arme : JS "
+        "de Sagesse ou effrayée jusqu'à la fin de votre prochain tour ; réussite : désavantage à sa prochaine attaque.",
+        js=True, save=("Sagesse", "aucun", "effrayée jusqu'à la fin de votre prochain tour"))},
     ("chevalier de la couronne", 2014): {"pouvoir": _power(
         "prof", "repos long", "Action bonus", "Ralliement autoritaire : un allié à 9 m fait une attaque d'arme par sa "
         "réaction, +1d8 aux dégâts s'il touche.")},
     ("chevalier de la rose", 2014): {"pouvoir": _power(
         "prof", "repos long", "Action bonus", "Ralliement stimulant : une créature à 9 m (vous compris) gagne 1d8 + "
-        "maîtrise + mod. de la caractéristique augmentée PV temporaires.", jet="degats", degats="1d8")},
+        "maîtrise + mod. de la caractéristique augmentée PV temporaires.", degats="1d8+PROF+MOD")},
     ("initie de strixhaven", 2014): {
         "carac_sorts": "choix",
         "table": {"id": "college", "label": "collège de Strixhaven", "options": {
@@ -297,6 +310,61 @@ REG: dict[tuple, dict] = {
                                           "usage": "Toujours préparé"}],
                                "pouvoir": _power(1, "repos long", "Spécial", "Rituel rapide : lancez un sort de "
                                                  "rituel préparé avec son temps normal, sans emplacement.")},
+}
+
+
+# v72 : cases de dons sans compteur : (nom de base, édition) -> [tuile] ; `save` = (JS, réussite, échec), DD 8 + maîtrise +
+# caractéristique augmentée par le don ; `si` = condition lue par Engine
+TILES: dict[tuple, list] = {
+    ("telekinesiste", None): [
+        {"id": "don_telekinesie", "nom": "Poussée télékinésique", "icone": "🧠", "type": "Action bonus",
+         "save": ("Force", "aucun", "repoussée de 1,50 m"),
+         "description": "Une créature que vous voyez à 9 m : JS de Force — échec : déplacée de 1,50 m, vers vous ou à l'opposé."}],
+    ("expert de la charge", 2014): [
+        {"id": "don_charge", "nom": "Attaque après Foncer (3 m en ligne droite)", "icone": "🐂", "type": "Action bonus",
+         "attaque_arme": True, "degats": "5",
+         "description": "Après l'action Foncer et au moins 3 m en ligne droite : une attaque d'arme au corps à corps, +5 aux "
+                        "dégâts si elle touche."},
+        {"id": "don_charge_courte", "nom": "Attaque après Foncer", "icone": "🐂", "type": "Action bonus", "attaque_arme": True,
+         "description": "Après l'action Foncer, sans 3 m en ligne droite : une attaque d'arme au corps à corps."}],
+    ("expert de la charge", 2024): [
+        {"id": "don_charge_2024", "nom": "Attaque de charge : +1d8", "icone": "🐂", "type": "Spécial", "degats": "1d8",
+         "description": "Une fois par tour, quand vous touchez au corps à corps après 3 m en ligne droite vers la cible : +1d8 "
+                        "dégâts (ou repoussez-la)."},
+        {"id": "don_charge_pousse", "nom": "Attaque de charge : repousser", "icone": "🐂", "type": "Spécial",
+         "description": "Au lieu du +1d8, une fois par tour, quand vous touchez au corps à corps après 3 m en ligne droite vers "
+                        "la cible : elle est repoussée de 3 m (une taille de plus que vous au maximum)."}],
+    ("bagarreur de tavernes", 2014): [
+        {"id": "don_empoigne", "nom": "Empoigner après un coup", "icone": "🤼", "type": "Action bonus",
+         "description": "Après avoir touché à mains nues ou avec une arme improvisée : faites un test d'Athlétisme contre "
+                        "l'Athlétisme ou l'Acrobaties de la cible ; si vous l'emportez, elle est agrippée (dites-le au MJ)."}],
+    ("bagarreur de tavernes", 2024): [
+        {"id": "don_bagarreur_pousse", "nom": "Bagarreur : repousser", "icone": "👊", "type": "Spécial",
+         "description": "Une fois par tour, quand vous touchez à mains nues dans l'action Attaquer : la cible est repoussée de "
+                        "1,50 m."}],
+    ("faveur de l'esprit nocturne", None): [
+        {"id": "don_esprit_nocturne", "nom": "Fusion avec les ombres", "icone": "🌑", "type": "Action bonus",
+         "effet": "invisibilite_sort", "description": "En lumière faible ou dans l'obscurité : invisible jusqu'à votre prochaine "
+                                                      "action, action bonus ou réaction."}],
+    ("faveur de vitesse", 2024): [
+        {"id": "don_evasion", "nom": "Artiste de l'évasion", "icone": "💨", "type": "Action bonus", "effet": "desengagement",
+         "description": "Se désengager par une action bonus ; met aussi fin à l'état agrippé sur vous."}],
+    ("empoisonneur", 2024): [
+        {"id": "don_poison", "nom": "Poison du don (après avoir touché)", "icone": "☠", "type": "Spécial", "degats": "2d8",
+         "type_degats": "poison", "save": ("Constitution", "aucun", "empoisonnée jusqu'à la fin de votre prochain tour"),
+         "description": "Votre arme enduite (une dose, action bonus, 1 minute) vient de blesser une créature : JS de Constitution "
+                        "— échec : 2d8 dégâts de poison et empoisonnée jusqu'à la fin de votre prochain tour. Retirez la dose "
+                        "de votre sac."}],
+    ("maitre des poisons", 2014): [
+        {"id": "don_poison", "nom": "Poison du don (après avoir touché)", "icone": "☠", "type": "Spécial", "degats": "2d8",
+         "type_degats": "poison", "dd": 14,
+         "save": ("Constitution", "aucun", "empoisonnée jusqu'à la fin de votre prochain tour"),
+         "description": "Votre arme enduite (une dose, action bonus, 1 minute) vient de toucher une créature : JS de Constitution "
+                        "DD 14 — échec : 2d8 dégâts de poison et empoisonnée jusqu'à la fin de votre prochain tour. Retirez la "
+                        "dose de votre sac."}],
+    ("disciple d'erebos", 2014): [
+        {"id": "don_erebos", "nom": "Énergie des Enfers", "icone": "💀", "type": "Réaction", "pv_temp": "niveau",
+         "description": "Une créature meurt à 3 m ou moins de vous : PV temporaires égaux à votre niveau."}],
 }
 
 
@@ -731,6 +799,14 @@ class FeatEffectsMixin:
                     return ab
         return ""
 
+    def _feat_dc_ability(self, name: str) -> str:
+        return self.feat_raised_ability(name) or max(self.feat_ability_options(name) or MENTAL, key=self.mod)
+
+    def _feat_save(self, pw: dict, ab: str, source: str) -> dict:
+        carac, ok, fail = pw["save"]
+        return {"carac": carac, "dd": 8 + self.prof + self.mod(ab), "succes": ok, "echec": fail, "reussite": "",
+                "source": source}
+
     def feat_short_rest_keys(self) -> list[str]:
         return [t["key"] for t in self.feat_trackers() if t["recover"] == "repos court"]
 
@@ -771,6 +847,12 @@ class FeatEffectsMixin:
                             "bouclier (test d'Athlétisme opposé)." if ed == 2014 else "2024 : une fois par tour, "
                             "quand vous touchez au corps à corps : JS de Force DD {} ou la cible est repoussée de "
                             "1,50 m ou tombe à terre.".format(8 + self.prof + self.mod("Force"))))
+            if ed == 2024:                               # v72 : deux cases au toucher, à terre ou repoussée
+                tile = out.pop()
+                for suffix, what, fail in (("", "à terre", "à terre"), ("_pousse", "repousser", "repoussée de 1,50 m")):
+                    out.append(dict(tile, id="don_bouclier" + suffix, nom="Coup de bouclier : " + what, js_race={
+                        "carac": "Force", "dd": 8 + self.prof + self.mod("Force"), "succes": "aucun", "echec": fail,
+                        "reussite": "", "source": "Coup de bouclier"}))
         for name, spec in self.feat_specs():
             for key, label, pw in self._feat_powers(name, spec):    # v53 : tuile du pouvoir d'un don
                 extra = {}
@@ -780,14 +862,34 @@ class FeatEffectsMixin:
                     extra["pv_temp"] = pw["pv_temp"]
                 if pw.get("effet"):
                     extra["effet"] = pw["effet"]
-                desc = pw["description"]
+                    if pw.get("etat_rounds"):
+                        extra["etat_rounds"] = pw["etat_rounds"]
+                desc, ab = pw["description"], self._feat_dc_ability(name)
                 if pw.get("js"):                             # v54 : DD = 8 + maîtrise + carac. augmentée par le don
-                    ab = self.feat_raised_ability(name) or max(self.feat_ability_options(name) or MENTAL,
-                                                               key=self.mod)
                     desc += " DD {} ({}).".format(8 + self.prof + self.mod(ab), ab)
+                if pw.get("save"):                           # v72 : JS et effet appliqués à la cible
+                    extra["js_race"] = self._feat_save(pw, ab, label)
+                dice = pw.get("degats", "").replace("+PROF", "{:+d}".format(self.prof))
+                if "+MOD" in dice:
+                    dice = R.add_flat(dice.replace("+MOD", ""), self.mod(ab))
+                    desc += " Soit {}.".format(dice)
                 out.append(dict(base, id=key, nom=label, icone="✨", type=pw["type"],
                                 cout={"ressource": key, "n": 1}, jet=pw.get("jet", "aucun"),
-                                degats=pw.get("degats", ""), description=desc, **extra))
+                                degats=dice, description=desc, **dict(extra, type_degats=pw.get("type_degats", ""))))
+            fbase, ed = feat_base(name), self._feat_edition(name)
+            for t in TILES.get((fbase, ed)) or TILES.get((fbase, None)) or []:   # v72 : cases sans compteur
+                ab = self._feat_dc_ability(name)
+                t = dict(t)
+                save, dc = t.pop("save", None), t.pop("dd", 0)
+                if save:
+                    t["js_race"] = dict(self._feat_save({"save": save}, ab, t["nom"]), **({"dd": dc} if dc else {}))
+                    t["description"] += "" if dc else " DD {} ({}).".format(8 + self.prof + self.mod(ab), ab)
+                    t["jet"] = "degats" if t.get("degats") else "aucun"
+                if t.get("pv_temp") == "niveau":
+                    t["pv_temp"] = self.total_level
+                if t["id"] == "don_esprit_nocturne" and ed == 2014:
+                    t["type"] = "Action"
+                out.append(dict(base, cout=None, **t) if "jet" not in t else dict(base, **dict(t, cout=None)))
             for aid in spec.get("actions", []):
                 if aid == "vitalite":
                     out.append(dict(base, id="don_vitalite", nom="Récupérer la vitalité", icone="💗",
@@ -805,7 +907,7 @@ class FeatEffectsMixin:
                     amount = self.total_level + self.mod(ab)
                     out.append(dict(base, id="don_performance", nom="Performance stimulante", icone="📣",
                                     type="Spécial", cout={"ressource": "don_figure_proue", "n": 1},
-                                    pv_temp=max(0, amount), description="Après un repos court ou long : jusqu'à six "
+                                    pv_temp=max(0, amount), degats=str(max(0, amount)), description="Après un repos court ou long : jusqu'à six "
                                     "alliés (vous compris) gagnent {} PV temporaires (niveau + mod. de {}) ; les "
                                     "vôtres sont appliqués.".format(amount, ab)))
                 elif aid == "vigueur_naine":             # v58 : Dwarven Fortitude (Xanathar)
@@ -952,6 +1054,8 @@ def gm_feat_spec(feat: dict, spell_names: dict, skill_names: list[str]) -> dict:
         power = {"uses": uses, "recover": recover, "type": kind, "description": desc[:400]}
         if "d10" in n and ("ajouter" in n or "bonus ou malus" in n):
             power.update(jet="degats", degats="1d10")
+        if re.search(r"\+1 a (?:la|votre) ca pendant 1 minute", n):   # v72 : Bénédiction de protection, Dévot de Karametra
+            power["effet"] = "protection_divine"
         if "+20" in n:
             power["note"] = "+20 au jet d'attaque à distance"
         if "moitie de votre maximum de points de vie" in n:

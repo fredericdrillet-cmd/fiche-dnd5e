@@ -574,6 +574,8 @@ class DiceRollDialog(QDialog):
             self.other.setText("{} : {} — on garde le meilleur → <b>{}</b>".format(
                 html.escape(getattr(self.spec, "luck_label", "Chanceux")), ", ".join(str(x) for x in r.d20s),
                 r.natural))
+        elif len(r.d20s) == 3:                           # v72 : Précision elfique
+            self.other.setText("Précision elfique : {}, {} et {} — on garde le meilleur → <b>{}</b>".format(*r.d20s, r.natural))
         elif len(r.d20s) == 2:
             rule = "on garde le meilleur" if self.spec.mode == "avantage" else "on garde le moins bon"
             self.other.setText("{} : {} et {} — {} → <b>{}</b>".format(

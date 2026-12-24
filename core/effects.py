@@ -671,6 +671,12 @@ _e("consomption_radiante_2014", "Consomption radiante", "🌟", "Aptitude", "Aas
           "Une fois par tour : + niveau dégâts radiants"])
 _e("benediction_corbeau", "Bénédiction de la Reine corbeau", "🐦‍⬛", "Bonus", "Shadar-kai", "1 round",
    "Résistance à tous les dégâts jusqu'au début de votre prochain tour.", resistances=list(_ALL_DMG))
+_e("aura_maelstrom", "Aura de maelström", "🌀", "Aptitude", "Don Âme du géant des tempêtes", "1 round",
+   "Aura de vent et de foudre de 3 m jusqu'au début de votre prochain tour : résistance aux dégâts de foudre et de "
+   "tonnerre, désavantage aux attaques contre vous.", resistances=["foudre", "tonnerre"],
+   notes=["Attaques contre vous : désavantage", "Ennemis à 3 m : JS de Force ou vitesse réduite de moitié"])
+_e("protection_divine", "Protection divine", "🛡️", "Bonus", "Bénédiction ou don divin", "1 minute",
+   "+1 à la CA.", ca=1)
 _e("defense_carapace", "Dans la carapace", "🐢", "Aptitude", "Tortle", "Jusqu'à ce que vous en sortiez",
    "+4 à la CA, avantage aux JS de Force et de Constitution ; à terre, vitesse 0, désavantage aux JS de Dextérité, ni "
    "réaction ni autre action que d'en sortir (action bonus).", ca=4, vitesse_mult=0.0,

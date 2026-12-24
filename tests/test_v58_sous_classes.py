@@ -99,6 +99,75 @@ class TraitsEspeceTests(unittest.TestCase):
                          {"Fuite agile : Se désengager", "Fuite agile : Se cacher"})
 
 
+class DonsV72Tests(unittest.TestCase):
+    """v72 : dons — cases manquantes, JS imposés, réactions défensives, états appliqués."""
+    def of(self, feat, ed=2014, **scores):
+        e = hero("Guerrier", 12, "Champion", ed, **scores)
+        e.ch.ameliorations["mj|" + feat] = {"mode": "don", "don": feat, "don_carac": "", "a1": "", "a2": ""}
+        e.ch.dons_mj = [feat]
+        e.ch.armes_cac = [{"nom": "Épée longue"}]
+        self.assertIn(feat, e.chosen_feats())
+        return e, {a["id"]: a for a in e.class_actions() if a["id"].startswith("don")}
+
+    def test_js(self):
+        for feat, ed, tile, carac, ok, dice in (
+                ("Télékinésiste", 2014, "don_telekinesie", "Force", "aucun", ""),
+                ("Télékinésiste (2024)", 2024, "don_telekinesie", "Force", "aucun", ""),
+                ("Don des dragons diamantins", 2014, "don_mj_don_des_dragons_diamantins", "Force", "moitie", "2d8"),
+                ("Fureur du géant du givre", 2014, "don_mj_fureur_du_geant_du_givre", "Constitution", "aucun", "1d8+4"),
+                ("Braises du géant du feu", 2014, "don_mj_braises_du_geant_du_feu", "Dextérité", "moitie", "1d8+4"),
+                ("Maître des poisons", 2014, "don_poison", "Constitution", "aucun", "2d8")):
+            e, acts = self.of(feat, ed)
+            save = e.action_save(acts[tile], "")
+            self.assertEqual((save["carac"], save["succes"], acts[tile]["formule"]), (carac, ok, dice), feat)
+            self.assertTrue(e.use_class_action(tile)["ok"], feat)
+        self.assertEqual(save["dd"], 14)                 # Maître des poisons : DD fixe
+
+    def test_au_toucher(self):
+        for feat, ed, key in (("Expert de la charge (2024)", 2024, "don_charge_2024"), ("Dévot de Keranos", 2014, "don_mj_devot_de_keranos"),
+                              ("Chevalier de l'Épée", 2014, "don_mj_chevalier_de_l_epee"),
+                              ("Maître des boucliers (2024)", 2024, "don_bouclier")):
+            e, _acts = self.of(feat, ed)
+            self.assertIn(key, [o["key"] for o in e.on_hit_options(e.ch.armes_cac[0])], feat)
+        e.apply_on_hit(e.on_hit_options(e.ch.armes_cac[0]), ["don_bouclier_pousse"])
+        self.assertEqual(e.last_on_hit_saves[0]["echec"], "repoussée de 1,50 m")
+
+    def test_reactions_defensives(self):
+        for feat, stage, effet in (("Deuxième chance", "attaque", "relance"), ("Don des dragons métalliques", "attaque", "ca"),
+                                   ("Ruse du géant des nuages", "degats", "moitie"), ("Bénédiction de résilience", "degats", "moitie")):
+            e, _acts = self.of(feat)
+            opt = next(o for o in e.defense_options(stage) if o["key"].startswith("don_mj_"))
+            self.assertEqual(opt["effet"], effet, feat)
+            self.assertTrue(e.use_defense(opt)["ok"])
+            self.assertEqual(e.defense_options(stage), [])
+
+    def test_etats(self):
+        e, _acts = self.of("Dévot de Karametra")
+        ca = e.armor_class()[0]
+        e.use_class_action("don_mj_devot_de_karametra")
+        self.assertEqual(e.armor_class()[0], ca + 1)
+        e, _acts = self.of("Disciple d’Érébos")
+        e.use_class_action("don_erebos")
+        self.assertEqual(e.ch.pv_temporaires, 12)
+        e, _acts = self.of("Expert de la charge")
+        got = e.use_class_action("don_charge")
+        self.assertTrue(got["attaque"] and ": +5" in got["degats"].note, got)
+
+    def test_precision_elfique(self):
+        from core import dice as D
+        e, _acts = self.of("Précision elfique")
+        spec = lambda stat, mode: e.prepare_d20_spec(D.RollSpec("Attaque", "attaque", [D.Term("Modificateur de " + stat, 3)], mode))
+        self.assertEqual(len(D.roll_d20(spec("Dextérité", "avantage")).d20s), 3)
+        self.assertEqual(len(D.roll_d20(spec("Dextérité", "")).d20s), 1)
+        self.assertEqual(len(D.roll_d20(spec("Force", "avantage")).d20s), 2)
+
+    def test_rappels_de_reaction(self):
+        keys = lambda f, ed: [r["cle"] for r in self.of(f, ed)[0].reactions()]
+        self.assertIn("don:Lanceur de sorts", keys("Lanceur de sorts", 2014))
+        self.assertIn("don:Maître d'hast", keys("Maître d'hast", 2024))
+        self.assertNotIn("don:Tueur de mages (2024)", keys("Tueur de mages (2024)", 2024))
+
+
 class ZeroPVTests(unittest.TestCase):
     """v72 : à 0 PV tout est grisé, sauf ce qui sert justement à se relever."""
     def down(self, cls, lvl, sub, ed=2014, race="", rage=False):
