@@ -1569,9 +1569,12 @@ def _complements():
         _T("restauration_sorcellerie", "Restauration de sorcellerie", "🔋", "Ensorceleur", "", 20, "Spécial",
            "À la fin d'un repos court : récupérez 4 points de sorcellerie.", uses=1, recover=SHORT,
            rend="sorcellerie", rend_n=4, ed=2014),
-        _T("elan_inspirant", "Élan inspirant", "📣", "Guerrier", "dragon pourpre", 3, "Spécial",
-           "En utilisant Second souffle : jusqu'à trois alliés à 18 m regagnent votre niveau de guerrier en PV "
-           "temporaires.", degats="{NIV}"),
+        _T("elan_inspirant", "Cri de ralliement", "📣", "Guerrier", "dragon pourpre", 3, "Spécial",
+           "En utilisant Second souffle : jusqu'à trois alliés à 18 m, qui peuvent vous voir ou vous entendre, "
+           "récupèrent votre niveau de guerrier en PV.", degats="{NIV}", soin=True),
+        _T("elan_fougue", "Élan inspirant", "🚩", "Guerrier", "dragon pourpre", 10, "Spécial",
+           "En utilisant Sursaut d'activité (Fougue) : un allié à 18 m (deux au niveau 17), qui peut vous voir ou vous entendre, fait une "
+           "attaque d'arme avec sa réaction."),
         _T("frappe_eclair_samourai", "Frappe éclair", "⚡", "Guerrier", "samourai", 15, "Spécial",
            "Une fois par tour, avec l'avantage à une attaque de l'action Attaquer : renoncez-y pour une attaque "
            "supplémentaire contre la même cible.", capacite="Frappe éclair", par_tour=True),
@@ -1660,7 +1663,7 @@ FORMULES.update({
     "voix de l'autorite": "bulle+epee", "mille formes": "masque+cycle", "ressourcement": "feuille+gemme",
     "recuperation arcanique": "livre+cycle", "recuperation naturelle : emplacements": "feuille+cycle",
     "recuperation naturelle": "feuille+parchemin", "arpenteur des reves": "lune+portail",
-    "restauration de sorcellerie": "gemme+retour", "elan inspirant": "foule+coeur",
+    "restauration de sorcellerie": "gemme+retour", "cri de ralliement": "foule+coeur", "elan inspirant": "foule+epee",
     "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surtension : sort dissipe ou contre": "eclair+gemme",
     "faveurs lunaires": "lune+gemme",
     "defense glorieuse": "bouclier+couronne", "inspiration contagieuse": "note+explosion",
