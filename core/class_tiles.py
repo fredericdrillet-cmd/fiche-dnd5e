@@ -215,8 +215,9 @@ TILES = [
     T("retablir_equilibre", "Rétablir l'équilibre", "⚖️", "Ensorceleur", "mecanique", 1, "Réaction",
       "Une créature à 18 m s'apprête à jouer avec avantage ou désavantage : annulez-le.", uses="BM"),
     T("bastion_loi", "Bastion de la loi", "🛡", "Ensorceleur", "mecanique", 6, "Action",
-      "Dépensez 1 à 5 points de sorcellerie : une protection de autant de d8 absorbe les dégâts d'une créature.",
-      cout=SORC, degats="1d8"),
+      "Dépensez 1 à 5 points de sorcellerie : vous, ou une créature à 9 m, recevez une protection d'autant de d8 "
+      "jusqu'à votre prochain repos long. À chaque dégât subi, la créature protégée lance de ces dés (dépensés) et "
+      "retire le total des dégâts.", cout=SORC, variable={"min": 1, "max": "5"}),
     # ================================================================== GUERRIER
     T("inflexible", "Inflexible", "🗿", "Guerrier", "", 9, "Spécial",
       "Relancez un jet de sauvegarde raté (vous devez garder le nouveau résultat).",
@@ -282,8 +283,15 @@ TILES = [
     T("don_elementaire", "Don élémentaire", "🧞", "Occultiste", "genie", 6, "Action bonus",
       "Vitesse de vol de 9 m pendant 10 minutes.", uses="BM", effet="vol_genie"),
     T("tentacule_profondeurs", "Tentacule des profondeurs", "🐙", "Occultiste", "insondable", 1, "Action bonus",
-      "Tentacule spectral à 18 m pendant 1 minute : attaque de sort au corps à corps, froid, vitesse −3 m.",
-      uses="BM", degats={1: "1d8", 10: "2d8"}, type_degats="froid"),
+      "Un tentacule spectral apparaît à 18 m ou moins pour 1 minute. Tout de suite : attaque de sort au corps à corps "
+      "contre une créature à 3 m de lui, dégâts de froid et vitesse −3 m jusqu'au début de votre prochain tour. Aux tours "
+      "suivants : tuile « Tentacule : frapper ».",
+      uses="BM", degats={1: "1d8", 10: "2d8"}, type_degats="froid", effet="tentacule_profondeurs"),
+    T("tentacule_frappe", "Tentacule : frapper", "🐙", "Occultiste", "insondable", 1, "Action bonus",
+      "Tant que le tentacule est là, sans rien dépenser : déplacez-le de 9 m au plus, puis attaque de sort au corps à "
+      "corps contre une créature à 3 m de lui, dégâts de froid et vitesse −3 m jusqu'au début de votre prochain tour.",
+      degats={1: "1d8", 10: "2d8"}, type_degats="froid", requiert="tentacule_profondeurs",
+      capacite="Tentacule des profondeurs"),
     # ================================================================== PALADIN
     T("vengeur_implacable", "Vengeur implacable", "⚔️", "Paladin", "vengeance", 7, "Spécial",
       "Après une attaque d'opportunité qui touche : déplacez-vous de la moitié de votre vitesse sans attaque "

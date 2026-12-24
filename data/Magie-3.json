@@ -372,7 +372,7 @@
       "composantes": "V",
       "concentration": false,
       "rituel": false,
-      "description": "Téléporte le lanceur et inflige 3d10 dégâts de tonnerre autour de son point d'arrivée."
+      "description": "Téléporte le lanceur et inflige 3d10 dégâts de tonnerre aux créatures à 3 mètres du point qu'il quitte (JS de Constitution, moitié si réussi)."
     },
     {
       "nom": "Fusion dans la pierre",

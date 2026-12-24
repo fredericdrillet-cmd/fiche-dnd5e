@@ -863,6 +863,9 @@ _e("courroux_mers", "Courroux des mers", "🌊", "Aptitude", "Druide, Cercle des
    "Émanation d'embruns autour de vous : à chaque action bonus, une créature de l'émanation fait un JS de Constitution "
    "ou subit des dégâts de froid et est repoussée. Niveau 10 (Enfant des tempêtes) : vol, et les trois énergies des "
    "tempêtes ne vous atteignent qu'à moitié.")
+_e("tentacule_profondeurs", "Tentacule des profondeurs", "🐙", "Aptitude", "Occultiste, L'Insondable", "1 minute",
+   "Un tentacule spectral à 18 m : par une action bonus, déplacez-le de 9 m et attaquez une créature à 3 m de lui "
+   "(tuile « Tentacule : frapper »).")
 _e("lien_elementaire", "Lien élémentaire", "🌀", "Aptitude", "Moine, Credo des Éléments (2024)", "10 minutes",
    "Allonge +3 m des frappes à mains nues, dégâts d'acide, de froid, de feu, de foudre ou de tonnerre au choix, cible "
    "déplacée de 3 m sur un JS de Force raté.")

@@ -98,6 +98,7 @@ TILES = {
     "cap:domination_spores": S("aucun", "dégâts nécrotiques du Halo", "aucun dégât"),
     "cap:esprit_feu": S("aucun", "dégâts de feu", "aucun dégât"),
     "cap:aval_terre": S("moitie", "dégâts nécrotiques complets", "moitié des dégâts"),
+    "cap:courroux_mers_embruns": S("aucun", "dégâts de froid et repoussée de 4,50 m", "aucun dégât, pas repoussée"),
     "cap:courroux_mers": S("aucun", "dégâts de froid et repoussée de 4,50 m", "aucun dégât, pas repoussée"),
     "cap:emprise_lymphe": S("moitie", "dégâts nécrotiques et aucun soin jusqu'à son prochain tour",
                             "moitié des dégâts, soins possibles"),

@@ -49,7 +49,35 @@ class DoublonsTests(unittest.TestCase):
 
     def test_niveaux_et_portees(self):
         self.assertIn("obstination_fanatique", acts(hero("Barbare", 6, "Voie du Zélote")))
-        self.assertIn("9 m", acts(hero("Paladin", 3, "Serment de vengeance", 2024))["voeu_hostilite_2024"]["description"])
+        vow = [a for k, a in acts(hero("Paladin", 3, "Serment de vengeance", 2024)).items() if "voeu" in k]
+        self.assertEqual([(a["id"], a["type"]) for a in vow], [("conduit:voeu-d-hostilite", "Spécial")])
+
+    def test_textes_2024(self):
+        """Une tuile 2024 dit quoi faire : jamais la phrase d'ambiance qui ouvre l'aptitude dans le livre."""
+        flavour = ("Vous pouvez faire appel", "Vous avez la capacité", "Votre patron", "Vous obtenez", "Votre maîtrise", "Vous apprenez",
+                   "Vous avez appris", "Vous avez maîtrisé", "Vous acquérez", "Vous avez créé", "Votre lien", "Vous invoquez",
+                   "Vous pouvez puiser", "Vous pouvez libérer", "Vous pouvez manipuler", "Vous pouvez vous renforcer",
+                   "Vous pouvez renforcer", "La magie de", "Votre concentration surnaturelle", "Vous pouvez transformer",
+                   "Vous pouvez utiliser votre esprit", "Vous pouvez former", "Chaque fois que vous terminez")
+        for cls in ("Barbare", "Barde", "Clerc", "Druide", "Ensorceleur", "Guerrier", "Magicien", "Moine", "Occultiste", "Paladin",
+                    "Rôdeur", "Roublard"):
+            for sub in [s["nom"] for s in hero(cls, 1, "", 2024).db.subclasses(cls) if str(s.get("edition", "")) == "2024"]:
+                for k, a in acts(hero(cls, 20, sub, 2024)).items():
+                    if a.get("origine_cap"):
+                        with self.subTest(sub, tuile=k):
+                            self.assertFalse(a["description"].startswith(flavour), a["description"])
+
+    def test_embruns_et_tentacule(self):
+        for cls, lvl, sub, ed, first, then in (("Druide", 6, "Cercle des Mers", 2024, "courroux_mers", "courroux_mers_embruns"),
+                                               ("Occultiste", 3, "L'Insondable", 2014, "tentacule_profondeurs", "tentacule_frappe")):
+            with self.subTest(sub):
+                e = hero(cls, lvl, sub, ed, Sagesse=16)
+                self.assertFalse(acts(e)[then]["disponible"])
+                e.use_class_action("cap:" + first)
+                spent = dict(e.ch.ressources_utilisees)
+                self.assertTrue(acts(e)[then]["disponible"])
+                e.use_class_action("cap:" + then)
+                self.assertEqual({k: v for k, v in e.ch.ressources_utilisees.items() if v}, {k: v for k, v in spent.items() if v})
         pull = next(t for t in TILES if t["id"] == "cap:attraction_magnetique")
         self.assertIn("attirée de 9 m", pull["description"])
 

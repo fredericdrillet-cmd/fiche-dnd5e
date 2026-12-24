@@ -1215,9 +1215,6 @@ def _paladin():
         _T("contact_purifiant", "Contact purifiant", "✋", P, "", 14, "Action",
            "Mettez fin à un sort qui vous affecte ou affecte une créature consentante touchée (sans jet).",
            uses="MOD:Charisme", ed=2014),
-        _T("voeu_hostilite_2024", "Vœu d'hostilité", "🎯", P, "vengeance", 3, "Action bonus",
-           "Conduit divin : une créature à 9 m ; avantage à vos attaques contre elle pendant 1 minute.", ed=2024,
-           capacite="Vœu d'hostilité", cout=CONDUIT, effet="voeu_inimitie"),
         _T("rempart_mortels", "Rempart des mortels", "🛡️", P, "guetteurs", 20, "Action bonus",
            "1 minute : vision véritable 36 m, avantage aux attaques contre les créatures extraplanaires ; en les "
            "blessant, JS de Charisme ou bannies. (Ensuite : emplacement de niveau 5.)", uses=1, ou_cout=SLOT,

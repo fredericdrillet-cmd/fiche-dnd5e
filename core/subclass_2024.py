@@ -65,9 +65,15 @@ def tiles_2024() -> list[dict]:
            "et vos alliés.", cout=FORME),
         # Druide — Cercle des Mers
         _t("courroux_mers", "Courroux des mers", "🌊", "Druide", "cercle des mers", 3, "Action bonus",
-           "Émanation d'embruns pendant 10 minutes ; à chaque action bonus, une créature dans l'émanation fait un JS "
-           "de Constitution ou subit les dégâts de froid (et est repoussée de 4,50 m).", cout=FORME,
+           "Dépensez une Forme sauvage : des embruns vous entourent à 1,50 m (3 m dès le niveau 6) pendant 10 minutes. "
+           "Tout de suite, une créature dans les embruns fait un JS de Constitution ou subit les dégâts de froid et est "
+           "repoussée de 4,50 m (taille G ou moins). Aux tours suivants : tuile « Embruns ».", cout=FORME,
            degats="{MOD_SAG_MIN}d6", type_degats="froid", js="SAG", js_carac="Constitution", effet="courroux_mers"),
+        _t("courroux_mers_embruns", "Courroux des mers : embruns", "🌊", "Druide", "cercle des mers", 3, "Action bonus",
+           "Tant que les embruns vous entourent, sans rien dépenser : une créature à 1,50 m (3 m dès le niveau 6) fait un "
+           "JS de Constitution ou subit les dégâts de froid et est repoussée de 4,50 m (taille G ou moins).",
+           degats="{MOD_SAG_MIN}d6", type_degats="froid", js="SAG", js_carac="Constitution", requiert="courroux_mers",
+           capacite="Courroux des mers"),
         # Moine — Credo des Éléments
         _t("lien_elementaire", "Lien élémentaire", "🌀", "Moine", "credo des elements", 3, "Spécial",
            "10 minutes : allonge +3 m de vos frappes à mains nues, qui infligent acide, froid, feu, foudre ou tonnerre "
@@ -143,7 +149,6 @@ TILE_RULES_2024 = {
     "cap:presence_feerique": dict(type="Action bonus", uses="MOD:Charisme", recover=LONG),
     "cap:fuite_brumeuse": dict(uses=None, partage="presence_feerique", ou_cout={"emplacement": True}),
     "cap:chance_tenebres": dict(uses="MOD:Charisme", recover=LONG),
-    "cap:garde_entropique": dict(type="Spécial", ou_cout={"pacte": True}),
     "cap:nimbe_sacre": dict(type="Action bonus", degats="{MOD_CHA}+{BM}", ou_cout={"emplacement": True}),
     "cap:champion_antique": dict(type="Action bonus", ou_cout={"emplacement": True}),
     "cap:ange_vengeur": dict(type="Action bonus", ou_cout={"emplacement": True}),
@@ -151,7 +156,75 @@ TILE_RULES_2024 = {
                                    attaque_arme=False, par_tour=True, description=(
         "Frappe terrifiante : une fois par tour, quand vous touchez une créature avec une arme, dégâts psychiques "
         "supplémentaires. (Premier tour du combat : vitesse +3 m.)")),
+    "cap:garde_entropique": dict(type="Spécial", ou_cout={"pacte": True}, js="CHA", js_carac="Sagesse"),
+    "cap:magie_guerre": dict(type="Spécial", attaque_arme=False, par_tour=True),
 }
+# Règle courte de la tuile 2024 : le livre ouvre souvent par une phrase d'ambiance, qui ne dit ni quoi faire ni à
+# quelle portée (et la carte y lit la visée).
+TEXTS_2024 = {
+    "ailes_dragon": "Des ailes vous poussent pendant 1 heure (ou jusqu'à ce que vous les renvoyiez) : vol de 18 m.",
+    "ange_vengeur": "10 minutes : vol de 18 m (stationnaire) ; un ennemi qui commence son tour dans votre Aura de protection "
+                    "fait un JS de Sagesse ou est effrayé 1 minute ou jusqu'à des dégâts (avantage aux attaques contre lui).",
+    "champion_antique": "1 minute : 10 PV regagnés au début de chacun de vos tours ; vos sorts d'une action peuvent se lancer "
+                        "par une action bonus ; dans votre Aura de protection, vos ennemis ont le désavantage aux JS contre "
+                        "vos sorts et votre Conduit divin.",
+    "chance_alteree": "Juste après le d20 d'une autre créature que vous voyez : lancez 1d4 et ajoutez-le ou retirez-le de son jet.",
+    "chance_tenebres": "Après le jet d'un test de caractéristique ou de sauvegarde, avant son effet : ajoutez 1d10 (une fois par "
+                       "jet).",
+    "couronne_lumiere": "1 minute (vous pouvez l'éteindre) : lumière vive sur 18 m, faible sur 9 m de plus ; vos ennemis dans la "
+                        "lumière vive ont le désavantage aux JS contre votre Éclat de l'aube et vos sorts de feu ou radiants.",
+    "defense_attaques_multiples": "Une créature vous touche : elle a le désavantage à ses autres attaques contre vous jusqu'à "
+                                  "la fin du tour.",
+    "entrainement_exceptionnel": "Quand vous donnez un ordre à votre bête par une action bonus, elle peut aussi Foncer, Se "
+                                 "désengager, Esquiver ou Aider par sa propre action bonus. Ses attaques infligent, au choix, "
+                                 "des dégâts de force.",
+    "fuite_brumeuse": "Vous subissez des dégâts : Foulée brumeuse (9 m), avec un effet au choix. Disparition : invisible "
+                      "jusqu'au début de votre prochain tour, une attaque, des dégâts ou un sort. Terrifiant : les créatures à "
+                      "1,50 m du départ ou de l'arrivée font un JS de Sagesse ou subissent 2d10 psychiques.",
+    "garde_entropique": "En liant une créature par votre Esprit éveillé : elle fait un JS de Sagesse ou, tant que dure le lien, "
+                        "elle a le désavantage à ses attaques contre vous et vous avez l'avantage contre elle.",
+    "legende_vivante": "10 minutes : avantage aux tests de Charisme ; une fois par tour, une attaque d'arme ratée touche quand "
+                       "même ; JS raté : relancez-le par une réaction.",
+    "manteau_majeste": "Injonction sans emplacement, tout de suite puis par une action bonus à chaque tour, pendant 1 minute "
+                       "(concentration). Une créature charmée par vous rate d'office son JS.",
+    "marees_chaos": "Avant de lancer un d20 (attaque, test, JS) : avantage. Revient après un repos long, ou dès que vous lancez "
+                    "un sort d'ensorceleur avec un emplacement (lancez alors sur la table de magie sauvage).",
+    "moi_illusoire": "Une attaque vous touche : un double illusoire s'interpose et l'attaque rate d'office.",
+    "nimbe_sacre": "10 minutes : lumière du soleil dans votre Aura de protection ; un ennemi qui y commence son tour subit mod. "
+                   "de Charisme + bonus de maîtrise dégâts radiants ; avantage à vos JS contre fiélons et morts-vivants.",
+    "ordre_compagnon": "Votre bête agit pendant votre tour : ordonnez-lui sa Frappe ou une autre action (sans ordre, elle "
+                       "Esquive). Vous pouvez aussi donner cet ordre en sacrifiant une attaque de l'action Attaquer.",
+    "plenitude_corps": "Lancez votre dé d'arts martiaux : vous regagnez le résultat + mod. de Sagesse PV (minimum 1).",
+    "vengeur_implacable": "Votre attaque d'opportunité touche : la vitesse de la cible tombe à 0 jusqu'à la fin du tour, puis "
+                          "déplacez-vous de la moitié de votre vitesse sans attaque d'opportunité.",
+    "capacite_inegalee": "Test de caractéristique ou jet d'attaque raté : ajoutez un dé d'inspiration bardique (il n'est pas "
+                         "dépensé si le jet rate quand même).",
+    "benediction_escroc": "Vous ou une créature consentante à 9 m : avantage aux tests de Dextérité (Discrétion) jusqu'à votre "
+                          "prochain repos long ou une nouvelle bénédiction.",
+    "presence_feerique": "Foulée brumeuse sans emplacement (téléportation de 9 m), avec un effet au choix. Rafraîchissant : "
+                         "vous ou une créature à 3 m gagnez 1d10 PV temporaires. Provocateur : les créatures à 1,50 m du "
+                         "départ font un JS de Sagesse ou ont le désavantage contre les autres que vous jusqu'à votre "
+                         "prochain tour.",
+    "presence_intimidante": "Les créatures de votre choix à 9 m : JS de Sagesse ou effrayées 1 minute (nouveau JS à la fin de "
+                            "chacun de leurs tours).",
+    "pretre_guerre": "Une attaque avec une arme ou une frappe à mains nues.",
+    "magie_guerre": "Action Attaquer : remplacez une de vos attaques par un sort mineur de magicien d'une action.",
+    "majeste_inebranlable": "1 minute : la première attaque qui vous touche à chaque tour, l'attaquant fait un JS de Charisme "
+                            "ou son attaque rate.",
+}
+for _k, _d in TEXTS_2024.items():
+    TILE_RULES_2024["cap:" + _k] = dict(TILE_RULES_2024.get("cap:" + _k, {}), description=_d)
+# règle inchangée en 2024 : le texte court de la tuile 2014 reste
+SAME_2024 = {"cap:" + _k for _k in (
+    "distorsion_implosive", "eclair_tracant_carte", "lumiere_guerisseuse", "main_guerison", "main_souffrance",
+    "pas_ombre_moine", "ultime_misericorde", "vagabond_brumes", "bastion_loi", "cavalcade_mecanique", "defense_glorieuse",
+    "discours_telepathique", "eclat_protecteur", "frappes_terribles", "inspiration_combat", "lien_arme", "mains_lestes",
+    "mots_cinglants", "passe_passe", "poussee_telekinetique", "presage_cosmique_fortune", "presage_cosmique_sort",
+    "presence_zelee", "protection_projetee", "realite_illusoire", "represailles", "retablir_equilibre", "revelation_chair",
+    "torsion_seduisante", "transe_ordre", "tueur_colosses", "briseur_hordes")}
+# l'aptitude 2024 donne plusieurs tuiles, ou porte un nom qui ne dit pas ce que fait la tuile : la tuile garde le sien
+OWN_NAME_2024 = {"cap:eclair_tracant_carte", "cap:tueur_colosses", "cap:briseur_hordes", "cap:defense_attaques_multiples",
+                 "cap:poussee_telekinetique", "cap:presage_cosmique_fortune", "cap:presage_cosmique_sort"}
 
 TERRAIN_RESIST = {"Aride": "feu", "Polaire": "froid", "Tempérée": "foudre", "Tropicale": "poison"}
 BEAR_RESIST = ["acide", "contondant", "feu", "foudre", "froid", "perforant", "poison", "tonnerre", "tranchant"]
@@ -326,7 +399,8 @@ class Subclass2024Mixin:
         if target == "forme stellaire":                  # v69 : une tuile par constellation, chacune garde son nom
             return {"nom": tile["nom"], "description": tile["description"], "niveau": int(f["niveau"])}
         from .class_actions import short_text
-        return {"nom": f["nom"], "description": short_text(f["description"], 320), "niveau": int(f["niveau"])}
+        return {"nom": tile["nom"] if tile["id"] in OWN_NAME_2024 else f["nom"], "niveau": int(f["niveau"]),
+                "description": tile["description"] if tile["id"] in SAME_2024 else short_text(f["description"], 320)}
 
     def channel_options_2024(self, class_name: str, entry: dict, sub: dict) -> list[dict]:
         """Options de Conduit divin d'une sous-classe 2024 : aptitudes qui dépensent « une utilisation de votre

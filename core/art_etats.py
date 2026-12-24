@@ -242,6 +242,7 @@ def _special(key: str):
         "pas_ethere": lambda: over(M["brume"](), M["portail"](), 7),
         "presence_zelee": lambda: over(M["ondes"](), M["etoile"](), 7),
         "rouages_efficacite": lambda: over(M["outil"](), M["botte"](), 7),
+        "tentacule_profondeurs": lambda: M["tentacules"](),
         "chair_vol": lambda: over(M["aile"](), M["tentacules"](), 7),
         "chair_nage": lambda: over(M["vague"](), M["tentacules"](), 7),
         "chair_vision": lambda: over(M["oeil"](), M["tentacules"](), 7),

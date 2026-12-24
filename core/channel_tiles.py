@@ -66,7 +66,9 @@ class ChannelTilesMixin:
             entry = next((e for e in self.ch.classes if e["nom"] == cls), {})
             out.append({"id": slug(o["nom"]), "nom": o["nom"], "icone": base.get("icone", "🔆"), "classe": cls,
                         "sous_classe": self.active_subclass(entry) if entry else "", "niveau": base.get("niveau", 2),
-                        "type": row.get("type") or kind_of(o["description"]), "cout": dict(base.get("cout") or {}),
+                        "type": "Spécial" if row.get("effet") == "voeu_inimitie" and getattr(
+                            self, "sheet_edition", 2014) == 2024          # 2024 : pendant l'action Attaquer
+                        else row.get("type") or kind_of(o["description"]), "cout": dict(base.get("cout") or {}),
                         "jet": "degats" if dice else "aucun", "degats": clean_formula(dice) if dice else "",
                         "type_degats": row.get("type_degats", ""), "effet": row.get("effet", ""),
                         "conduit": o["nom"], "description": "Conduit divin : " + o["description"],
