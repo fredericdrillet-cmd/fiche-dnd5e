@@ -1904,9 +1904,11 @@ class ExtrasMixin:
             self.end_form()                              # v52 : 2024 — neutralisé, la forme prend fin
             text += ". Votre Forme sauvage prend fin"
         if ch.pv_actuels == 0:
-            if "inconscient" in FX.EFFECTS:
-                self.add_effect("inconscient")
-            self.add_effect("a_terre")                   # v52 : inconscient = à terre
+            self.etat["chute"] = {"degats": amount}         # v72 : Force de la tombe (DD 5 + dégâts)
+            if not self.fights_at_zero():                # Zélote 14 en rage : toujours debout
+                if "inconscient" in FX.EFFECTS:
+                    self.add_effect("inconscient")
+                self.add_effect("a_terre")               # v52 : inconscient = à terre
             self.dropped_to_zero = overflow < self.hp_max()   # l'interface propose le jet contre la mort
             if overflow >= self.hp_max():
                 ch.mort_echecs = 3                       # v54 : mort instantanée (l'interface l'annonce)

@@ -162,6 +162,8 @@ TILE_RULES_2024 = {
 # Règle courte de la tuile 2024 : le livre ouvre souvent par une phrase d'ambiance, qui ne dit ni quoi faire ni à
 # quelle portée (et la carte y lit la visée).
 TEXTS_2024 = {
+    "rage_implacable": "En rage, vous tombez à 0 PV sans mourir : JS de Constitution DD 10 (+5 à chaque nouvelle utilisation, "
+                       "remis à 10 au repos) — en cas de réussite, vos PV remontent à 2 × votre niveau de barbare.",
     "ailes_dragon": "Des ailes vous poussent pendant 1 heure (ou jusqu'à ce que vous les renvoyiez) : vol de 18 m.",
     "ange_vengeur": "10 minutes : vol de 18 m (stationnaire) ; un ennemi qui commence son tour dans votre Aura de protection "
                     "fait un JS de Sagesse ou est effrayé 1 minute ou jusqu'à des dégâts (avantage aux attaques contre lui).",
@@ -295,6 +297,8 @@ class Subclass2024Mixin:
     def subclass_after_rest(self, long: bool) -> None:
         """v58 : réserves qui ne se remplissent pas simplement — Surtension (une au repos long ; une au repos court
         s'il n'en reste aucune) et Carapace nécrotique (1d4 repos longs)."""
+        self.etat.pop("rage_implacable", None)           # v72 : le DD revient à 10
+        self.etat.pop("chute", None)
         tr = next((t for t in self.class_tile_trackers() if t["key"] == "cap:surtension"), None)
         if tr and (long or self.resource_used(tr["key"]) >= tr["total"]):
             self.set_resource_used(tr["key"], tr["total"] - 1)

@@ -28,6 +28,76 @@ def tracks(e):
     return {t["key"].replace("cap:", ""): t for t in e.resource_trackers()}
 
 
+class ZeroPVTests(unittest.TestCase):
+    """v72 : à 0 PV tout est grisé, sauf ce qui sert justement à se relever."""
+    def down(self, cls, lvl, sub, ed=2014, race="", rage=False):
+        e = hero(cls, lvl, sub, ed, Charisme=16)
+        if race:
+            e.ch.race = race
+        e.ch.pv_actuels = e.hp_max()
+        if rage:
+            self.assertTrue(e.use_class_action("rage")["ok"])
+        e.take_damage(e.hp_max() + e.ch.pv_temporaires, "force")
+        self.assertEqual(e.ch.pv_actuels, 0)
+        return e
+
+    def free(self, e):
+        return [t["id"] for t in e.turn_actions() if t["disponible"] and not t["id"].startswith("inspiration:")]
+
+    def test_se_relever(self):
+        for cls, lvl, sub, ed, tile, hp in (
+                ("Occultiste", 14, "Le Céleste", 2014, "vengeance_ardente", "moitie"),
+                ("Occultiste", 14, "Protecteur Céleste", 2024, "vengeance_aveuglante", "moitie"),
+                ("Moine", 11, "Voie de la longue mort", 2014, "maitrise_mort", 1),
+                ("Paladin", 15, "Serment des anciens", 2014, "sentinelle_immortelle_2014", 1),
+                ("Paladin", 15, "Serment des anciens", 2024, "sentinelle_immortelle", 46),
+                ("Druide", 14, "Cercle des Fournaises", 2014, "renaissance_flamboyante", "moitie")):
+            with self.subTest(sub, ed=ed):
+                e = self.down(cls, lvl, sub, ed)
+                self.assertEqual(self.free(e), ["classe:cap:" + tile])
+                self.assertTrue(e.use_turn_action("classe:cap:" + tile)["ok"])
+                self.assertEqual(e.ch.pv_actuels, e.hp_max() // 2 if hp == "moitie" else hp)
+                self.assertFalse({"inconscient", "a_terre"} & set(e.ch.effets_actifs))
+
+    def test_endurance_implacable(self):
+        for race in ("Demi-orque", "Orc (2024)"):
+            e = self.down("Guerrier", 5, "Champion", 2014, race)
+            tile = next(iter(self.free(e)))
+            self.assertTrue(tile.endswith(":endurance-implacable"))
+            self.assertTrue(e.use_turn_action(tile)["ok"])
+            self.assertEqual(e.ch.pv_actuels, 1)
+            e.take_damage(5, "force")
+            self.assertEqual(self.free(e), [])            # une fois par repos long
+
+    def test_js_pour_rester_debout(self):
+        for ed, hp in ((2014, 1), (2024, 22)):
+            e = self.down("Barbare", 11, "Voie du berserker", ed, rage=True)
+            self.assertEqual(e.zero_save("cap:rage_implacable"), {"carac": "Constitution", "dd": 10})
+            e.zero_save_total = 10
+            self.assertTrue(e.use_turn_action("classe:cap:rage_implacable")["ok"])
+            self.assertEqual(e.ch.pv_actuels, hp)
+            e.take_damage(hp, "force")
+            self.assertEqual(e.zero_save("cap:rage_implacable")["dd"], 15)
+            e.zero_save_total = 14
+            e.use_turn_action("classe:cap:rage_implacable")
+            self.assertEqual((e.ch.pv_actuels, self.free(e)), (0, []))   # raté : pas de second essai pour cette chute
+        e = self.down("Ensorceleur", 3, "Magie des ombres")
+        self.assertEqual(e.zero_save("cap:force_tombe"), {"carac": "Charisme", "dd": 5 + e.hp_max()})
+
+    def test_mort_ou_stabilise(self):
+        e = self.down("Guerrier", 5, "Champion", 2014, "Demi-orque")
+        e.ch.stabilise = True
+        self.assertEqual(self.free(e), [])
+        e.ch.stabilise, e.ch.mort_echecs = False, 3
+        self.assertEqual(self.free(e), [])
+
+    def test_rage_au_dela_de_la_mort(self):
+        e = self.down("Barbare", 14, "Voie du zélote", rage=True)
+        self.assertNotIn("inconscient", e.ch.effets_actifs)
+        self.assertGreater(len(self.free(e)), 5)
+        self.assertEqual(self.free(self.down("Barbare", 14, "Voie du zélote")), [])
+
+
 class DoublonsTests(unittest.TestCase):
     """Une aptitude, une tuile : pas deux traductions, ni la version 2014 à côté de celle de 2024."""
     def test_une_seule_tuile(self):

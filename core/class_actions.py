@@ -20,6 +20,7 @@ from typing import Optional
 from . import dice as D
 from . import rules as R
 from .rules import norm
+from .conditions import INCAPACITATING
 from .channel_tiles import ChannelTilesMixin, slug as channel_slug
 from .features_2024 import sub_norm_of
 
@@ -584,6 +585,8 @@ class ClassActionsMixin(ChannelTilesMixin):
             ok, why = False, "Uniquement {}.".format("en rage" if a["requiert_effet"] == "rage" else
                                                      "pendant la Métamorphose" if a["requiert_effet"] ==
                                                      "longues_dents" else "sous l'effet requis")
+        if ok and a["id"] in ((self.etat.get("chute") or {}).get("rate") or ()) and self.at_zero():
+            ok, why = False, "JS déjà raté pour cette chute."
         need = NEEDS_ALL.get(a["id"], ())
         if ok and not set(need) <= set(self.ch.effets_actifs):   # v69 : Corps de l'astre intérieur
             ok, why = False, "Il faut les bras et le visage astraux."
@@ -801,6 +804,14 @@ class ClassActionsMixin(ChannelTilesMixin):
         if needs_reaction and self.ch.reaction_utilisee:
             return {"ok": False, "message": "Réaction déjà utilisée ce round.", "attaque": None, "degats": None,
                     "soin": False}
+        own = self.zero_save(a["id"]) if self.at_zero() else None
+        if own:                                          # v72 : le personnage doit d'abord réussir son JS
+            kept, note = self._try_zero_save(a, own)
+            if not kept:                                 # raté : rien n'est dépensé
+                return {"ok": True, "message": "{} — {} : vous restez à 0 PV.".format(a["nom"], note), "attaque": None,
+                        "degats": None, "soin": False, "lancer_maintenant": False}
+            a = dict(a, soin_fixe=2 * self.class_level("Barbare") if a["id"] == "cap:rage_implacable" and
+                     self.sheet_edition == 2024 else 1, note_js=note)
         cost = a.get("cout") or {}
         if state.get("secours"):                         # v53 : utilisations épuisées, coût de secours
             cost = a["ou_cout"]
@@ -901,9 +912,17 @@ class ClassActionsMixin(ChannelTilesMixin):
             self.apply_temp_hp(int(a["pv_temp"]))
             spent = "{} — {} PV temporaires".format(spent, a["pv_temp"]) if spent else \
                 "{} PV temporaires".format(a["pv_temp"])
+        if a["id"] == "cap:vengeance_aveuglante" and self.at_zero():   # v72 : pour soi ; un allié se soigne sur sa fiche
+            a = dict(a, soin_fixe=self.hp_max() // 2)
+        if a["id"].endswith(":endurance-implacable") and self.at_zero():
+            a = dict(a, soin_fixe=1)
+        if self.saves_at_zero(a["id"]) and self.at_zero() and a.get("soin_fixe"):
+            self.remove_effect("a_terre")                # il reste debout, ou se relève
         if a.get("soin_fixe"):                           # v53 : Faveur de récupération (2014) — moitié des PV max
             gained = self.heal(int(a["soin_fixe"]))
             spent = "{} — +{} PV".format(spent, gained) if spent else "+{} PV".format(gained)
+            if a.get("note_js"):
+                spent = "{} — {}".format(a["note_js"], spent)
         if a.get("rend"):                                # Récupération psionique : un dé revient dans la réserve
             back = min(self.resource_used(a["rend"]), int(a.get("rend_n") or 1))
             self.set_resource_used(a["rend"], self.resource_used(a["rend"]) - back)
@@ -1125,6 +1144,50 @@ class ClassActionsMixin(ChannelTilesMixin):
         return after - before
 
     dropped_to_zero = False                              # v52 : vient de tomber à 0 PV (message de l'interface)
+
+    # ---- v72 : aptitudes qui se déclenchent en tombant à 0 PV ; elles restent utilisables quand tout est grisé
+    AT_ZERO = ("cap:vengeance_ardente", "cap:vengeance_aveuglante", "cap:maitrise_mort", "cap:sentinelle_immortelle",
+               "cap:sentinelle_immortelle_2014", "cap:force_avant_mort", "cap:renaissance_flamboyante", "cap:defier_mort",
+               "cap:carapace_necrotique", "cap:rage_implacable", "cap:force_tombe", "cap:renouveau_braises")
+
+    def at_zero(self) -> bool:
+        """À 0 PV, ni mort ni stabilisé, sans autre état qui neutralise."""
+        ch = self.ch
+        other = [k for k in self.active_effect_keys() if k in INCAPACITATING and k != "inconscient"]
+        return ch.pv_actuels == 0 and not ch.forme_active and not ch.stabilise and not self.is_dead() and not other
+
+    @classmethod
+    def saves_at_zero(cls, action_id: str) -> bool:
+        """Tuile de classe ou de race qui sert à 0 PV (Endurance implacable de l'orc et du demi-orc comprise)."""
+        return action_id in cls.AT_ZERO or action_id.endswith(":endurance-implacable")
+
+    def zero_save(self, action_id: str) -> Optional[dict]:
+        """{carac, dd} du JS que fait le personnage lui-même pour rester à 1 PV, None pour les autres tuiles."""
+        if action_id == "cap:rage_implacable":           # +5 à chaque utilisation, remis à 10 par un repos
+            return {"carac": "Constitution", "dd": 10 + 5 * int(self.etat.get("rage_implacable", 0) or 0)}
+        if action_id == "cap:force_tombe":               # 5 + les dégâts subis
+            return {"carac": "Charisme", "dd": 5 + int((self.etat.get("chute") or {}).get("degats", 0) or 0)}
+        return None
+
+    zero_save_total = None                               # total déjà lancé par l'interface (site), None : tiré ici
+
+    def _try_zero_save(self, a: dict, save: dict) -> tuple[bool, str]:
+        """Lance le JS de Rage implacable / Force de la tombe : (réussi, texte). Un seul essai par chute."""
+        total, self.zero_save_total = self.zero_save_total, None
+        if total is None:
+            total = D.roll_d20(self.prepare_d20_spec(self.save_spec(save["carac"]))).total
+        if a["id"] == "cap:rage_implacable":
+            self.etat["rage_implacable"] = int(self.etat.get("rage_implacable", 0) or 0) + 1
+        ok = total >= save["dd"]
+        if not ok:
+            self.etat["chute"] = dict(self.etat.get("chute") or {}, rate=list((self.etat.get("chute") or {}).get(
+                "rate") or []) + [a["id"]])
+        return ok, "JS de {} : {} contre DD {}, {}".format(save["carac"], total, save["dd"], "réussi" if ok else "raté")
+
+    def fights_at_zero(self) -> bool:
+        """Rage au-delà de la mort (Zélote 14, 2014) : en rage, être à 0 PV ne rend pas inconscient."""
+        return self.sheet_edition == 2014 and self.ch.pv_actuels == 0 and "rage" in self.ch.effets_actifs and \
+            self._sub_level("Barbare", "zelote") >= 14 and not self.is_dead()
 
     def wake_up(self) -> bool:
         """Au-dessus de 0 PV : l'état Inconscient prend fin et les jets contre la mort repartent de zéro

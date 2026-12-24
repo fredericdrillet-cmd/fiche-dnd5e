@@ -149,6 +149,8 @@ class TurnMixin:
     def turn_incapacitated(self) -> str:
         """v55 : état qui interdit toute tuile du tour — neutralisé, ou 0 PV même sans l'état posé (PV saisis à la
         main), hors forme sauvage."""
+        if self.fights_at_zero():
+            return ""
         incap = self.incapacitated()
         if not incap and self.ch.pv_actuels <= 0 and not self.ch.forme_active and self.hp_max() > 0:
             incap = "Inconscient (0 PV)"
@@ -671,7 +673,10 @@ class TurnMixin:
         if incap:
             # v55 (demande utilisateur) : à 0 PV ou neutralisé, tout est grisé — aussi les actions gratuites
             # (Sursaut d'activité) et les tuiles qui n'expliquent qu'une aptitude (Chance du nombre)
+            rescue = self.at_zero()                      # v72 : sauf ce qui sert justement à se relever
             for t in out:
+                if rescue and t["id"].startswith("classe:") and self.saves_at_zero(t["id"][7:]):
+                    continue
                 if t["disponible"] and not t["id"].startswith("inspiration:"):
                     t["disponible"], t["raison"] = False, "{} : ni action, ni action bonus, ni réaction.".format(incap)
         order = {k: i for i, k in enumerate(ECONOMY)}
