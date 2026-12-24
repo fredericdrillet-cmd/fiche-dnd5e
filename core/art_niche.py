@@ -99,6 +99,8 @@ EFFECTS = {
     "astre_accompli": lambda: _m("soleil", 32, 26, 0.9) + black(figure(32, 30, 0.5)),
     "echo_actif": lambda: _echo_pair(),
     "vol_capacite": _pair_wings,
+    "fureur_destructrice": lambda: duo(M["eclair"](), M["crane"]()),
+    "surcharge_magique": lambda: duo(M["etoile"](), M["spirale"]()),
 }
 
 CAP_KEYS = {norm(k): v for k, v in TILES.items()}

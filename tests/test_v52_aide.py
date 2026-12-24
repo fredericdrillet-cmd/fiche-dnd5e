@@ -168,7 +168,7 @@ class OnHitTests(unittest.TestCase):
             rogue.start_combat()                               # v54 : une fois par tour en combat seulement
             rapier = {"nom": "Rapière", "bonus": 0, "maitrise": None}
             opts = rogue.on_hit_options(rapier, [("Marque du chasseur", "1d6")])
-            self.assertEqual([o["key"] for o in opts], ["rider:0", "sournoise"])
+            self.assertEqual([o["key"] for o in opts if o.get("groupe") != "malicieuse"], ["rider:0", "sournoise"])
             self.assertEqual(rogue.apply_on_hit(opts, []), [])                     # rien d'office
             self.assertEqual(rogue.apply_on_hit(opts, ["sournoise"]), [("Attaque sournoise", "3d6")])
             self.assertEqual(rogue.on_hit_options(rapier), [])                    # une fois par tour

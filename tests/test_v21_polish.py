@@ -64,10 +64,7 @@ class TextTests(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertIn("voeu_inimitie", eng.ch.effets_actifs)
         win = window("Paladin", 3, "Serment de Dévotion")
-        row = win.combat_tab._action_row("conduit_paladin")
-        self.assertEqual(row["options"][0]["nom"], "Arme sacrée")
-        win.combat_tab._update_hint("conduit_paladin")
-        self.assertTrue(row["state"].text())
+        self.assertIsNotNone(win.combat_tab._action_row("conduit:arme-sacree"))   # v71 : une tuile par option
 
 
 class ResourcesAndPassives(unittest.TestCase):

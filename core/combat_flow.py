@@ -17,10 +17,12 @@ Résolution unifiée des actions du Combat (v39) — logique pure, mélangée à
 from __future__ import annotations
 
 import math
+import random
 import re
 from typing import Optional
 
 from . import buff_spells as BS
+from .channel_tiles import OPTIONS as CONDUITS, key_of
 from . import dice as D
 from . import effects as FX
 from . import rules as R
@@ -347,6 +349,10 @@ class CombatFlowMixin:
         return attack, dmg
 
     # ------------------------------------------------------------------ sorts : résolution
+    def potent_cantrip(self) -> bool:
+        """Évocation (magicien 6, ou 3 en 2024) : un sort mineur évité inflige quand même la moitié de ses dégâts."""
+        return self._sub_level("Magicien", "evocation") >= (3 if self.sheet_edition == 2024 else 6)
+
     def spell_resolution(self, name: str, slot_level: int = 0, class_name: str = "") -> Optional[dict]:
         """
         Comment résoudre un sort lancé au niveau `slot_level` :
@@ -414,6 +420,8 @@ class CombatFlowMixin:
             out["mode"] = "sauvegarde"
             out["carac"] = R.ABBR_TO_FULL.get(norm(test)[:3], test)
             rule = spell.get("js_succes", "moitie" if lvl else "aucun")
+            if not lvl and rule == "aucun" and self.potent_cantrip():   # v71 : Sort mineur puissant (Évocation)
+                rule = "moitie"
             out["succes"] = rule                                   # moitie | aucun | toujours | texte
             noun = {"acide": "d'acide"}.get(dtype, "de " + dtype if dtype in ("feu", "froid", "foudre", "force",
                                                                                "tonnerre", "poison") else dtype)
@@ -581,6 +589,9 @@ class OnHitMixin(HitRidersMixin):
                                 "dice": self.class_action_formula(a, lvl), "cout": "gratuit" if aid ==
                                 "chatiment_gratuit" else "emplacement de niveau {}".format(lvl),
                                 "action": aid, "niveau": lvl, "groupe": "chatiment"})
+        if any(o["key"] == "sournoise" for o in out):    # v71 : Frappe malicieuse (2024), payée en dés de sournoise
+            out += self.cunning_riders(acts)
+        out += self.channel_riders(slot, acts)           # v71 : Toucher de la mort, Lame de sacrifice
         out += self.table_riders(slot, acts, psy)        # v70 : fioritures, tirs arcaniques, Lame de sang…
         out += self._extra_on_hit(slot, acts)            # v53 : manœuvres, psi, Tueur de colosses, Frappe divine…
         # v60 : un même bonus n'est proposé qu'une fois (dégâts de l'arme et case dédiée), ni après avoir servi ce tour
@@ -592,7 +603,7 @@ class OnHitMixin(HitRidersMixin):
         out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         for a in acts.values():
-            if not a.get("disponible") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
+            if not a.get("disponible") or a.get("des_sournoise") or a.get("conduit") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
                     or not self.on_hit_rider(a):
                 continue
             desc = norm(a.get("description", ""))
@@ -732,7 +743,10 @@ class OnHitMixin(HitRidersMixin):
         case dans « L'attaque touche-t-elle ? » ; sa tuile ne fait que l'expliquer (rien n'est dépensé au clic)."""
         if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or a.get("attaque_arme"):
             return False
-        if a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible":   # v70
+        if a.get("type") == "Réaction" and a.get("conduit"):
+            return False
+        if a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" or a.get("des_sournoise") \
+                or (CONDUITS.get(key_of(a.get("conduit") or "")) or {}).get("touche"):   # v70, v71
             return True
         if a["id"] == "rune:rune-du-feu":                 # v58 : « entravée pendant 1 minute » n'est pas une activation
             return True
@@ -763,9 +777,10 @@ class OnHitMixin(HitRidersMixin):
     def apply_on_hit(self, options: list[dict], chosen: list[str]) -> list[tuple[str, str]]:
         """Dépense les coûts des bonus choisis et renvoie [(libellé, dés)] à ajouter aux dégâts."""
         out, smite_done, man_done, palm_done, bite_done, groups = [], False, False, False, False, set()
+        chosen = self._cunning_limit(options, chosen)     # v71 : un effet malicieux, deux dès le niveau 11
         less = sum(int(o.get("moins_sournoise") or 0) for o in options if o["key"] in chosen)
         self.last_on_hit_fx = []                          # v70 : seconde cible, recul, soin, CA… (appliqués par le site)
-        self.last_on_hit_temp = 0
+        self.last_on_hit_temp = self.last_on_hit_loss = 0
         self.last_on_hit_saves = []                       # v54 : JS imposés par les effets choisis
         for o in options:
             if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
@@ -798,6 +813,11 @@ class OnHitMixin(HitRidersMixin):
                 continue                                  # v53 : charge de l'objet (Fureur sanglante)
             if o.get("tour"):
                 self.mark_per_turn(o["tour"])
+            if o.get("perte"):                            # v71 : Lame de sacrifice — PV perdus, sans réduction
+                n = max(1, sum(random.randint(1, 6) for _ in range(int(o["perte"].split("d")[0]))))
+                now = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
+                self.ch.pv_actuels = max(0, now - n)
+                self.last_on_hit_loss += min(n, now)
             if o.get("pv_temp"):                          # v53 : Épée voleuse de vie, Cri du faucheur
                 self.apply_temp_hp(int(o["pv_temp"]))
                 self.last_on_hit_temp = int(o["pv_temp"])

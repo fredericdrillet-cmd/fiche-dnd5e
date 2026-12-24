@@ -1852,6 +1852,18 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             flat += rage
             terms.append(("Rage", rage))
             notes.append("Rage : +{} dégâts".format(rage))
+        if w["type"] == "cac":                            # v71 : Aura de haine (Parjure), Frénésie sanguine
+            hate = max(1, self.mod("Charisme")) if self._sub_level("Paladin", "parjure") >= 7 else 0
+            hp, top = self.ch.pv_actuels, self.hp_max()
+            blood = self._sub_level("Guerrier", "chevalier de sang") >= 15 and 0 < hp <= top // 2
+            for name, dmg_up, hit_up in (("Aura de haine", hate, 0),
+                                         ("Frénésie sanguine", (4 if hp <= top // 4 else 2) if blood else 0,
+                                          1 if blood and hp <= top // 4 else 0)):
+                if dmg_up:
+                    flat += dmg_up
+                    attack += hit_up
+                    terms.append((name, dmg_up))
+                    notes.append("{} : +{} dégâts{}".format(name, dmg_up, ", +1 au toucher" if hit_up else ""))
         power = self.power_attack_feat(w) if prof else ""   # v52 : −5 / +10 (2014, arme maîtrisée)
         if power and self.ch.attaque_puissante:
             attack -= 5

@@ -1585,7 +1585,7 @@ def _complements():
         _T("surcharge_magique_2014", "Surcharge magique", "💥", "Magicien", "ecole d'evocation", 14, "Spécial",
            "Sort de magicien de niveau 1 à 5 qui inflige des dégâts : dégâts maximaux. La première fois sans effet "
            "secondaire ; ensuite, 2d12 nécrotiques par niveau du sort (+1d12 à chaque fois) avant un repos long.",
-           capacite="Surcharge magique", uses=1),
+           capacite="Surcharge magique", uses=1, effet="surcharge_magique"),
         _T("metamorphe", "Métamorphe", "🐾", "Magicien", "transmutation", 10, "Action",
            "Métamorphose sur vous sans emplacement, en une bête de FP 1 ou moins.", uses=1, recover=SHORT),
         _T("creatures_fantasmagoriques", "Créatures fantasmagoriques", "👻", "Magicien", "illusionniste", 6,

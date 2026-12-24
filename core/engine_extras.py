@@ -316,6 +316,8 @@ class ExtrasMixin:
         for key, dtype in (("bouclier_feu_chaud", "feu"), ("bouclier_feu_froid", "froid")):
             if key in on:
                 out.append(("Bouclier de feu", "2d8", dtype))
+        if "rage" in on and self._sub_level("Barbare", "fou de guerre") >= 14:   # v71 (armure à pointes de cette voie)
+            out.append(("Représailles hérissées", "3", "perforant"))
         return out
 
     def remove_effect(self, key: str) -> None:
@@ -640,8 +642,13 @@ class ExtrasMixin:
             self.remove_effect("fragments_possibilite")
         return True
 
-    def max_damage_source(self, level: int) -> str:
-        """v54 : état qui met au maximum les dés du prochain sort de dégâts ('' si aucun)."""
+    def max_damage_source(self, level: int, types: str = "") -> str:
+        """v54 : état qui met au maximum les dés du prochain sort de dégâts ('' si aucun). `types` : types de dégâts du
+        sort (v71 : Fureur destructrice, foudre et tonnerre seulement)."""
+        if "fureur_destructrice" in self.ch.effets_actifs and any(x in norm(types) for x in ("foudre", "tonnerre")):
+            return "fureur_destructrice"
+        if "surcharge_magique" in self.ch.effets_actifs and 1 <= int(level or 0) <= 5:
+            return "surcharge_magique"
         if "potion_puissance_max" in self.ch.effets_actifs and int(level or 0) <= 4:
             return "potion_puissance_max"
         if "pic_degats_max" in self.ch.effets_actifs:
@@ -652,7 +659,7 @@ class ExtrasMixin:
         """v54 : dés au maximum sur les dégâts d'un sort (Potion de puissance maximale, Pic de magie sauvage).
         L'état est consommé par le premier sort qui inflige des dégâts. Renvoie le nom de l'état utilisé."""
         specs = [res.get(k) for k in ("degats", "rayon_degats", "rayon_premier", "explosion") if res and res.get(k) is not None]
-        key = self.max_damage_source(res.get("niveau", 0)) if specs else ""
+        key = self.max_damage_source(res.get("niveau", 0), " ".join(str(s.damage_type) for s in specs)) if specs else ""
         if not key:
             return ""
         label = FX.EFFECTS[key]["nom"]

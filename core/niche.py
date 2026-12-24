@@ -369,6 +369,8 @@ class NicheMixin:
         "cap:capacite_inegalee": {"jets": ("test", "competence"), "effet": "de", "icone": "🎓"},
         "cap:maitre_duelliste": {"jets": ("attaque",), "effet": "relance_avantage", "icone": "🤺"},
         "cap:obstination_fanatique": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🙏"},
+        "conduit:frappe-guidee": {"jets": ("attaque",), "effet": "de", "de": "10", "icone": "🔆",   # v71 : +10, sans dé
+                                  "aide": "+10 à ce jet d'attaque, après avoir vu le d20."},
     }
     AFTER_ROLL_HELP = {
         "relance": "Relancez le d20 : le nouveau résultat s'impose.",
@@ -405,12 +407,12 @@ class NicheMixin:
                 n = self._after_roll_points(aid, spec["max"])
                 if n < 1:
                     continue
-            die = str(mine[aid].get("formule") or "") if spec["effet"] == "de" else ""
+            die = str(spec.get("de") or mine[aid].get("formule") or "") if spec["effet"] == "de" else ""
             if spec["effet"] == "de" and not die:
                 continue
             out.append({"id": aid, "nom": t["nom"], "effet": spec["effet"], "icone": spec["icone"], "max": n,
                         "bonus": spec.get("bonus", 0), "cout": t.get("cout", ""), "de": die,
-                        "aide": self.AFTER_ROLL_HELP[spec["effet"]].format(bonus=spec.get("bonus", 0), max=n, de=die)
+                        "aide": (spec.get("aide") or self.AFTER_ROLL_HELP[spec["effet"]]).format(bonus=spec.get("bonus", 0), max=n, de=die)
                         + (" Coût : {}.".format(t["cout"]) if t.get("cout") else "")})
         return out
 
@@ -446,7 +448,7 @@ class NicheMixin:
             groups, flat = D.parse_damage(opt["de"])
             roll = (rng or random.Random()).randint
             bonus = max(1, flat + sum(sg * sum(roll(1, f) for _ in range(k)) for sg, k, f in groups))
-            return {"ok": True, "effet": "de", "bonus": bonus, "text": "{} +{} ({})".format(opt["nom"], bonus, opt["de"])}
+            return {"ok": True, "effet": "de", "bonus": bonus, "text": "{} +{}".format(opt["nom"], bonus) + (" ({})".format(opt["de"]) if groups else "")}
         text = "{}{}".format(opt["nom"], " +{} ({} point{})".format(bonus, n, "s" * (n > 1)) if bonus else "")
         return {"ok": True, "effet": opt["effet"], "bonus": bonus, "text": text}
 
@@ -538,6 +540,8 @@ class NicheMixin:
             out.append(("Visage astral", {"competences": {"Perspicacité": ["avantage"], "Intimidation": ["avantage"]}}))
         if self.starry_form() and self._sub_level("Druide", "astres") >= 14:   # v69 : Plénitude stellaire
             out.append(("Plénitude stellaire", {"resistances": ["contondant", "perforant", "tranchant"]}))
+        if self.ch.concentration and self._sub_level("Magicien", "magie de guerre") >= 10:   # v71
+            out.append(("Magie durable", {"ca": 2, "js": {"*": [2]}}))
         if "astre_accompli" in active:
             out.append(("Armure de l'esprit (Astre intérieur)", {"ca": 2}))
         return out

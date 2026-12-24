@@ -82,7 +82,8 @@ def tiles_2024() -> list[dict]:
         # Magicien — Évocateur
         _t("surcharge_magique", "Surcharge magique", "⚡", "Magicien", "evocateur", 14, "Spécial",
            "Sort de magicien de niveau 1 à 5 : dégâts maximum. La première fois sans contrepartie ; ensuite 2d12 "
-           "nécrotiques par niveau d'emplacement (+1d12 à chaque nouvelle utilisation).", uses=1),
+           "nécrotiques par niveau d'emplacement (+1d12 à chaque nouvelle utilisation).", uses=1,
+           effet="surcharge_magique"),
     ]
 
 

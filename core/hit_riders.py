@@ -56,7 +56,7 @@ MANEUVERS_ALSO = {"Attaque balayage": {"seconde": {"n": 1, "r": 1, "qui": "ennem
 MANEUVERS_FX = {"Distraction": {"marque": ("lueur_mystique", "d")}}
 # « Ajoutez le dé aux dégâts », mais pas à un coup ordinaire (réaction, ordre à un allié, action bonus avant l'attaque)
 MANEUVERS_NOT = ("Riposte", "Commandement", "Garde préparée", "Attaque avec feinte", "Lancer rapide")
-EXTRA = ("seconde", "soin", "ca", "recul", "marque", "lutte", "remplace")
+EXTRA = ("seconde", "soin", "ca", "recul", "marque", "lutte", "remplace", "repli")
 
 
 class HitRidersMixin:
@@ -127,6 +127,32 @@ class HitRidersMixin:
                                          "calcul": "8 + maîtrise + mod. de Dextérité", "source": "Tir ciblé"}} if carac else
                                {"marque": ("ralenti", "tf")})})
         return out
+
+    def cunning_riders(self, acts: dict) -> list[dict]:
+        """v71 — Roublard 2024 : Frappe malicieuse et Coups vicieux, choisis quand l'Attaque sournoise touche. Chaque
+        effet retire des d6 à l'Attaque sournoise ; un seul par coup, deux dès le niveau 11 (`lot`)."""
+        most = 2 if self.class_level("Roublard") >= 11 else 1
+        out = []
+        for a in acts.values():
+            n = int(a.get("des_sournoise") or 0)
+            if not n:
+                continue
+            sv = self.action_save(a)
+            name = a["nom"].split(" : ")[-1]
+            text = "JS de {} DD {} ou {}".format(sv["carac"], sv["dd"], sv["echec"]) if sv else \
+                "déplacez-vous de la moitié de votre vitesse, sans attaque d'opportunité"
+            out.append({"key": a["id"], "label": "Frappe malicieuse, {} — {}".format(name.lower(), text), "dice": "",
+                        "cout": "{}d6 d'Attaque sournoise".format(n), "action": "", "niveau": 0, "exige": "sournoise",
+                        "moins_sournoise": n, "groupe": "malicieuse", "lot": most,
+                        **({"save": dict(sv, source="Frappe malicieuse ({})".format(name.lower()))} if sv else {"repli": True})})
+        return out
+
+    @staticmethod
+    def _cunning_limit(options: list[dict], chosen: list[str]) -> list[str]:
+        """Au plus `lot` cases du groupe « malicieuse » : les suivantes sont ignorées."""
+        rows = [o for o in options if o.get("groupe") == "malicieuse" and o["key"] in chosen]
+        drop = {o["key"] for o in rows[rows[0]["lot"]:]} if rows else set()
+        return [k for k in chosen if k not in drop]
 
     def maneuver_riders(self, acts: dict) -> list[dict]:
         """Attaque balayage, Frappe agrippante et la feinte déjà préparée (son dé est déjà dépensé)."""

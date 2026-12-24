@@ -335,6 +335,13 @@ _e("pic_yeux_peints", "Pic : yeux peints", "👁️", "Aptitude", _PIC, "1 jour 
 _e("pic_degats_max", "Pic : dégâts maximaux", "🔥", "Bonus", _PIC, "Jusqu'au prochain sort de dégâts",
    "Le prochain sort capable d'infliger des dégâts que vous lancez avant votre prochain repos long inflige le "
    "maximum de dégâts.", notes=["Prochain sort de dégâts : dégâts maximaux"])
+_e("fureur_destructrice", "Fureur destructrice", "⛈️", "Bonus", "Conduit divin (Domaine de la Tempête)",
+   "Jusqu'aux prochains dégâts de foudre ou de tonnerre",
+   "Les prochains dégâts de foudre ou de tonnerre que vous lancez sont au maximum.",
+   notes=["Prochains dégâts de foudre ou de tonnerre : au maximum"])
+_e("surcharge_magique", "Surcharge magique", "💥", "Bonus", "Magicien (École d'Évocation) niv. 14",
+   "Jusqu'au prochain sort de niveau 1 à 5", "Votre prochain sort de magicien de niveau 1 à 5 qui inflige des dégâts "
+   "inflige le maximum.", notes=["Prochain sort de niveau 1 à 5 : dégâts maximaux"])
 _e("pic_oeil", "Pic : œil frontal", "🧿", "Bonus", _PIC, "1 minute",
    "Avantage aux jets de Sagesse (Perception) basés sur la vue.", notes=["Avantage en Perception (vue)"])
 _e("pic_teleportation", "Pic : téléportations", "✨", "Bonus", _PIC, "1 minute",

@@ -20,6 +20,7 @@ from typing import Optional
 from . import dice as D
 from . import rules as R
 from .rules import norm
+from .channel_tiles import ChannelTilesMixin, slug as channel_slug
 from .features_2024 import sub_norm_of
 
 # clé de ressource -> (libellé, icône de sphère (OrbBar), récupération)
@@ -135,8 +136,6 @@ LUNAR_SPELLS = {"phase_pleine_lune": "Bouclier", "phase_nouvelle_lune": "Rayon e
                 "phase_croissant": "Couleurs dansantes"}
 ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque",)    # retiré après la prochaine attaque
 
-CHANNEL_EFFECTS = {"arme sacree": "arme_sacree", "voeu d'hostilite": "voeu_inimitie", "voeu d'inimitie": "voeu_inimitie",
-                   "sanctuaire du crepuscule": "sanctuaire_crepuscule"}          # v53 : Domaine du Crépuscule
 _ACTIVE_RX = re.compile(r"par une action|action bonus|(votre|sa|une) reaction|depens|utilisations?\s*:|une fois par "
                         r"(repos|jour)|recuperee?s? (apres|au)|vous apprenez|vous connaissez|choisissez|incantation|"
                         r"emplacements? de sort|sorts? de|maitrise d")
@@ -159,7 +158,7 @@ TEMP_HP_SPELLS = {"simulacre de vie": ("1d4+4", 5), "armure d'agathys": ("5", 5)
                   "simulacre de vie (2024)": ("2d4+4", 5), "armure d'agathys (2024)": ("5", 5)}   # v53
 
 
-class ClassActionsMixin:
+class ClassActionsMixin(ChannelTilesMixin):
     """Mélangé à Engine : utilise class_level, mod, prof, ch, db, resource_trackers, add_effect..."""
 
     # ------------------------------------------------------------------ ressources à sphères
@@ -280,6 +279,11 @@ class ClassActionsMixin:
                 for m in maneuvers:
                     out.append(dict(m, **self.class_action_state(m)))
                 continue
+            if a.get("choix") == "conduit":               # v71 : une tuile par option de Conduit divin
+                own = self.channel_actions(a)
+                if own:
+                    out += [dict(x, **self.class_action_state(x)) for x in own]
+                    continue
             if a["id"] == "ruse":                         # Action astucieuse : Foncer / Se désengager / Se cacher
                 for r in self.cunning_actions_tiles(a):
                     out.append(dict(r, **self.class_action_state(r)))
@@ -484,7 +488,7 @@ class ClassActionsMixin:
                  "nom": "Frappe malicieuse : {}".format(n), "icone": "🗡", "classe": "Roublard", "sous_classe": "",
                  "niveau": 5, "type": "Spécial", "cout": None, "jet": "aucun", "degats": "", "type_degats": "",
                  "description": "En infligeant l'Attaque sournoise, retirez {}d6 de ses dégâts : {} DD {}.{}".format(
-                     d, effect, dc, both), "effet": ""} for n, d, effect in options]
+                     d, effect, dc, both), "effet": "", "des_sournoise": d} for n, d, effect in options]
 
     def _tracker_by_key(self) -> dict:
         return {t["key"]: t for t in self.resource_trackers()}
@@ -764,14 +768,15 @@ class ClassActionsMixin:
         Déclenche une action : dépense la ressource (ou l'emplacement), applique l'état associé et renvoie
         {ok, message, attaque (RollSpec|None), degats (DamageSpec|None), soin (bool)}.
         """
+        if action_id in ("conduit_clerc", "conduit_paladin") and choice:   # v71 : ancienne tuile à options
+            action_id, choice = channel_slug(choice), ""
         with self.batch():                               # v55 : lectures avant toute dépense, calculées une fois
             a = next((x for x in self.class_actions() if x["id"] == action_id), None)
             if a is not None:
                 a = self._variable_apply(a)              # v53 : coût variable choisi dans l'interface
                 state = self.class_action_state(a, slot_level)
                 needs_reaction = self.action_needs_reaction(a, choice) or (
-                    a.get("choix") == "conduit" and any(o["nom"] == choice and "reaction" in norm(o["description"])
-                                                        for o in self.channel_options(a["classe"])))
+                    bool(a.get("conduit")) and a.get("type") == "Réaction")
         if a is None:
             return {"ok": False, "message": "Action indisponible.", "attaque": None, "degats": None, "soin": False}
         self.clear_new("act:" + action_id)               # v52 : badge « Nouveau » retiré à la première utilisation
@@ -849,7 +854,7 @@ class ClassActionsMixin:
                 old = self.break_concentration()
                 spent = (spent + " — " if spent else "") + "concentration sur {} rompue (rage)".format(old)
         harness = a["id"] in ("cap:exploitation_divine", "cap:canalisation_divine") or (
-            a.get("choix") == "conduit" and norm(choice).startswith("canalisation de puissance divine"))
+            a["id"].startswith("conduit:canalisation-de-puissance"))
         if a["id"] == "cap:ennemi_jure":                 # v52 : Ennemi favori (Tasha) — concentration
             old = self.break_concentration() if self.ch.concentration not in ("", "Ennemi favori") else ""
             self.ch.concentration = "Ennemi favori"
@@ -939,9 +944,6 @@ class ClassActionsMixin:
             effect = {"foncer": "foncer", "se desengager": "desengagement", "se cacher": "cache"}.get(norm(choice), effect)
         if a.get("choix") == "forme" and choice:        # v54 : forme de transformation choisie à l'activation
             effect = next((o["effet"] for o in a.get("options_effet", []) if o["nom"] == choice), effect)
-        if a.get("choix") == "conduit" and choice:      # Conduit divin : effets connus (Arme sacrée, Vœu…)
-            effect = CHANNEL_EFFECTS.get(norm(choice), next((v for k, v in CHANNEL_EFFECTS.items()
-                                                             if k in norm(choice)), effect))
         cible = a.get("etat_cible", "")                  # v55 : état posé sur d'autres créatures (le site l'écrit)
         on_self = cible != "allies" and (cible != "soi_allies" or getattr(self, "state_on_self", True) is not False)
         if effect and effect != "rage" and on_self:
@@ -958,8 +960,7 @@ class ClassActionsMixin:
         reaction = ""
         if needs_reaction:                               # synchronisation avec l'encart Réactions
             with self.batch():                           # v55 : lecture seule, après la dépense
-                reaction = self.reaction_key_for(choice if a["id"] == "manoeuvre" or a.get("choix") == "conduit"
-                                                 else a["nom"])
+                reaction = self.reaction_key_for(choice if a["id"] == "manoeuvre" else a["nom"])
             self.ch.reaction_utilisee = reaction
         title = a["nom"] + (" — " + choice if choice else "")
         if a.get("par_tour") or a.get("tour_cle"):       # v39 : capacités « une fois par tour »
@@ -1002,13 +1003,18 @@ class ClassActionsMixin:
                 note = (self.maneuvers_note(choice) if a["id"] == "manoeuvre" else
                         self.maneuvers_note(a["manoeuvre"]) if a["id"] == "manoeuvre_style" or a.get("flux") else "")
                 dmg = D.DamageSpec(title, state["formule"], a.get("type_degats", ""), note, kind)
+                if "fureur_destructrice" in self.ch.effets_actifs and a["id"] != "conduit:fureur-destructrice" and any(
+                        x in norm(dmg.damage_type) for x in ("foudre", "tonnerre")):   # v71 : Courroux de la tempête…
+                    dmg.maximise = True
+                    dmg.note = "Fureur destructrice : dégâts au maximum."
+                    self.remove_effect("fureur_destructrice")
             save = self.action_save(a, choice)               # v54 : JS imposé (DD, effets d'un échec / d'une réussite)
             if save and save.get("des") and dmg is None:     # dés propres à l'option (Radiance de l'aube)
                 formula = save["des"].replace("{NIV}", str(self.class_level(a.get("classe", ""))))
                 dmg = D.DamageSpec(title, clean_formula(formula), save.get("type_degats", ""), "", "degats")
             if save and dmg is not None and dmg.kind not in ("soins",):
                 dmg.save = save
-        msg = "{}{}{}.".format(title if a.get("choix") == "conduit" else a["nom"],   # v55 : option du Conduit nommée
+        msg = "{}{}{}.".format(a["nom"],
                                " — {}".format(spent) if spent else " : utilisé",
                                " — réaction du round consommée" if reaction else "")
         return {"ok": True, "message": msg, "attaque": attack, "degats": dmg, "soin": bool(a.get("soin")),

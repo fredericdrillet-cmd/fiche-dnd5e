@@ -435,10 +435,9 @@ class SortsCapacitesTests(unittest.TestCase):
 
     def test_conduit_divin_option(self):
         eng = self._eng("Clerc", 20, "Domaine de la Guerre")
-        names = [o["nom"] for o in eng.tile_options("classe:conduit_clerc")]
-        self.assertIn("Bénédiction du dieu de la guerre", names)
-        eng.tile_choice = "Bénédiction du dieu de la guerre"
-        self.assertIn("Bénédiction du dieu de la guerre", eng.use_turn_action("classe:conduit_clerc")["message"])
+        tile = "classe:conduit:benediction-du-dieu-de-la-guerre"       # v71 : une tuile par option
+        self.assertIn(tile[7:], [a["id"] for a in eng.class_actions()])
+        self.assertIn("Bénédiction du dieu de la guerre", eng.use_turn_action(tile)["message"])
 
     def test_halo_unique_et_tests(self):
         eng = self._eng("Clerc", 20, "Domaine de la Lumière", "2024")

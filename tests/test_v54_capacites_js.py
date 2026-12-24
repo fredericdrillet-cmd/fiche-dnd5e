@@ -88,8 +88,8 @@ class DcTests(unittest.TestCase):
 
     def test_conduit_divin_dd_des_sorts(self):
         eng = make("Clerc", 6, "Domaine de la Lumière")
-        a = next(a for a in eng.class_actions() if a["id"] == "conduit_clerc")
-        sv = eng.action_save(a, "Radiance de l'aube")
+        a = next(a for a in eng.class_actions() if a["id"] == "conduit:radiance-de-l-aube")
+        sv = eng.action_save(a)
         self.assertEqual(sv["dd"], eng.caster("Clerc")["dc"])
         self.assertEqual((sv["carac"], sv["succes"]), ("Constitution", "moitie"))
         res = eng.use_class_action("conduit_clerc", 0, "Radiance de l'aube")
@@ -121,9 +121,11 @@ class ChannelSplitTests(unittest.TestCase):
                            ("Serment de la Couronne", ["Défi du champion", "Renverser le cours du combat"])):
             eng = make("Paladin", 5, sub)
             self.assertEqual([o["nom"] for o in eng.channel_options("Paladin")], names)
-            a = next(a for a in eng.class_actions() if a["id"] == "conduit_paladin")
-            self.assertEqual(eng.action_save(a, names[0])["carac"], "Sagesse")
-            self.assertIsNone(eng.action_save(a, "Renverser le cours du combat"))
+            acts = {a["nom"]: a for a in eng.class_actions() if a["id"].startswith("conduit:")}
+            self.assertEqual(sorted(acts), sorted(names))
+            self.assertEqual(eng.action_save(acts[names[0]])["carac"], "Sagesse")
+            if "Renverser le cours du combat" in acts:
+                self.assertIsNone(eng.action_save(acts["Renverser le cours du combat"]))
 
     def test_options_de_conduit_couvertes(self):
         """Chaque option de Conduit divin dont le texte impose un JS à une cible a ses effets."""

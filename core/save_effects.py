@@ -422,8 +422,9 @@ class SaveEffectsMixin:
         ed = getattr(self, "sheet_edition", 2014)
         aid = a.get("id", "")
         cls = a.get("classe", "")
-        if a.get("choix") == "conduit" and choice:
-            return self._build_save(lookup(CHOICES, choice_key(choice), ed), "", "", cls, choice)
+        if a.get("conduit") or a.get("choix") == "conduit" and choice:   # v71 : une tuile par option
+            name = a.get("conduit") or choice
+            return self._build_save(lookup(CHOICES, choice_key(name), ed), "", "", cls, name)
         if aid == "manoeuvre" and choice:
             aid = "manoeuvre:" + _slug(choice)
         elif aid == "manoeuvre_style" or (aid.startswith("manoeuvre:") and a.get("manoeuvre")):

@@ -9,7 +9,7 @@ NO_SMITE = "Pas de Châtiment"
 
 
 
-EXCLUSIVE = ("morsure", "manoeuvre", "paume", "fioriture", "tir", "tir_cible", "psi_poussee")        # v55 : une case au plus par groupe (cocher remplace)
+EXCLUSIVE = ("morsure", "manoeuvre", "paume", "fioriture", "tir", "tir_cible", "psi_poussee", "malicieuse")        # v55 : une case au plus par groupe (cocher remplace)
 
 class OnHitDialog(QDialog):
     """Cases à cocher (toutes décochées) ; le Châtiment est une liste (un seul niveau par coup)."""
@@ -46,6 +46,7 @@ class OnHitDialog(QDialog):
             self.checks[o["key"]] = cb
             if o.get("groupe") in EXCLUSIVE:              # v55 : une seule manœuvre par coup (cocher remplace)
                 cb.toggled.connect(lambda on, k=o["key"]: on and self._exclusive(k))
+        self._lots = {o["groupe"]: int(o["lot"]) for o in options if o.get("groupe") and o.get("lot")}   # v71 : deux effets
         self._groups = {o["key"]: o.get("groupe") for o in options if o.get("groupe") in EXCLUSIVE}
         self.smite = None
         self.smite_undead = None
@@ -82,9 +83,9 @@ class OnHitDialog(QDialog):
     def _exclusive(self, key: str) -> None:
         """Décoche les autres cases du même groupe (manœuvre, Technique de la paume) : une seule par coup."""
         group = self._groups.get(key)
-        for k, cb in self.checks.items():
-            if k != key and group and self._groups.get(k) == group and cb.isChecked():
-                cb.setChecked(False)
+        others = [cb for k, cb in self.checks.items() if k != key and group and self._groups.get(k) == group and cb.isChecked()]
+        for cb in others[:max(0, len(others) + 1 - self._lots.get(group, 1))]:
+            cb.setChecked(False)
 
     def chosen(self) -> list[str]:
         keys = [k for k, cb in self.checks.items() if cb.isChecked()]
