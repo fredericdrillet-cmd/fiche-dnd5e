@@ -17,7 +17,10 @@ KINDS = {"sort_prudent": "prudent", "sort_prevenant": "prudent", "sort_distant":
          "sort_transmute": "transmute"}                  # Sort guidé / chercheur : après un jet raté (AFTER_ROLL)
 ELEMENTS = ("acide", "froid", "feu", "foudre", "poison", "tonnerre")
 _NUM = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "huit": 8, "dix": 10, "douze": 12}
-_NO_TARGETS = ("creation de nourriture et d'eau", "corde enchantee")   # « quinze humanoïdes » nourris, corde où l'on se cache
+_NO_TARGETS = ("creation de nourriture et d'eau", "corde enchantee", "animation des morts")   # « quinze humanoïdes » nourris, corde où l'on se cache
+ANY_NUMBER = 20
+_ANY = re.compile(r"nombre quelconque de creatures|(?:chaque|les|toutes les) creatures? (?:de votre choix )?(?:que vous pouvez voir )?"
+                  r"(?:et )?(?:qui se (?:trouvent|trouve) )?a portee")
 PRET, COURS = "metamagie_prete", "metamagie_sort"
 
 
@@ -32,9 +35,16 @@ def spell_targets(spell: dict, level: int = 0) -> int:
     if not spell or R.spell_key(spell["nom"]) in _NO_TARGETS:
         return 1
     text = norm(spell.get("description_complete") or spell.get("description") or "").replace("’", "'")
-    m = re.search(r"jusqu'a (\w+) (?:creatures|humanoides|betes|cibles)", text)
-    n = _NUM.get(m.group(1), 1) if m else 1
-    more = re.search(r"(?:creature|cible|humanoide|bete) supplementaire[^.]{0,40}niveau", text)
+    if _ANY.search(text):                                 # Parole divine, Compulsion, Mot de radiance : autant qu'on veut
+        return ANY_NUMBER
+    m = re.search(r"(?:jusqu'a|(vous et )?un maximum de) (\w+) (?:creatures|humanoides|betes|cibles)", text)
+    n = _NUM.get(m.group(2), 1) + bool(m.group(1)) if m else 1
+    if n == 1:                                            # Hurlement psychique, Lien d'essence, Aspersion d'acide 2014
+        m = re.search(r"(?:de|ou|^|\. ?) ?(deux|dix) creatures (?:de votre choix|que vous voyez a portee|a portee)", text)
+        n = _NUM[m.group(1)] if m else 1
+    m = re.search(r"jusqu'a (\w+) autres cibles", text)   # Chaîne d'éclairs : la première, et trois autres
+    n = 1 + _NUM.get(m.group(1), 0) if m else n
+    more = re.search(r"(?:(?:creature|cible|humanoide|bete) supplementaire[^.]{0,40}|eclair supplementaire [^.]{0,90})niveau", text)
     base = int(spell.get("niveau") or 0)
     return n + (max(0, int(level or 0) - base) if more and base else 0)
 

@@ -79,5 +79,36 @@ class SpellDataTest(unittest.TestCase):
         self.assertEqual(parse_rounds(DB.find_spell("Invocation d'animaux (2024)")["duree"]), 100)
 
 
+class NombreDeCibles(unittest.TestCase):
+    def test_autant_de_creatures_que_le_texte_le_dit(self):
+        from core.metamagic import ANY_NUMBER, spell_targets
+        for nom, n in (("Parole divine", ANY_NUMBER), ("Parole divine (2024)", ANY_NUMBER), ("Compulsion", ANY_NUMBER),
+                       ("Mot de radiance", ANY_NUMBER), ("Coup de tonnerre", ANY_NUMBER), ("Hurlement psychique", 10),
+                       ("Dispersion", 5), ("Lien d'essence", 2), ("Aspersion d'acide", 2), ("Marche sur l'eau", 10),
+                       ("Marche sur le vent", 11), ("Chaîne d'éclairs", 4), ("Chaîne d'éclairs (2024)", 4),
+                       ("Animation des morts", 1), ("Bouclier de la foi", 1), ("Fou rire de Tasha", 1), ("Mot de guérison", 1),
+                       ("Ennemis à foison", 1), ("Immobilisation de personne", 1)):
+            sp = DB.find_spell(nom)
+            self.assertIsNotNone(sp, nom)
+            self.assertEqual(spell_targets(sp, int(sp["niveau"])), n, nom)
+        self.assertEqual(spell_targets(DB.find_spell("Chaîne d'éclairs"), 8), 6)
+
+
+class LamePortee(unittest.TestCase):
+    def test_l_attaque_du_sort(self):
+        """Lame retentissante : l'attaque reste possible une fois l'action dépensée, sans ouvrir l'Attaque supplémentaire."""
+        e = make()
+        e.ch.combat_etat = {"round": 1}
+        e.ch.armes_cac = [{"nom": "Épée longue"}]
+        e.ch.tour_action, e.ch.tour_attaques = True, 0
+        ok = lambda: next(t for t in e.turn_actions() if t["id"] == "arme:armes_cac:0")["disponible"]
+        self.assertFalse(ok())
+        e.ch.etat_classe["sort_impact"] = {"sort": "Lame retentissante", "lame": "prete"}
+        self.assertTrue(ok())
+        self.assertTrue(e.use_turn_action("arme:armes_cac:0")["ok"])
+        self.assertEqual((e.ch.tour_attaques, ok()), (0, False))
+        e.new_round()
+        self.assertNotIn("sort_impact", e.ch.etat_classe)
+
 if __name__ == "__main__":
     unittest.main()

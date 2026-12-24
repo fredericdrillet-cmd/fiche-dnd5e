@@ -952,6 +952,8 @@ class ExtrasMixin:
         """Début de votre tour : réaction, action, action bonus et déplacement de nouveau disponibles (v30) ;
         renvoie les effets appliqués automatiquement (v52)."""
         self.ch.reaction_utilisee = ""
+        if ((self.ch.etat_classe or {}).get("sort_impact") or {}).get("lame"):
+            self.ch.etat_classe.pop("sort_impact")       # Lame retentissante lancée sans attaquer : perdue
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
         applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table
         self.ch.tour_action = self.ch.tour_bonus = False

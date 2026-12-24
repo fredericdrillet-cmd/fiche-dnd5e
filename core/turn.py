@@ -133,6 +133,10 @@ class TurnMixin:
         self.ch.tour_deplacement = 0.0
         self.ch.tour_utilises = []
 
+    def blade_ready(self) -> bool:
+        """Lame retentissante / aux flammes vertes lancée : l'attaque de corps à corps fait partie du sort (posé par le site)."""
+        return ((self.ch.etat_classe or {}).get("sort_impact") or {}).get("lame") == "prete"
+
     def turn_state(self) -> dict:
         self.relax_economy()
         ride = self.mount_speed() if hasattr(self, "mount_speed") else None   # v54 : en selle -> sa vitesse
@@ -285,6 +289,7 @@ class TurnMixin:
         # armes équipées : l'action Attaquer permet plusieurs attaques (Attaque supplémentaire)
         n_att, done = self.attacks_per_action(), int(self.ch.tour_attaques)
         attack_open = not self.ch.tour_action or 0 < done < n_att
+        blade = self.blade_ready()
         why_attack = "" if attack_open else ("Toutes les attaques de l'action Attaquer sont faites." if done
                                              else "Action déjà utilisée ce tour.")
         count_txt = " — attaque {} / {}".format(min(done + 1, n_att), n_att) if n_att > 1 else ""
@@ -301,7 +306,7 @@ class TurnMixin:
                 unprof = not st["maitrise"] and st["nom"] != "Mains nues"     # v43 : sans bonus de maîtrise
                 away = self.is_thrown_away(slot)          # v54 : arme lancée, restée au sol
                 ok_w, why_w = (False, "🎯 {} lancée — à ramasser.".format(st.get("affichage", st["nom"]))) if away \
-                    else (attack_open, why_attack)
+                    else (attack_open or blade and key == "armes_cac", "" if blade and key == "armes_cac" else why_attack)
                 always = self.always_thrown(slot)         # fléchette, filet : chaque attaque est un lancer
                 stock = self.thrown_stock(slot) if self.throwable(slot) else 0
                 back = self.returns_to_hand(slot) if stock else ""
@@ -962,14 +967,18 @@ class TurnMixin:
                 self.bite_slot() if ref.get("morsure") else \
                 self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
-            self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
+            blade = self.blade_ready() and ref.get("slot") == "armes_cac"
+            if blade:                                    # l'attaque du sort n'ouvre pas l'Attaque supplémentaire
+                self.ch.etat_classe["sort_impact"]["lame"] = "lancee"
+            else:
+                self.ch.tour_attaques = int(self.ch.tour_attaques) + 1
             self.spend_economy(kind)
             with self.batch():                           # lecture seule, après la dépense (vitesse du site web)
                 n = self.attacks_per_action()
                 res["slot"] = slot                       # v52 : munitions consommées au jet
                 res["degats"] = self.weapon_damage_spec(slot)
                 res.update(ok=True, attaque=self.weapon_attack_spec(slot), message="{} : attaque {} / {}.".format(
-                    t["nom"], self.ch.tour_attaques, n) if n > 1 else "{} : attaque.".format(t["nom"]))
+                    t["nom"], self.ch.tour_attaques, n) if n > 1 and not blade else "{} : attaque.".format(t["nom"]))
             if ref.get("lancer"):                        # v54 : tuile « 🎯 Lancer » (ou fléchette, filet)
                 self._mark_thrown_res(res, slot)
             self._spend_one_attack_effects()
