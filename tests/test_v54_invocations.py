@@ -309,6 +309,15 @@ class ObjetsEtServiteursTests(unittest.TestCase):
         self.assertEqual([heal("esprit_celeste_vengeur", n) for n in (5, 7, 9)], ["2d8+5", "2d8+7", "2d8+9"])
         self.assertEqual([heal("destrier_outremonde_celeste", n) for n in (2, 5)], ["2d8+2", "2d8+5"])
 
+    def test_resistance_partagee(self):
+        """v68 : la résistance choisie dure tant que l'esprit est là."""
+        e = make()
+        inst = e.summon_cast("Convocation d'esprit draconique", 5, "esprit_draconique_chromatique", 1)[0]
+        inst["resist"] = "feu"
+        self.assertTrue(any("feu" in t.lower() for t, _s in e.defenses()["resistances"]))
+        e.menagerie_remove(inst["uid"])
+        self.assertFalse(e.defenses()["resistances"])
+
 
 if __name__ == "__main__":
     unittest.main()

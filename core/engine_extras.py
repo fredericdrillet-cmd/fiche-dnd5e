@@ -417,6 +417,10 @@ class ExtrasMixin:
         out += self.armorer_modifiers()                  # v53 : Champ d'atténuation (Armurier Infiltré)
         out += self.niche_modifiers()                    # v53 : magie sauvage, génie, crépuscule, fantôme, astre…
         out += self.bite_modifiers()                     # v63 : Morsure vampirique (prochain jet)
+        for inst in self.ch.menagerie:                     # v68 : résistance partagée par un esprit draconique
+            k = "resist_" + norm(str(inst.get("resist") or ""))
+            if k in M.MECH and inst.get("statut", "Actif") != "Congédié":
+                out.append((inst.get("nom") or "Esprit draconique", M.MECH[k]))
         if "densite_legere" in self.ch.effets_actifs:
             out.append(("Densité allégée", {"tests": {"Force": ["désavantage"]}, "js": {"Force": ["désavantage"]}}))
         if "densite_lourde" in self.ch.effets_actifs:
