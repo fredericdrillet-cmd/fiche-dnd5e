@@ -850,7 +850,7 @@ class TurnMixin:
             res["tests"], res["dd"] = ["Escamotage"], 0
             res["message"] = ("Mains lestes : test de Dextérité (Escamotage) — ou utilisez vos outils de voleur / un "
                               "objet (action bonus dépensée).")
-        elif aid in ("cap:combat_perspicace", "cap:sagacite_combat", "cap:panache", "cap:oeil_percant"):
+        elif aid in ("cap:sagacite_combat", "cap:panache", "cap:oeil_percant"):
             res["tests"], res["dd"] = {"cap:panache": ["Persuasion"], "cap:oeil_percant": ["Perception", "Investigation"]
                                        }.get(aid, ["Perspicacité"]), 0
             res["message"] = {"cap:panache": "Panache : test de Charisme (Persuasion) contre Sagesse (Perspicacité).",

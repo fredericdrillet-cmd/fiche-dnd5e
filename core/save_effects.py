@@ -141,7 +141,6 @@ TILES = {
                           "moitié des dégâts (vous regagnez la moitié des dégâts infligés)"),
     "cap:detonation_runique": S("moitie", "dégâts de force et repoussée de 3 m", "moitié des dégâts, pas repoussée"),
     # Moine
-    "cap:frappe_arc_ardent": S("moitie", "dégâts de feu complets (Mains brûlantes)", "moitié des dégâts"),
     "cap:vague_brulante": S("moitie", "dégâts de feu complets (Mains brûlantes)", "moitié des dégâts"),
     "cap:bras_astral": S("aucun", "dégâts de force", "aucun dégât"),
     "cap:decharge_elementaire": S("moitie", "dégâts complets (type élémentaire choisi)", "moitié des dégâts"),

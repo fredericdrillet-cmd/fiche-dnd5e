@@ -1216,7 +1216,7 @@ def _paladin():
            "Mettez fin à un sort qui vous affecte ou affecte une créature consentante touchée (sans jet).",
            uses="MOD:Charisme", ed=2014),
         _T("voeu_hostilite_2024", "Vœu d'hostilité", "🎯", P, "vengeance", 3, "Action bonus",
-           "Conduit divin : une créature à 3 m ; avantage à vos attaques contre elle pendant 1 minute.", ed=2024,
+           "Conduit divin : une créature à 9 m ; avantage à vos attaques contre elle pendant 1 minute.", ed=2024,
            capacite="Vœu d'hostilité", cout=CONDUIT, effet="voeu_inimitie"),
         _T("rempart_mortels", "Rempart des mortels", "🛡️", P, "guetteurs", 20, "Action bonus",
            "1 minute : vision véritable 36 m, avantage aux attaques contre les créatures extraplanaires ; en les "
@@ -1531,7 +1531,7 @@ def _complements():
         _T("consulter_esprits", "Consulter les esprits", "🔮", "Barbare", "gardien ancestral", 10, "Action",
            "Lancez Augure ou Clairvoyance sans emplacement ni composante matérielle (Sagesse).", uses=1,
            recover=SHORT),
-        _T("obstination_fanatique", "Obstination fanatique", "🙏", "Barbare", "zelote", 14, "Spécial",
+        _T("obstination_fanatique", "Obstination fanatique", "🙏", "Barbare", "zelote", 6, "Spécial",
            "En rage, JS raté : relancez-le (une fois par rage).", requiert="rage", ed=0),
         _T("concentration_fanatique", "Concentration fanatique", "🙏", "Barbare", "zelote", 6, "Spécial",
            "Une fois par rage, JS raté : relancez-le avec + bonus de dégâts de rage.", ed=2024, requiert="rage",

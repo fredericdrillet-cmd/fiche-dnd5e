@@ -117,7 +117,9 @@ TILES_HIDDEN_2024 = {"cap:frenesie",                     # mécanisme 2024 diff�
                      "cap:ressourcement", "cap:guerison_lune", "cap:mille_formes", "cap:presence_draconique",
                      "cap:artiste_ombres", "cap:sombre_delire", "cap:tueur_geants", "cap:escroquerie_polyvalente",
                      # v58 : résistance permanente ; amélioration d'un sort ; doublon de la tuile 2024
-                     "cap:affinite_elementaire", "cap:asservissement", "cap:surcharge_magique_2014"}
+                     "cap:affinite_elementaire", "cap:asservissement", "cap:surcharge_magique_2014",
+                     # une tuile 2024 existe à côté (Paladin des anciens, Escroc arcanique)
+                     "cap:sentinelle_immortelle_2014", "cap:voleur_sort"}
 from .class_tiles_mains import HIDDEN_2024 as _HAND_HIDDEN  # noqa: E402
 TILES_HIDDEN_2024 |= _HAND_HIDDEN
 

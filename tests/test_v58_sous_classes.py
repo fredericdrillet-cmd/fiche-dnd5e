@@ -1,6 +1,7 @@
 """v58 — vérification des sous-classes : sorts toujours préparés, utilisations, récupérations et dés (2014 / 2024)."""
 import unittest
 
+from core.class_tiles import TILES
 from core.data_loader import Database
 from core.engine import Engine
 
@@ -25,6 +26,32 @@ def acts(e):
 
 def tracks(e):
     return {t["key"].replace("cap:", ""): t for t in e.resource_trackers()}
+
+
+class DoublonsTests(unittest.TestCase):
+    """Une aptitude, une tuile : pas deux traductions, ni la version 2014 à côté de celle de 2024."""
+    def test_une_seule_tuile(self):
+        for cls, lvl, sub, ed, garde, retire in (
+                ("Moine", 6, "Voie de l'âme solaire", 2014, "vague_brulante", "frappe_arc_ardent"),
+                ("Moine", 3, "Voie de l'âme solaire", 2014, "rayon_soleil", "trait_solaire"),
+                ("Ensorceleur", 14, "Magie des ombres", 2014, "traverser_ombres", "pas_ombre"),
+                ("Ensorceleur", 1, "Sorcellerie des tempêtes", 2014, "magie_tumultueuse", "magie_tempetueuse"),
+                ("Roublard", 3, "Enquêteur", 2014, "sagacite_combat", "combat_perspicace"),
+                ("Magicien", 2, "École d'invocation", 2014, "menue_invocation", "conjuration_mineure"),
+                ("Paladin", 15, "Serment des anciens", 2014, "sentinelle_immortelle_2014", "sentinelle_immortelle"),
+                ("Paladin", 15, "Serment des anciens", 2024, "sentinelle_immortelle", "sentinelle_immortelle_2014"),
+                ("Roublard", 17, "Escroc arcanique", 2014, "voleur_sort", "voleur_sort_2024"),
+                ("Roublard", 17, "Escroc arcanique", 2024, "voleur_sort_2024", "voleur_sort")):
+            with self.subTest(sub, ed=ed, lvl=lvl):
+                got = acts(hero(cls, lvl, sub, ed))
+                self.assertIn(garde, got)
+                self.assertNotIn(retire, got)
+
+    def test_niveaux_et_portees(self):
+        self.assertIn("obstination_fanatique", acts(hero("Barbare", 6, "Voie du Zélote")))
+        self.assertIn("9 m", acts(hero("Paladin", 3, "Serment de vengeance", 2024))["voeu_hostilite_2024"]["description"])
+        pull = next(t for t in TILES if t["id"] == "cap:attraction_magnetique")
+        self.assertIn("attirée de 9 m", pull["description"])
 
 
 class SpellsTest(unittest.TestCase):

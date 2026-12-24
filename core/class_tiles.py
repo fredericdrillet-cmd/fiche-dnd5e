@@ -206,10 +206,6 @@ TILES = [
     T("chien_presage", "Chien de mauvais augure", "🐕", "Ensorceleur", "ombres", 6, "Action bonus",
       "Dépensez 3 points de sorcellerie : un chien d'ombre poursuit une créature à 36 m (vos sorts lui imposent le "
       "désavantage au JS).", cout={"ressource": "sorcellerie", "n": 3}),
-    T("pas_ombre", "Marche dans l'ombre", "🌑", "Ensorceleur", "ombres", 14, "Action bonus",
-      "Dans la pénombre ou les ténèbres : téléportation jusqu'à 36 m vers un espace dans la pénombre ou les ténèbres."),
-    T("magie_tempetueuse", "Magie tempétueuse", "🌪", "Ensorceleur", "tempetes", 1, "Action bonus",
-      "Juste avant ou après un sort de niveau 1+ : volez jusqu'à 3 m sans attaque d'opportunité."),
     T("fureur_tempete", "Fureur de la tempête", "⚡", "Ensorceleur", "tempetes", 14, "Réaction",
       "Une créature vous touche au corps à corps : dégâts de foudre égaux à votre niveau d'ensorceleur, JS de Force "
       "ou repoussée de 6 m.", degats="{NIV}", type_degats="foudre", js="CHA", js_carac="Force"),
@@ -250,12 +246,6 @@ TILES = [
     T("pas_ombre_moine", "Pas de l'ombre", "🌑", "Moine", "ombre", 6, "Action bonus",
       "Dans la pénombre ou les ténèbres : téléportation de 18 m ; avantage à la première attaque au corps à corps "
       "avant la fin du tour."),
-    T("trait_solaire", "Trait de soleil radieux", "☀️", "Moine", "solaire", 3, "Action",
-      "Attaque de sort à distance (Dex) : dé d'arts martiaux + Dex radiants ; 1 point de ki pour en faire deux par "
-      "une action bonus.", degats="{ARTS_MARTIAUX}+{MOD_DEX}", type_degats="radiant"),
-    T("frappe_arc_ardent", "Frappe en arc ardent", "🔥", "Moine", "solaire", 6, "Action bonus",
-      "Après l'action Attaquer : 2 points de ki pour lancer Mains brûlantes (+1 niveau par ki supplémentaire).",
-      cout={"ressource": "ki", "n": 2}, degats="3d6", type_degats="feu", js="SAG", js_carac="Dextérité"),
     T("tir_kensei", "Tir du kensei", "🏹", "Moine", "kensei", 3, "Action bonus",
       "Jusqu'à la fin du tour, vos attaques à distance avec une arme de kensei infligent 1d4 dégâts "
       "supplémentaires.", degats="1d4"),
@@ -356,9 +346,6 @@ TILES = [
     T("escarmoucheur", "Escarmoucheur", "🏃", "Roublard", "eclaireur", 3, "Réaction",
       "Un ennemi termine son tour à 1,50 m : déplacez-vous de la moitié de votre vitesse sans attaque "
       "d'opportunité."),
-    T("combat_perspicace", "Combat perspicace", "👁", "Roublard", "enqueteur", 3, "Action bonus",
-      "Sagesse (Perspicacité) contre Charisme (Tromperie) : Attaque sournoise contre elle sans avantage pendant "
-      "1 minute."),
     T("panache", "Panache", "🎩", "Roublard", "bretteur", 9, "Action",
       "Charisme (Persuasion) contre Sagesse (Perspicacité) : un ennemi a le désavantage contre les autres que vous."),
     T("plaintes_tombe", "Plaintes d'outre-tombe", "👻", "Roublard", "fantome", 3, "Spécial",
@@ -376,8 +363,6 @@ TILES = [
     T("moi_illusoire", "Moi illusoire", "🪞", "Magicien", "illusion", 10, "Réaction",
       "Une créature vous attaque : un double illusoire s'interpose, l'attaque rate automatiquement.", uses=1,
       recover=SHORT),
-    T("conjuration_mineure", "Conjuration mineure", "📦", "Magicien", "invocation", 2, "Action",
-      "Faites apparaître un objet inanimé (≤ 1 m, ≤ 5 kg) pendant 1 heure."),
     T("transposition", "Transposition bienveillante", "🔄", "Magicien", "invocation", 6, "Action",
       "Téléportation jusqu'à 9 m, ou échange de place avec une créature consentante.", uses=1),
     T("deviation_arcanique", "Déviation arcanique", "🛡", "Magicien", "guerre", 2, "Réaction",
@@ -397,7 +382,7 @@ TILES = [
       "Modèle Gardien : PV temporaires égaux à votre niveau d'artificier (appliqués).", uses="BM"),
     T("attraction_magnetique", "Attraction (Gardien parachevé)", "🧲", "Artificier", "armurier", 15, "Réaction",
       "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de "
-      "7,50 m au plus vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
+      "9 m au plus vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
       uses="BM", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
