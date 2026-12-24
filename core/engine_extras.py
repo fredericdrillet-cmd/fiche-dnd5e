@@ -959,7 +959,7 @@ class ExtrasMixin:
         self.ch.concentration = ""
         self.ch.concentration_cible = ""
         self.ch.concentration_effet = ""
-        if old and norm(old) == "metamorphose" and self.ch.forme_type == "metamorphose" and self.ch.forme_active:
+        if old and self.is_polymorph(old) and self._own_polymorph():
             self.end_form()                               # concentration rompue : la Métamorphose prend fin
         if old and hasattr(self, "dismiss_concentration_summons"):
             self.dismiss_concentration_summons(old)       # v54 : les créatures convoquées disparaissent
@@ -2045,6 +2045,31 @@ class ExtrasMixin:
     # ==================================================================================
     POLYMORPH = "Métamorphose"
 
+    @staticmethod
+    def is_polymorph(name: str) -> bool:
+        """Le sort Métamorphose, version 2014 ou 2024 (ni « de groupe » ni « suprême »)."""
+        return norm(name or "").replace("(2024)", "").strip() == "metamorphose"
+
+    def _own_polymorph(self) -> bool:
+        """v65 : transformé par sa propre Métamorphose (`metamorphose_par` : celle d'un autre lanceur)."""
+        return (self.ch.forme_type == "metamorphose" and bool(self.ch.forme_active)
+                and not self.ch.etat_classe.get("metamorphose_par"))
+
+    def receive_polymorph(self, beast_name: str, caster: str) -> str:
+        """v65 : Métamorphose lancée par un autre (`caster`, gardé tel quel) : ni emplacement ni concentration ici ;
+        le FP est vérifié par l'appelant. Renvoie le message, ValueError si impossible."""
+        beast = self.db.beasts.get(beast_name)
+        if not beast or beast["nuee"]:
+            raise ValueError("bête inconnue")
+        if self.ch.forme_active:
+            raise ValueError("déjà transformé")
+        self.ch.forme_active = beast_name
+        self.ch.forme_type = "metamorphose"
+        self.ch.forme_pv = self.beast_hp_max(beast_name)
+        self.ch.etat_classe["metamorphose_par"] = caster
+        self.add_effect("metamorphose")
+        return "transformé en {}".format(beast_name)
+
     def polymorph_status(self, name: str) -> tuple[bool, str]:
         """Bête autorisée par Métamorphose : FP ≤ niveau de la cible (le personnage), pas de nuée."""
         beast = self.db.beasts.get(name)
@@ -2059,7 +2084,7 @@ class ExtrasMixin:
     def polymorph_beasts(self) -> list[dict]:
         return [b for n, b in self.db.beasts.items() if self.polymorph_status(n)[0]]
 
-    def cast_polymorph(self, beast_name: str, use_slot: bool = True) -> dict:
+    def cast_polymorph(self, beast_name: str, use_slot: bool = True, spell: str = "") -> dict:
         """
         Lance Métamorphose sur soi : dépense l'emplacement, prend la concentration (rompt toute autre
         concentration), puis applique la transformation (6 caractéristiques et PV de la bête).
@@ -2069,9 +2094,10 @@ class ExtrasMixin:
             return {"ok": False, "message": why}
         if self.ch.forme_active:
             return {"ok": False, "message": "Vous êtes déjà transformé."}
-        res = self.cast_spell(self.POLYMORPH, use_slot)
+        res = self.cast_spell(spell if self.is_polymorph(spell) else self.POLYMORPH, use_slot)
         if not res["ok"]:
             return res
+        self.ch.etat_classe.pop("metamorphose_par", None)
         self.ch.forme_active = beast_name
         self.ch.forme_type = "metamorphose"
         self.ch.forme_pv = self.beast_hp_max(beast_name)

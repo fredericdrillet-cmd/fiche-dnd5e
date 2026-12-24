@@ -2543,6 +2543,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if used >= tracker["total"]:
                 return False
             self.ch.ressources_utilisees["forme"] = used + 1
+        self.ch.etat_classe.pop("metamorphose_par", None)
         self.ch.forme_active = name
         self.ch.forme_type = "sauvage"
         if self.wild_shape_2024():                       # v52 : 2024 — vos PV + PV temporaires (niveau, ×3 Lune)
@@ -2574,7 +2575,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
     def end_form(self, overflow: int = 0) -> None:
         """Fin de la forme (manuelle, repos, PV de la bête à 0) : les statistiques du druide sont restaurées ;
         les dégâts excédentaires (`overflow`) sont retirés de ses PV normaux."""
-        polymorph = self.ch.forme_type == "metamorphose"
+        polymorph = self._own_polymorph()
         dragon = self.dragon_form()
         self.ch.forme_active = ""
         self.ch.forme_pv = 0
@@ -2584,7 +2585,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             gone = ("potion_majeste_dragons", self.ch.etat_classe.pop("majeste_immunite", ""))
             self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in gone]
             self.ch.effets_potions = [k for k in self.ch.effets_potions if k not in gone]
-        if polymorph and norm(self.ch.concentration) == "metamorphose":
+        if polymorph and self.is_polymorph(self.ch.concentration):
             self.break_concentration()                   # fin de la transformation = fin du sort
         if overflow > 0:
             cur = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
