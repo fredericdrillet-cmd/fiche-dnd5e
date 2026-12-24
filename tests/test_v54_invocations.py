@@ -301,6 +301,14 @@ class ObjetsEtServiteursTests(unittest.TestCase):
         for n in names:
             self.assertFalse(DB.find_spell(n).get("test") or DB.find_spell(n).get("degats"), n)
 
+    def test_toucher_guerisseur_suit_le_niveau_du_sort(self):
+        """v67 : 2d8 + niveau du sort, et non toujours + 5 (esprit céleste, destrier d'outre-monde)."""
+        def heal(eid, lvl):
+            sh = make().entity_sheet({"id": eid, "uid": "x", "niveau_sort": lvl})
+            return next(a["damage_dice"] for a in sh["actions"] if "guérisseur" in a["name"])
+        self.assertEqual([heal("esprit_celeste_vengeur", n) for n in (5, 7, 9)], ["2d8+5", "2d8+7", "2d8+9"])
+        self.assertEqual([heal("destrier_outremonde_celeste", n) for n in (2, 5)], ["2d8+2", "2d8+5"])
+
 
 if __name__ == "__main__":
     unittest.main()

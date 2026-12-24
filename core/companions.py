@@ -598,6 +598,9 @@ class CompanionsMixin:
                     n, die = dice.split("d")
                     dice = "{}d{}".format(int(n) + cur["spell_level"] - int(sc["spell_level_min"]), die)
                 row["damage_dice"] = join_damage(dice, flat + dmg_delta)
+            elif a.get("damage_dice") and "spell_level" in cur and norm(a.get("damage_type") or "") == "soins":
+                dice, flat = split_damage(str(a["damage_dice"]))   # v67 : Toucher guérisseur, 2d8 + niveau du sort
+                row["damage_dice"] = join_damage(dice, flat + cur["spell_level"] - ref["spell_level"])
             if a.get("save"):
                 row["save"] = dict(a["save"], dc=dc if dc is not None else a["save"].get("dc"))
             actions.append(row)

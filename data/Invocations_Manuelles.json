@@ -72,9 +72,9 @@
      "uses": "1/repos long",
      "attack_type": "none",
      "attack_bonus": null,
-     "range": "",
-     "damage_dice": "",
-     "damage_type": "",
+     "range": "1.5m",
+     "damage_dice": "2d8+2",
+     "damage_type": "Soins",
      "extra_damage_dice": "",
      "extra_damage_type": "",
      "save": null
