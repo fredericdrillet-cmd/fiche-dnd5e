@@ -1021,7 +1021,8 @@ class ClassActionsMixin(ChannelTilesMixin):
                 "save": save, "slot": slot,
                 "lancer_maintenant": a.get("jet") != "attaque_mains_nues",
                 "pv_temp_si_touche": int(a.get("pv_temp_si_touche") or 0),    # v53 : Mâchoires affamées
-                "frappes": self.flurry_strikes() if a["id"] == "deluge_coups" else 1}
+                "frappes": self.flurry_strikes() if a["id"] == "deluge_coups" else
+                2 if a["id"] == "cap:rayons_supplementaires" else 1}
 
     def flurry_strikes(self) -> int:
         """v55 : frappes du Déluge de coups — deux (2014) ; 2024 : trois à partir du niveau 10 de moine."""

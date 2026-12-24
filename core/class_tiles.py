@@ -709,7 +709,8 @@ class ClassTilesMixin:
                     "sous_classe", "")) or self.sheet_edition == 2024):
                 kind = "Action bonus"                    # Cercle de la Lune ; 2024 : toujours une action bonus
             a = {"id": t["id"], "nom": t["nom"], "icone": t["icone"], "classe": t["classe"], "sous_classe": "",
-                 "niveau": t["niveau"], "type": kind, "cout": cost, "jet": "degats" if dmg else "aucun",
+                 "niveau": t["niveau"], "type": kind, "cout": cost,
+                 "jet": t.get("jet") or ("degats" if dmg else "aucun"),       # attaque à mains nues : jet d'attaque d'abord
                  "degats": dmg, "type_degats": t["type_degats"], "description": desc, "effet": t["effet"],
                  "soin": t["soin"], "par_tour": t["par_tour"], "attaque_arme": t["attaque_arme"],
                  "requiert_effet": t["requiert_effet"], "ui": t["ui"], "origine_cap": True}

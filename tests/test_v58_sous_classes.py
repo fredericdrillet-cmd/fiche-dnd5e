@@ -52,6 +52,15 @@ class DoublonsTests(unittest.TestCase):
         vow = [a for k, a in acts(hero("Paladin", 3, "Serment de vengeance", 2024)).items() if "voeu" in k]
         self.assertEqual([(a["id"], a["type"]) for a in vow], [("conduit:voeu-d-hostilite", "Spécial")])
 
+    def test_rayons_et_attaque_du_ki_lancent_une_attaque(self):
+        e = hero("Moine", 6, "Voie de l'âme solaire", Sagesse=16, **{"Dextérité": 16})
+        for tile, strikes in (("cap:rayon_soleil", 1), ("cap:rayons_supplementaires", 2)):
+            with self.subTest(tile):
+                got = e.use_class_action(tile)
+                self.assertTrue(got["ok"], got)
+                self.assertIsNotNone(got["attaque"])
+                self.assertEqual((got["frappes"], got["lancer_maintenant"], got["degats"].damage_type), (strikes, False, "radiant"))
+
     def test_textes_2024(self):
         """Une tuile 2024 dit quoi faire : jamais la phrase d'ambiance qui ouvre l'aptitude dans le livre."""
         flavour = ("Vous pouvez faire appel", "Vous avez la capacité", "Votre patron", "Vous obtenez", "Votre maîtrise", "Vous apprenez",
