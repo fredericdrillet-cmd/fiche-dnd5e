@@ -496,6 +496,8 @@ ITEM_MECH = [   # (fragment de nom normalisé, modificateur) — objets équipé
     ("pierre de ioun (intellect)", {"carac": {"Intelligence": 2}}),
     ("pierre de ioun (intuition)", {"carac": {"Sagesse": 2}}),
     ("pierre de ioun (dirigeant)", {"carac": {"Charisme": 2}}),
+    ("pierre de ioun (commandement)", {"carac": {"Charisme": 2}}),
+    ("oeil et main de vecna", {"carac_min": {"Force": 20}}),
 ]
 
 

@@ -143,7 +143,7 @@ def _match_names(pool: list[str], prec: str) -> list[str]:
 
 TEXT_BONUS = re.compile(r"\+(\d) (?:(?:aux|a vos) jets d['\u2019]attaque et (?:aux jets )?de degats|"
                         r"a l['\u2019]attaque et aux (?:jets de )?degats)")
-NAMED_BONUS = {"marque-page": 3, "perceur": 1}           # « cette dague +3 », « une épée courte +1 »
+NAMED_BONUS = {"marque-page": 3, "perceur": 1, "baton de l'oublie": 3}           # « cette dague +3 », « une épée courte +1 »
 
 
 def text_weapon_bonus(item: dict) -> int:
@@ -161,7 +161,28 @@ def text_weapon_bonus(item: dict) -> int:
 
 
 # v54 : dégâts supplémentaires mal lus dans le texte de l'objet -> décrits à la main (une case à cocher chacun)
+# v77 : objets rangés parmi les bâtons, sceptres ou merveilles, mais qui se manient aussi comme une arme : {nom: arme de base}
+WIELDED = {"baton de fletrissement": "Bâton de combat", "baton des forets": "Bâton de combat", "baton de surpuissance": "Bâton de combat",
+           "baton de tonnerre et de foudre": "Bâton de combat", "baton percussif": "Bâton de combat", "baton du thaumaturge": "Bâton de combat",
+           "baton de l'oublie": "Bâton de combat", "baton des collines enracinees": "Bâton de combat",
+           "mortier et pilon de baba yaga": "Bâton de combat", "sceptre de puissance seigneuriale": "Masse d’armes",
+           "baguette d'orcus": "Masse d’armes", "epee de kas": "Épée longue"}
+
+
+def wielded_base(item: Optional[dict]) -> str:
+    """Arme de base d'un objet de WIELDED (« » sinon ; un objet sur mesure garde ses propres champs)."""
+    if not item or item.get("perso"):
+        return ""
+    return WIELDED.get(norm(item.get("nom", "")).replace("\u2019", "'"), "")
+
+
 RIDER_OVERRIDES = {
+    # vide : dés déjà proposés, avec leur coût, dans la fenêtre « Touché ! » (core/item_effects.AU_TOUCHER)
+    **{n: [] for n in ("Bâton de flétrissement", "Bâton de surpuissance", "Bâton de tonnerre et de foudre", "Bâton percussif",
+                       "Mortier et Pilon de Baba Yaga", "Sceptre de puissance seigneuriale")},
+    "Baguette d'Orcus": [{"des": "2d12", "type": "nécrotiques"}],
+    "Bâton de l'Oublié": [{"des": "3d6", "type": "nécrotiques"}],
+    "Épée de Kas": [{"des": "2d10", "type": "tranchants", "condition": "cible", "note": "contre un mort-vivant"}],
     "Tueuse de dragons": [{"des": "3d6", "type": "", "condition": "cible", "note": "contre un dragon"}],
     "Tueuse de cadavres": [{"des": "1d8", "type": "", "condition": "cible", "note": "contre un mort-vivant"}],
     "Arme axiomatique": [{"des": "1d6", "type": "", "condition": "cible", "note": "contre une créature d'alignement chaotique"}],
@@ -188,6 +209,8 @@ class MagicGearMixin:
             return ""
         kind, prec, n = norm(item.get("type", "")), norm(item.get("precision", "")), norm(item.get("nom", ""))
         if kind == "baton" and item.get("baton_arme"):     # v55 : bâton sur mesure = bâton de combat magique
+            return "arme"
+        if wielded_base(item):
             return "arme"
         if kind == "arme":
             if "munition" in prec or n.startswith("munition") or self.is_ammo_item(item):
@@ -224,6 +247,8 @@ class MagicGearMixin:
         kind = self.magic_gear_kind(item)
         if kind == "bouclier":
             return sorted(getattr(self.db, "shields", {}) or {"Bouclier": {}}, key=norm) or ["Bouclier"]
+        if wielded_base(item):
+            return [wielded_base(item)]
         prec = _clean(norm((item or {}).get("precision", "")))
         if kind == "arme" and norm(name).startswith("boomerang de tempete"):
             return ["Javeline"]                           # « toute créature maîtrisant le javelot maîtrise cette arme »
@@ -276,6 +301,18 @@ class MagicGearMixin:
                  "uid": self._new_uid(), "equipe": False, "harmonise": False}
         self.ch.objets_magiques.append(entry)
         return self.magic_display_name(entry)
+
+    def adopt_wielded(self) -> None:
+        """Bâton des forêts, Épée de Kas… ajoutés avant de compter comme des armes : ils en deviennent une, prise en main quand elle est
+        libre ou tient déjà la même arme ordinaire. Sinon l'objet reste simplement porté, jusqu'à ce qu'on l'équipe de nouveau."""
+        for e in self.ch.objets_magiques:
+            base = "" if e.get("base") else wielded_base(self.magic_item(e.get("nom", "")))
+            main = self.ch.armes_cac[0] if self.ch.armes_cac else {}
+            if not base or e.get("equipe") and (main.get("objet") or main.get("nom") not in ("", base)):
+                continue
+            e.update(base=base, uid=self._new_uid(), emplacement="main_principale" if e.get("equipe") else "")
+            if e.get("equipe"):
+                self._bind_slot("main_principale", e)
 
     # ------------------------------------------------------------------ équipement
     def gear_entry(self, uid: str) -> Optional[dict]:
@@ -441,7 +478,7 @@ class MagicGearMixin:
             if cond != "toujours":
                 label += " ({})".format(d.get("note") or ("créature visée" if cond == "cible" else "arme activée"))
             (always if cond == "toujours" else conditional).append((label, dice, dtype))
-        if extra:
+        if extra or item.get("nom", "") in RIDER_OVERRIDES:
             return always, conditional
         desc = item.get("description", "") or ""
         for sentence in re.split(r"(?<=[.!?])\s+", desc):

@@ -361,6 +361,7 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             if not item or not item["lien"]:
                 entry["harmonise"] = False
         self.purge_natural_attacks()                     # v41 : « Mains nues » n'est pas un objet d'inventaire
+        self.adopt_wielded()                             # v77 : bâtons magiques… maniés comme des armes
         self.sync_equipment_slots()                      # v31 : une case du mannequin par objet porté
         self.sync_magic_gear()                           # v45 : armes / armures magiques liées aux cases
         if self.sync_attunement():                       # v53 : objet lié équipé = harmonisé
@@ -851,6 +852,9 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
         fx_bonus, fx_floor, fx_src = self.ability_effects(ab)      # potions de force de géant, sorts...
         effective = max(min(total + fx_bonus, max(cap, total)), fx_floor)
         hammer = self.thunder_hammer() if ab == "Force" else ""   # v77 : +4, au-delà de 20 mais pas de 30
+        if ab == "Sagesse" and self.wears_magic("orbe du voile"):   # +2, maximum relevé d'autant
+            up = min(effective + 2, max(cap + 2, effective))
+            effective, fx_src = up, list(fx_src) + ["Orbe du Voile"] if up > effective else fx_src
         if hammer and effective < 30:
             effective, fx_src = min(30, effective + 4), list(fx_src) + [hammer]
         return {"base": base, "race": race, "asi": asi, "divers": ch.bonus_divers.get(ab, 0),

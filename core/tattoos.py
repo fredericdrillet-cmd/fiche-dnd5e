@@ -224,6 +224,13 @@ def spell_bonus_rule(item: dict) -> Optional[dict]:
     n = norm((item or {}).get("description", "") or "")
     if "utilisant votre dd" in n or "lanceur d'origine" in n:
         return None
+    name = norm((item or {}).get("nom", ""))
+    if name.startswith("sceptre du gardien des pactes"):   # v77 : +N du nom
+        return {"attaque": "rarete", "dd": "rarete", "classes": ["Occultiste"]}
+    if name == "robe de l'archimage":
+        return {"attaque": 2, "dd": 2, "classes": []}
+    if name in ("talisman du bien ultime", "talisman du mal absolu"):
+        return {"attaque": 2, "dd": 0, "classes": ["Clerc", "Paladin"]}
     atk = dd = None
     m = _re.search(r"bonus de \+(\d) aux jets d'attaque (?:de|des) sorts?", n) or \
         _re.search(r"bonus de \+(\d) a la classe d'armure[^.]{0,40}? aux jets d'attaque avec un sort", n)   # Surpuissance

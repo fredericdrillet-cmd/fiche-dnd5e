@@ -1510,6 +1510,8 @@ class ExtrasMixin:
                                   list(fx["avantage"]) + reckless + bite,
                                   list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"], note)
         spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
+        if "tranchant" in R.norm(st.get("type_degats", "")) and self.wears_magic("bavoir du boucher"):   # v77
+            spec.crit_min = min(spec.crit_min, 19)
         if spec.crit_min < 20:
             spec.note += " — critique sur {}-20".format(spec.crit_min)
         return spec

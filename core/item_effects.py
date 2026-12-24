@@ -351,6 +351,11 @@ AU_TOUCHER_3: list[tuple[str, dict]] = [
                                     "consigne": "Chaque créature de votre choix à 1,50 m ou moins de la cible subit 5 dégâts du type du souffle : le MJ les "
                                                 "retire sur leurs jetons."}),
     ("Mortier et Pilon de Baba Yaga", {"avec": "baton", "nom": "force du pilon", "des": "1d8", "type": "force", "charges": 1, "max": 3}),
+    ("Sceptre de puissance seigneuriale", {"avec": "arme", "nom": "Drain de vie", "aube": "touche_drain", "js": ("Constitution", 17),
+                                           "js_degats": ("4d6", "nécrotique"), "echec": "4d6 dégâts nécrotiques",
+                                           "consigne": "Si le jet est raté, regagnez la moitié des dégâts nécrotiques : bouton « Soins »."}),
+    ("Sceptre de puissance seigneuriale", {"avec": "arme", "nom": "Paralyser", "aube": "touche_paralysie", "js": ("Force", 17),
+                                           "echec": "Paralysée pendant 1 minute." + REPET}),
     ("Gantelets de pugilat draconique", {"avec": "mains", "nom": "force", "des": "1d6", "type": "force", "coche": True}),
 ] + [("Fléau de Tiamat", {"avec": "arme", "nom": "souffle", "des": "5d4", "type": t, "groupe": "objet_charges"})
      for t in ELEMENTS]
@@ -484,6 +489,11 @@ class ItemEffectsMixin:
             return " Un emplacement de pacte récupéré."
         self.set_resource_used("inspiration", max(0, self.resource_used("inspiration") - 1))
         return " Une Inspiration bardique récupérée."
+
+    def wears_magic(self, start: str) -> bool:
+        """Objet porté (harmonisé s'il le faut) dont le nom normalisé commence par `start`."""
+        return any(norm(e.get("nom", "")).startswith(start) and e.get("equipe") and not e.get("detruit") and
+                   (e.get("harmonise") or not self.needs_attunement(e)) for e in self.ch.objets_magiques)
 
     def thunder_hammer(self) -> str:
         """Fléau des géants (Marteau de tonnerre) : +4 en Force, tant qu'on porte aussi un ceinturon de force de géant et les gantelets

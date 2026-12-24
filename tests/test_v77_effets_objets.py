@@ -245,6 +245,73 @@ class BonusLusTests(unittest.TestCase):
                 "Épée de réponse": 3, "Marque-page": 3, "Perceur": 1, "Lame sanguinaire": 0}
         self.assertEqual({n: text_weapon_bonus(DB.magic_items[n]) for n in want}, want)
 
+    def test_bonus_de_sorts_et_caracteristiques(self):
+        for name, cls, want in (("Sceptre du gardien des pactes +2", "Occultiste", (2, 2)), ("Sceptre du gardien des pactes +2", "Barde", (0, 0)),
+                                ("Robe de l'archimage", "Magicien", (2, 2)), ("Talisman du bien ultime", "Clerc", (2, 0))):
+            eng = make()
+            put(eng, name)
+            got = eng.item_spell_bonuses(cls)
+            self.assertEqual((got["attaque"], got["dd"]), want, name + cls)
+        for name, ab, delta in (("Orbe du Voile", "Sagesse", 2), ("Pierre de Ioun (commandement)", "Charisme", 2)):
+            eng = make()
+            before = eng.score(ab)
+            put(eng, name)
+            self.assertEqual(eng.score(ab), before + delta, name)
+        eng = make()
+        put(eng, "Oeil et Main de Vecna")
+        self.assertEqual(eng.score("Force"), 20)
+        eng = make()
+        eng.ch.bonus_divers = {"Sagesse": 11}
+        put(eng, "Orbe du Voile")
+        self.assertEqual(eng.score("Sagesse"), 22)
+
+    def test_objets_manies_comme_des_armes(self):
+        from core.magic_gear import WIELDED
+        want = {"baton de fletrissement": 0, "baton des collines enracinees": 1, "baton des forets": 2, "baton de surpuissance": 2,
+                "baton de tonnerre et de foudre": 2, "baton du thaumaturge": 2}
+        seen = set()
+        for name, item in DB.magic_items.items():
+            from core.magic_gear import wielded_base
+            base = wielded_base(item)
+            if not base:
+                continue
+            seen.add(norm(name))
+            eng = make()
+            slot = gear(eng, name)
+            self.assertIsNotNone(slot, name)
+            self.assertEqual((slot["nom"], slot["bonus"]), (base, want.get(norm(name), 3)), name)
+        self.assertEqual(len(seen), len(WIELDED))
+
+    def test_des_sans_doublon(self):
+        for name, always, cond, hit in (("Bâton percussif", 0, 0, 3), ("Baguette d'Orcus", 1, 0, 0), ("Bâton de l'Oublié", 1, 0, 0),
+                                        ("Épée de Kas", 0, 1, 0), ("Sceptre de puissance seigneuriale", 0, 0, 2)):
+            eng = make()
+            slot = gear(eng, name)
+            a, c = eng.item_damage_riders(slot)
+            opts = [o for o in eng.on_hit_options(slot) if o["key"].startswith("objet:")]
+            self.assertEqual((len(a), len(c), len(opts)), (always, cond, hit), name)
+
+    def test_anciens_batons_repris(self):
+        eng = make()
+        for main, bound in (("", True), ("Bâton de combat", True), ("Dague", False)):
+            eng.ch.armes_cac[0] = {"nom": main, "bonus": 0, "maitrise": None}
+            eng.ch.objets_magiques = [{"nom": "Bâton des forêts", "bonus": 0, "equipe": True, "harmonise": True}]
+            eng.normalize()
+            e = eng.ch.objets_magiques[0]
+            self.assertTrue(e["equipe"] and e["harmonise"], main)
+            self.assertEqual((bool(e.get("base")), eng.ch.armes_cac[0]["bonus"]), (bound, 2 if bound else 0), main)
+
+    def test_kas_et_bavoir(self):
+        eng = make()
+        slot = gear(eng, "Épée de Kas")
+        self.assertEqual(eng.weapon_attack_spec(slot).crit_min, 19)
+        self.assertIn("1d10", str([t.dice for t in eng.initiative_spec().terms]))
+        eng = make()
+        put(eng, "Bavoir du boucher")
+        for weapon, crit in (("Épée longue", 19), ("Gourdin", 20)):
+            eng.ch.armes_cac[0] = {"nom": weapon, "bonus": 0, "maitrise": None}
+            self.assertEqual(eng.weapon_attack_spec(eng.ch.armes_cac[0]).crit_min, crit, weapon)
+
     def test_resistances_exactes(self):
         def hit(eng, kind, magical=False):
             return eng.damage_after_defenses(20, kind, magical)[0]

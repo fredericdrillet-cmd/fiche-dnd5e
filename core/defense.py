@@ -277,8 +277,7 @@ class DefenseMixin:
         extra = [s for s in self.concentration_advantage() if s not in spec.avantage]
         spec.avantage = list(spec.avantage) + extra
         spec.mode = D.mode_of(spec.avantage, spec.desavantage, spec.echec)
-        if any(norm(e.get("nom", "")).startswith("orbe de skoraeus") and e.get("equipe") and not e.get("detruit") and
-               (e.get("harmonise") or not self.needs_attunement(e)) for e in self.ch.objets_magiques):
+        if self.wears_magic("orbe de skoraeus"):
             spec.terms = list(spec.terms) + [D.Term("Orbe de Skoraeus", 2)]   # v77 : Esprit astucieux
         if "constellation_dragon" in self.ch.effets_actifs:
             self.dragon_floor(spec)                      # v69
