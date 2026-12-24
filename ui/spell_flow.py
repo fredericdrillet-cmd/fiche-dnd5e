@@ -135,7 +135,7 @@ def resolve_spell(win, engine, name: str, level: int, class_name: str = "",
             for i in range(res["rayons"]):
                 spec = res["attaque"]
                 spec.title = "{} — rayon {} / {}".format(res["nom"], i + 1, res["rayons"])
-                attack_flow(spec, res["rayon_degats"])
+                attack_flow(spec, (res.get("rayon_premier") if i == 0 else None) or res["rayon_degats"])
         else:
             attack_flow(res["attaque"], res["degats"])
         if res.get("explosion") is not None:            # v54 : Couteau de glace — explosion à JS, touché ou non

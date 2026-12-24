@@ -20,6 +20,10 @@ SMALL_RACES = ("halfelin", "gnome", "kobold", "gobelin", "goblin", "svirfneblin"
 CASE = 1.5
 
 
+# v69 : sorts qui frappent aux tours suivants par une attaque de sort à distance (portée en mètres)
+THROWN_LATER = {"couronne d'etoiles": 36.0, "sphere de tempete": 18.0}
+
+
 class RangedMixin:
     """Mélangé à Engine."""
 
@@ -72,6 +76,9 @@ class RangedMixin:
 
     def ranged_spell_reach(self, spell: dict) -> float:
         """Portée effective d'une attaque de sort à distance (0 si le sort n'en est pas une)."""
+        thrown = THROWN_LATER.get(norm((spell or {}).get("nom", "")))
+        if thrown:                                       # v69 : la portée est celle de l'étoile ou de l'éclair
+            return thrown
         if (spell or {}).get("test") != "A":
             return 0.0
         reach = self.spell_range_m(spell)

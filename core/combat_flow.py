@@ -365,6 +365,7 @@ class CombatFlowMixin:
             dc = self.item_spell_override["dd"]
         test = spell.get("test", "")
         rays, parts, dtype = 0, [], spell.get("type_degats", "")
+        tirs = first = 0
         if lvl == 0:
             st = self.cantrip_stats(spell["nom"]) or {}
             formula, heal, level = st.get("degats", ""), "", 0
@@ -374,6 +375,12 @@ class CombatFlowMixin:
             vals = self.spell_values(spell["nom"], slot_level, class_name) or {}
             formula, heal, level = vals.get("degats", ""), vals.get("soins", ""), vals.get("niveau", lvl)
             per_ray, parts, dtype = "", vals.get("parts") or [], vals.get("type_degats", dtype)
+            shots = re.match(r"^(\d+) × (\(.+?\)|\d+d\d+)(?: ([+-]\d+))?$", formula or "")   # v69 : chaque tir à part
+            key = norm(spell["nom"]).replace(" (2024)", "")
+            if shots and key in self.ONE_BY_ONE:
+                tirs, formula = int(shots.group(1)), R.add_flat(shots.group(2).strip("()"), int(shots.group(3) or 0))
+            elif shots and test == "A":                  # Rayon ardent : un jet d'attaque et une cible par rayon
+                rays, per_ray, first = int(shots.group(1)), shots.group(2).strip("()"), int(shots.group(3) or 0)
         title = "{}{}".format(spell["nom"], " (niveau {})".format(level) if level and level > lvl else "")
         dmg = D.DamageSpec("Dégâts — " + title, formula, dtype, parts=list(parts)) if formula and D.has_dice(formula) else None
         heal_spec = D.DamageSpec("Soins — " + title, heal, "", "", "soins") if heal and D.has_dice(heal) else None
@@ -382,6 +389,12 @@ class CombatFlowMixin:
                "soins": heal_spec, "rayons": rays, "rayon_degats": D.DamageSpec("Dégâts — " + spell["nom"] +
                                                                                   " (un rayon)", per_ray, dtype)
                if per_ray else None, "reussite": "", "echec": "", "mode": "aucun"}
+        if first and per_ray:                            # bonus d'un seul jet de dégâts (Affinité élémentaire) : le 1er rayon
+            out["rayon_premier"] = D.DamageSpec("Dégâts — " + spell["nom"] + " (un rayon)", R.add_flat(per_ray, first), dtype)
+        if tirs:
+            out["tirs"] = tirs
+            if dmg is not None:
+                dmg.note = "Un seul tir ; le sort en donne {}.".format(tirs)
         if test in ("A", "AC"):
             out["mode"] = "attaque"
             out["attaque"] = self.spell_attack_spec(spell["nom"], class_name, slot_level)
@@ -428,6 +441,9 @@ class CombatFlowMixin:
             out.update(mode="reserve", reserve=pool)
         out["jets"] = self.cast_extra_rolls(spell, level or lvl, dc)
         return out
+
+    # v69 : projectiles gardés en réserve et lancés un à un (ou deux) aux tours suivants
+    ONE_BY_ONE = {"minuscules meteores de melf", "couronne d'etoiles"}
 
     # v57 (vérification des règles) : sorts dont les dés ne frappent personne au lancement — bonus aux attaques, créature
     # invoquée qui mord, zone où l'on se déplace, accident… Les dés restent dans le détail du sort et ses effets actifs.

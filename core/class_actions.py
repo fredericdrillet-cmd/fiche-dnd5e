@@ -85,6 +85,7 @@ _FLESH = [{"nom": "Vol", "effet": "chair_vol", "description": "Vitesse de vol é
           {"nom": "Nage", "effet": "chair_nage", "description": "Nage = 2 × vitesse au sol, respiration aquatique."},
           {"nom": "Vision", "effet": "chair_vision", "description": "Vous voyez les créatures invisibles à 18 m."},
           {"nom": "Interstices", "effet": "chair_interstices", "description": "Passage par des espaces de 2,5 cm."}]
+NEEDS_ALL = {"cap:deviation_energie": ("bras_astraux", "visage_astral")}   # v69 : tous ces effets à la fois
 STATE_TILES = {
     "cap:affinite_elementaire": {"etat_rounds": 600},    # type de l'ascendance (_state_tile)
     "cap:ailes_dragon": {"effet": "ailes_dragon", "bascule": True},
@@ -579,7 +580,12 @@ class ClassActionsMixin:
             ok, why = False, "Uniquement {}.".format("en rage" if a["requiert_effet"] == "rage" else
                                                      "pendant la Métamorphose" if a["requiert_effet"] ==
                                                      "longues_dents" else "sous l'effet requis")
-        if ok and a.get("par_tour") and self.per_turn_used(a["id"]):
+        need = NEEDS_ALL.get(a["id"], ())
+        if ok and not set(need) <= set(self.ch.effets_actifs):   # v69 : Corps de l'astre intérieur
+            ok, why = False, "Il faut les bras et le visage astraux."
+        if ok and a["id"] == "cap:calice_soin" and not self.etat.get("calice"):
+            ok, why = False, "Après un sort de soins lancé avec un emplacement."
+        if ok and a.get("par_tour") and self.per_turn_used(a.get("tour_cle") or a["id"]):
             ok, why = False, "Déjà utilisée ce tour (une fois par tour)."
         if ok and a.get("attaque_arme") and not a.get("naturelle") and self.action_weapon_slot(a) is None:
             ok, why = False, ("Arme de finesse ou à distance requise (cases Main principale / Distance)."
@@ -800,6 +806,8 @@ class ClassActionsMixin:
         elif cost.get("ressource") and not cost.get("verif_seul"):
             key = cost["ressource"]
             self.set_resource_used(key, self.resource_used(key) + int(cost.get("n", 1)))
+            if key == "forme" and not self.ch.forme_active:   # v69 : Forme étoilée, Entité symbiotique… : pas une bête
+                self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "forme_sauvage"]
             if key == "ki" and int(cost.get("n", 1)) > 0 and a.get("type") in ("Action", "Spécial"):
                 self.mark_per_turn("ki_action")          # v55 : ki dépensé pendant l'action (Attaque alimentée)
             spent = state["cout_txt"]
@@ -919,9 +927,13 @@ class ClassActionsMixin:
             self.remove_effect(k)
         if a.get("retire"):
             spent = (spent + " — " if spent else "") + ("fin de : " + ", ".join(gone) if gone else "aucun état à retirer")
+        left = 0
         for k in a.get("exclut", []) or []:             # v53 : phases / formes exclusives
             if k in self.ch.effets_actifs and k != a.get("effet"):
+                left = self.effect_rounds(k) or 0
                 self.remove_effect(k)
+        if left and a.get("tour_cle") and a.get("type") == "Gratuit":   # v69 : la même forme continue
+            a = dict(a, etat_rounds=left)
         effect = a.get("effet", "")
         if a["id"] == "ruse" and choice:                 # Action astucieuse : Foncer / Se désengager / Se cacher
             effect = {"foncer": "foncer", "se desengager": "desengagement", "se cacher": "cache"}.get(norm(choice), effect)
@@ -950,8 +962,10 @@ class ClassActionsMixin:
                                                  else a["nom"])
             self.ch.reaction_utilisee = reaction
         title = a["nom"] + (" — " + choice if choice else "")
-        if a.get("par_tour"):                            # v39 : capacités « une fois par tour »
-            self.mark_per_turn(a["id"])
+        if a.get("par_tour") or a.get("tour_cle"):       # v39 : capacités « une fois par tour »
+            self.mark_per_turn(a.get("tour_cle") or a["id"])
+        if a["id"] == "cap:calice_soin":
+            self.etat.pop("calice", None)
         if a.get("attaque_arme"):                        # v39 : attaque avec l'arme équipée + dé de la capacité
             with self.batch():                           # v55 : lectures seules, après la dépense
                 attack, dmg = self.weapon_action_specs(a, state["formule"])

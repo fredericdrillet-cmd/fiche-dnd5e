@@ -93,7 +93,9 @@ TILE_FEATURE_2024 = {
     "cap:transe_ordre": "Transe de l’ordre", "cap:magie_guerriere": "Magie de combat", "cap:majeste_inebranlable": "Majesté souveraine",   # v53
     "cap:manteau_inspiration": "Mante d'inspiration", "cap:manteau_majeste": "Mante de majesté",
     "cap:inspiration_combat": "Inspiration martiale", "cap:eclat_protecteur": "Illumination protectrice",
-    "cap:forme_etoilee": "Forme stellaire", "cap:ailes_dragon": "Ailes draconiques",
+    "cap:forme_etoilee": "Forme stellaire", "cap:forme_etoilee_calice": "Forme stellaire",
+    "cap:forme_etoilee_dragon": "Forme stellaire", "cap:fleche_etoilee": "Forme stellaire", "cap:calice_soin": "Forme stellaire",
+    "cap:ailes_dragon": "Ailes draconiques",
     "cap:marees_chaos": "Marée du chaos", "cap:chance_alteree": "Chance forcée", "cap:lien_arme": "Arme occulte",
     "cap:moi_illusoire": "Double illusoire", "cap:main_souffrance": "Main du mal",
     "cap:pas_ombre_moine": "Foulée d'ombre", "cap:plenitude_corps": "Plénitude physique",
@@ -318,6 +320,8 @@ class Subclass2024Mixin:
                   or norm(x["nom"]).replace("’", "'") in target), None)
         if not f:
             return {}
+        if target == "forme stellaire":                  # v69 : une tuile par constellation, chacune garde son nom
+            return {"nom": tile["nom"], "description": tile["description"], "niveau": int(f["niveau"])}
         from .class_actions import short_text
         return {"nom": f["nom"], "description": short_text(f["description"], 320), "niveau": int(f["niveau"])}
 

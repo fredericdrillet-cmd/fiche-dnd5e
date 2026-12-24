@@ -1786,7 +1786,8 @@ class Engine(ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, 
             dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
             notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
         if unarmed and "bras_astraux" in self.ch.effets_actifs:
-            notes.append("Bras astraux : allonge +1,50 m")
+            notes.append("Bras astraux : allonge +1,50 m, dégâts de force")
+            dtype = "force"                               # v69
         twf = self.style_active("Combat à deux armes")
         mod_used = mod if (not offhand or mod < 0 or twf) else 0
         flat = mod_used + magic

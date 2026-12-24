@@ -41,6 +41,10 @@ KI = {"ressource": "ki", "n": 1}
 SORC = {"ressource": "sorcellerie", "n": 1}
 CONDUIT = {"ressource": "conduit", "n": 1}
 
+# v69 : Forme étoilée (Cercle des Astres) — effets des constellations, et marque « constellation choisie ce tour-ci »
+STARRY = ["constellation_archer", "constellation_calice", "constellation_dragon"]
+STARRY_TURN = "cap:constellation"
+
 TILES = [
     # ================================================================== BARBARE
     T("frenesie", "Attaque de frénésie", "😡", "Barbare", "berserker", 3, "Action bonus",
@@ -155,10 +159,29 @@ TILES = [
     T("totem_esprit", "Esprit totem", "🐻", "Druide", "berger", 2, "Action bonus",
       "Esprit de l'ours (PV temporaires 5 + niveau), du faucon (avantage par réaction) ou de la licorne (soins) "
       "pendant 1 minute.", uses=1, recover=SHORT),
-    T("forme_etoilee", "Forme étoilée", "✨", "Druide", "astres", 2, "Action bonus",
-      "Dépensez une Forme sauvage : Archer (attaque de sort à distance, 1d8 + mod. de Sagesse radiants), Calice "
-      "(soins +1d8 + Sag) ou Dragon (10 minimum aux tests d'Int/Sag et JS de concentration).",
-      cout={"ressource": "forme", "n": 1}, degats={2: "1d8+{MOD_SAG}", 10: "2d8+{MOD_SAG}"}, type_degats="radiant"),
+    # v69 : une tuile par constellation ; l'Archer tire à l'activation, puis par sa propre tuile
+    T("forme_etoilee", "Forme étoilée : Archer", "🏹", "Druide", "astres", 2, "Action bonus",
+      "Attaque de sort à distance (18 m) : 1d8 + mod. de Sagesse radiants (2d8 au niveau 10). Dépensez une Forme "
+      "sauvage : forme étoilée, constellation de l'Archer, 10 minutes ; une flèche tout de suite, puis une par une "
+      "action bonus à chacun de vos tours.",
+      cout={"ressource": "forme", "n": 1}, degats={2: "1d8+{MOD_SAG}", 10: "2d8+{MOD_SAG}"}, type_degats="radiant",
+      effet="constellation_archer", exclut=STARRY, tour_cle=STARRY_TURN, capacite="Carte stellaire & Forme stellaire"),
+    T("forme_etoilee_calice", "Forme étoilée : Calice", "🏆", "Druide", "astres", 2, "Action bonus",
+      "Dépensez une Forme sauvage : constellation du Calice, 10 minutes. Vos sorts de soins lancés avec un emplacement "
+      "rendent des PV en plus (tuile « Calice : soin »).", cout={"ressource": "forme", "n": 1},
+      effet="constellation_calice", exclut=STARRY, tour_cle=STARRY_TURN, capacite="Carte stellaire & Forme stellaire"),
+    T("forme_etoilee_dragon", "Forme étoilée : Dragon", "🐉", "Druide", "astres", 2, "Action bonus",
+      "Dépensez une Forme sauvage : constellation du Dragon, 10 minutes. Un d20 de 9 ou moins compte 10 aux tests "
+      "d'Intelligence et de Sagesse et pour garder votre concentration.", cout={"ressource": "forme", "n": 1},
+      effet="constellation_dragon", exclut=STARRY, tour_cle=STARRY_TURN, capacite="Carte stellaire & Forme stellaire"),
+    T("fleche_etoilee", "Flèche lumineuse (Archer)", "🏹", "Druide", "astres", 2, "Action bonus",
+      "Attaque de sort à distance (18 m) : 1d8 + mod. de Sagesse radiants (2d8 au niveau 10), tant que la constellation "
+      "de l'Archer brille.", degats={2: "1d8+{MOD_SAG}", 10: "2d8+{MOD_SAG}"}, type_degats="radiant",
+      requiert="constellation_archer", capacite="Carte stellaire & Forme stellaire"),
+    T("calice_soin", "Calice : soin", "🏆", "Druide", "astres", 2, "Spécial",
+      "Après un sort de soins lancé avec un emplacement : une créature à 9 m (vous compris) regagne 1d8 + mod. de "
+      "Sagesse PV (2d8 au niveau 10).", degats={2: "1d8+{MOD_SAG}", 10: "2d8+{MOD_SAG}"}, soin=True,
+      requiert="constellation_calice", capacite="Carte stellaire & Forme stellaire"),
     T("halo_spores", "Halo de spores", "🍄", "Druide", "spores", 2, "Réaction",
       "Une créature entre ou commence son tour à 3 m : JS de Constitution ou dégâts nécrotiques.",
       degats={2: "1d4", 6: "1d6", 10: "1d8", 14: "1d10"}, type_degats="nécrotique", js="SAG",
@@ -455,7 +478,7 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "de Sagesse + niveau de moine.", degats="1d10+{MOD_SAG}+{NIV}", requiert="visage_astral"),
     T("astre_accompli", "Astre intérieur accompli", "🌟", "Moine", "astre", 17, "Action bonus",
       "5 points de ki : bras, visage et corps astraux 10 minutes ; +2 à la CA, trois attaques avec les bras.",
-      cout={"ressource": "ki", "n": 5}, effet="astre_accompli"),
+      cout={"ressource": "ki", "n": 5}, effet="astre_accompli", etats_plus=["bras_astraux", "visage_astral"]),
     T("liberation_incarnation", "Attaque depuis l'écho (Libération)", "👥", "Guerrier", "echo", 3, "Spécial",
       "Pendant l'action Attaquer : une attaque de corps à corps supplémentaire depuis la position de l'écho.",
       uses="MOD:Constitution", attaque_arme=True, requiert="echo_actif"),
@@ -656,6 +679,18 @@ class ClassTilesMixin:
             surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue
+            glow = self.starry_form() if t.get("effet") in STARRY and lvl >= 10 else ""
+            if glow == t.get("effet") and glow:          # v69 : constellation déjà choisie
+                continue
+            if glow:                                     # v69 : Constellation scintillante — changée sans rien dépenser
+                t = dict(t, nom=t["nom"].replace("Forme étoilée", "Constellation"), type="Gratuit", cout={}, degats="",
+                         type_degats="", par_tour=True, description="Au début de votre tour, sous forme étoilée : cette "
+                         "constellation remplace celle qui brille, sans action ni Forme sauvage. " + {
+                             "constellation_archer": "Votre flèche lumineuse redevient utilisable par une action bonus.",
+                             "constellation_calice": "Vos sorts de soins rendent des PV en plus.",
+                             "constellation_dragon": "Un d20 de 9 ou moins compte 10 aux tests d'Intelligence et de "
+                                                     "Sagesse et pour garder votre concentration ; vol de 6 m."}[t["effet"]])
+                alt = dict(alt, nom=t["nom"], description=t["description"]) if alt else alt
             ctx = self._tile_context(t, lvl)
             dmg = str(_tier(t["degats"], lvl) or "")
             dmg = re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(m.group(1), "{" + m.group(1) + "}"), dmg)
@@ -690,7 +725,7 @@ class ClassTilesMixin:
             if isinstance(t.get("soin_fixe"), str):      # v53 : « {NIV} », « {TROIS_NIV}+1 »
                 a["soin_fixe"] = sum(int(x or 0) for x in re.sub(r"\{([A-Z_]+)\}", lambda m: ctx.get(
                     m.group(1), "0"), t["soin_fixe"]).split("+"))
-            for k in ("concentration", "bascule", "pv_temp", "jet", "ou_cout", "depense", "exclut",
+            for k in ("concentration", "bascule", "pv_temp", "jet", "ou_cout", "depense", "exclut", "etats_plus", "tour_cle",
                       "rend", "rend_emplacement", "des_de_vie", "retire", "soin_fixe"):   # v53 : à la main
                 if t.get(k) and k not in a:
                     a[k] = t[k]
@@ -733,6 +768,10 @@ class ClassTilesMixin:
             out.append(a)
         out += self.metamagic_actions()
         return out
+
+    def starry_form(self) -> str:
+        """v69 : constellation qui brille (effet), ou ''."""
+        return next((k for k in STARRY if k in (self.ch.effets_actifs or [])), "")
 
     # ------------------------------------------------------------------ Métamagie
     def metamagic_table(self) -> dict:

@@ -216,6 +216,8 @@ class TurnMixin:
             best = 2
         if best < 2 and self.thirsting_blade():           # manifestation « Lame assoiffée » (arme de pacte)
             best = 2
+        if best < 3 and "astre_accompli" in self.ch.effets_actifs:   # v69 : Barrage astral (bras astraux)
+            best = 3
         if self.ch.forme_active and self.dragon_form():  # v54 : Attaques multiples du dragon (morsure + 2 griffes)
             best = max(best, 3)
         elif self.ch.forme_active:                        # v64 : « Attaques multiples » du profil de la bête

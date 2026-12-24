@@ -494,6 +494,7 @@ class ExtrasMixin:
             entries.append((label, list(t.get("*", [])) + list(t.get(ab, []))))
             if skill:
                 entries.append((label, list(m.get("competences", {}).get(skill, []))))
+        entries += self._astral_strength(ab)
         return M.collect(entries, self.mods())
 
     @_batch_memo
@@ -502,7 +503,16 @@ class ExtrasMixin:
         for label, m in self.modifier_sources():
             j = m.get("js", {})
             entries.append((label, list(j.get("*", [])) + list(j.get(ab, []))))
+        entries += self._astral_strength(ab)
         return M.collect(entries, self.mods())
+
+    def _astral_strength(self, ab: str) -> list:
+        """v69 : Bras astraux — la Sagesse remplace la Force aux tests et aux JS (hors de modifier_sources, qui sert à
+        calculer les caractéristiques elles-mêmes)."""
+        if ab != "Force" or "bras_astraux" not in (self.ch.effets_actifs or []):
+            return []
+        gain = self.mod("Sagesse") - self.mod("Force")
+        return [("Bras astraux : Sagesse au lieu de Force", [gain])] if gain > 0 else []
 
     @_batch_memo
     def attack_mods(self) -> dict:
@@ -641,7 +651,7 @@ class ExtrasMixin:
     def apply_max_damage(self, res: dict) -> str:
         """v54 : dés au maximum sur les dégâts d'un sort (Potion de puissance maximale, Pic de magie sauvage).
         L'état est consommé par le premier sort qui inflige des dégâts. Renvoie le nom de l'état utilisé."""
-        specs = [res.get(k) for k in ("degats", "rayon_degats", "explosion") if res and res.get(k) is not None]
+        specs = [res.get(k) for k in ("degats", "rayon_degats", "rayon_premier", "explosion") if res and res.get(k) is not None]
         key = self.max_damage_source(res.get("niveau", 0)) if specs else ""
         if not key:
             return ""
@@ -1129,6 +1139,10 @@ class ExtrasMixin:
             msg += " — effet « {} » actif sur vous".format(FX.EFFECTS[effect]["nom"]) + (" ({})".format(extra) if extra else "")
         elif target == "allie":
             msg += " — lancé sur un allié (aucun bonus sur votre fiche)"
+        if slot and "constellation_calice" in self.ch.effets_actifs and (spell.get("soins") or norm(
+                spell["nom"]).replace(" (2024)", "") in ("guerison", "guerison de groupe")):   # v69 : Calice
+            self.etat["calice"] = 1
+            msg += " — Calice : la tuile « Calice : soin » rend des PV en plus, à vous ou à une créature à 9 m"
         if effect == "armure_agathys" and target != "allie":   # v61 : froid rendu à qui vous touche au contact
             self.ch.etat_classe["agathys"] = 5 * max(1, cast_level)
         for key in fragile:                              # v61 : lancer un sort rompt l'Invisibilité (et le Sanctuaire)
@@ -1282,6 +1296,11 @@ class ExtrasMixin:
         if "vision_noir" in self.ch.effets_actifs and best < 18:
             best, src, text = 18.0, "Sort « Vision dans le noir »", "La cible voit dans les ténèbres jusqu'à 18 m."
         magic = False
+        if "visage_astral" in self.ch.effets_actifs:     # v69 : Vision astrale
+            magic = True
+            if best <= 36:
+                best, src = 36.0, "Visage astral"
+                text = "Vous voyez normalement dans les ténèbres, magiques ou non, jusqu'à 36 m."
         if self.devils_sight():                          # manifestation occulte « Vision du diable »
             magic = True
             if best <= 36:
@@ -1415,12 +1434,21 @@ class ExtrasMixin:
         if ab == "Charisme" and kind == "test" and "bagou" in self.active_effect_keys():   # v61
             spec.d20_min, spec.floor_label = 15, "Bagou"
             spec.note = (spec.note + " — " if spec.note else "") + "Bagou : un d20 inférieur à 15 compte 15"
+        if ab in ("Intelligence", "Sagesse") and kind == "test" and "constellation_dragon" in self.ch.effets_actifs:
+            self.dragon_floor(spec)                      # v69
         if ab == "Force" and self.has_feature("puissance indomptable") and (
                 kind == "test" or self.sheet_edition == 2024):
             spec.total_min, spec.floor_label = self.score("Force"), "Puissance indomptable"
             spec.note = (spec.note + " — " if spec.note else "") + "Puissance indomptable : total au moins {}".format(
                 self.score("Force"))
         return spec
+
+    @staticmethod
+    def dragon_floor(spec) -> None:
+        """v69 : Forme étoilée, constellation du Dragon — un d20 de 9 ou moins compte 10."""
+        if spec.d20_min < 10:
+            spec.d20_min, spec.floor_label = 10, "Dragon étoilé"
+        spec.note = (spec.note + " — " if spec.note else "") + "Dragon étoilé : un d20 de 9 ou moins compte 10"
 
     def evasion_note(self) -> str:
         """Évasion (Moine 7, Roublard 7) / Esquive cavalière (Danse 14, 2024) : rappel sur les JS de Dextérité."""
@@ -1511,8 +1539,9 @@ class ExtrasMixin:
     def spell_attack_spec(self, spell_name: str, class_name: str = "", slot_level: int = 0) -> Optional["D.RollSpec"]:
         """Jet d'attaque de sort (sorts au test « A » / « AC ») avec la caractéristique de la classe ou de la race."""
         spell = self.db.find_spell(spell_name)
-        if not spell or spell.get("test") not in ("A", "AC"):
-            return None
+        from .ranged import THROWN_LATER
+        if not spell or spell.get("test") not in ("A", "AC") and norm(spell["nom"]) not in THROWN_LATER:
+            return None                                  # v69 : l'éclair de la Sphère de tempête est une attaque
         override = getattr(self, "item_spell_override", None)     # v53 : objet à bonus d'attaque fixe
         if override and override.get("attaque") is None:
             override = None                              # objet à DD fixe seulement : attaque du personnage

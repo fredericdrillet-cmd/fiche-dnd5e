@@ -196,5 +196,67 @@ class Rules2024Test(unittest.TestCase):
         self.assertNotIn("rupture", acts(hero("Roublard", 17, "Âme acérée", 2024)))
 
 
+class AstresTests(unittest.TestCase):
+    """v69 : Forme étoilée (trois constellations) et Voie de l'Astre intérieur."""
+
+    def test_archer(self):
+        e = hero("Druide", 6, "Cercle des Astres", Sagesse=15)
+        self.assertFalse(acts(e)["fleche_etoilee"]["disponible"])
+        used = e.resource_used("forme")
+        r = e.use_class_action("cap:forme_etoilee")
+        self.assertTrue(r["ok"] and r["degats"].formula.startswith("1d8"))
+        self.assertEqual(e.resource_used("forme"), used + 1)
+        self.assertEqual(e.ch.effets_actifs, ["constellation_archer"])   # pas une forme de bête
+        e.ch.tour_bonus = 0
+        self.assertTrue(acts(e)["fleche_etoilee"]["disponible"])
+        self.assertTrue(e.use_class_action("cap:fleche_etoilee")["ok"])
+        self.assertEqual(e.resource_used("forme"), used + 1)
+
+    def test_calice(self):
+        e = hero("Druide", 6, "Cercle des Astres", Sagesse=15)
+        e.ch.sorts = {"Druide": [{"nom": "Soins", "prepare": True}]}
+        e.cast_spell("Soins")
+        e.ch.effets_actifs.append("constellation_calice")
+        self.assertFalse(acts(e)["calice_soin"]["disponible"])
+        self.assertIn("Calice", e.cast_spell("Soins")["message"])
+        r = e.use_class_action("cap:calice_soin")
+        self.assertEqual((r["ok"], r["degats"].kind), (True, "soins"))
+        self.assertFalse(acts(e)["calice_soin"]["disponible"])       # une fois par sort
+
+    def test_dragon(self):
+        e = hero("Druide", 6, "Cercle des Astres", Sagesse=15)
+        self.assertEqual(e.concentration_save_spec(10).d20_min, 1)
+        e.ch.effets_actifs.append("constellation_dragon")
+        e = type(e)(DB, e.ch)
+        self.assertEqual(e.concentration_save_spec(10).d20_min, 10)
+
+    def test_scintillante_et_plenitude(self):
+        for ed in (2014, 2024):
+            e = hero("Druide", 14, next(s["nom"] for s in DB.subclasses("Druide") if "astres" in s["nom"].lower()
+                                        or "étoiles" in s["nom"].lower()), ed, Sagesse=15)
+            e.use_class_action("cap:forme_etoilee")
+            t = acts(e)
+            self.assertNotIn("forme_etoilee", t)
+            self.assertEqual((t["forme_etoilee_dragon"]["type"], t["forme_etoilee_dragon"]["nom"]), ("Gratuit", "Constellation : Dragon"))
+            used = e.resource_used("forme")
+            e.ch.effets_rounds["constellation_archer"] = 40
+            self.assertTrue(e.use_class_action("cap:forme_etoilee_dragon")["ok"])
+            self.assertEqual((e.ch.effets_actifs, e.resource_used("forme")), (["constellation_dragon"], used))
+            self.assertEqual(e.effect_rounds("constellation_dragon"), 40)
+            self.assertEqual(len(e.defenses()["resistances"]), 3)
+
+    def test_astre_interieur(self):
+        e = hero("Moine", 17, "Voie de l'Astre intérieur", Sagesse=15)
+        self.assertEqual(e.attacks_per_action(), 2)
+        self.assertFalse(acts(e)["deviation_energie"]["disponible"])
+        r = e.use_class_action("cap:astre_accompli")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(set(e.ch.effets_actifs), {"astre_accompli", "bras_astraux", "visage_astral"})
+        self.assertEqual((e.attacks_per_action(), e.darkvision()["portee"], e.darkvision()["magique"]), (3, 36.0, True))
+        self.assertTrue(acts(e)["deviation_energie"]["disponible"])
+        row = next(r for r in e.save_rows() if r["carac"] == "Force")
+        self.assertIn("Bras astraux", str(row["detail"]))
+
+
 if __name__ == "__main__":
     unittest.main()

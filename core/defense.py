@@ -259,6 +259,8 @@ class DefenseMixin:
         extra = [s for s in self.concentration_advantage() if s not in spec.avantage]
         spec.avantage = list(spec.avantage) + extra
         spec.mode = D.mode_of(spec.avantage, spec.desavantage, spec.echec)
+        if "constellation_dragon" in self.ch.effets_actifs:
+            self.dragon_floor(spec)                      # v69
         spec.title = "Concentration — {} (DD {})".format(self.ch.concentration or "sort", self.concentration_dc(damage))
         spec.note = (spec.note + " — " if spec.note else "") + "DD {} : moitié des dégâts subis, minimum 10".format(
             self.concentration_dc(damage))

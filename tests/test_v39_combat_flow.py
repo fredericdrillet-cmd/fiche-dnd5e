@@ -173,6 +173,22 @@ class SpellResolutionTests(unittest.TestCase):
         self.assertEqual((res["mode"], res["rayons"]), ("attaque", 3))
         self.assertEqual(res["rayon_degats"].formula, "1d10")
 
+    def test_rayons_un_par_un(self):
+        """v69 : Rayon ardent, un jet d'attaque par rayon ; météores de Melf et couronne d'étoiles, un tir à la fois."""
+        eng = make("Magicien", 17, spells={"Magicien": ["Rayon ardent", "Minuscules météores de Melf", "Couronne d'étoiles"]})
+        res = eng.spell_resolution("Rayon ardent", 4)
+        self.assertEqual((res["rayons"], res["rayon_degats"].formula, res["degats"].formula), (5, "2d6", "5 × 2d6"))
+        for name, lvl, n, dice in (("Minuscules météores de Melf", 4, 8, "2d6"), ("Couronne d'étoiles", 7, 7, "4d12")):
+            res = eng.spell_resolution(name, lvl)
+            self.assertEqual((res["tirs"], res["degats"].formula, res["rayons"]), (n, dice, 0))
+
+    def test_affinite_elementaire_sur_un_seul_rayon(self):
+        eng = make("Ensorceleur", 6, "Lignée draconique", spells={"Ensorceleur": ["Rayon ardent"]}, Charisme=8)
+        eng.ch.ascendance_ensorceleur = "Rouge"
+        res = eng.spell_resolution("Rayon ardent", 2)
+        self.assertEqual(res["rayon_degats"].formula, "2d6")
+        self.assertRegex(res["rayon_premier"].formula, r"^2d6\+\d$")
+
     def test_heal_spell(self):
         eng = make("Clerc", 5, spells={"Clerc": ["Soins"]})
         res = eng.spell_resolution("Soins", 2)

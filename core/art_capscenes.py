@@ -11,6 +11,7 @@ from .art_armes import Cc, G, K, L, P, R, S, boot, burst, curved_arrow, dagger, 
 from .art_kit import angel_wings, bird, black, cloud, doorway, dragon_head, figure, insect, place, tornado, tree
 from .art_motifs import MOTIFS as M
 from .art_scenes2 import _bubble, _dashed, _drop, _flame, _hand, _head, _rays, _snow, _sword
+from . import art_kit as KIT
 
 
 def _m(n, x=32, y=32, s=1.0):
@@ -203,6 +204,15 @@ B = {
     "forme de la bete : griffes": lambda: _hand(26, 34, 0.8, 0) + "".join(P("M{} 8 L{} 2 L{} 10 Z".format(x, x + 2, x + 4)) for x in (14, 21, 28, 35)) + S("M44 20 L52 44 M50 18 L58 40", 2.4),
     "forme de la bete : morsure": lambda: P("M4 24 C14 10 50 10 60 24 L48 26 L44 32 L40 26 L36 32 L32 26 L28 32 L24 26 L20 32 L16 26 Z") + P("M4 40 C14 54 50 54 60 40 L48 38 L44 32 L40 38 L36 32 L32 38 L28 32 L24 38 L20 32 L16 38 Z"),
     "forme de la bete : queue": lambda: S("M6 50 C18 54 30 50 36 40 C42 30 50 26 58 30", 6) + P("M58 22 L64 30 L56 36 Z"),
+    # v69 : une constellation par tuile, étoiles aux coins
+    "forme etoilee : archer": lambda: _m("arc", 32, 32, 0.85) + star4(10, 12, 5) + star4(54, 54, 5),
+    "constellation : archer": lambda: _m("arc", 32, 32, 0.85) + star4(10, 12, 5) + star4(54, 54, 5),
+    "forme etoilee : calice": lambda: P("M16 12 H48 C48 28 42 36 35 38 V48 C42 49 46 52 46 56 H18 C18 52 22 49 29 48 V38 C22 36 16 28 16 12 Z") + star4(8, 10, 5) + star4(56, 20, 5),
+    "constellation : calice": lambda: P("M16 12 H48 C48 28 42 36 35 38 V48 C42 49 46 52 46 56 H18 C18 52 22 49 29 48 V38 C22 36 16 28 16 12 Z") + star4(8, 10, 5) + star4(56, 20, 5),
+    "forme etoilee : dragon": lambda: place(KIT.dragon_head(), 34, 34, 0.86) + star4(10, 12, 5) + star4(54, 54, 5),
+    "constellation : dragon": lambda: place(KIT.dragon_head(), 34, 34, 0.86) + star4(10, 12, 5) + star4(54, 54, 5),
+    "fleche lumineuse (archer)": lambda: _arrow(8, 56, 44, 20, 4) + star4(48, 16, 14),
+    "calice : soin": lambda: P("M16 12 H48 C48 28 42 36 35 38 V48 C42 49 46 52 46 56 H18 C18 52 22 49 29 48 V38 C22 36 16 28 16 12 Z") + place(M["soin"](), 50, 46, 0.34),
     "forme etoilee": lambda: figure(32, 34, 0.85) + "".join(star4(32 + 24 * math.cos(a), 32 + 24 * math.sin(a), 3.4) for a in [k * math.pi / 3 for k in range(6)]),
     "forme hybride": lambda: P("M32 10 C40 10 44 16 44 22 L52 12 L50 24 C52 28 52 32 50 36 H42 L44 60 H36 L34 44 H30 L28 60 H20 L22 36 H14 L16 24 C16 16 22 10 32 10 Z") + black(P("M26 20 L32 22 L27 24 Z") + P("M40 20 L34 22 L39 24 Z")),
     "forme sauvage de combat : soins": lambda: _wolf(28, 36, 0.8) + place(M["soin"](), 52, 14, 0.3),

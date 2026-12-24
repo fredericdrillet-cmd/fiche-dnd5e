@@ -506,6 +506,8 @@ class NicheMixin:
             out.append(("Babiole d'âme", {"js": {"Constitution": ["avantage"], "mort": ["avantage"]}}))
         if "visage_astral" in active:
             out.append(("Visage astral", {"competences": {"Perspicacité": ["avantage"], "Intimidation": ["avantage"]}}))
+        if self.starry_form() and self._sub_level("Druide", "astres") >= 14:   # v69 : Plénitude stellaire
+            out.append(("Plénitude stellaire", {"resistances": ["contondant", "perforant", "tranchant"]}))
         if "astre_accompli" in active:
             out.append(("Armure de l'esprit (Astre intérieur)", {"ca": 2}))
         return out

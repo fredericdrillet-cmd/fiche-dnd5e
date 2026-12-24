@@ -372,8 +372,18 @@ _e("densite_lourde", "Densité doublée", "🪨", "Bonus", "Ajustement de densit
 _e("marche_spectrale", "Marche spectrale", "👻", "Bonus", "Fantôme", "10 minutes",
    "Vol de 3 m (stationnaire), les attaques contre vous ont le désavantage, traversée des créatures et objets "
    "(1d10 force si vous finissez votre tour dedans).", notes=["Attaques contre vous : désavantage", "Vol 3 m"])
+_e("constellation_archer", "Forme étoilée : Archer", "🏹", "Bonus", "Cercle des Astres", "10 minutes",
+   "Une action bonus à chacun de vos tours : flèche lumineuse (attaque de sort à 18 m, 1d8 + Sagesse radiants ; 2d8 au "
+   "niveau 10). Lumière vive sur 3 m, faible sur 3 m de plus.")
+_e("constellation_calice", "Forme étoilée : Calice", "🏆", "Bonus", "Cercle des Astres", "10 minutes",
+   "Quand un sort lancé avec un emplacement rend des PV : vous ou une créature à 9 m regagnez en plus 1d8 + Sagesse PV "
+   "(2d8 au niveau 10). Lumière vive sur 3 m, faible sur 3 m de plus.")
+_e("constellation_dragon", "Forme étoilée : Dragon", "🐉", "Bonus", "Cercle des Astres", "10 minutes",
+   "Un d20 de 9 ou moins compte 10 aux tests d'Intelligence et de Sagesse et aux JS de concentration ; vol de 6 m au "
+   "niveau 10. Lumière vive sur 3 m, faible sur 3 m de plus.")
 _e("bras_astraux", "Bras astraux", "🙌", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
-   "Sagesse au lieu de Force ou Dextérité pour les frappes à mains nues des bras ; allonge +1,50 m.")
+   "Frappes à mains nues des bras : Sagesse au lieu de Force ou Dextérité, dégâts de force, allonge +1,50 m ; Sagesse "
+   "au lieu de Force aux tests et JS de Force.")
 _e("visage_astral", "Visage astral", "🎭", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
    "Vision dans les ténèbres (même magiques) à 36 m ; avantage en Intuition et Intimidation ; voix portée.")
 _e("astre_accompli", "Astre intérieur accompli", "🌟", "Bonus", "Voie de l'Astre intérieur", "10 minutes",
