@@ -300,6 +300,7 @@ EFFECT_FORMULES = {
     "objet_tempete": "nuage+eclair", "objet_ardent": "bouclier+flamme", "objet_vipere": "baguette+goutte",
     "objet_scintillant": "cape+etoile", "objet_bottes_rapidite": "botte+eclair", "objet_vol": "aile+etoile", "objet_ailes": "aile+cape",
     "objet_nuage": "nuage+aile", "objet_invulnerable": "armure+bouclier",
+    "objet_bouclier_anime": "bouclier+aile", "objet_poings": "griffes+etoile",
     "defense_attaques_multiples": "bouclier+fleches",
     "rage_dieux": "ange+flamme", "defense_superieure": "bouclier+etoile", "camouflage_rodeur": "feuille+cape",
     "maree_fremissante": "insecte+aile", "predateur_ecarlate": "goutte+fantome",

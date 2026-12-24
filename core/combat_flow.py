@@ -602,7 +602,7 @@ class OnHitMixin(HitRidersMixin):
                or (base[i] not in base[i + 1:] and base[i] not in spent)]
         out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
-        out += self.item_on_hit(slot)                    # v77 : objets magiques (core/item_effects.py)
+        out += self.item_on_hit(slot, crit)                    # v77 : objets magiques (core/item_effects.py)
         for a in acts.values():
             if not a.get("disponible") or a.get("des_sournoise") or a.get("conduit") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
                     or not self.on_hit_rider(a):
@@ -789,7 +789,7 @@ class OnHitMixin(HitRidersMixin):
         for o in options:
             if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
                 continue
-            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges"):   # v70 : une seule case du groupe
+            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges", "objet_poison"):   # v70 : une seule case du groupe
                 if o["groupe"] in groups:
                     continue
                 groups.add(o["groupe"])

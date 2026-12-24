@@ -57,13 +57,13 @@ class TableTests(unittest.TestCase):
                     for one in dice.split(" + "):
                         if one not in text.replace(" d", "d"):
                             bad.append((name, p["cle"], one))
-                for m in (p.get("vise") or ())[1:2]:
+                for m in (() if p.get("arme") else (p.get("vise") or ())[1:2]):
                     if not re.search(r"\b{}(?:,?0+)? ?m".format(str(m).replace(".", "[,.]")), text):
                         bad.append((name, p["cle"], "portée", m))
-        for d in (IE.AU_TOUCHER, IE.AU_TOUCHER_2):
-            for name, o in d.items():
+        for d in (list(IE.AU_TOUCHER.items()), list(IE.AU_TOUCHER_2.items()), IE.AU_TOUCHER_3):
+            for name, o in d:
                 text = DB.magic_items[name]["description"]
-                if o.get("des") and o["des"] not in text or o.get("js") and str(o["js"][1]) not in text:
+                if o.get("des") and o["des"] not in text or o.get("js") and any(str(x) not in text for x in flat(o["js"][1])):
                     bad.append((name, "touché", o))
         self.assertEqual(bad, [])
 
@@ -185,6 +185,57 @@ class ToucheTests(unittest.TestCase):
         slot = gear(eng, "Tueuse de géants")
         self.assertTrue([o for o in eng.on_hit_options(slot) if o["key"].startswith("objet:")])
         self.assertFalse([o for o in eng.on_hit_options({"nom": "Dague", "bonus": 0}) if o["key"].startswith("objet:")])
+
+
+class ArmesParticulieresTests(unittest.TestCase):
+    def opts(self, name, crit=False, state=None):
+        eng = make()
+        slot = gear(eng, name)
+        if state is not None:
+            e = eng.ch.objets_magiques[-1]
+            e["etat_evolution"] = eng.evolution_states(e)[state]
+        return eng, slot, [o for o in eng.on_hit_options(slot, crit=crit) if o["key"].startswith("objet:")]
+
+    def test_fouet_des_ombres(self):
+        for state, n, dc in ((0, 2, 13), (1, 3, 15), (2, 4, 17)):
+            eng, slot, opts = self.opts("Fouet des ombres", state=state)
+            self.assertEqual((len(opts), {o["save"]["dd"] for o in opts}), (n, {dc}))
+        eng.apply_on_hit(opts, [o["key"] for o in opts[:2]])
+        self.assertEqual(len(eng.last_on_hit_saves), 1)   # un seul poison par coup
+        eng.apply_on_hit(opts, [opts[1]["key"]])
+        self.assertNotIn("Yeux morts", " ".join(o["label"] for o in eng.on_hit_options(slot)))   # une fois par aube
+
+    def test_vingt_naturel(self):
+        for name in ("Voleuse des neuf vies", "Marteau de tonnerre", "Fendeur d'orcs"):
+            self.assertFalse(self.opts(name)[2], name)
+            self.assertTrue(self.opts(name, True)[2][0]["save"]["chute"], name)
+
+    def test_blessure_une_fois_par_tour(self):
+        eng, slot, opts = self.opts("Épée mordante")
+        eng.ch.combat_etat = {"round": 1}
+        eng.apply_on_hit(opts, [opts[0]["key"]])
+        self.assertEqual(eng.last_on_hit_fx[0]["continu"]["f"], "1d4")
+        self.assertFalse([o for o in eng.on_hit_options(slot) if o["key"].startswith("objet:")])
+
+    def test_attaque_avec_l_arme_tenue(self):
+        eng = make()
+        gear(eng, "Cimeterre de rapidité")
+        p = next(p for p in eng.magic_item_powers() if p["cle"] == "rapide")
+        self.assertEqual((p["type"], p["regle"]["arme"]), ("Action bonus", eng.ch.objets_magiques[-1]["uid"]))
+        eng.ch.armes_cac[0]["objet"] = ""
+        self.assertFalse([p for p in eng.magic_item_powers() if p.get("cle") == "rapide"])
+
+    def test_ressources_rendues(self):
+        eng = make()
+        put(eng, "Tambour de cadence")
+        p = next(p for p in eng.magic_item_powers() if p["cle"] == "cadence")
+        self.assertFalse(eng.use_item_power(p["id"])["ok"])   # rien à récupérer
+        eng.ch.classes = [{"nom": "Barde", "niveau": 5, "sous_classe": ""}]
+        eng.ch.scores_manuel["Charisme"] = eng.ch.scores_achat["Charisme"] = eng.ch.bonus_divers["Charisme"] = 8
+        eng.set_resource_used("inspiration", 2)
+        self.assertTrue(eng.use_item_power(p["id"])["ok"])
+        self.assertEqual(eng.resource_used("inspiration"), 1)
+        self.assertFalse(eng.use_item_power(p["id"])["ok"])
 
 
 class DefenseTests(unittest.TestCase):

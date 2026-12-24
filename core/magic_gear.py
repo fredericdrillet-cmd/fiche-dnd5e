@@ -211,6 +211,8 @@ class MagicGearMixin:
         if kind == "bouclier":
             return sorted(getattr(self.db, "shields", {}) or {"Bouclier": {}}, key=norm) or ["Bouclier"]
         prec = _clean(norm((item or {}).get("precision", "")))
+        if kind == "arme" and norm(name).startswith("boomerang de tempete"):
+            return ["Javeline"]                           # « toute créature maîtrisant le javelot maîtrise cette arme »
         if kind == "arme":
             pool = [n for n in self.db.weapons if n != "Mains nues"]
             hits = _match_names(pool, prec)
@@ -713,6 +715,8 @@ class MagicGearMixin:
         extra = {}
         if p.get("aube"):                                # v77 : utilisations par jour (« plus avant l'aube »)
             self.spend_item_use(entry, p["usage"])
+        if p.get("rend"):
+            msg += self.give_back(p["rend"])
         if p.get("regle"):
             extra["regle"] = self.spent_rule(p, spent)
         if p.get("table"):                               # v54 : d100 sur la table de l'objet

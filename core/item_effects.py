@@ -252,10 +252,47 @@ EFFETS: dict[str, list[dict]] = {
            vise=("autour", 4.5)),
         _p("riposte", "Riposte psychique", R, "Une créature vous touche au corps à corps : elle subit ces dégâts.", etat=1,
            degats=(("1d6", "1d6", "2d6"), "psychique"))],
+    # ---- armes et objets à effet particulier (`arme` : attaque avec l'arme tenue, `rend` : ressource récupérée)
+    "Épée dansante": [_p("danse", "Faire danser l'épée", B, "L'épée lévite, vole de 9 m et attaque une créature à 1,50 m d'elle, avec votre jet d'attaque "
+                         "et vos dégâts. Aux tours suivants : même action bonus (déplacement de 9 m et attaque).", arme=True, vise=("attaque", 10.5),
+           reste="L'épée reste en l'air et peut attaquer à chaque tour par une action bonus. Après sa 4e attaque, elle revient dans votre main libre "
+                 "(sinon elle tombe à vos pieds) ; elle tombe aussi si vous vous éloignez de plus de 9 m d'elle.")],
+    "Cimeterre de rapidité": [_p("rapide", "Attaque rapide", B, "Une attaque de plus avec ce cimeterre, à chacun de vos tours.", arme=True,
+                                 vise=("attaque", 1.5))],
+    "Voleuse des neuf vies": [],
+    "Marteau de tonnerre": [_p("lancer", "Lancer le marteau", A, "Attaque à distance avec le marteau (portée 6 m, 18 m avec un désavantage).", cout=1, arme=True,
+                               lancer=True, vise=("attaque", 18),
+           reste="Au-delà de 6 m, l'attaque a un désavantage. Si elle touche : tuile « Coup de tonnerre » sur la cible."),
+                            _p("tonnerre", "Coup de tonnerre", "Spécial", "Juste après un lancer du marteau qui a touché : la cible et toute autre créature à 9 m "
+                               "d'elle. Sans charge : elle est payée au lancer.", js=("Constitution", 17, "aucun"),
+                               echec="Étourdie jusqu'à la fin de votre prochain tour", vise=("zone", 18, 9))],
+    "Boomerang de tempête": [_p("lancer", "Lancer le boomerang", A, "Attaque à distance (portée 18 m, 36 m avec un désavantage) : 1d4 contondants et 3d4 "
+                                "tonnerre, puis Constitution DD 10.", attaque="Dextérité", degats=("1d4 + 3d4", "contondant + tonnerre"),
+                                vise=("attaque", 36),
+           reste="Au-delà de 18 m, désavantage. Si l'attaque touche : la cible fait un jet de Constitution DD 10 ou est étourdie jusqu'à la fin de son "
+                 "prochain tour (MJ : posez l'état). Le tonnerre et l'étourdissement ne reviennent qu'après 1 heure dans un nœud d'air élémentaire.")],
+    "Bouclier animé": [_p("animer", "Animer le bouclier", B, "Le bouclier flotte et vous protège pendant 1 minute : vos deux mains sont libres.",
+                          effet="objet_bouclier_anime")],
+    "Bouclier antiprojectiles": [_p("attirer", "Devenir la cible", R, "Une attaque à distance vise une créature à 1,50 m ou moins de vous : vous en devenez "
+                                    "la cible. MJ : refaites viser l'attaque sur ce personnage. Le bouclier donne aussi +2 à la CA contre les attaques "
+                                    "à distance.")],
+    "Harnois éthéré": [_p("etheree", "Forme éthérée", A, "Vous passez dans le plan éthéré pendant 10 minutes, ou jusqu'à ce que vous retiriez l'armure ou "
+                          "répétiez le mot de commande. MJ : cachez le jeton ; il traverse les murs et rien ne l'atteint depuis le plan matériel.", aube=1)],
+    "Tambour de cadence": [_p("cadence", "Jouer du tambour", A, "Vous récupérez une utilisation d'Inspiration bardique.", aube=1, rend="inspiration")],
+    "Bouteille fumigène": [_p("ouvrir", "Ouvrir la bouteille", A, "Fumée à visibilité nulle dans un rayon de 18 m, qui grandit de 3 m par minute (36 m au "
+                              "plus) tant que la bouteille est ouverte. MJ : posez un gabarit « Nappe de brouillard » de 18 m de rayon. Refermer la bouteille "
+                              "demande une action ; la fumée se disperse alors en 10 minutes.")],
+    "Mortier et Pilon de Baba Yaga": [_p("matiere", "Remplir le mortier", A, "Nommez une plante, un minéral ou un fluide non magique : le mortier se remplit "
+                                         "(10 po au plus). Une fois par repos court ou long.")],
+    "Gantelets de pugilat draconique": [_p("runes", "Invoquer les runes", B, "Deux poings spectraux pendant 1 minute : vos frappes à mains nues portent à 9 m "
+                                           "pendant votre tour.", aube=1, effet="objet_poings")],
 }
 # sorts nommés par le texte de l'objet mais qu'il ne lance pas
 RETIRE = {"Instrument à message": ("Dissipation de la magie",), "Poudre à éternuer": ("Restauration partielle",)}
 RETIRE_NORM = {norm(k): {norm(s) for s in v} for k, v in RETIRE.items()}
+for _n in (1, 2, 3):
+    EFFETS["Sceptre du gardien des pactes +{}".format(_n)] = [_p("pacte", "Récupérer un emplacement de pacte", A, "Vous récupérez un emplacement de sort "
+                                                                 "d'occultiste. Une fois par repos long.", aube=1, rend="pacte")]
 EFFETS_NORM = {norm(k): v for k, v in EFFETS.items()}
 
 # « Touché ! » : `avec` arme = l'arme magique tenue, bâton = l'objet équipé et un bâton en main, tout = n'importe quelle attaque
@@ -278,7 +315,39 @@ AU_TOUCHER_2: dict[str, dict] = {
     "Bâton de tonnerre et de foudre": {"avec": "baton", "nom": "Tonnerre", "aube": "touche_tonnerre", "js": ("Constitution", 17),
                                        "echec": "Étourdie jusqu'à la fin de votre prochain tour"},
 }
-_HIT = [(norm(k), k, v) for d in (AU_TOUCHER, AU_TOUCHER_2) for k, v in d.items()]
+# `crit` : 20 naturel seulement ; `etat` : état minimal de l'objet ; `moitie` : les dés sont ceux du jet de sauvegarde ratés
+# (moitié si réussi) ; `chute` : la cible tombe à 0 PV sur un échec, si elle remplit les conditions ; `continu` : dégâts à chaque tour
+_POISON = {"avec": "arme", "groupe": "objet_poison"}
+AU_TOUCHER_3: list[tuple[str, dict]] = [
+    ("Fouet des ombres", dict(_POISON, nom="Venin de serpent", js=("Constitution", (13, 15, 17)), js_degats=("3d6", "poison"), moitie=True,
+                              echec="3d6 dégâts de poison (moitié si réussi)")),
+    ("Fouet des ombres", dict(_POISON, nom="Yeux morts", aube="yeux_morts", js=("Constitution", (13, 15, 17)),
+                              echec="Empoisonnée et aveuglée pendant 1 heure")),
+    ("Fouet des ombres", dict(_POISON, nom="Sang de goule", etat=1, aube="sang_goule", js=("Constitution", (13, 15, 17)),
+                              echec="Empoisonnée et paralysée pendant 1 minute." + REPET)),
+    ("Fouet des ombres", dict(_POISON, nom="Larmes de cockatrice", etat=2, aube="larmes", js=("Constitution", (13, 15, 17)),
+                              echec="Entravée jusqu'à la fin de son prochain tour",
+                              consigne="Si le jet est raté, la cible refait un jet de Constitution DD 17 à la fin de son prochain tour : raté, elle est "
+                                       "pétrifiée 24 heures (MJ : posez l'état).")),
+    ("Épée mordante", {"avec": "arme", "nom": "Blessure profonde : 1d4 nécrotique au début de chacun de ses tours, jusqu'à un jet de Constitution DD 15",
+                       "tour": True, "coche": True,
+                       "continu": {"n": "Blessure profonde", "i": "🩸", "f": "1d4", "ty": "nécrotique", "q": "debut", "js": "apres", "c": "Constitution",
+                                   "dd": 15, "st": "soigner", "tc": "Médecine", "td": 15, "cum": True}}),
+    ("Voleuse des neuf vies", {"avec": "arme", "crit": True, "coche": True, "nom": "vol de vie, cible à moins de 100 PV", "js": ("Constitution", 15),
+                               "echec": "Tuée sur le coup", "chute": {"max": 99, "sauf": ["mort-vivant", "artificiel"]},
+                               "consigne": "Si la cible meurt de ce jet, l'épée perd 1 de ses 1d8 + 1 charges (à noter avec le MJ). Sans charge, ce pouvoir "
+                                           "n'existe plus."}),
+    ("Masse d'anéantissement", {"avec": "arme", "coche": True, "nom": "détruire un fiélon ou un mort-vivant à 25 PV ou moins", "js": ("Sagesse", 15),
+                                "echec": "Détruite ; réussi : effrayée jusqu'à la fin de votre prochain tour",
+                                "chute": {"max": 25, "types": ["fielon", "mort-vivant"], "peur": True}}),
+    ("Marteau de tonnerre", {"avec": "arme", "crit": True, "coche": True, "nom": "Fléau des géants, contre un géant", "js": ("Constitution", 17),
+                             "echec": "Meurt", "chute": {"types": ["geant"]}}),
+    ("Fendeur d'orcs", {"avec": "arme", "crit": True, "coche": True, "nom": "contre un orc", "js": ("Constitution", 17), "echec": "Tombe à 0 PV",
+                        "chute": {"types": ["orc"]}}),
+    ("Mortier et Pilon de Baba Yaga", {"avec": "baton", "nom": "force du pilon", "des": "1d8", "type": "force", "charges": 1, "max": 3}),
+    ("Gantelets de pugilat draconique", {"avec": "mains", "nom": "force", "des": "1d6", "type": "force", "coche": True}),
+]
+_HIT = [(norm(k), k, v) for d in (AU_TOUCHER, AU_TOUCHER_2) for k, v in d.items()] + [(norm(k), k, v) for k, v in AU_TOUCHER_3]
 
 _ETATS = {
     "objet_tempete": ("Avatar de la tempête (ceinture)", "⛈️", "1 minute", "Immunité à la foudre et au tonnerre ; vos coups infligent du tonnerre "
@@ -294,6 +363,10 @@ _ETATS = {
     "objet_ailes": ("Ailes de la cape", "🪽", "1 heure", "Vitesse de vol de 18 m.", {"vol": 18.0}),
     "objet_nuage": ("Forme de nuage", "☁️", "1 minute", "Vol 18 m ; résistance aux dégâts contondants, perforants et tranchants.",
                     {"vol": 18.0, "resistances": ["contondant", "perforant", "tranchant"]}),
+    "objet_bouclier_anime": ("Bouclier animé", "🛡️", "1 minute", "Le bouclier flotte et protège sans occuper de main ; s'arrête par une action "
+                             "bonus.", {"notes": ["Vos deux mains sont libres"]}),
+    "objet_poings": ("Poings spectraux", "👊", "1 minute", "Vos frappes à mains nues portent à 9 m pendant votre tour. Attaque d'opportunité à mains "
+                     "nues réussie : jet de Force (DD 8 + maîtrise + Force) ou à terre.", {"notes": ["Mains nues : allonge 9 m pendant votre tour"]}),
     "objet_invulnerable": ("Armure d'invulnérabilité", "💎", "10 minutes", "Immunité aux dégâts non magiques.",
                            {"immunites": ["dégâts non magiques"]}),
 }
@@ -335,17 +408,20 @@ class ItemEffectsMixin:
             return None
         key, stage, out = e.get("uid") or "i{}".format(i), self.evolution_index(e), []
         for p in rows:
-            if p.get("etat") and stage < p["etat"]:
+            if p.get("etat") and stage < p["etat"] or p.get("arme") and self.held_item_slot(e) is None:
                 continue
             row = {"id": "objet:{}:{}".format(key, p["cle"]), "entree": i, "objet": label, "nom": "{} — {}".format(p["nom"], label),
                    "type": p["type"], "sort": "", "niveau": 0, "charges": charges if p["cout"] else 0, "cout": p["cout"],
                    "multi": bool(p.get("max")), "max": p.get("max", 0), "elements": "", "destruction": rules["destroy"],
-                   "effet": p.get("effet", ""), "consomme": bool(p.get("consomme")), "exige": p.get("exige", ""), "cle": p["cle"]}
+                   "effet": p.get("effet", ""), "consomme": bool(p.get("consomme")), "exige": p.get("exige", ""), "cle": p["cle"],
+                   "rend": p.get("rend", "")}
             if p.get("aube") or p.get("ecaille"):         # l'écharpe partage ses trois écailles
                 row.update(aube=self.prof if p.get("aube") == "maitrise" else p.get("aube") or 3,
                            usage="ecailles" if p.get("ecaille") else p["cle"])
             rule: dict = {"nom": p["nom"], "vise": p.get("vise"), "fois": p.get("fois", 1), "soin": p.get("soin", ""),
                           "reste": p.get("reste", ""), "effet": bool(p.get("effet")), "recul": bool(p.get("recul"))}
+            if p.get("arme"):                             # attaque complète avec l'arme tenue
+                rule.update(arme=e.get("uid"), lancer=bool(p.get("lancer")))
             text = p["texte"]
             if p.get("degats"):
                 kind = p["degats"][1]
@@ -386,7 +462,24 @@ class ItemEffectsMixin:
             return "Déjà utilisé : revient au repos long (à l'aube)."
         if p.get("exige") and p["exige"] not in self.ch.effets_actifs:
             return "Activez d'abord : {}.".format(FX.EFFECTS[p["exige"]]["nom"])
+        if p.get("rend") == "pacte" and (not self.pact()[0] or self.ch.pacte_utilises < 1):
+            return "Aucun emplacement de pacte à récupérer."
+        if p.get("rend") == "inspiration" and self.resource_used("inspiration") < 1:
+            return "Aucune Inspiration bardique à récupérer."
         return ""
+
+    def give_back(self, what: str) -> str:
+        """Tambour de cadence, Sceptre du gardien des pactes : une utilisation récupérée."""
+        if what == "pacte":
+            self.ch.pacte_utilises = max(0, self.ch.pacte_utilises - 1)
+            return " Un emplacement de pacte récupéré."
+        self.set_resource_used("inspiration", max(0, self.resource_used("inspiration") - 1))
+        return " Une Inspiration bardique récupérée."
+
+    def held_item_slot(self, entry: dict) -> Optional[dict]:
+        """Case d'arme qui tient cet objet."""
+        uid = entry.get("uid")
+        return next((s for s in self.ch.armes_cac + self.ch.armes_distance if uid and s.get("objet") == uid), None)
 
     def item_type_choices(self, power_id: str) -> list[str]:
         """Types de dégâts au choix de cette capacité."""
@@ -414,7 +507,7 @@ class ItemEffectsMixin:
                             parts=list(zip(pieces, kinds)) if len(kinds) > 1 else [])
 
     # ------------------------------------------------------------------ « Touché ! »
-    def item_on_hit(self, slot: Optional[dict]) -> list[dict]:
+    def item_on_hit(self, slot: Optional[dict], crit: bool = False) -> list[dict]:
         if not slot:
             return []
         held, _item = self._slot_magic(slot)
@@ -426,7 +519,8 @@ class ItemEffectsMixin:
             name, label = norm(item.get("nom", "")), self.magic_display_name(e)
             for n, (known, _k, o) in enumerate(_HIT):
                 if known != name or (o["avec"] == "arme" and e is not held) or \
-                        (o["avec"] == "baton" and not staff and e is not held):
+                        (o["avec"] == "baton" and not staff and e is not held) or (o["avec"] == "mains" and slot.get("nom") != "Mains nues") or \
+                        o.get("crit") and not crit or o.get("etat") and self.evolution_index(e) < o["etat"]:
                     continue
                 total = item_total(item) if o.get("charges") else 0
                 left = self.item_charges_left(e, total)
@@ -439,7 +533,8 @@ class ItemEffectsMixin:
                     dice = times(o["des"], c) if o.get("des") else ""
                     row = {"key": "objet:{}:{}:{}".format(i, n, c), "label": "{} — {}{}{}".format(
                         label, o["nom"], " : {} {}".format(dice, o["type"]) if o.get("des") else "",
-                        " ; JS de {} DD {}, sinon {}".format(*o["js"], o["echec"][0].lower() + o["echec"][1:]) if o.get("js") else ""),
+                        " ; JS de {} DD {}, sinon {}".format(o["js"][0], self._stage_dc(o, e), o["echec"][0].lower() + o["echec"][1:])
+                        if o.get("js") else ""),
                         "dice": dice, "type": o.get("type", ""), "action": "", "niveau": 0,
                         "cout": "{} charge{} ({} / {})".format(c, "s" * (c > 1), left, total) if o.get("charges") else
                                 "1 fois par tour" if turn else "1 fois par jour" if o.get("aube") else ""}
@@ -451,13 +546,21 @@ class ItemEffectsMixin:
                         row["usage_objet"] = (i, o["aube"])
                     if turn:
                         row["tour"] = turn
-                    if o.get("consigne"):
-                        row["consigne"] = o["consigne"]
+                    for k in ("consigne", "coche", "groupe", "continu"):
+                        if o.get(k):
+                            row[k] = o[k]
                     if o.get("js"):
-                        row["save"] = {"carac": o["js"][0], "dd": o["js"][1], "succes": "aucun", "echec": o["echec"], "reussite": "",
-                                       "source": label}
+                        row["save"] = {"carac": o["js"][0], "dd": self._stage_dc(o, e), "succes": "moitie" if o.get("moitie") else "aucun",
+                                       "echec": o["echec"], "reussite": "", "source": label}
+                        if o.get("js_degats"):
+                            row["save"].update(des=o["js_degats"][0], type=o["js_degats"][1], moitie=bool(o.get("moitie")))
+                        if o.get("chute"):
+                            row["save"]["chute"] = dict(o["chute"])
                     out.append(row)
         return out
+
+    def _stage_dc(self, o: dict, entry: dict) -> int:
+        return int(_at(o["js"][1], max(0, self.evolution_index(entry))))
 
     # ------------------------------------------------------------------ « On m'attaque ! »
     def item_defenses(self, stage: str, melee: Optional[bool]) -> list[dict]:

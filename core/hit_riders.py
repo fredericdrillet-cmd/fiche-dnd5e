@@ -56,7 +56,7 @@ MANEUVERS_ALSO = {"Attaque balayage": {"seconde": {"n": 1, "r": 1, "qui": "ennem
 MANEUVERS_FX = {"Distraction": {"marque": ("lueur_mystique", "d")}}
 # « Ajoutez le dé aux dégâts », mais pas à un coup ordinaire (réaction, ordre à un allié, action bonus avant l'attaque)
 MANEUVERS_NOT = ("Riposte", "Commandement", "Garde préparée", "Attaque avec feinte", "Lancer rapide")
-EXTRA = ("seconde", "soin", "ca", "recul", "marque", "lutte", "remplace", "repli")
+EXTRA = ("seconde", "soin", "ca", "recul", "marque", "lutte", "remplace", "repli", "continu")
 
 
 class HitRidersMixin:

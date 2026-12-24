@@ -2024,6 +2024,12 @@ class CombatTab(BaseTab):
                                             default_no=False):
                 self.engine.heal(r.total)
             return
+        slot = next((s for s in self.ch.armes_cac + self.ch.armes_distance if rule.get("arme") and s.get("objet") == rule["arme"]), None)
+        if slot is not None:                              # Épée dansante, Cimeterre de rapidité, Marteau de tonnerre
+            self._attack_flow(self.engine.weapon_attack_spec(slot), self.engine.weapon_damage_spec(slot), slot)
+            if rule.get("reste"):
+                ask_yes_no(win, title, rule["reste"], yes="OK", no="Fermer", default_no=False)
+            return
         dmg = self.engine.item_damage_spec(title, rule) if rule.get("degats") else None
         if rule.get("attaque") is not None:
             spec = D.RollSpec(title=title, kind="attaque", terms=[D.Term(info["objet"], rule["attaque"])])
