@@ -915,6 +915,14 @@ class ClassActionsMixin(ChannelTilesMixin):
             self.ch.concentration = "Ennemi favori"
             if old:
                 spent = (spent + " — " if spent else "") + "concentration sur {} rompue".format(old)
+        if a["id"] == "cap:affinite_elementaire":        # v79 : la résistance payée est posée sur la fiche (1 heure)
+            from . import effects as _FX
+            dtype = self.elemental_affinity_type()
+            if "resist_" + dtype in _FX.EFFECTS:
+                self.add_effect("resist_" + dtype)
+                spent = "{} — résistance : {} (1 heure)".format(spent, dtype) if spent else "résistance : " + dtype
+            else:
+                spent = "{} — ancêtre dragon non choisi : notez la résistance".format(spent)
         if a["id"] == "cap:infatigable":                 # v52 : Infatigable (Tasha) — PV temporaires appliqués
             import random as _random
             dice, flat = D.parse_damage(state["formule"] or "1d8")

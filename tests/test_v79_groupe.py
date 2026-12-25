@@ -56,6 +56,34 @@ class AutresTests(unittest.TestCase):
         self.assertFalse(hero("Occultiste", 9, s).reflects_psychic())
         self.assertTrue(hero("Occultiste", 10, s).reflects_psychic())
 
+    def test_sorts_du_protecteur(self):
+        """2014 : la liste étendue s'ajoute aux sorts à apprendre, selon le niveau, sans être offerte."""
+        e = hero("Occultiste", 1, "Le Grand Ancien")
+        self.assertTrue(e.can_learn("Occultiste", "Murmures dissonants"))
+        self.assertFalse(e.can_learn("Occultiste", "Force fantasmagorique"))
+        self.assertNotIn("Murmures dissonants", e.known_spell_names())
+        e = hero("Occultiste", 9, "Le Grand Ancien")
+        self.assertTrue(all(e.can_learn("Occultiste", n) for n in e.patron_spells("Occultiste")))
+        self.assertFalse(hero("Occultiste", 9, "Le Fiélon").can_learn("Occultiste", "Murmures dissonants"))
+        self.assertTrue(hero("Occultiste", 9, "Le Fiélon").can_learn("Occultiste", "Boule de feu"))
+        for s in DB.classes["Occultiste"]["sous_classes"]:   # chaque nom existe
+            self.assertEqual([n for n in s.get("sorts_domaine") or [] if not DB.find_spell(n)], [], s["nom"])
+
+    def test_affinite_elementaire(self):
+        e = hero("Ensorceleur", 6, sub("Ensorceleur", "dracon"))
+        e.ch.ascendance_ensorceleur = "Rouge"
+        e = Engine(DB, e.ch)
+        self.assertEqual(e.elemental_affinity_type(), "feu")
+        self.assertTrue(e.use_class_action("cap:affinite_elementaire")["ok"])
+        self.assertIn("resist_feu", e.ch.effets_actifs)
+
+    def test_canon_explosif(self):
+        for lvl, dice in ((8, "2d8"), (9, "3d8")):
+            e = hero("Artificier", lvl, sub("Artificier", "artilleur"))
+            row = e.entity_sheet(e.cannon_create("Baliste de force")[0])["actions"][0]
+            self.assertEqual(row["damage_dice"], dice)
+            self.assertIn(dice, row["description"])
+
     def test_2024(self):
         a = acts(hero("Ensorceleur", 7, "Sorcellerie draconique", 2024))
         self.assertEqual(sum(1 for x in a.values() if x["nom"].startswith("Sorcellerie innée (2")), 1)

@@ -673,6 +673,7 @@ class CompanionsMixin:
                     row["damage_dice"] = join_damage("1d8", max(1, self.mod("Intelligence")))
                 elif explosive and row.get("damage_dice"):
                     row["damage_dice"] = "3d8"
+                    row["description"] = str(row.get("description", "")).replace("2d8", "3d8")
                 kept.append(row)
             actions = kept
         fspec = FEATURE_CREATURES.get(inst.get("capacite", ""), {})

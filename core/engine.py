@@ -2312,11 +2312,22 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         pool += [s for s in self.tasha_extra_spells(class_name) if s not in pool]   # v52 : options de Tasha
         for lst in self.build_extra_lists(class_name):   # v53 : Secrets magiques 2024 (barde 10)
             pool += [s for s in self.db.spells_for_class(lst) if s not in pool]
+        for name in self.patron_spells(class_name):       # v79 : liste étendue du protecteur (Occultiste 2014)
+            sp = self.db.find_spell(name)
+            if sp and sp not in pool:
+                pool.append(sp)
         for name in (self.db.races.get(self.ch.race) or {}).get("sorts_marque") or []:   # v53 : Sorts de la Marque
             sp = self.db.find_spell(name)
             if sp and sp not in pool:
                 pool.append(sp)
         return [s for s in pool if (s["niveau"] == 0 or s["niveau"] <= c["niveau_max"]) and self.allowed(s)]
+
+    def patron_spells(self, class_name: str) -> list[str]:
+        """Occultiste 2014 : sorts que le protecteur AJOUTE à la liste de la classe (à apprendre, pas offerts)."""
+        e = self.ch.find_class("Occultiste") if class_name == "Occultiste" else None
+        sub = self.db.subclass("Occultiste", self.active_subclass(e)) if e else None
+        return [n for n in (sub or {}).get("sorts_domaine") or [] if isinstance(n, str) and not n.strip().isdigit()] \
+            if str((sub or {}).get("edition", "")) != "2024" else []
 
     def can_learn(self, class_name: str, spell_name: str) -> bool:
         """Sort apprenable sans intervention du MJ : dans la liste de la classe et au plus du niveau maximal."""
