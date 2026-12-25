@@ -309,6 +309,9 @@ class PassivesMixin:
             for kind in ("vol", "nage", "escalade"):      # v53 : Faveur de la mer, Âme du vent, Nomade…
                 if kind in fx:
                     add(kind, label, fx[kind])
+        for key, kind in (("pattes_araignee", "escalade"), ("adaptation_aquatique", "nage")):
+            if key in active:                             # v78
+                add(kind, _FX.get(key, {}).get("nom", key), walk)
         for key in active:                                # v53 : états à vitesse de vol (« vol » : mètres ou marche)
             for kind in ("vol", "nage", "escalade"):                  # v55 : nage (Révélation dans la chair)
                 val = (_FX.get(key, {}).get("mods") or {}).get(kind)

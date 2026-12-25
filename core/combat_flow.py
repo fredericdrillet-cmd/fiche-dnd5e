@@ -318,7 +318,7 @@ class CombatFlowMixin:
         if a.get("naturelle"):                                      # arme naturelle (Forme de la bête…)
             dice, dtype = a["naturelle"]
             st_mod = self.mod("Force")
-            fx = self.attack_mods()
+            fx = self.attack_mods(False)
             detail = [(R.mod_label("Force"), "{:+d}".format(st_mod)), ("Maîtrise", "{:+d}".format(self.prof))]
             attack = D.spec_from_detail(a["nom"], "attaque", detail + fx["detail"], fx["avantage"],
                                         fx["desavantage"], fx["echec"])

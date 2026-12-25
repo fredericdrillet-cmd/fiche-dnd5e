@@ -540,8 +540,10 @@ class ExtrasMixin:
         return [("Bras astraux : Sagesse au lieu de Force", [gain])] if gain > 0 else []
 
     @_batch_memo
-    def attack_mods(self) -> dict:
-        return M.collect([(label, list(m.get("attaque", []))) for label, m in self.modifier_sources()], self.mods())
+    def attack_mods(self, arme: bool = True) -> dict:
+        """`arme` False (sort, mains nues, arme naturelle, bête) : sans l'Arme sacrée, qui ne vaut que pour l'arme tenue."""
+        return M.collect([(label, list(m.get("attaque", []))) for label, m in self.modifier_sources()
+                          if arme or label != "Arme sacrée"], self.mods())
 
     @_batch_memo
     def effect_mods(self) -> dict:
@@ -1339,6 +1341,11 @@ class ExtrasMixin:
             if key in self.ch.effets_actifs and best < far:
                 best, src, text = far, src2, "Vision dans le noir à {:g} m ({}).".format(far, src2)
         magic = False
+        if "pic_vision_noir" in self.ch.effets_actifs:   # v78 : pic de magie sauvage
+            magic = True
+            if best < 36:
+                best, src = 36.0, "Pic : vision des ténèbres"
+                text = "Vous voyez dans le noir, ténèbres magiques comprises."
         if "visage_astral" in self.ch.effets_actifs:     # v69 : Vision astrale
             magic = True
             if best <= 36:
@@ -1534,7 +1541,7 @@ class ExtrasMixin:
         ammo = st.get("munition")
         if ammo and ammo.get("bonus"):
             detail.append(("Munition : " + ammo["nom"], "{:+d}".format(ammo["bonus"])))
-        fx = self.attack_mods()
+        fx = self.attack_mods(slot.get("nom") != "Mains nues")
         note = "Dégâts si le coup porte : {} {}{}".format(
             st["degats"], st["type_degats"], " (critique : doublez les dés)" if st["degats"] else "")
         heavy = self.heavy_weapon_penalty(self.db.weapons.get(slot.get("nom", "")) or {})   # v53 : petite taille
@@ -1617,7 +1624,7 @@ class ExtrasMixin:
         ib = self.item_spell_bonuses(caster["classe"] if caster else "") if not override else {"attaque": 0}
         if ib["attaque"]:                                # v53 : objets qui améliorent les attaques de sort
             detail.append(("Objets ({})".format(", ".join(ib["sources"])), "{:+d}".format(ib["attaque"])))
-        fx = self.attack_mods()
+        fx = self.attack_mods(False)
         if self.innate_sorcery_active() and caster is not None and caster["classe"] == "Ensorceleur":
             fx = dict(fx, avantage=list(fx["avantage"]) + ["Sorcellerie innée"])      # v52 (2024)
         if self.boon_advantage(ab):                      # v78 : Gardien de la nature (grand arbre)
@@ -1844,7 +1851,7 @@ class ExtrasMixin:
                   ("Maîtrise de la bête (FP {})".format(self.wild_form()["fp_txt"]), "{:+d}".format(attack["maitrise"]))]
         if attack["ajustement"]:
             detail.append(("Ajustement du statblock", "{:+d}".format(attack["ajustement"])))
-        fx = self.attack_mods()
+        fx = self.attack_mods(False)
         note = "Dégâts si l'attaque touche : {} {}".format(attack["degats"], attack["type"]).strip()
         return D.spec_from_detail("{} — {}".format(self.ch.forme_active, attack["nom"]), "attaque",
                                   detail + fx["detail"], fx["avantage"], fx["desavantage"], fx["echec"], note)

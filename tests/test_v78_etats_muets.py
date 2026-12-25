@@ -82,6 +82,24 @@ class SilentStates(unittest.TestCase):
         e.use_class_action("cap:troisieme_oeil", 0, "Voir l'invisible")
         self.assertIn("oeil_invisible", e.ch.effets_actifs)
 
+    def test_arme_sacree_seulement_l_arme(self):
+        e = hero("Paladin", 9, "Serment de dévotion", armes_cac=[{"nom": "Épée longue"}],
+                 methode="manuel", scores_manuel=dict.fromkeys(("Force", "Dextérité", "Constitution", "Intelligence",
+                                                               "Sagesse", "Charisme"), 16))
+        spec = lambda n: total(e.weapon_attack_spec({"nom": n, "bonus": 0}))
+        before = {n: spec(n) for n in ("Épée longue", "Mains nues")}
+        e.ch.effets_actifs = ["arme_sacree"]
+        self.assertEqual(spec("Épée longue"), before["Épée longue"] + 3)
+        self.assertEqual(spec("Mains nues"), before["Mains nues"])
+        self.assertEqual(e.weapon_stats({"nom": "Mains nues", "bonus": 0})["attaque"], before["Mains nues"])
+        self.assertEqual(total(e.spell_attack_spec("Éclair traçant", "Paladin")), e.casters()[0]["attaque"])
+
+    def test_vitesses_et_vision(self):
+        e = hero("Druide", 9, "", effets=["pattes_araignee", "adaptation_aquatique", "pic_vision_noir"])
+        sp = e.other_speeds()
+        self.assertEqual((sp["escalade"], sp["nage"]), (e.speed(), e.speed()))
+        self.assertEqual((e.darkvision()["portee"], e.darkvision()["magique"]), (36.0, True))
+
 
 if __name__ == "__main__":
     unittest.main()

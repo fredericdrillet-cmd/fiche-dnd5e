@@ -776,7 +776,7 @@ class ClassActionsMixin(ChannelTilesMixin):
     def unarmed_attack_spec(self, title: str) -> "D.RollSpec":
         ab = "Force" if self.mod("Force") >= self.mod("Dextérité") else "Dextérité"
         detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab))), ("Maîtrise", "{:+d}".format(self.prof))]
-        fx = self.attack_mods()
+        fx = self.attack_mods(False)
         reckless = ["Attaque téméraire"] if self.reckless_advantage(ab, True) else []   # v55 : Force au contact
         return D.spec_from_detail(title, "attaque", detail + fx["detail"], list(fx["avantage"]) + reckless,
                                   fx["desavantage"], fx["echec"])

@@ -1877,7 +1877,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             notes.append("Combat à deux armes : ajoutez le modificateur aux dégâts de la 2e arme")
         if "lancer" in props and self.style_active("Arme de lancer"):
             notes.append("Arme de lancer : +2 dégâts quand l'arme est lancée (ajouté au jet)")
-        fx_atk = self.attack_mods()                       # effets actifs : bonus, dés, avantage / désavantage
+        fx_atk = self.attack_mods(w.get("nom", slot.get("nom")) != "Mains nues")                       # effets actifs : bonus, dés, avantage / désavantage
         attack += fx_atk["bonus"]
         for label, val in fx_atk["detail"]:
             notes.append("{} : {} au toucher".format(label, val))
