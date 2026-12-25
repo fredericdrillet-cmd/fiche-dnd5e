@@ -959,6 +959,7 @@ class ExtrasMixin:
         self.ch.reaction_utilisee = ""
         if ((self.ch.etat_classe or {}).get("sort_impact") or {}).get("lame"):
             self.ch.etat_classe.pop("sort_impact")       # Lame retentissante lancée sans attaquer : perdue
+        self.shadow_fades()
         self.absorption_turn()                           # v78 : Absorption des éléments
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
         applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table

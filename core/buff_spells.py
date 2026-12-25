@@ -113,6 +113,55 @@ for _k, _nom, _res, _hit, _icon in (("bouclier_feu_chaud", "Bouclier de feu (cha
                    "corps subit 2d8 dégâts de {}.".format(_res, _hit),
                    {"resistances": [_res], "notes": ["2d8 dégâts de {} à l'attaquant au corps à corps".format(_hit)]}, None))
 
+# ---- v78 : protections (résistances, immunités, abri) et effets personnels
+_ALL = ["acide", "contondants", "feu", "force", "foudre", "froid", "nécrotiques", "perforants", "poison", "radiants", "tonnerre", "tranchants"]
+_PRIMAL = ["acide", "feu", "foudre", "froid", "tonnerre"]
+_FIZBAN = ["acide", "feu", "foudre", "froid", "poison"]
+_ARMS = ["contondants", "perforants", "tranchants"]
+SPELLS += [
+    ("protection_armes", "Protection contre les armes", "🛡️", "Protection contre les armes", 0, "1 round", False,
+     "Résistance aux dégâts contondants, perforants et tranchants des attaques d'armes jusqu'à la fin de votre prochain tour.",
+     {"resistances": _ARMS}, {"resistances": _ARMS}),
+    ("protection_armes_24", "Protection contre les armes (2024)", "🛡️", "Protection contre les armes", 0, "1 minute", True,
+     "Chaque créature qui vous attaque soustrait 1d4 à son jet d'attaque.", {"notes": ["Attaques contre vous : −1d4"]}, None),
+    ("esprit_impenetrable", "Esprit impénétrable", "🧠", "Esprit impénétrable", 8, "24 heures", False,
+     "Immunité aux dégâts psychiques et à l'état charmé ; vos pensées et vos émotions ne peuvent être ni lues ni détectées.",
+     {"immunites": ["psychiques"], "notes": ["Ne peut pas être charmé"]}, {"immunites": ["psychiques"]}),
+    ("invulnerabilite_sort", "Invulnérabilité (sort)", "💎", "Invulnérabilité", 9, "10 minutes", True,
+     "Vous êtes immunisé contre tous les dégâts.", {"immunites": ["tous les dégâts"]}, {"immunites": ["tous les dégâts"]}),
+    ("protection_primordiale", "Protection primordiale", "🌈", "Protection primordiale", 6, "1 minute", True,
+     "Résistance aux dégâts d'acide, de feu, de foudre, de froid et de tonnerre. En réaction, quand vous subissez l'un d'eux : "
+     "immunité à ce type (ces dégâts compris) jusqu'à la fin de votre prochain tour, puis le sort prend fin.",
+     {"resistances": _PRIMAL, "notes": ["Réaction : immunité à un de ces types"]}, {"resistances": _PRIMAL}),
+    ("bouclier_platine", "Bouclier de platine de Fizban", "🔆", "Bouclier de platine de Fizban", 6, "1 minute", True,
+     "Demi-abri (+2 à la CA et aux jets de sauvegarde de Dextérité) ; résistance aux dégâts d'acide, de feu, de foudre, de froid et "
+     "de poison ; contre un effet à demi-dégâts sur un JS de Dextérité : aucun dégât si réussi, la moitié sinon.",
+     {"ca": 2, "resistances": _FIZBAN, "notes": ["+2 aux JS de Dextérité"]},
+     {"ca": 2, "js": {"Dextérité": [2]}, "resistances": _FIZBAN}),
+    ("dissipation_mal", "Dissipation du mal et du bien", "✨", "Dissipation du mal et du bien", 5, "1 minute", True,
+     "Les célestes, élémentaires, fées, fiélons et morts-vivants ont le désavantage aux jets d'attaque contre vous. Une action met fin "
+     "au sort : libérer une créature charmée, effrayée ou possédée par eux, ou renvoyer l'un d'eux dans son plan (JS de Charisme).",
+     {"notes": ["Attaques de ces créatures contre vous : désavantage"]}, None),
+    ("don_alacrite", "Don d'alacrité", "⚡", "Don d'alacrité", 1, "8 heures", False,
+     "Vous ajoutez 1d8 à vos jets d'initiative.", {"notes": ["+1d8 à l'initiative"]}, None),
+    ("regeneration_sort", "Régénération", "💚", "Régénération", 7, "1 heure", False,
+     "Vous récupérez 1 PV au début de chacun de vos tours ; un membre sectionné repousse en 2 minutes.",
+     {"notes": ["+1 PV au début de chaque tour"]}, None),
+    ("clignotement", "Clignotement", "💫", "Clignotement", 3, "1 minute", False,
+     "À la fin de chacun de vos tours, un dé décide si vous disparaissez dans le plan Éthéré jusqu'au début de votre prochain tour "
+     "(d20 : 11 ou plus ; 2024 : d6, 4 ou plus).", {"notes": ["Dé lancé à la fin de chaque tour"]}, None),
+    ("armes_naturelles", "Armes naturelles", "🐾", "Modification d'apparence", 2, "1 heure", True,
+     "Vos mains nues infligent 1d6 dégâts (2014 : +1 au toucher et aux dégâts, magiques ; 2024 : caractéristique d'incantation).",
+     {"notes": ["Mains nues : 1d6"]}, None),
+    ("adaptation_aquatique", "Adaptation aquatique", "🐟", "Modification d'apparence", 2, "1 heure", True,
+     "Vous respirez sous l'eau et votre vitesse de nage est égale à votre vitesse au sol.",
+     {"notes": ["Respire sous l'eau", "Nage à sa vitesse au sol"]}, None),
+    ("mort_simulee", "Mort simulée", "⚰️", "Mort simulée", 3, "1 heure", False,
+     "Vous paraissez mort : aveuglé, neutralisé, vitesse 0, résistance à tous les dégâts sauf psychiques. Une action pour vous "
+     "toucher met fin au sort.", {"resistances": _ALL, "vitesse_mult": 0.0, "notes": ["Aveuglé et neutralisé"]},
+     {"resistances": _ALL, "vitesse_mult": 0.0}),
+]
+
 # ---- v78 : sorts qui renforcent les attaques (dés ajoutés : damage_riders ; à cocher : AttackBoonsMixin.boon_on_hit)
 _ATK = [
     ("arme_sacree_sort", "Arme sacrée (sort)", "🌞", "Arme sacrée", 5, "1 heure", True,
@@ -181,7 +230,7 @@ _ATK += [("absorption_" + _k, "Absorption des éléments ({})".format(_k), _icon
           {"resistances": [_k], "notes": ["Prochain tour : +1d6 au corps à corps"]}, {"resistances": [_k]})
          for _k, _icon in (("acide", "🧪"), ("froid", "❄️"), ("feu", "🔥"), ("foudre", "⚡"), ("tonnerre", "🔊"))]
 SPELLS += _ATK
-EDITION = {"coup_au_but": False, "elementaires_mineurs": True}   # sort différent dans l'autre édition (True : 2024)
+EDITION = {"coup_au_but": False, "protection_armes": False, "protection_armes_24": True, "elementaires_mineurs": True}   # sort différent dans l'autre édition (True : 2024)
 ON_ARM = ("arme_sacree_sort", "transformation_tenser")    # une arme, pas les mains nues
 AMMO_ONLY = ("fleches_enflammees",)
 NO_OPPORTUNITY = ("frappe_zephyr", "foulee_ashardalon", "escapade_cinetique")   # déplacements sans attaque d'opportunité
@@ -194,7 +243,8 @@ TARGETS = {"forteresse d'intellect": (1, 3, 3), "lueur d'espoir": (12, 0, 0), "a
            "faveur de la fortune": (1, 2, 2)}
 MELEE_ONLY = {"fontaine_lune", "maillet_occulte", "gardien_bete"}         # dés ajoutés au corps à corps seulement
 IMMUNITIES = {"heroisme": ("effraye",), "festin_heros": ("effraye", "empoisonne"), "costume_inferieur": ("empoisonne",),
-              "costume_superieur": ("charme",)}
+              "costume_superieur": ("charme",),
+              "esprit_impenetrable": ("charme",)}
 
 # ---- v62 : effets dont la force dépend de l'emplacement dépensé (rangée dans etat_classe["sort_force"])
 HP = {"aide": 5, "festin_heros": 0}                       # PV maximums (et actuels) ajoutés, valeur sans lancement

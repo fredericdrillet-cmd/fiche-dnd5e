@@ -2,11 +2,12 @@
 touché, Lame d'ombres (arme créée), Gourdin magique et Coup au but 2024 (caractéristique d'incantation), Frappe du zéphyr."""
 from __future__ import annotations
 
+import random
 import re
 from typing import Optional
 
 from . import effects as FX
-from .rules import norm
+from .rules import fmt_bonus, norm
 
 SHADOW = "Lame d'ombres"
 CLUBS = ("gourdin", "baton de combat")
@@ -28,10 +29,49 @@ class AttackBoonsMixin:
     # ---- armes
     def shadow_weapon(self) -> dict:
         return {"nom": SHADOW, "categorie": "courante", "type": "cac", "degats": "{}d8".format(max(2, self.buff_power("lame_ombres"))),
-                "type_degats": "psychiques", "proprietes": ["Finesse", "Légère"], "portee": "", "polyvalent": "", "botte": ""}
+                "type_degats": "psychiques", "proprietes": ["Finesse", "Légère", "Lancer"], "portee": "6 / 18", "polyvalent": "", "botte": ""}
 
     def shadow_slot(self) -> dict:
         return {"nom": SHADOW, "bonus": 0, "maitrise": True, "affichage": SHADOW}
+
+    def shadow_state(self) -> str:
+        """« » en main ; « lancee » jusqu'à la fin du tour ; « absente » ensuite (action bonus pour la faire réapparaître)."""
+        return str((self.ch.etat_classe or {}).get("lame_ombres") or "")
+
+    def throw_shadow(self) -> str:
+        self.ch.etat_classe["lame_ombres"] = "lancee"
+        return "🎯 Lame d'ombres lancée : elle disparaît à la fin du tour. Ensuite, une action bonus la fait réapparaître dans votre main."
+
+    def shadow_fades(self) -> None:
+        """Fin du tour : l'épée lancée disparaît."""
+        if self.shadow_state() == "lancee":
+            self.ch.etat_classe["lame_ombres"] = "absente"
+
+    def shadow_tiles(self, open_: bool, why: str, count_txt: str) -> list[dict]:
+        """Attaque, lancer et (une fois lancée) réapparition de la Lame d'ombres."""
+        slot, gone = self.shadow_slot(), self.shadow_state()
+        st, out = self.weapon_stats(slot), []
+        if gone:
+            open_, why = False, "Lame d'ombres lancée : faites-la réapparaître (action bonus)."
+        out.append({"id": "arme:lame_ombres", "nom": "Attaque — Lame d'ombres", "icone": "🗡️", "type": "Action",
+                    "origine": "sort Lame d'ombres (concentration){}".format(count_txt),
+                    "description": "Jet de toucher {} ; si l'attaque touche : {} psychiques. Finesse, légère, lancer (6 / 18 m). Avantage si "
+                                   "la cible est dans une lumière faible ou dans les ténèbres.\nCalcul des dégâts : {}".format(
+                                       fmt_bonus(st["attaque"]), st["degats"], st.get("calcul", "")),
+                    "disponible": open_, "raison": why, "cout": "", "ref": {"lame_ombres": True}})
+        if not gone:
+            self._throw_tile(out, slot, st, "arme:lame_ombres:lancer", {"lame_ombres": True}, "", False, open_, why, "Action", count_txt, "")
+            out[-1]["description"] = ("Attaque à distance : jet de toucher {} ; si l'attaque touche : {} psychiques.\nL'épée disparaît à la "
+                                      "fin du tour ; ensuite, une action bonus la fait réapparaître dans votre main.".format(
+                                          fmt_bonus(st["attaque"]), st["degats"]))
+            return out
+        ok = gone == "absente" and not self.ch.tour_bonus
+        out.append({"id": "rappel:lame_ombres", "nom": "Faire réapparaître la Lame d'ombres", "icone": "🗡️", "type": "Action bonus",
+                    "origine": "sort Lame d'ombres (concentration)",
+                    "description": "L'épée d'ombres réapparaît dans votre main, sans dépenser d'emplacement.",
+                    "disponible": ok, "raison": "" if ok else "L'épée lancée ne disparaît qu'à la fin de ce tour : au prochain tour."
+                    if gone == "lancee" else "Action bonus déjà utilisée ce tour.", "cout": "", "ref": {"rappel": True}})
+        return out
 
     def true_strike(self) -> bool:
         """Coup au but (2024) lancé : l'attaque en cours utilise la caractéristique d'incantation."""
@@ -48,9 +88,43 @@ class AttackBoonsMixin:
             if cast and self.mod(cast) > self.mod(ab):
                 ab = cast
             return w, ab, "Gourdin magique : dé de {}, arme magique".format(die.replace("1d", "d"))
+        if w["nom"] == "Mains nues" and self.sheet_edition == 2024 and "armes_naturelles" in self.ch.effets_actifs:
+            if cast and self.mod(cast) > self.mod(ab):
+                return w, cast, "Armes naturelles : caractéristique d'incantation"
         if cast and w["nom"] != "Mains nues" and self.true_strike():
             return dict(w, type_degats="radiants"), cast, "Coup au but : caractéristique d'incantation, dégâts radiants"
         return w, ab, ""
+
+    # ---- protections et effets de tour
+    def evades(self) -> bool:
+        """Évasion, Dérobade, Bouclier de platine : contre un demi-dégât sur la Dextérité, 0 si réussi, moitié sinon."""
+        on = self.active_effect_keys()
+        if "bouclier_platine" in on:
+            return True
+        return bool(self.evasion_note()) and not (self.sheet_edition == 2024 and set(on) & {
+            "neutralise", "paralyse", "etourdi", "inconscient", "petrifie"})
+
+    def blink_end(self) -> list[str]:
+        """Clignotement, fin du tour : d20 (11+) ou d6 en 2024 (4+)."""
+        if "clignotement" not in self.ch.effets_actifs:
+            return []
+        faces, need = (6, 4) if self.sheet_edition == 2024 else (20, 11)
+        n = random.randint(1, faces)
+        if n < need:
+            return ["💫 Clignotement (d{} : {}) : vous restez là.".format(faces, n)]
+        self.add_effect("clignotement_ether")
+        return ["💫 Clignotement (d{} : {}) : vous disparaissez dans le plan Éthéré jusqu'au début de votre prochain tour.".format(faces, n)]
+
+    def boons_turn_start(self) -> list[str]:
+        out = []
+        if "clignotement_ether" in self.ch.effets_actifs:
+            self.remove_effect("clignotement_ether")
+            out.append("Clignotement : vous revenez, sur une case libre à 3 m ou moins de l'endroit quitté")
+        if "regeneration_sort" in self.ch.effets_actifs and not self.is_dead():
+            n = self.heal(1)
+            if n:
+                out.append("Régénération : +1 PV")
+        return out
 
     def boon_advantage(self, ability: str) -> list[str]:
         """Gardien de la nature : avantage selon la caractéristique de l'attaque."""
@@ -97,6 +171,8 @@ class AttackBoonsMixin:
     def boon_started(self, key: str, level: int) -> str:
         """Suites immédiates du sort : PV temporaires, compteurs remis à zéro."""
         from .buff_spells import TEMP_HP
+        if key == "lame_ombres":
+            self.ch.etat_classe.pop("lame_ombres", None)
         if key == "frappe_zephyr":
             self.ch.etat_classe.pop("zephyr", None)
         if key in TEMP_HP:

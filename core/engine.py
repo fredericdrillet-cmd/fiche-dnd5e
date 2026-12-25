@@ -1678,6 +1678,9 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         if self.style_active("Combat à mains nues"):
             notes.append("Combat à mains nues : d6 (d8 si aucune arme ni bouclier)")
             best = max(best, 6)
+        if "armes_naturelles" in self.ch.effets_actifs:   # v78 : Modification d'apparence
+            notes.append("Armes naturelles : d6")
+            best = max(best, 6)
         nat = self.natural_weapon()                       # v53 : arme naturelle de la race (Serres, Griffes…)
         if nat[0]:
             notes.append("{} : d{} {}".format(nat[2], nat[0], nat[1]))

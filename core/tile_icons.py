@@ -109,6 +109,8 @@ def tile_icon(x: dict) -> tuple[str, str, str]:
         return "sort", tid[5:], ""
     if tid.startswith("sort:") or group == "magie" and x.get("sort"):
         return "sort", (x.get("sort") or tid[5:]), ""
+    if tid == "rappel:lame_ombres":                    # v78
+        return "sort", "Lame d'ombres", ""
     if tid == "arme:morsure":                          # v63
         return "action", "Morsure vampirique", "attaque"
     if tid == "arme:modele":                           # v53 : arme du modèle d'armure (Armurier)

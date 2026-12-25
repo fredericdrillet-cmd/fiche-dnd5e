@@ -40,6 +40,8 @@ class ThrownMixin:
         if self.is_improvised(slot):                     # v54 : objet improvisé lancé
             from .improvised import IMPROVISED_RANGES
             return IMPROVISED_RANGES
+        if (slot or {}).get("nom") == "Lame d'ombres":    # v78 : arme créée par le sort
+            return 6.0, 18.0
         w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
         rng = self.weapon_ranges(w)
         if w.get("type") == "distance" or any(norm(p).startswith("lancer") for p in w.get("proprietes", [])):
@@ -101,6 +103,8 @@ class ThrownMixin:
         """L'arme vient d'être lancée : elle quitte la main (sauf arme qui revient). Renvoie le message."""
         if not slot or not slot.get("nom") or not self.throwable(slot) or self.is_improvised(slot):
             return ""                                     # objet improvisé : pris dans le décor, rien à ramasser
+        if slot["nom"] == "Lame d'ombres":
+            return self.throw_shadow()
         label = slot.get("affichage") or slot["nom"]
         back = self.returns_to_hand(slot)
         if back:

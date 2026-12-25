@@ -257,6 +257,9 @@ for _key, _nom, _icone, _spell, _niv, _duree, _conc, _text, _mods, _m in BS.SPEL
     _register(_key, _nom, _icone, "Bonus", "Sort de niveau {} ({})".format(_niv, _spell), _duree, _text, _conc, **_mods)
     if _m:
         MECH[_key] = _m
+_register("clignotement_ether", "Plan Éthéré (Clignotement)", "👻", "Bonus", "Clignotement", "Jusqu'au début de votre prochain tour",
+          "Vous êtes dans le plan Éthéré : rien ne vous y atteint, et vous ne pouvez agir que sur ce qui s'y trouve.",
+          notes=["Hors d'atteinte jusqu'à votre prochain tour"])
 _register("zephyr_elan", "Frappe du zéphyr (élan)", "🌪️", "Bonus", "Frappe du zéphyr", "Jusqu'à la fin du tour",
           "Votre vitesse au sol augmente de 9 m jusqu'à la fin de ce tour.", vitesse=9)
 MECH["zephyr_elan"] = {"vitesse_bonus": 9.0}

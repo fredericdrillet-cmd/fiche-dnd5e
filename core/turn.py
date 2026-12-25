@@ -391,13 +391,7 @@ class TurnMixin:
                                                    "portee") else "", st.get("calcul", "")),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
         if not beast_form and "lame_ombres" in self.ch.effets_actifs:     # v78 : arme créée par le sort
-            st = self.weapon_stats(self.shadow_slot())
-            out.append({"id": "arme:lame_ombres", "nom": "Attaque — Lame d'ombres", "icone": "🗡️", "type": "Action",
-                        "origine": "sort Lame d'ombres (concentration){}".format(count_txt),
-                        "description": "Jet de toucher {} ; si l'attaque touche : {} psychiques. Finesse, légère. Avantage si la cible "
-                                       "est dans une lumière faible ou dans les ténèbres.\nCalcul des dégâts : {}".format(
-                                           R.fmt_bonus(st["attaque"]), st["degats"], st.get("calcul", "")),
-                        "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"lame_ombres": True}})
+            out += self.shadow_tiles(attack_open, why_attack, count_txt)
         if not beast_form and self.has_vampire_bite():     # v63 : Morsure vampirique = une attaque (jet, puis dégâts)
             st = self.weapon_stats(self.bite_slot())
             if st:
@@ -705,7 +699,7 @@ class TurnMixin:
         rules = self.full_rule_texts()                    # v53 : règle complète sous le résumé de la tuile
         for t in out:                                     # v41 : groupe d'affichage de l'onglet Combat
             t["groupe"] = self.tile_group(t, actions)
-            if not t["id"].startswith(("sort:", "commune:", "arme:", "ramasser:")):
+            if not t["id"].startswith(("sort:", "commune:", "arme:", "ramasser:", "rappel:")):
                 full = rules.get(norm(t["nom"].lstrip("★ ").split(" — ")[0].split(" (")[0]))
                 if full and len(full) > len(t.get("description") or "") + 20 and \
                         norm(full[:60]) not in norm(t.get("description") or ""):
@@ -738,7 +732,7 @@ class TurnMixin:
         tid = t["id"]
         if t["type"] == "Réaction":
             return "reactions"
-        if tid.startswith(("arme:", "bete:", "ramasser:")):
+        if tid.startswith(("arme:", "bete:", "ramasser:", "rappel:")):
             return "attaques"
         if tid.startswith(("objet:", "rapide:")):
             return "objets"
@@ -998,6 +992,10 @@ class TurnMixin:
                 res["degats"].type_choices = list(IMPROVISED_TYPES)
             if (ref.get("improvisee") or ref.get("mains_nues")) and self.tavern_grapple_available():
                 res["lutte_bagarreur"] = True            # v54 : Bagarreur de tavernes 2014 — lutte si ça touche
+        elif tile_id == "rappel:lame_ombres":             # v78
+            self.spend_economy(kind)
+            self.ch.etat_classe.pop("lame_ombres", None)
+            res.update(ok=True, message="La Lame d'ombres réapparaît dans votre main.")
         elif tile_id.startswith("ramasser:"):             # v54 : ramasser une arme lancée
             groups = self.thrown_groups()
             g = groups[ref["ramasser"]] if ref["ramasser"] < len(groups) else None

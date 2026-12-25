@@ -100,6 +100,7 @@ class TurnRemindersMixin:
         """⏹ Fin de mon tour : ce qui n'a pas servi et ce qui se déclenche maintenant."""
         out = []
         ch = self.ch
+        self.shadow_fades()                              # v78 : Lame d'ombres lancée
         ch.etat_classe.pop("absorption", None)           # v78 : ne servait qu'à ce tour
         with self.batch():                               # lecture seule : la liste des tuiles calculée une fois
             active = {a["id"] for a in self.class_actions() if a.get("actif")}        # rage déjà active…
@@ -112,6 +113,7 @@ class TurnRemindersMixin:
             out.append("Action bonus non utilisée — disponible : {}.".format(", ".join(dict.fromkeys(bonus))[:220]))
         if ch.concentration:
             out.append("Concentration en cours : {}.".format(ch.concentration))
+        out += self.blink_end()                          # v78 : Clignotement
         out += self.suffocation_end_turn()               # v52 : suffocation 2024
         out += self.trigger_reminders("fin")
         return out

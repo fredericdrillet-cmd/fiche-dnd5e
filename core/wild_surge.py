@@ -303,6 +303,7 @@ class WildSurgeMixin:
         """Début de tour : un nouveau pic redevient possible ; régénérations de la table."""
         out = []
         self.etat["pic_tour"] = False
+        out += self.boons_turn_start()                   # v78 : Clignotement, Régénération
         if "ms_regeneration" in self.ch.effets_actifs:
             out.append("Magie sauvage : +{} PV".format(self.heal(5)))
         if "pic_regen_aleatoire" in self.ch.effets_actifs:

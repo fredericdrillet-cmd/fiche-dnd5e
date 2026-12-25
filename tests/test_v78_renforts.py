@@ -124,6 +124,25 @@ class Renforts(unittest.TestCase):
         e.remove_effect("lame_ombres")
         self.assertFalse(any(t["id"] == "arme:lame_ombres" for t in e.turn_actions()))
 
+    def test_lame_d_ombres_lancee(self):
+        e = hero("lame_ombres", cls="Roublard")
+        tile = lambda k: next((t for t in e.turn_actions() if t["id"] == k), None)
+        self.assertIsNone(tile("rappel:lame_ombres"))
+        r = e.use_turn_action("arme:lame_ombres:lancer")
+        self.assertTrue(r["lancer"])
+        self.assertEqual(e.slot_ranges(r["slot"]), (6.0, 18.0))
+        self.assertIn("disparaît", e.throw_weapon(r["slot"]))
+        self.assertIsNone(tile("arme:lame_ombres:lancer"))
+        self.assertFalse(tile("rappel:lame_ombres")["disponible"])          # pas avant la fin du tour
+        e.end_turn()
+        e.new_round()
+        self.assertFalse(tile("arme:lame_ombres")["disponible"])
+        self.assertEqual((tile("rappel:lame_ombres")["type"], tile("rappel:lame_ombres")["disponible"]), ("Action bonus", True))
+        self.assertTrue(e.use_turn_action("rappel:lame_ombres")["ok"])
+        self.assertTrue(e.ch.tour_bonus and not e.ch.tour_action)
+        self.assertTrue(tile("arme:lame_ombres:lancer")["disponible"])       # relancée dans le même tour, avec l'action
+        self.assertIsNone(tile("rappel:lame_ombres"))
+
     def test_gourdin(self):
         for ed, lvl, die, ty in ((2014, 20, "1d8", "contondants"), (2024, 5, "1d10", "force"), (2024, 17, "2d6", "force")):
             e = hero("gourdin_magique", edition=ed, level=lvl, cls="Druide", weapon="Bâton de combat")

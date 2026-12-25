@@ -76,6 +76,8 @@ class CombatFlowMixin:
     def unarmed_slot(self) -> dict:
         """Mains nues ; +1 au toucher et aux dégâts avec le Tatouage de la griffe occulte (v53)."""
         bonus = self.tattoo_unarmed_bonus() if hasattr(self, "tattoo_unarmed_bonus") else 0
+        if "armes_naturelles" in self.ch.effets_actifs and self.sheet_edition != 2024:
+            bonus = max(bonus, 1)
         return {"nom": "Mains nues", "bonus": bonus, "maitrise": None}
 
     def off_hand_free(self, slot: Optional[dict] = None) -> bool:

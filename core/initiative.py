@@ -54,6 +54,8 @@ class InitiativeMixin:
         sub_adv = list(sub_adv) + p_adv
         fx = self.check_mods("Dextérité")
         dice = [("Épée de Kas", "+1d10")] if self.wears_magic("epee de kas") else []   # v77 : Esprit de Kas
+        if "don_alacrite" in self.ch.effets_actifs:      # v78
+            dice.append(("Don d'alacrité", "+1d8"))
         for label, val in fx["detail"]:
             v = str(val).replace(" ", "")
             if "d" in v:
