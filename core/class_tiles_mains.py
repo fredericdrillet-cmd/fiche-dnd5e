@@ -1627,7 +1627,7 @@ def _complements():
         _T("metamorphe", "Métamorphe", "🐾", "Magicien", "transmutation", 10, "Action",
            "Métamorphose sur vous sans emplacement, en une bête de FP 1 ou moins.", uses=1, recover=SHORT),
         _T("creatures_fantasmagoriques", "Créatures fantasmagoriques", "👻", "Magicien", "illusionniste", 6,
-           "Spécial", "Convocation de bête ou Invocation de fée sans emplacement (forme spectrale, PV de moitié).",
+           "Action", "Convocation de bête ou Convocation de fée sans emplacement (forme spectrale, PV de moitié ; concentration).",
            ed=2024, uses=1),
         _T("defense_superieure", "Défense supérieure", "🛡️", "Moine", "", 18, "Spécial",
            "Au début de votre tour, 1 minute : résistance à tous les dégâts sauf de force.", ed=2024, cout=KI(3),

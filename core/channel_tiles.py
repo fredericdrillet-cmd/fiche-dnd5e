@@ -25,7 +25,7 @@ OPTIONS: dict[str, dict] = {
     "sanctuaire du crepuscule": {"type": "Action", "effet": "sanctuaire_crepuscule"},
     "voeu d'hostilite": {"type": "Action bonus", "effet": "voeu_inimitie"},
     "voeu d'inimitie": {"type": "Action bonus", "effet": "voeu_inimitie"},
-    "benediction du dieu de la guerre": {"type": "Réaction"},
+    "benediction du dieu de la guerre": {"type": "Réaction", "type_2024": "Action bonus"},   # 2024 : lance un sort (action bonus)
     "reprimander la violence": {"type": "Réaction"},
     "frappe guidee": {"type": "Spécial"},
     "benediction de l'artisan": {"type": "Spécial"},
@@ -74,7 +74,7 @@ class ChannelTilesMixin:
                         "sous_classe": self.active_subclass(entry) if entry else "", "niveau": base.get("niveau", 2),
                         "type": "Spécial" if row.get("effet") == "voeu_inimitie" and getattr(
                             self, "sheet_edition", 2014) == 2024          # 2024 : pendant l'action Attaquer
-                        else row.get("type") or kind_of(o["description"]), "cout": dict(base.get("cout") or {}),
+                        else self.sheet_edition == 2024 and row.get("type_2024") or row.get("type") or kind_of(o["description"]), "cout": dict(base.get("cout") or {}),
                         "jet": "degats" if dice else "aucun", "degats": clean_formula(dice) if dice else "",
                         "type_degats": row.get("type_degats", ""), "effet": row.get("effet", ""),
                         "conduit": o["nom"], "description": "Conduit divin : " + o["description"],

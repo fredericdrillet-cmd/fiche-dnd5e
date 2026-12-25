@@ -3055,6 +3055,7 @@ class CombatTab(BaseTab):
                                 list(spells))
             if picked:
                 name, lvl = spells[picked]
+                self.engine.cast_spell(name, False, slot_level=lvl)   # concentration, comme le sort lancé
                 for inst in summon_flow(self.win, self.engine, name, lvl, source=label) or []:
                     inst["moitie_pv"] = True
                     inst["pv"] = self.engine.entity_sheet(inst)["pv_max"]

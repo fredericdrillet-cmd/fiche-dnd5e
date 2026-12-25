@@ -460,6 +460,14 @@ class Rules2024Test(unittest.TestCase):
             e.known_spell_names = lambda: ["Fléau (2024)", "Mot de guérison (2024)"]
             self.assertEqual(e._free_spells(key), ["Fléau (2024)"])
 
+    def test_cout_des_aptitudes_qui_lancent_un_sort_2024(self):
+        """Bénédiction du dieu de la guerre 2024 : une action bonus (réaction en 2014) ; Créatures fantasmagoriques : une action."""
+        k = "conduit:benediction-du-dieu-de-la-guerre"
+        self.assertEqual(next(a for a in hero("Clerc", 6, "Domaine de la guerre", 2024).class_actions() if a["id"] == k)["type"], "Action bonus")
+        self.assertEqual(next(a for a in hero("Clerc", 6, "Domaine de la Guerre", 2014).class_actions() if a["id"] == k)["type"], "Réaction")
+        e = hero("Magicien", 6, "Illusionniste", 2024)
+        self.assertEqual(next(a for a in e.class_actions() if a["id"] == "cap:creatures_fantasmagoriques")["type"], "Action")
+
     def test_draconique(self):
         e = hero("Ensorceleur", 18, "Sorcellerie draconique", 2024)
         self.assertNotIn("affinite_elementaire", acts(e))
