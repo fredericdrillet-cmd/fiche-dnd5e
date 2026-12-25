@@ -753,7 +753,8 @@ class OnHitMixin(HitRidersMixin):
     def on_hit_rider(self, a: dict) -> bool:
         """v55 — capacité décidée quand l'attaque touche (Fureur des petits, Cornes martelantes…) : proposée comme
         case dans « L'attaque touche-t-elle ? » ; sa tuile ne fait que l'expliquer (rien n'est dépensé au clic)."""
-        if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or a.get("attaque_arme"):
+        if a["id"].startswith("manoeuvre:") or a["id"] in self._RIDER_OWN or (
+                a.get("attaque_arme") and not a["id"].startswith("cap:fioriture_")):   # fioriture : au toucher, jamais avant
             return False
         if a.get("type") == "Réaction" and a.get("conduit"):
             return False

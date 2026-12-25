@@ -461,6 +461,10 @@ class SubclassFeaturesMixin:
                                      "Lancez Télékinésie sans composante (Intelligence) ; tant que vous vous "
                                      "concentrez, une attaque d'arme par une action bonus à chaque tour (gratuit une "
                                      "fois par repos long, sinon 1 dé).", niveau=18, sous_classe=sc))
+                if norm(self.ch.concentration or "").startswith("telekinesie"):
+                    out.append(self._act("psi_maitre_attaque", "Maître télékinétique : attaque", "✋", "Action bonus", {},
+                                         "Tant que vous vous concentrez sur Télékinésie : une attaque d'arme par une action bonus "
+                                         "à chaque tour.", niveau=18, sous_classe=sc, attaque_arme=True, par_tour=True))
         rogue = self.ch.find_class("Roublard")
         if rogue and rogue["niveau"] >= 3 and sub_norm_of(rogue) in ("arnaqueur arcanique",
                                                                                       "escroc arcanique"):

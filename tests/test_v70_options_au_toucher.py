@@ -55,6 +55,16 @@ class HitRidersTests(unittest.TestCase):
         e.start_turn()
         self.assertEqual(ca, e.armor_class()[0])
 
+    def test_la_tuile_d_une_fioriture_ne_depense_rien(self):
+        e = mk("Barde", 7, "Collège des Épées")
+        e.ch.armes_cac = [{"nom": "Rapière"}]
+        t = next(t for t in e.turn_actions() if t["id"] == "classe:cap:fioriture_mobile")
+        self.assertEqual(t["type"], "Gratuit")
+        r = e.use_turn_action(t["id"])
+        self.assertFalse(r["ok"])
+        self.assertIn("quand une attaque touche", r["message"])
+        self.assertEqual(e.resource_used("inspiration"), 0)
+
     def test_lames_psychiques_attaque_sournoise(self):
         e = mk("Roublard", 17, "Lame psychique")
         self.assertIn("sournoise", keys(e, None, psy=True))

@@ -465,8 +465,25 @@ class Rules2024Test(unittest.TestCase):
         k = "conduit:benediction-du-dieu-de-la-guerre"
         self.assertEqual(next(a for a in hero("Clerc", 6, "Domaine de la guerre", 2024).class_actions() if a["id"] == k)["type"], "Action bonus")
         self.assertEqual(next(a for a in hero("Clerc", 6, "Domaine de la Guerre", 2014).class_actions() if a["id"] == k)["type"], "Réaction")
+        self.assertEqual(next(a for a in hero("Clerc", 6, "Domaine de l'Ordre", 2014).class_actions()
+                              if a["id"] == "cap:incarnation_loi")["type"], "Action bonus")
         e = hero("Magicien", 6, "Illusionniste", 2024)
         self.assertEqual(next(a for a in e.class_actions() if a["id"] == "cap:creatures_fantasmagoriques")["type"], "Action")
+
+    def test_maitre_telekinetique_attaque_par_action_bonus(self):
+        e = hero("Guerrier", 18, "Soldat psi", 2014)
+        tile = lambda: next((t for t in e.turn_actions() if t["id"] == "classe:psi_maitre_attaque"), None)
+        self.assertIsNone(tile())
+        e.ch.armes_cac = [{"nom": "Épée longue"}]
+        e.ch.concentration = "Télékinésie"
+        e.start_combat()
+        e.start_turn()
+        self.assertEqual(tile()["type"], "Action bonus")
+        r = e.use_turn_action("classe:psi_maitre_attaque")
+        self.assertTrue(r["ok"], r["message"])
+        self.assertIsNotNone(r["attaque"])
+        self.assertTrue(e.ch.tour_bonus)
+        self.assertFalse(e.use_turn_action("classe:psi_maitre_attaque")["ok"])
 
     def test_draconique(self):
         e = hero("Ensorceleur", 18, "Sorcellerie draconique", 2024)

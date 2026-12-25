@@ -446,7 +446,7 @@ def _clerc():
            "consentantes à 3 m. (Ensuite : en dépensant un emplacement de sort.)", uses=1),
         _T("benediction_vigilance", "Bénédiction de vigilance", "⏰", C, "domaine du crepuscule", 1, "Action",
            "Une créature (vous compris) a l'avantage à son prochain jet d'initiative."),
-        _T("incarnation_loi", "Incarnation de la loi", "⚖️", C, "domaine de l'ordre", 6, "Spécial",
+        _T("incarnation_loi", "Incarnation de la loi", "⚖️", C, "domaine de l'ordre", 6, "Action bonus",
            "Lancez un sort d'enchantement de niveau 1+ (temps d'incantation d'une action) par une action bonus.",
            uses="MOD:Sagesse"),
         _T("sens_vie", "Sens de la vie", "💓", C, "domaine du sang", 1, "Action",
