@@ -199,6 +199,13 @@ class WildSurgeMixin:
                                "non": "emplacement"}
         if a.get("effet") == "pic_metamagie_un":           # n° 95 : l'interface fait choisir la métamagie
             out["choix_metamagie"] = list(self.metamagic_table())
+        if a.get("effet") == "pic_resistance_choix":       # v78 : n° 44, un type au choix
+            out["choix_type"] = list(self.DAMAGE_TYPES)
+        if a.get("effet") == "pic_degats_sup" and spell and str(spell.get("degats") or "").strip():   # n° 51
+            out["degats_plus"] = {"sort": spell["nom"], "des": "{}d6".format(max(1, level)),
+                                  "type": str(spell.get("type_degats") or "")}
+            if not spell.get("concentration"):           # sort déjà terminé : rien à garder actif
+                self.remove_effect("pic_degats_sup")
         if a.get("d20"):
             out["d20"] = {"options": list(a["d20"]), "effets": list(a.get("effet_d20") or [])}
         if a.get("sort"):
@@ -264,6 +271,25 @@ class WildSurgeMixin:
             return "{} ne coûte plus de points de sorcellerie jusqu'à votre prochain repos long.".format(
                 "Métamagie : " + name if name else "Cette métamagie")
         return self._lowest_spent_slot().capitalize() + "."
+
+    def surge_resist_type(self, dtype: str) -> str:
+        """n° 44 : résistance au type choisi, vulnérabilité à tous les autres."""
+        if dtype not in self.DAMAGE_TYPES:
+            return ""
+        self.etat["pic_resistance"] = dtype
+        return "Résistance : {}. Vulnérabilité à tous les autres types de dégâts.".format(dtype)
+
+    def surge_resist_mech(self) -> dict:
+        mine = self.etat.get("pic_resistance")
+        if "pic_resistance_choix" not in self.ch.effets_actifs or mine not in self.DAMAGE_TYPES:
+            return {}
+        return {"resistances": [mine], "vulnerabilites": [t for t in self.DAMAGE_TYPES if t != mine]}
+
+    @staticmethod
+    def surge_extra_text(plus: dict, total: int) -> str:
+        return "{} : {} dégâts {} de plus à chaque créature qu'il a blessée (la moitié si elle n'a subi que la moitié). " \
+               "Le MJ les retire de leurs PV. S'il continue d'infliger des dégâts aux tours suivants, ajoutez {} à " \
+               "chaque fois.".format(plus["sort"], total, plus["type"], plus["des"]).replace("  ", " ")
 
     def surge_metamagic_one(self, name: str) -> str:
         """n° 95 : métamagie choisie — utilisable même si elle n'est pas connue, 1 point de moins."""

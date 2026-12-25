@@ -100,6 +100,33 @@ class SilentStates(unittest.TestCase):
         self.assertEqual((sp["escalade"], sp["nage"]), (e.speed(), e.speed()))
         self.assertEqual((e.darkvision()["portee"], e.darkvision()["magique"]), (36.0, True))
 
+    def test_pics_de_la_table(self):
+        e = hero("Ensorceleur", 9, "Magie sauvage")
+        ids = lambda: {a["id"] for a in e.class_actions()}
+        self.assertFalse({"cap:pic_saut", "cap:pic_decharge"} & ids())
+        e.apply_house_surge(85, 3)
+        out = e.apply_house_surge(97, 3)
+        self.assertLessEqual({"cap:pic_saut", "cap:pic_decharge"}, ids())
+        a = next(x for x in e.class_actions() if x["id"] == "cap:pic_decharge")
+        sv = e.action_save(a)
+        self.assertEqual((sv["dd"], sv["carac"], a["degats"]), (15, "Intelligence", "4d8+4"))
+        self.assertTrue(e.use_class_action("cap:pic_decharge")["ok"])
+        self.assertFalse(next(x for x in e.class_actions() if x["id"] == "cap:pic_decharge")["disponible"])
+        out = e.apply_house_surge(44, 3)
+        self.assertIn("feu", out["choix_type"])
+        e.surge_resist_type("feu")
+        self.assertEqual([e.damage_after_defenses(20, t)[0] for t in ("feu", "froid", "tranchant")], [10, 40, 40])
+        out = e.apply_house_surge(51, 3, "Boule de feu", rng=__import__("random").Random(1))
+        self.assertEqual((out["degats_plus"]["des"], out["degats_plus"]["type"]), ("3d6", "feu"))
+        self.assertNotIn("pic_degats_sup", e.ch.effets_actifs)
+        self.assertNotIn("degats_plus", e.apply_house_surge(51, 3, "Foulée brumeuse"))
+
+    def test_epuisement_2024_affiche(self):
+        e = hero("Magicien", 9, "", edition=2024, edition_mode="2024", effets=["epuisement_2"])
+        c = e.casters()[0]
+        self.assertEqual(c["attaque_vue"], total(e.spell_attack_spec("Trait de feu", "Magicien")))
+        self.assertEqual(c["attaque_vue"], c["attaque"] - 4)
+
 
 if __name__ == "__main__":
     unittest.main()

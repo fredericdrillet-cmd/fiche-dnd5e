@@ -1985,7 +1985,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             ib = self.item_spell_bonuses(e["nom"])       # v53 : Grimoire des arcanes, Amulette des dévots…
             d["dc"] += ib["dd"]
             d["attaque"] += ib["attaque"]
-            out.append(d)
+            d["attaque_vue"] = d["attaque"] - (2 * self.exhaustion_level() if self.sheet_edition == 2024 else 0)
+            out.append(d)                                # v78 : affichage, épuisement 2024 compris (le jet l'ajoute seul)
         return out
 
     @staticmethod

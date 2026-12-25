@@ -103,6 +103,8 @@ TILES = {
     "cap:emprise_lymphe": S("moitie", "dégâts nécrotiques et aucun soin jusqu'à son prochain tour",
                             "moitié des dégâts, soins possibles"),
     # Ensorceleur
+    "cap:pic_decharge": S("aucun", "dégâts psychiques et étourdie 1 minute (nouveau JS à la fin de chacun de ses tours)",
+                          "aucun dégât", carac="Intelligence", dd=15),
     "cap:fureur_tempete": S("toujours", "repoussée de 6 m en ligne droite", "pas repoussée"),
     "cap:presence_draconique": S("", "charmée (fascination) ou effrayée (terreur) jusqu'à la fin de l'aura"),
     "cap:distorsion_implosive": S("moitie", "dégâts de force et attirée vers l'espace que vous avez quitté",
@@ -406,6 +408,10 @@ class SaveEffectsMixin:
         carac = entry.get("carac") or carac
         if not code or not carac:
             return None
+        if isinstance(code, int):                        # v78 : DD fixe (pic de magie sauvage)
+            return {"dd": code, "carac": carac, "succes": entry.get("succes", ""), "echec": entry.get("echec", ""),
+                    "reussite": entry.get("reussite", NONE), "calcul": "DD fixe", "source": source,
+                    "des": entry.get("des", ""), "type_degats": entry.get("type_degats", "")}
         ab = AB.get(code)
         how = ("8 + maîtrise + mod. de Force ou de Dextérité" if code == "MANOEUVRE" else
                "DD des sorts" if code == "SORT" else "8 + maîtrise + mod. de {}".format(ab))

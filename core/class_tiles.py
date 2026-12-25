@@ -409,6 +409,14 @@ TILES += [                                       # v53 : mécaniques de sous-cla
     T("exces_magie_sauvage", "Excès de magie sauvage", "🌀", "Ensorceleur", "sauvage", 1, "Spécial",
       "Le MJ vous demande un jet après un sort d'ensorceleur de niveau 1+ : d20, sur un 1, d100 sur la table Excès "
       "de magie sauvage (deux d100 au choix au niveau 14). Automatique au sort suivant après Marée du chaos."),
+    # v78 : pics de la table maison — la tuile n'existe que pendant l'effet
+    T("pic_saut", "Téléportation (pic)", "✨", "Ensorceleur", "sauvage", 1, "Action bonus",
+      "Pic de magie sauvage : téléportez-vous de 6 m au plus dans un espace inoccupé que vous voyez.",
+      requiert="pic_teleportation"),
+    T("pic_decharge", "Décharge mentale (pic)", "🦑", "Ensorceleur", "sauvage", 1, "Action",
+      "Pic de magie sauvage, une fois par repos long : cône de 18 m, JS d'Intelligence DD 15 ou 4d8+4 dégâts "
+      "psychiques et étourdi 1 minute (nouveau JS à la fin de chacun de ses tours).", uses=1, degats="4d8+4",
+      type_degats="psychique", requiert="pic_ombre_illithid"),
     T("riposte_capricieuse", "Riposte capricieuse", "🌀", "Barbare", "magie sauvage", 10, "Réaction",
       "En rage, quand vous subissez des dégâts ou ratez un JS : relancez le d8 d'Accès sauvage (le nouvel effet "
       "remplace l'ancien).", requiert="rage"),
@@ -670,6 +678,8 @@ class ClassTilesMixin:
             if t["id"] in MODEL_TILES and (self.armor_model_base() != MODEL_TILES[t["id"]]
                                             or not self.arcane_armor_active()):   # v58 : armure portée
                 continue
+            if t["id"] in ("cap:pic_saut", "cap:pic_decharge") and t["requiert_effet"] not in self.ch.effets_actifs:
+                continue                                 # v78
             surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue

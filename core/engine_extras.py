@@ -423,6 +423,8 @@ class ExtrasMixin:
                 m = dict(m, pv_max=self.buff_power(k))
             if k == "foulee_ashardalon":                 # v78 : +1,50 m par niveau d'emplacement
                 m = dict(m, vitesse_bonus=4.5 + 1.5 * self.buff_power(k))
+            if k == "pic_resistance_choix":              # v78 : pic n° 44, type choisi
+                m = self.surge_resist_mech()
             if m:
                 out.append((FX.EFFECTS[k]["nom"], m))
         out += self.order_modifiers()                    # v52 : Thaumaturge / Magicien (2024)

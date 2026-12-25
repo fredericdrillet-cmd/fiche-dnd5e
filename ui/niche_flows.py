@@ -101,6 +101,15 @@ def house_surge_flow(win) -> None:
                           "sorcellerie de moins jusqu'au repos long.", out["choix_metamagie"])
         if name:
             _info(win, "🌀 Pic de magie sauvage", eng.surge_metamagic_one(name))
+    if out.get("choix_type"):                            # v78 : n° 44
+        name = ask_choice(win, "🌀 Pic de magie sauvage", "Résistance à quel type de dégâts ? (vulnérable à tous les "
+                          "autres)", out["choix_type"])
+        if name:
+            _info(win, "🌀 Pic de magie sauvage", eng.surge_resist_type(name))
+    if out.get("degats_plus"):                           # v78 : n° 51
+        n = _roll(win, "Pic de magie sauvage — " + out["degats_plus"]["sort"] + " amplifié", out["degats_plus"]["des"])
+        if n is not None:
+            _info(win, "🌀 Pic de magie sauvage", eng.surge_extra_text(out["degats_plus"], n))
     if out.get("sort"):
         _surge_spell(win, out)
     elif out.get("degats"):

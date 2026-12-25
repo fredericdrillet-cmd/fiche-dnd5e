@@ -289,7 +289,7 @@ def _grimoire(eng) -> str:
         cells = []
         for c in casters:
             cells += [_stat("DD des sorts — " + c["classe"], c["dc"]),
-                      _stat("Attaque de sort", _e(R.fmt_bonus(c["attaque"]))),
+                      _stat("Attaque de sort", _e(R.fmt_bonus(c.get("attaque_vue", c["attaque"])))),
                       _stat("Caractéristique", _e(c["carac"][:3].upper()), _e(c["carac"]))]
         out.append("<table cellspacing='4'><tr>{}</tr></table>".format("".join(cells)))
     slots = eng.spell_slots()
