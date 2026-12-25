@@ -3278,6 +3278,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             self.ch.etat_classe.pop("armure_mage_pic", None)   # v53 : Armure de mage du pic (8 heures)
             self.ch.etat_classe.pop("pic_metamagie_gratuite", None)   # v54 : pics n° 64 / 95 (jusqu'au repos long)
             self.ch.etat_classe.pop("pic_metamagie_un", None)
+            self.ch.etat_classe.pop("pic_du", None)
         ch = self.ch
         for key in list(ch.effets_actifs):               # v54 : effets « jusqu'au prochain repos long » terminés
             if "prochain repos long" in norm(FX.EFFECTS.get(key, {}).get("duree", "")):

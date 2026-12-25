@@ -417,6 +417,12 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "Pic de magie sauvage, une fois par repos long : cône de 18 m, JS d'Intelligence DD 15 ou 4d8+4 dégâts "
       "psychiques et étourdi 1 minute (nouveau JS à la fin de chacun de ses tours).", uses=1, degats="4d8+4",
       type_degats="psychique", requiert="pic_ombre_illithid"),
+    # v78 : pic à viser sur la carte (site web, etat["pic_du"]) — une seule fois, gratuit
+    T("pic_sort", "Pic à lancer", "🌀", "Ensorceleur", "sauvage", 1, "Gratuit", "Pic de magie sauvage : choisissez où il frappe."),
+    T("pic_effroi", "Effroi (pic)", "😱", "Ensorceleur", "sauvage", 1, "Gratuit",
+      "Pic de magie sauvage : une à trois créatures de votre choix à 9 m ou moins sont effrayées jusqu'au début de votre prochain tour."),
+    T("pic_bond", "Téléportation du pic", "✨", "Ensorceleur", "sauvage", 1, "Gratuit",
+      "Pic de magie sauvage : téléportez-vous dans un espace inoccupé que vous voyez, à 18 m ou moins."),
     T("riposte_capricieuse", "Riposte capricieuse", "🌀", "Barbare", "magie sauvage", 10, "Réaction",
       "En rage, quand vous subissez des dégâts ou ratez un JS : relancez le d8 d'Accès sauvage (le nouvel effet "
       "remplace l'ancien).", requiert="rage"),
@@ -680,6 +686,13 @@ class ClassTilesMixin:
                 continue
             if t["id"] in ("cap:pic_saut", "cap:pic_decharge") and t["requiert_effet"] not in self.ch.effets_actifs:
                 continue                                 # v78
+            if t["id"] in ("cap:pic_sort", "cap:pic_effroi", "cap:pic_bond"):
+                due = self.etat.get("pic_du") or {}
+                if due.get("tuile") != t["id"][4:]:
+                    continue
+                if due.get("des"):
+                    t = dict(t, nom=due["nom"] + " (pic)", degats=due["des"], type_degats=due.get("type", ""),
+                             description=due.get("texte") or t["description"])
             surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue

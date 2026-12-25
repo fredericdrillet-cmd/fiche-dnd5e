@@ -121,6 +121,17 @@ class SilentStates(unittest.TestCase):
         self.assertNotIn("pic_degats_sup", e.ch.effets_actifs)
         self.assertNotIn("degats_plus", e.apply_house_surge(51, 3, "Foulée brumeuse"))
 
+    def test_pic_a_viser(self):
+        e = hero("Ensorceleur", 9, "Magie sauvage")
+        mine = lambda: [a for a in e.class_actions() if a["id"] in ("cap:pic_sort", "cap:pic_effroi", "cap:pic_bond")]
+        self.assertEqual(mine(), [])
+        e.etat["pic_du"] = {"n": 68, "tuile": "pic_sort", "sort": "Éclair", "niveau": 3, "nom": "Éclair", "des": "8d6", "type": "foudre"}
+        self.assertEqual([(a["nom"], a["degats"], a["type"]) for a in mine()], [("Éclair (pic)", "8d6", "Gratuit")])
+        e.etat["pic_du"] = {"n": 86, "tuile": "pic_bond"}
+        self.assertEqual([a["id"] for a in mine()], ["cap:pic_bond"])
+        e.surge_turn_start()                               # pas lancé avant le tour suivant : perdu
+        self.assertEqual(mine(), [])
+
     def test_epuisement_2024_affiche(self):
         e = hero("Magicien", 9, "", edition=2024, edition_mode="2024", effets=["epuisement_2"])
         c = e.casters()[0]
