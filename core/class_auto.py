@@ -17,6 +17,7 @@ Les options du Chaudron de Tasha (« option tasha ») ne s'appliquent jamais d'o
 from __future__ import annotations
 
 from . import buff_spells as BS
+from . import dice as D
 from . import effects as FX
 from .engine_extras import _batch_memo
 from .rules import ABILITIES, norm
@@ -373,6 +374,10 @@ class ClassAutoMixin:
                 out.append(("Résistance fiélonne", {"resistances": pick}))
         if self._has("aura de celerite", "aura d'alacrite"):
             out.append(("Aura de célérité", {"vitesse_bonus": 3.0}))
+        if self.class_level("Paladin") >= 6 and self.aura_awake():   # v78 : ses propres auras
+            kept = [t for t in self.aura_resists() if t != "sorts"]
+            if kept:
+                out.append(("Aura du Phénix" if kept == ["feu"] else "Aura de garde", {"resistances": kept}))
         return out
 
     def subclass_option_sets(self) -> list[dict]:
@@ -447,6 +452,52 @@ class ClassAutoMixin:
         for k, v in self.item_condition_immunities().items():   # v52 : objets magiques portés
             out.setdefault(k, v)
         return out
+
+    # ------------------------------------------------------------------ v78 : auras de paladin et alliés
+    aura_allies: dict = {}                                # auras des alliés, posées par le site (ally_auras d'un autre)
+
+    def aura_awake(self) -> bool:
+        """Une aura de paladin cesse à 0 PV ou inconscient (2024 : neutralisé)."""
+        keys = self.active_effect_keys()
+        return int(self.ch.pv_actuels or 0) > 0 and "inconscient" not in keys and "sommeil" not in keys and \
+            not (self._ed24 and self.incapacitated())
+
+    def own_save_aura(self) -> int:
+        """Aura de protection : modificateur de Charisme, minimum +1."""
+        return max(1, self.mod("Charisme")) if self.class_level("Paladin") >= 6 and self.aura_awake() else 0
+
+    def aura_resists(self) -> dict:
+        """Résistances de l'aura : type -> nom (« sorts » : tous les dégâts d'un sort)."""
+        out = dict.fromkeys(("nécrotique", "psychique", "radiant") if self._ed24 else ("sorts",), "Aura de garde") \
+            if self._has("aura de garde") else {}
+        return dict(out, feu="Aura du Phénix") if self._has("aura du phenix") else out
+
+    def ally_auras(self) -> dict:
+        """Ce que les auras de ce paladin donnent autour de lui (lui compris) : {cases, js, init, immun, resist}, {} sinon.
+        `resist` : voir aura_resists."""
+        lvl = self.class_level("Paladin")
+        if lvl < 6 or not self.aura_awake():
+            return {}
+        out = {"cases": 6 if lvl >= 18 else 2, "js": self.own_save_aura(), "init": 0, "immun": {}, "resist": self.aura_resists()}
+        for state, name in (("charme", "Aura de dévotion"), ("effraye", "Aura de courage")):
+            if self._has(norm(name)):
+                out["immun"][state] = name
+        if self._has("aura de la sentinelle"):
+            out["init"] = self.prof
+        return out
+
+    def aura_term(self, spec, kind: str = "js"):
+        """Bonus reçu de l'aura d'un allié, au-delà de la sienne (deux auras du même nom ne se cumulent pas)."""
+        n, who = (self.aura_allies or {}).get(kind) or (0, "")
+        n -= self.own_save_aura() if kind == "js" else self.prof if self._has("aura de la sentinelle") else 0
+        if n > 0:
+            spec.terms = list(spec.terms) + [D.Term("{} ({})".format(
+                "Aura de protection" if kind == "js" else "Aura de la sentinelle", who), n)]
+        return spec
+
+    def elusive(self) -> bool:
+        """Insaisissable (Roublard 18) : aucune attaque n'a l'avantage contre lui, sauf neutralisé."""
+        return self._has("insaisissable") and not self.incapacitated()
 
     def effect_blocked(self, key: str) -> str:
         """Raison pour laquelle un état ne peut pas être ajouté ("" s'il peut l'être)."""

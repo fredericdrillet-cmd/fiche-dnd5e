@@ -31,6 +31,8 @@ class InitiativeMixin:
     def initiative_detail(self) -> dict:
         """{termes: [(source, valeur)], total, avantage: [...], desavantage: [...], des: [...]}"""
         terms = [("Modificateur de Dextérité", self.mod("Dextérité"))]
+        if self._has("aura de la sentinelle"):           # v78 : Serment de vigilance, soi compris
+            terms.append(("Aura de la sentinelle", self.prof))
         for feat in self.chosen_feats():
             eff = int(self.db.feats.get(feat, {}).get("effets", {}).get("initiative", 0))
             if R.norm(feat) == "vigilant":
@@ -75,8 +77,8 @@ class InitiativeMixin:
     def initiative_spec(self) -> "D.RollSpec":
         d = self.initiative_detail()
         detail = [(label, "{:+d}".format(v)) for label, v in d["termes"]] + list(d["des"])
-        return D.spec_from_detail("Jet d'initiative", "test", detail, d["avantage"], d["desavantage"], (),
-                                  "1d20 {} (modificateur d'initiative)".format(R.fmt_bonus(d["total"])))
+        return self.aura_term(D.spec_from_detail("Jet d'initiative", "test", detail, d["avantage"], d["desavantage"], (),
+                                                 "1d20 {} (modificateur d'initiative)".format(R.fmt_bonus(d["total"]))), "init")
 
     def roll_initiative(self, natural: Optional[int] = None) -> dict:
         """Jet sans interface (tests / repli) : {d20, total, texte}. Le résultat est gardé sur la fiche."""

@@ -967,7 +967,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
     @memo
     def save_rows(self) -> list[dict]:
         rows = []
-        aura = max(0, self.mod("Charisme")) if self.class_level("Paladin") >= 6 else 0
+        aura = self.own_save_aura()
         res = self.resilient_saves() | self.auto_save_profs() | self.subclass_save_profs()   # v52 : Esprit fuyant…
         items = self.magic_item_bonuses()["js"]
         polymorph = self.ch.forme_type == "metamorphose" and bool(self.ch.forme_active)

@@ -1457,7 +1457,7 @@ class ExtrasMixin:
             ev = self.evasion_note()
             if ev:
                 spec.note = (spec.note + " — " if spec.note else "") + ev
-        return spec
+        return self.aura_term(spec)                      # v78 : Aura de protection d'un allié
 
     def _apply_floors(self, spec, ab: str, kind: str, proficient: bool = False):
         """v52 : Talent fiable (compétence maîtrisée : d20 ≤ 9 → 10) et Puissance indomptable (total ≥ Force)."""
@@ -1868,7 +1868,8 @@ class ExtrasMixin:
         if any(self._defense_matches(t, dtype, magical) for t, _ in d["immunites"]):
             src = next(s for t, s in d["immunites"] if self._defense_matches(t, dtype, magical))
             return 0, notes + ["immunité ({})".format(src)]
-        res = [s for t, s in d["resistances"] if self._defense_matches(t, dtype, magical)]
+        res = [s for t, s in list(d["resistances"]) + list(((self.aura_allies or {}).get("resist") or {}).items())
+               if self._defense_matches(t, dtype, magical)]
         vul = [s for t, s in d.get("vulnerabilites", []) if self._defense_matches(t, dtype, magical)]
         if res and not vul:
             amount //= 2
@@ -1958,7 +1959,7 @@ class ExtrasMixin:
         spec = D.spec_from_detail("Jet contre la mort", "sauvegarde", [], adv, list(fx.get("desavantage", [])), (),
                                   "10 ou plus : réussite ; 1 : deux échecs ; 20 : vous reprenez 1 PV.")
         spec.ability = "mort"                            # v53 : avantages sous condition « contre la mort »
-        return spec
+        return self.aura_term(spec)
 
     def apply_death_save(self, natural: int, total: Optional[int] = None) -> str:
         """Applique le résultat d'un jet contre la mort (20 naturel : 1 PV ; 1 naturel : 2 échecs)."""
