@@ -400,6 +400,18 @@ class InvocationsMixin:
                 out.append(("Affinité élémentaire (Charisme)", self.mod("Charisme")))
         return out
 
+    # sorts mineurs dont les dégâts passent par une arme, pas par le focaliseur
+    THROUGH_WEAPON = ("lame retentissante", "lame aux flammes vertes")
+
+    def spell_damage_dice(self, spell: dict) -> list[tuple[str, str]]:
+        """Dés ajoutés à UN jet de dégâts du sort : Arme à feu arcanique (Artificier artilleur niv. 5), sorts d'artificier."""
+        e = self.ch.find_class("Artificier")
+        if not e or e["niveau"] < 5 or norm(spell["nom"]) in self.THROUGH_WEAPON or \
+                not any(n.startswith("arme a feu arcanique") for n in self.unlocked_feature_names()):
+            return []
+        mine = "Artificier" in (spell.get("classes") or []) or spell["nom"] in self.domain_spells(e)
+        return [("Arme à feu arcanique", "1d8")] if mine else []
+
     # ------------------------------------------------------------------ niveau effectif (surclassement, pacte)
     def pact_only_caster(self) -> bool:
         """Seule la Magie des pactes fournit des emplacements (aucun emplacement de lanceur classique)."""
@@ -468,6 +480,10 @@ class InvocationsMixin:
             dmg = "{} × {}".format(sc["projectiles"], per) + (" {:+d}".format(extra) if extra else "")
         elif dmg and bonus:
             dmg = R.add_flat(dmg, sum(v for _, v in bonus))
+        more = self.spell_damage_dice(spell) if dmg else []
+        if not sc["projectiles"]:                        # plusieurs rayons : le premier seulement (spell_flow)
+            for _lab, die in more:
+                dmg = R.add_dice(dmg, die)
         dtype, parts = spell.get("type_degats", ""), []
         first, dice2, type2 = R.second_damage(spell, sc["niveau"])
         if dmg and dice2:                                # deux types : tous les dés sont lancés ensemble
@@ -488,4 +504,4 @@ class InvocationsMixin:
                 "pacte": bool(count) and sc["niveau"] == plvl and default == plvl,
                 "degats": dmg, "type_degats": dtype, "parts": parts, "soins": heal,
                 "pv_temp": sc["pv_temp"], "projectiles": sc["projectiles"], "texte": sc["texte"],
-                "regle_sup": R.upcast_summary(spell), "bonus": bonus}
+                "regle_sup": R.upcast_summary(spell), "bonus": bonus, "des_bonus": more}

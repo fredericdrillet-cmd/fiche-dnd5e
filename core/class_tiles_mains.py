@@ -178,7 +178,7 @@ def _artificier():
         _T("stockage_sort", "Objet de stockage de sort", "🪄", A, "", 11, "Action",
            "La créature qui tient l'objet produit l'effet du sort stocké (niveau 1 ou 2, temps d'incantation d'une "
            "action) avec votre DD et votre bonus d'attaque, sans emplacement ni composante. Utilisations : 2 × mod. "
-           "d'Intelligence ; nouveau sort à la fin d'un repos long.", uses="MOD2:Intelligence"),
+           "d'Intelligence ; le premier sort choisi reste dans l'objet jusqu'à la fin d'un repos long.", uses="MOD2:Intelligence"),
         _T("restauration_alchimiste", "Restauration partielle (alchimie)", "⚗️", A, "alchimiste", 9, "Action",
            "Ingrédients revigorants : lancez Restauration partielle sans emplacement ni préparation, outils "
            "d'alchimiste comme focaliseur. (Vos élixirs donnent aussi 2d6 + Int PV temporaires : appliqué en les "
@@ -682,10 +682,6 @@ def _ensorceleur():
            "Métamagie sur un sort d'une école de votre phase (pleine lune : abjuration, divination ; nouvelle lune : "
            "évocation, nécromancie ; croissant : divination, transmutation) : 1 point de sorcellerie rendu.",
            uses="BM", rend="sorcellerie", rend_n=1),
-        _T("sorcellerie_incarnee", "Sorcellerie innée (2 points)", "🔥", E, "", 7, "Action bonus",
-           "Sorcellerie incarnée : sans utilisation de Sorcellerie innée, activez-la pour 2 points de sorcellerie. "
-           "Pendant qu'elle est active : deux options de Métamagie par sort.", capacite="Sorcellerie incarnée",
-           ed=2024, cout=SORC(2), effet="sorcellerie_innee"),
         _T("bouffee_domptee", "Bouffée domptée", "🎲", E, "sorcellerie sauvage", 18, "Spécial",
            "Juste après un sort d'ensorceleur lancé avec un emplacement : choisissez l'effet de la table des vagues "
            "de magie sauvage (sauf la dernière ligne) au lieu de le tirer.", ed=2024, uses=1),
@@ -693,6 +689,7 @@ def _ensorceleur():
 
 
 NO_TILE.update({
+    "Sorcellerie incarnée": "tuile Sorcellerie innée (2 points de sorcellerie) de core/class_actions.py",
     "Offrance océanique": "incluse dans la tuile Courroux des mers (cible : un allié, ou vous deux pour 2 Formes)",
     "Magie d'hématologie": "tuile Sacrifice vital",
     "Croissance et décroissance": "tuile Croissance et décroissance",
@@ -1084,7 +1081,7 @@ def _moine():
         _disc("frappe_cendres", "Frappe de cendres", "🔥", "Action",
               "Mains brûlantes (cône de 4,50 m, JS de Dextérité, 3d6 feu ; +1d6 par ki supplémentaire).", 2,
               degats="3d6", type_degats="feu", js_carac="Dextérité", variable=dict(DISC, par="1d6", offset=2)),
-        _disc("fouet_onde", "Fouet de l'onde", "🌊", "Action bonus",
+        _disc("fouet_onde", "Fouet de l'onde", "🌊", "Action",   # erratum du Manuel des joueurs : une action
               "Une créature visible à 9 m : JS de Dextérité — 3d10 contondants (+1d10 par ki supplémentaire), à "
               "terre ou attirée de 7,50 m ; moitié sans effet en cas de réussite.", 2, degats="3d10",
               type_degats="contondant", js_carac="Dextérité", variable=dict(DISC, par="1d10", offset=2)),
@@ -1095,6 +1092,7 @@ def _moine():
 
 NO_TILE.update({
     "Disciple des éléments": "choix des disciplines dans Options, puis une tuile par discipline connue",
+    "Maître occulte": "2024 : la tuile Ruse magique rend alors tous les emplacements de pacte",
     "Concentration du moine": "tuiles Déluge de coups, Défense patiente, Pas du vent (points de concentration)",
     "Métabolisme surnaturel": "appliqué automatiquement au jet d'initiative",
     "Armes de kensei magiques": "tuile Frappe précise",
@@ -1650,7 +1648,7 @@ def _complements():
            "Lancez Ténèbres sans composante (vous voyez dans la zone ; vous pouvez la déplacer de 18 m par une "
            "action bonus).", capacite="Arts des ombres", ed=2024, cout=KI(1), concentration=True),
         _T("maitre_occulte", "Maître de l'occulte", "🕯️", "Occultiste", "", 20, "Action",
-           "1 minute d'imploration : récupérez tous vos emplacements de pacte.", uses=1, rend_pacte_tout=True),
+           "1 minute d'imploration : récupérez tous vos emplacements de pacte.", uses=1, rend_pacte_tout=True, ed=2014),
         _T("maitre_malefices", "Maître des maléfices", "🗡️", "Occultiste", "lame maudite", 14, "Spécial",
            "La créature maudite par votre Malédiction meurt : transférez la malédiction à une créature visible à "
            "9 m (sans regagner de PV)."),

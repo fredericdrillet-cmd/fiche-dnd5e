@@ -23310,7 +23310,7 @@
      "nom_en": "Water Whip",
      "nom_officiel_fr": true,
      "prerequis": "",
-     "description": "Vous pouvez dépenser 2 points de ki par une action bonus pour créer un fouet d'eau qui bouscule et tire une créature pour la déséquilibrer. Une créature que vous pouvez voir et qui se trouve à 9 m ou moins de vous doit effectuer un jet de sauvegarde de Dextérité. En cas d'échec, la créature subit 3d10 dégâts contondants, plus 1d10 dégâts contondants supplémentaires pour chaque point de ki additionnel que vous dépensez, et vous pouvez soit la jeter à terre, soit l'attirer jusqu'à 7,50 m plus près de vous. En cas de réussite, la créature subit la moitié de ces dégâts, et vous ne l'attirez pas et ne la jetez pas à terre.",
+     "description": "Par une action, vous pouvez dépenser 2 points de ki pour créer un fouet d'eau qui bouscule et tire une créature pour la déséquilibrer. Une créature que vous pouvez voir et qui se trouve à 9 m ou moins de vous doit effectuer un jet de sauvegarde de Dextérité. En cas d'échec, la créature subit 3d10 dégâts contondants, plus 1d10 dégâts contondants supplémentaires pour chaque point de ki additionnel que vous dépensez, et vous pouvez soit la jeter à terre, soit l'attirer jusqu'à 7,50 m plus près de vous. En cas de réussite, la créature subit la moitié de ces dégâts, et vous ne l'attirez pas et ne la jetez pas à terre.",
      "page_pdf": 75,
      "nom_avant_verification_capacite": "Fouet d'eau",
      "source_nom_fr": "https://www.aidedd.org/regles/classes/"

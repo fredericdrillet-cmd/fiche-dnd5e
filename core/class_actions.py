@@ -346,8 +346,16 @@ class ClassActionsMixin(ChannelTilesMixin):
             entry = self.ch.find_class("Druide")
             names = self.domain_spells(entry) if entry else []
             return [n for n in names if int((self.db.find_spell(n) or {}).get("niveau") or 0) >= 1]
+        if aid == "cap:stockage_sort":                   # tout sort de la liste d'artificier, préparé ou non
+            kept = str((self.ch.etat_classe or {}).get("sort_stocke") or "")
+            if kept and self.resource_used(aid):         # le sort déjà utilisé reste dans l'objet jusqu'au repos long
+                return [kept]
+            mine = {(self.db.find_spell(n) or {}).get("nom") for n in self.known_spell_names()}
+            return sorted((sp["nom"] for sp in self.db.spells.values() if int(sp.get("niveau") or 0) in (1, 2)
+                           and norm(sp.get("temps", "")) in ONE_ACTION
+                           and (sp["nom"] in mine or "Artificier" in (sp.get("classes") or []) and self.allowed(sp))), key=norm)
         bounds = {"cap:incarnation_loi": (1, 9, "Enchantement"), "cap:main_as": (1, 3, ""),
-                  "cap:stockage_sort": (1, 2, ""), "cap:rune_infinite": (1, 6, "")}[aid]
+                  "cap:rune_infinite": (1, 6, "")}[aid]
         out = []
         for n in self.known_spell_names():
             sp = self.db.find_spell(n) or {}
@@ -417,8 +425,10 @@ class ClassActionsMixin(ChannelTilesMixin):
                                     "Utilisations : table du Guerrier ; 1 récupérée au repos court, toutes au repos "
                                     "long." + extra)
             elif aid == "imposition":                    # 2024 : par une action bonus
-                a.update(type="Action bonus", description=a.get("description", "").replace(
-                    "Puisez", "Par une action bonus, puisez", 1))
+                a.update(type="Action bonus", description=(
+                    "Par une action bonus, puisez dans votre réserve de guérison (5 × niveau de paladin) pour rendre autant "
+                    "de PV que vous le souhaitez à une créature touchée, ou dépensez 5 points pour lui retirer l'état "
+                    "empoisonné."))
             elif aid == "sursaut":
                 a["description"] = "Une action supplémentaire pendant votre tour, sauf l'action Magie (2024)."
             elif aid == "rage":
@@ -433,12 +443,12 @@ class ClassActionsMixin(ChannelTilesMixin):
                 a.update(nom="Déluge de coups", description="1 point de concentration : {} frappes à mains nues par "
                                                             "une action bonus.".format(n))
             elif aid == "defense_patiente":
-                out.append(dict(a, id="defense_patiente_libre", nom="Défense patiente (gratuite)", cout=None,
+                out.append(dict(a, id="defense_patiente_libre", nom="Défense patiente (gratuite)", cout=None, effet="desengagement",
                                 description="Action Se désengager par une action bonus, sans dépenser de point."))
                 a.update(description="1 point de concentration : actions Se désengager et Esquiver par une action "
                                      "bonus.")
             elif aid == "pas_du_vent":
-                out.append(dict(a, id="pas_du_vent_libre", nom="Pas du vent (gratuit)", cout=None,
+                out.append(dict(a, id="pas_du_vent_libre", nom="Pas du vent (gratuit)", cout=None, effet="foncer",
                                 description="Action Foncer par une action bonus, sans dépenser de point."))
                 a.update(description="1 point de concentration : actions Se désengager et Foncer par une action bonus ; "
                                      "votre distance de saut est doublée pendant ce tour.")
@@ -914,7 +924,8 @@ class ClassActionsMixin(ChannelTilesMixin):
                     "degats": None, "soin": False, "lancer_maintenant": False}
         if a["id"] == "cap:ruse_magique":                # v52 : Ruse magique (Occultiste 2024)
             import math as _math
-            back = min(self.ch.pacte_utilises, _math.ceil(self.pact()[0] / 2))
+            back = min(self.ch.pacte_utilises, self.pact()[0] if self.class_level("Occultiste") >= 20 else   # Maître occulte
+                       _math.ceil(self.pact()[0] / 2))
             self.ch.pacte_utilises -= back
             spent = "{} — {} emplacement(s) de pacte récupéré(s)".format(spent, back) if spent else \
                 "{} emplacement(s) de pacte récupéré(s)".format(back)

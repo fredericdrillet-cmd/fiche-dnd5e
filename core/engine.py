@@ -2379,6 +2379,9 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
                 dmg = R.scale_dice(dmg, mult)
             if flat:
                 dmg = R.add_flat(dmg, flat)
+            for lab, die in self.spell_damage_dice(spell):
+                dmg = R.add_dice(dmg, die)
+                extra_lines.append("{} : +{} à un jet de dégâts (compté).".format(lab, die))
         if key == "glas" and dmg:
             extra_lines.append("{} si la cible a déjà perdu des points de vie.".format(R.scale_dice("1d12", mult)))
         test = spell.get("test", "")

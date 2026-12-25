@@ -381,6 +381,7 @@ class CombatFlowMixin:
         test = spell.get("test", "")
         rays, parts, dtype = 0, [], spell.get("type_degats", "")
         tirs = first = 0
+        more = []
         if lvl == 0:
             st = self.cantrip_stats(spell["nom"]) or {}
             formula, heal, level = st.get("degats", ""), "", 0
@@ -389,6 +390,7 @@ class CombatFlowMixin:
         else:
             vals = self.spell_values(spell["nom"], slot_level, class_name) or {}
             formula, heal, level = vals.get("degats", ""), vals.get("soins", ""), vals.get("niveau", lvl)
+            more = vals.get("des_bonus") or []
             per_ray, parts, dtype = "", vals.get("parts") or [], vals.get("type_degats", dtype)
             shots = re.match(r"^(\d+) × (\(.+?\)|\d+d\d+)(?: ([+-]\d+))?$", formula or "")   # v69 : chaque tir à part
             key = norm(spell["nom"]).replace(" (2024)", "")
@@ -404,8 +406,11 @@ class CombatFlowMixin:
                "soins": heal_spec, "rayons": rays, "rayon_degats": D.DamageSpec("Dégâts — " + spell["nom"] +
                                                                                   " (un rayon)", per_ray, dtype)
                if per_ray else None, "reussite": "", "echec": "", "mode": "aucun"}
-        if first and per_ray:                            # bonus d'un seul jet de dégâts (Affinité élémentaire) : le 1er rayon
-            out["rayon_premier"] = D.DamageSpec("Dégâts — " + spell["nom"] + " (un rayon)", R.add_flat(per_ray, first), dtype)
+        if (first or more) and per_ray:                  # bonus d'un seul jet (Affinité élémentaire, Arme à feu arcanique) : le 1er rayon
+            ray = R.add_flat(per_ray, first)
+            for _lab, die in more:
+                ray = R.add_dice(ray, die)
+            out["rayon_premier"] = D.DamageSpec("Dégâts — " + spell["nom"] + " (un rayon)", ray, dtype)
         if tirs:
             out["tirs"] = tirs
             if dmg is not None:

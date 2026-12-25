@@ -1090,6 +1090,8 @@ class TurnMixin:
             self.tile_damage = None
             if out["ok"] and spells is not None:         # le sort est lancé par l'interface, sans emplacement
                 sp = self.db.find_spell(spell) or {}
+                if ref["action"] == "cap:stockage_sort":
+                    self.ch.etat_classe["sort_stocke"] = sp.get("nom", spell)
                 res.update(sort_classe=sp.get("nom", spell), sort_niveau=int(sp.get("niveau") or 0),
                            sort_emplacement=bool(act.get("sort_emplacement")),
                            message="{} : {}.".format(t["nom"], sp.get("nom", spell)))

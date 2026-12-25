@@ -993,6 +993,9 @@ class MagicTab(BaseTab):
             if vals["bonus"]:
                 extra += "<p><small>Ajouté aux dégâts : {}</small></p>".format(html.escape(", ".join(
                     "{} {:+d}".format(lab, v) for lab, v in vals["bonus"])))
+            if vals["des_bonus"]:
+                extra += "<p><small>Compris dans les dégâts (un seul jet) : {}</small></p>".format(html.escape(", ".join(
+                    "{} +{}".format(lab, v) for lab, v in vals["des_bonus"])))
         elif sp.get("niveau") == 0:
             st = self.engine.cantrip_stats(sp["nom"]) or {}
             if st.get("effets"):

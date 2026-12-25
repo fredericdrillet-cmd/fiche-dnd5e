@@ -913,11 +913,22 @@ class ExtrasMixin:
         names += [g["nom"] for g in self.granted_spells()]
         return list(dict.fromkeys(names))
 
+    def vengeful_soul(self) -> bool:
+        """Âme vengeresse (Paladin, Serment de vengeance niv. 15) : une réaction pour frapper la cible du vœu qui attaque."""
+        return any(n.startswith("ame vengeresse") for n in self.unlocked_feature_names())
+
+    def reflects_psychic(self) -> bool:
+        """Bouclier mental (Occultiste, Grand Ancien niv. 10) : qui inflige des dégâts psychiques en subit autant."""
+        return self.class_level("Occultiste") >= 10 and any(n.startswith("bouclier mental") for n in self.unlocked_feature_names())
+
     def reactions(self) -> list[dict]:
         """Réactions disponibles : [{cle, nom, icone, source, declencheur, effet}]."""
         out = [{"cle": "opportunite", "nom": "Attaque d'opportunité", "icone": "⚔", "source": "Règle de base (PHB)",
                 "declencheur": "Une créature hostile que vous voyez quitte votre allonge.",
                 "effet": "Une attaque au corps à corps contre elle, avant qu'elle ne sorte de votre allonge."}]
+        if self.vengeful_soul():
+            out[0]["effet"] += (" Âme vengeresse : aussi quand la créature sous votre Vœu d'hostilité vient d'attaquer (touché ou "
+                                "raté), si elle est à votre portée.")
         for name in self.known_spell_names():
             spell = self.db.find_spell(name)
             if spell and "reaction" in norm(spell.get("temps", "")):
