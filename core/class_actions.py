@@ -147,6 +147,7 @@ FREE_SPELL_TILES = {
     "cap:sort_lunaire": None, "cap:recuperation_naturelle": None, "cap:incarnation_loi": None,
     "cap:main_as": None, "cap:stockage_sort": None, "cap:rune_infinite": None,
 }
+ONE_ACTION = {"1 action", "action", "action ou rituel"}     # écritures 2014 et 2024 d'un sort qui prend une action
 LUNAR_SPELLS = {"phase_pleine_lune": "Bouclier", "phase_nouvelle_lune": "Rayon empoisonné",
                 "phase_croissant": "Couleurs dansantes"}
 ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque", "coup_au_but")    # retiré après la prochaine attaque
@@ -347,7 +348,7 @@ class ClassActionsMixin(ChannelTilesMixin):
         out = []
         for n in self.known_spell_names():
             sp = self.db.find_spell(n) or {}
-            if bounds[0] <= int(sp.get("niveau") or 0) <= bounds[1] and norm(sp.get("temps", "")) == "1 action" \
+            if bounds[0] <= int(sp.get("niveau") or 0) <= bounds[1] and norm(sp.get("temps", "")) in ONE_ACTION \
                     and (not bounds[2] or sp.get("ecole") == bounds[2]):
                 out.append(sp["nom"])
         return out

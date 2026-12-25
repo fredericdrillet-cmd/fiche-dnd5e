@@ -453,6 +453,13 @@ class Rules2024Test(unittest.TestCase):
         self.assertTrue(e.use_class_action("cap:fuite_brumeuse")["ok"])
         self.assertEqual(e.resource_used("cap:presence_feerique"), 1)
 
+    def test_sorts_libres_2024_d_une_action(self):
+        """Les sorts 2024 sont notés « Action » : stockage de sort, Main d'as et Incarnation de la loi doivent les proposer."""
+        for cls, lvl, sub, key in (("Artificier", 11, "Alchimiste", "cap:stockage_sort"), ("Clerc", 6, "Domaine de l'Ordre", "cap:incarnation_loi")):
+            e = hero(cls, lvl, sub, 2024)
+            e.known_spell_names = lambda: ["Fléau (2024)", "Mot de guérison (2024)"]
+            self.assertEqual(e._free_spells(key), ["Fléau (2024)"])
+
     def test_draconique(self):
         e = hero("Ensorceleur", 18, "Sorcellerie draconique", 2024)
         self.assertNotIn("affinite_elementaire", acts(e))
