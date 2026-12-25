@@ -157,6 +157,10 @@ class AttackBoonsMixin:
         if ab.get("t") and slot is not None and near:
             out.append(row("absorption", "Absorption des éléments ({})".format(ab["t"]), "{}d6".format(max(1, int(ab.get("n") or 1))),
                            etat_fin=("absorption", None)))
+        if slot is not None and slot.get("nom") != "Mains nues" and not self.per_turn_used("flamme_purificatrice") and any(
+                k.startswith("flamme_purificatrice_") for k in self.ch.effets_actifs):
+            out.append(row("flamme_purificatrice", "Flamme purificatrice (feu)", str(max(1, self.mod("Charisme"))),
+                           cout="une fois par tour", tour="flamme_purificatrice"))
         veil = self._boon("voile_spirituel")
         if veil:
             kind = {"radiants": "radiants", "necrotiques": "nécrotiques"}.get(veil.split("_")[-1], "froid")

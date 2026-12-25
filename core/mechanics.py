@@ -208,6 +208,10 @@ MECH: dict[str, dict] = {
     "esprit_ours": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]}},
     "esprit_faucon": {"competences": {"Perception": [ADV]}},
     "conquerant_invincible": {"resistances": ["tous les dégâts"]},
+    "phenomene_croissant": {"resistances": ["tous les dégâts"]},
+    "emissaire_paix": {"competences": {"Persuasion": [5]}},
+    "athlete_exception": {"competences": {"Acrobaties": [ADV], "Athlétisme": [ADV]}},
+    "volonte_guetteur": {"js": {"Intelligence": [ADV], "Sagesse": [ADV], "Charisme": [ADV]}},
     "passage_sans_trace": {"competences": {"Discrétion": [10]}},
     "forme_de_geant": {"tests": {"Force": [ADV]}, "vitesse_bonus": 3.0},              # v54 : transformations
     "puissance_geants": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]}},         # v58 : Chevalier runique

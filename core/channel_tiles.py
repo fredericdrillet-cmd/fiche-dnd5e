@@ -30,6 +30,12 @@ OPTIONS: dict[str, dict] = {
     "frappe guidee": {"type": "Spécial"},
     "benediction de l'artisan": {"type": "Spécial"},
     "chatiment exaltant": {"type": "Action bonus"},
+    "emissaire de paix": {"type": "Action bonus", "effet": "emissaire_paix"},
+    "athlete d'exception": {"type": "Action bonus", "effet": "athlete_exception"},
+    "volonte du guetteur": {"type": "Action", "effet": "volonte_guetteur", "etat_cible": "aura"},   # vous, et Cha alliés
+    "flamme purificatrice": {"type": "Action bonus", "effet": "flamme_purificatrice_feu", "choix": "forme", "options_effet": [
+        {"nom": "Feu", "effet": "flamme_purificatrice_feu", "description": "Votre arme inflige des dégâts de feu."},
+        {"nom": "Radiants", "effet": "flamme_purificatrice_radiants", "description": "Votre arme inflige des dégâts radiants."}]},
 }
 
 
@@ -73,7 +79,10 @@ class ChannelTilesMixin:
                         "type_degats": row.get("type_degats", ""), "effet": row.get("effet", ""),
                         "conduit": o["nom"], "description": "Conduit divin : " + o["description"],
                         **({"soin": True} if row.get("soin") else {}),
-                        **({"etat_rounds": row["rounds"]} if row.get("rounds") else {})})
+                        **({"etat_rounds": row["rounds"]} if row.get("rounds") else {}),
+                        **({"etat_rounds": 600} if row.get("effet") == "athlete_exception" and self.sheet_edition == 2024 else {}),
+                        **({"etat_cible": row["etat_cible"], "etat_max": 1 + max(1, self.mod("Charisme"))} if row.get("etat_cible") else {}),
+                        **{k: row[k] for k in ("choix", "options_effet") if row.get(k)}})
         return out
 
     def channel_riders(self, slot, acts: dict) -> list[dict]:

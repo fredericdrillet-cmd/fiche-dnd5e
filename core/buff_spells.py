@@ -241,7 +241,7 @@ GROUP = {"aura sacree", "aura de purete", "festin des heros"}   # portée person
 TARGETS = {"forteresse d'intellect": (1, 3, 3), "lueur d'espoir": (12, 0, 0), "aura sacree": (12, 0, 0),
            "aura de purete": (12, 0, 0), "festin des heros": (12, 0, 0), "marche sur le vent": (11, 0, 0),
            "faveur de la fortune": (1, 2, 2)}
-MELEE_ONLY = {"fontaine_lune", "maillet_occulte", "gardien_bete"}         # dés ajoutés au corps à corps seulement
+MELEE_ONLY = {"fontaine_lune", "maillet_occulte", "gardien_bete", "entite_symbiotique"}         # dés ajoutés au corps à corps seulement
 IMMUNITIES = {"heroisme": ("effraye",), "festin_heros": ("effraye", "empoisonne"), "costume_inferieur": ("empoisonne",),
               "costume_superieur": ("charme",),
               "esprit_impenetrable": ("charme",)}

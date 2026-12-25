@@ -1905,10 +1905,9 @@ class ExtrasMixin:
         before = ch.pv_actuels if ch.pv_actuels >= 0 else self.hp_max()
         overflow = (amount - absorbed) - before                    # dégâts au-delà de 0 PV
         ch.pv_actuels = max(0, before - (amount - absorbed))
-        if absorbed and not ch.pv_temporaires and "armure_agathys" in ch.effets_actifs:   # v61
-            self.remove_effect("armure_agathys")
-        if absorbed and not ch.pv_temporaires and "discours_motivant" in ch.effets_actifs:   # v62
-            self.remove_effect("discours_motivant")
+        for key in ("armure_agathys", "discours_motivant", "entite_symbiotique"):   # v61 : finis avec les PV temporaires
+            if absorbed and not ch.pv_temporaires and key in ch.effets_actifs:
+                self.remove_effect(key)
         text = prefix + "{} dégât(s) subi(s)".format(amount) + (
             " dont {} absorbé(s) par les PV temporaires".format(absorbed) if absorbed else "")
         if ch.pv_actuels == 0 and before > 0 and "protection_mort" in ch.effets_actifs:   # v61

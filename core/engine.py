@@ -1785,6 +1785,10 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             notes.append("Arme de pacte : maîtrisée, magique" + (" — dégâts {}".format(pact["type_degats_pacte"])
                                                                 if pact.get("type_degats_pacte") else ""))
             dtype = pact.get("type_degats_pacte") or dtype
+        flame = next((k for k in self.ch.effets_actifs if k.startswith("flamme_purificatrice_")), "")
+        if flame and not unarmed and not offhand:        # v78 : Serment des Cendres — l'arme s'embrase
+            dtype = flame.rsplit("_", 1)[1].rstrip("s")
+            notes.append("Flamme purificatrice : dégâts {}".format("de feu" if dtype == "feu" else "radiants"))
         ma_die = self.martial_arts_die(monk) if monk and monk_weapon and not unarmed else 0
         if ma_die:                                       # v54 : dé d'arts martiaux à la place d'un dé d'arme plus petit
             m_die = re.fullmatch(r"1d(\d+)", str(die).strip())

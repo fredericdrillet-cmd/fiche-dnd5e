@@ -133,6 +133,24 @@ EFFECTS = [
      "+10 aux tests de Dextérité (Discrétion) tant que vous restez immobile contre une surface.", {}),
     ("defense_attaques_multiples", "Défense contre les attaques multiples", "🛡️", "Bonus", "Chasseur",
      "Jusqu'à la fin du tour", "+4 CA contre les attaques suivantes de la créature qui vous a touché.", {"ca": 4}),
+    ("entite_symbiotique", "Entité symbiotique", "🍄", "Aptitude", "Cercle des Spores", "10 minutes",
+     "Dés du Halo de spores doublés et +1d6 dégâts nécrotiques à vos attaques d'arme au corps à corps. Prend fin quand vous n'avez "
+     "plus de PV temporaires, ou en utilisant à nouveau Forme sauvage.", {"degats": "+1d6 nécrotiques"}),
+    ("phenomene_croissant", "Phénomène lunaire", "🌙", "Bonus", "Sorcellerie lunaire", "Jusqu'au début de votre prochain tour",
+     "Résistance à tous les dégâts.", {}),
+    ("ange_vengeur", "Ange vengeur", "😇", "Bonus", "Serment de Vengeance", "1 heure",
+     "Des ailes vous portent : vitesse de vol de 18 m. Aura de menace autour de vous.", {"vol": 18}),
+    ("emissaire_paix", "Émissaire de paix", "🕊️", "Bonus", "Serment de Rédemption", "10 minutes",
+     "+5 aux tests de Charisme (Persuasion).", {}),
+    ("athlete_exception", "Athlète d'exception", "🏋️", "Bonus", "Serment de la Gloire", "10 minutes",
+     "Avantage aux tests de Force (Athlétisme) et de Dextérité (Acrobaties) ; sauts plus longs et plus hauts de 3 m.", {}),
+    ("volonte_guetteur", "Volonté du guetteur", "👁️", "Bonus", "Serment des Guetteurs", "1 minute",
+     "Avantage aux jets de sauvegarde d'Intelligence, de Sagesse et de Charisme.", {}),
+    ("flamme_purificatrice_feu", "Flamme purificatrice (feu)", "🔥", "Bonus", "Serment des Cendres", "1 minute",
+     "Votre arme est magique et inflige des dégâts de feu ; une fois par tour, votre modificateur de Charisme en dégâts de feu en plus.", {}),
+    ("flamme_purificatrice_radiants", "Flamme purificatrice (radiants)", "🔥", "Bonus", "Serment des Cendres", "1 minute",
+     "Votre arme est magique et inflige des dégâts radiants ; une fois par tour, votre modificateur de Charisme en dégâts de feu en plus.",
+     {}),
     ("couronne_lumiere", "Couronne de lumière", "👑", "Aura", "Domaine de la Lumière", "1 minute",
      "Lumière vive sur 18 m (+9 m faible) : vos ennemis dans la lumière vive ont un désavantage aux JS contre les "
      "sorts de feu ou radiants.", {}),
@@ -314,7 +332,9 @@ EFFECT_FORMULES = {
     "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
     "transe_ordre": "cerveau+cycle",
     "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
-    "couronne_lumiere": "couronne+soleil",
+    "couronne_lumiere": "couronne+soleil", "entite_symbiotique": "crane+feuille", "phenomene_croissant": "lune+bouclier",
+    "ange_vengeur": "aile+epee", "emissaire_paix": "coeur+soleil", "athlete_exception": "poing+etoile",
+    "volonte_guetteur": "oeil+bouclier", "flamme_purificatrice_feu": "epee+flamme", "flamme_purificatrice_radiants": "epee+soleil",
 }
 
 FORMULES = {
@@ -488,7 +508,7 @@ def _druide():
            "Symbiote actif : cube de spores de 3 m à 9 m, 1 minute. Une créature qui y entre ou y commence son tour "
            "subit les dégâts du Halo (JS de Constitution, une fois par tour). Pas de réaction du Halo tant que le "
            "cube existe.", degats={10: "1d8", 14: "1d10"}, type_degats="nécrotique", js="SAG",
-           js_carac="Constitution"),
+           js_carac="Constitution", requiert="entite_symbiotique"),
         _T("chair_adaptable", "Chair adaptable", "🧬", D, "mutation", 2, "Action bonus",
            "1 heure, sans vous transformer : vision dans le noir 18 m, ou escalade et nage + respiration aquatique, "
            "ou armes naturelles magiques (1d8 + Sagesse). Adaptation modifiable par une action bonus.",
@@ -640,7 +660,7 @@ def _ensorceleur():
            js="CHA", js_carac="Dextérité", effet="invisible", requiert="phase_nouvelle_lune"),
         _T("phenomene_croissant", "Phénomène lunaire : croissant", "🌙", E, "lunaire", 18, "Action bonus",
            "Téléportation à 18 m avec une créature consentante à 1,50 m ; vous deux avez la résistance à tous les "
-           "dégâts jusqu'au début de votre prochain tour.", capacite="Phénomène lunaire",
+           "dégâts jusqu'au début de votre prochain tour.", capacite="Phénomène lunaire", effet="phenomene_croissant",
            uses=1, ou_cout=SORC(5), requiert="phase_croissant"),
         _T("faveurs_lunaires", "Faveurs lunaires", "🌗", E, "lunaire", 6, "Spécial",
            "Métamagie sur un sort d'une école de votre phase (pleine lune : abjuration, divination ; nouvelle lune : "

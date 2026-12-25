@@ -187,8 +187,9 @@ TILES = [
       degats={2: "1d4", 6: "1d6", 10: "1d8", 14: "1d10"}, type_degats="nécrotique", js="SAG",
       js_carac="Constitution"),
     T("entite_symbiotique", "Entité symbiotique", "🍄", "Druide", "spores", 2, "Action",
-      "Dépensez une Forme sauvage : 4 PV temporaires par niveau de druide ; Halo de spores doublé et +1d6 "
-      "nécrotiques aux attaques au corps à corps pendant 10 minutes.", cout={"ressource": "forme", "n": 1}),
+      "Dépensez une Forme sauvage : 4 PV temporaires par niveau de druide. Tant qu'il en reste (10 minutes au plus) : dés du Halo "
+      "de spores doublés et +1d6 nécrotiques aux attaques d'arme au corps à corps.", cout={"ressource": "forme", "n": 1},
+      effet="entite_symbiotique", bascule=True, pv_temp_des={n: str(4 * n) for n in range(2, 21)}),
     T("esprit_feu", "Convocation de l'esprit du feu sauvage", "🔥", "Druide", "fournaises", 2, "Action",
       "Dépensez une Forme sauvage : l'esprit apparaît ; les créatures à 3 m font un JS de Dextérité ou subissent 2d6 "
       "dégâts de feu.", cout={"ressource": "forme", "n": 1}, degats="2d6", type_degats="feu", js="SAG",

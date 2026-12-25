@@ -89,6 +89,7 @@ _FLESH = [{"nom": "Vol", "effet": "chair_vol", "description": "Vitesse de vol é
           {"nom": "Interstices", "effet": "chair_interstices", "description": "Passage par des espaces de 2,5 cm."}]
 NEEDS_ALL = {"cap:deviation_energie": ("bras_astraux", "visage_astral")}   # v69 : tous ces effets à la fois
 STATE_TILES = {
+    "cap:ange_vengeur": {"effet": "ange_vengeur", "etat_rounds": 600},
     "cap:affinite_elementaire": {"etat_rounds": 600},    # type de l'ascendance (_state_tile)
     "cap:ailes_dragon": {"effet": "ailes_dragon", "bascule": True},
     "psi_bond": {"effet": "bond_psi"},
@@ -353,6 +354,8 @@ class ClassActionsMixin(ChannelTilesMixin):
             spec["etat_cible"] = "soi_allies"            # 2024 : vous ou une créature consentante
         if a["id"] == "psi_rempart":
             spec["etat_max"] = max(1, self.mod("Intelligence"))
+        if a["id"] == "cap:ange_vengeur" and self.sheet_edition == 2024:
+            spec["etat_rounds"] = 100
         if a["id"] == "cap:ame_vent":
             spec["etat_max"] = 3 + self.mod("Charisme")
         if a["id"] == "cap:affinite_elementaire":
@@ -751,7 +754,10 @@ class ClassActionsMixin(ChannelTilesMixin):
             if key.startswith("NIV_"):
                 return str(self.class_level(key[4:]))
             return values.get(key, "0")
-        return clean_formula(re.sub(r"\{([A-Za-zÀ-ÿ_]+)\}", repl, text))
+        out = clean_formula(re.sub(r"\{([A-Za-zÀ-ÿ_]+)\}", repl, text))
+        if a.get("id") in ("cap:halo_spores", "cap:domination_spores") and "entite_symbiotique" in self.ch.effets_actifs:
+            out = re.sub(r"^1d", "2d", out)              # v78 : Entité symbiotique — dés du Halo doublés
+        return out
 
     # ------------------------------------------------------------------ utilisation
     def unarmed_attack_spec(self, title: str) -> "D.RollSpec":
@@ -823,7 +829,7 @@ class ClassActionsMixin(ChannelTilesMixin):
             key = cost["ressource"]
             self.set_resource_used(key, self.resource_used(key) + int(cost.get("n", 1)))
             if key == "forme" and not self.ch.forme_active:   # v69 : Forme étoilée, Entité symbiotique… : pas une bête
-                self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != "forme_sauvage"]
+                self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in ("forme_sauvage", "entite_symbiotique")]
             if key == "ki" and int(cost.get("n", 1)) > 0 and a.get("type") in ("Action", "Spécial"):
                 self.mark_per_turn("ki_action")          # v55 : ki dépensé pendant l'action (Attaque alimentée)
             spent = state["cout_txt"]
