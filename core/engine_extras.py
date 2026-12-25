@@ -409,7 +409,10 @@ class ExtrasMixin:
     def modifier_sources(self, with_equipment: bool = True) -> list[tuple[str, dict]]:
         """[(libellé de la source, modificateur MECH)] : effets actifs puis équipement (armure)."""
         out = []
+        spared = (self.aura_allies or {}).get("immun") or {}
         for k in self.active_effect_keys():
+            if k in spared:                              # v78 : effrayé ou charmé dans l'aura d'un paladin, sans effet
+                continue
             m = self.condition_mech(k)                   # v52 : états selon l'édition
             if k.startswith("epuisement_") and self.sheet_edition == 2024:    # v52 : épuisement 2024
                 m = self.exhaustion_mech_2024(int(k.split("_")[1]))

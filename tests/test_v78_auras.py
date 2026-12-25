@@ -28,6 +28,13 @@ class Auras(unittest.TestCase):
             self.assertEqual(pal(7, sub, ed).ally_auras()[key], want, (sub, ed))
         w = pal(7, "Serment des Guetteurs")
         self.assertEqual((w.ally_auras()["init"], w.initiative_spec().flat - pal(7).initiative_spec().flat), (w.prof, w.prof))
+        self.assertEqual([pal(l, "Serment de la Gloire").ally_auras().get("vitesse") for l in (6, 7, 18)], [None, 1, 2])
+        self.assertEqual(pal(7, "Serment de Gloire", 2024).ally_auras()["vitesse"], 2)
+        self.assertEqual(pal(9, "Serment de Conquête").ally_auras()["conquete"], 4)
+        g = pal(7, "Serment de Rédemption")
+        self.assertIn("garde", g.ally_auras())
+        g.ch.reaction_utilisee = True
+        self.assertNotIn("garde", g.ally_auras())
         self.assertEqual(pal(7, "Serment des Cendres").damage_after_defenses(20, "feu")[0], 10)
 
     def test_a_terre(self):
@@ -47,6 +54,13 @@ class Auras(unittest.TestCase):
         own, base = p.own_save_aura(), p.save_spec("Force").flat
         p.aura_allies = {"js": (own + 2, "Alba")}            # la meilleure des deux, pas la somme
         self.assertEqual(p.save_spec("Force").flat - base, 2)
+
+    def test_effroi_suspendu(self):
+        e = hero("effraye")
+        self.assertTrue(e.ability_check_spec("Force").desavantage)
+        e.aura_allies = {"immun": {"effraye": "Aura de courage"}}
+        self.assertFalse(e.ability_check_spec("Force").desavantage)
+        self.assertIn("effraye", e.ch.effets_actifs)
 
     def test_insaisissable(self):
         r = hero(cls="Roublard", level=18)

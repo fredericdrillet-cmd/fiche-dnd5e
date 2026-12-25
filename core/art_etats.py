@@ -265,7 +265,7 @@ def _special(key: str):
         "huile_etheree": lambda: M["brume"](), "huile_affutage": lambda: over(M["epee"](), M["goutte"](), 7),
         "potion_puissance_max": lambda: over(M["eclair"](), M["fiole"](), 7),
         "fragments_possibilite": lambda: M["eclat"](),
-        "adaptation_aquatique": lambda: over(M["goutte"](), M["vague"](), 7), "clignotement_ether": lambda: M["brume"](),   # v78
+        "adaptation_aquatique": lambda: over(M["goutte"](), M["vague"](), 7), "clignotement_ether": lambda: M["brume"](), "celerite_alliee": lambda: over(M["botte"](), M["eclat"](), 7),   # v78
         "potion_majeste_dragons": lambda: over(M["aile"](), M["souffle"](), 7),
     }
     fn = table.get(key)

@@ -473,7 +473,8 @@ class ClassAutoMixin:
         return dict(out, feu="Aura du Phénix") if self._has("aura du phenix") else out
 
     def ally_auras(self) -> dict:
-        """Ce que les auras de ce paladin donnent autour de lui (lui compris) : {cases, js, init, immun, resist}, {} sinon.
+        """Ce que les auras de ce paladin donnent autour de lui (lui compris) : {cases, js, init, immun, resist}, {} sinon ;
+        selon le serment : vitesse (cases où l'allié gagne 3 m), conquete (dégâts), transfusion (PV), garde (réaction prête).
         `resist` : voir aura_resists."""
         lvl = self.class_level("Paladin")
         if lvl < 6 or not self.aura_awake():
@@ -484,6 +485,14 @@ class ClassAutoMixin:
                 out["immun"][state] = name
         if self._has("aura de la sentinelle"):
             out["init"] = self.prof
+        if self._has("aura de celerite", "aura d'alacrite") and not self.incapacitated():
+            out["vitesse"] = out["cases"] if self._ed24 else 2 if lvl >= 18 else 1
+        if self._has("aura de conquete"):
+            out["conquete"] = lvl // 2
+        if self._has("aura de transfusion") and self.in_combat() and not self.per_turn_used("transfusion"):
+            out["transfusion"] = max(1, self.mod("Charisme"))
+        if self._has("aura du gardien") and not self.ch.reaction_utilisee and not self.incapacitated():
+            out["garde"] = 1
         return out
 
     def aura_term(self, spec, kind: str = "js"):

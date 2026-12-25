@@ -260,8 +260,11 @@ for _key, _nom, _icone, _spell, _niv, _duree, _conc, _text, _mods, _m in BS.SPEL
 _register("clignotement_ether", "Plan Éthéré (Clignotement)", "👻", "Bonus", "Clignotement", "Jusqu'au début de votre prochain tour",
           "Vous êtes dans le plan Éthéré : rien ne vous y atteint, et vous ne pouvez agir que sur ce qui s'y trouve.",
           notes=["Hors d'atteinte jusqu'à votre prochain tour"])
+_register("celerite_alliee", "Aura de célérité d'un allié", "🏃", "Bonus", "Paladin allié (Serment de Gloire)", "Jusqu'à la fin du tour",
+          "Vous avez commencé votre tour près du paladin : +3 m de vitesse jusqu'à la fin du tour.")
 _register("zephyr_elan", "Frappe du zéphyr (élan)", "🌪️", "Bonus", "Frappe du zéphyr", "Jusqu'à la fin du tour",
           "Votre vitesse au sol augmente de 9 m jusqu'à la fin de ce tour.", vitesse=9)
+MECH["celerite_alliee"] = {"vitesse_bonus": 3.0}
 MECH["zephyr_elan"] = {"vitesse_bonus": 9.0}
 for _key in FX.EFFECTS:                                  # v62 : sur l'arme (weapon_stats), pas sur les attaques de sort
     if BS.is_weapon_buff(_key):
