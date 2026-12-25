@@ -97,11 +97,12 @@ CORRECTIONS = {
     "Châtiment tonitruant (2024)": ALWAYS, "Châtiment aveuglant (2024)": ALWAYS, "Châtiment de stupeur": ALWAYS,
     "Métal brûlant (2024)": ALWAYS, "Voracité de Hadar (2024)": ALWAYS,
     "Vague tonnante (2024)": HALF, "Grêle d'épines (2024)": HALF, "Glyphe de protection (2024)": HALF,
-    "Assassin imaginaire (2024)": HALF, "Sphère de vitriol (2024)": HALF, "Rayons prismatiques (2024)": HALF,
+    "Assassin imaginaire (2024)": HALF, "Sphère de vitriol (2024)": HALF,
     "Symbole (2024)": HALF, "Mur prismatique (2024)": {"test": "Dex", "js_succes": "moitie"},
     "Flèche de foudre (2024)": {"test": "Arme", "js_succes": "aucun"},   # l'attaque d'arme ; l'éclaboussure a son JS
     "Tempête vengeresse": {"js_succes": "aucun"}, "Tempête vengeresse (2024)": {"js_succes": "aucun"},
     "Rupture de la réalité": {"js_succes": "aucun"},
+    "Ossements de la Terre": {"js_succes": "aucun"},            # soulevée ; 6d6 seulement contre un plafond
     "Tremblement de terre": {"test": "Dex"},                    # Con : seulement ceux qui se concentrent
     "Châtiment courroucé": {"sup": None, "sup_pas": None},      # 2014 : rien aux niveaux supérieurs
     "Onde pulsée": {"sup": "1d6", "sup_pas": 1},
@@ -123,7 +124,7 @@ CORRECTIONS = {
     "Tempête radieuse de Jallarzi": {"type_degats": "radiant (+2d10 tonnerre)", "sup2": "1d10"},
     "Épée de Mordenkainen (2024)": {"degats": "4d12", "mod": True},
     # type au choix ou tiré au sort, comme en 2014 (un seul type était gardé)
-    "Rayons prismatiques (2024)": {"type_degats": "selon la couleur"},
+    "Rayons prismatiques (2024)": {"type_degats": "selon la couleur", "js_succes": "moitie"},
     "Esprits gardiens (2024)": {"type_degats": "radiant ou nécrotique"},
     "Bouclier de feu (2024)": {"type_degats": "feu ou froid"},
 }
