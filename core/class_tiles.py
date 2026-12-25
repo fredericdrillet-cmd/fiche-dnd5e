@@ -229,8 +229,8 @@ TILES = [
       "Une créature à 1,50 m est attaquée : +1d8 à sa CA contre l'attaque (et résistance si elle touche).",
       uses="MOD:Constitution", degats="1d8"),
     T("esprit_combatif", "Esprit combatif", "🏯", "Guerrier", "samourai", 3, "Action bonus",
-      "Avantage à vos jets d'attaque d'arme jusqu'à la fin du tour et PV temporaires.", uses=3,
-      degats={3: "5", 10: "10", 15: "15"}),
+      "Avantage à vos jets d'attaque d'arme jusqu'à la fin du tour et 5 PV temporaires (10 au niveau 10, 15 au niveau 15).",
+      uses=3, effet="esprit_combatif", pv_temp_des={3: "5", 10: "10", 15: "15"}),
     T("lien_arme", "Lien avec l'arme : rappel", "🗡", "Guerrier", "chevalier occulte", 3, "Action bonus",
       "Rappelez instantanément une arme liée (même plan), qui apparaît dans votre main."),
     T("magie_guerre", "Magie de guerre", "✨", "Guerrier", "chevalier occulte", 7, "Action bonus",
@@ -483,7 +483,7 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "vise à la place.", uses=1, recover=SHORT, requiert="echo_actif"),
     T("recuperation_potentiel", "Récupération du potentiel", "💠", "Guerrier", "echo", 15, "Spécial",
       "Votre écho est détruit après avoir subi des dégâts : 2d6 + mod. de Constitution PV temporaires (sans PV "
-      "temporaires déjà).", uses="MOD:Constitution"),
+      "temporaires déjà).", uses="MOD:Constitution", pv_temp_des="2d6+{MOD_CON}"),
 ]
 TILES += tiles_2024()                            # v52 : sous-classes 2024 sans équivalent 2014
 

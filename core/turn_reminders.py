@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from . import mechanics as M
 from .rules import norm
 
 TRIGGERS = {
@@ -113,6 +114,9 @@ class TurnRemindersMixin:
             out.append("Action bonus non utilisée — disponible : {}.".format(", ".join(dict.fromkeys(bonus))[:220]))
         if ch.concentration:
             out.append("Concentration en cours : {}.".format(ch.concentration))
+        for k in M.TURN_ONLY:                            # v78 : Esprit combatif, élan du zéphyr, Aura de célérité
+            if k in ch.effets_actifs:
+                self.remove_effect(k)
         out += self.blink_end()                          # v78 : Clignotement
         out += self.suffocation_end_turn()               # v52 : suffocation 2024
         out += self.trigger_reminders("fin")

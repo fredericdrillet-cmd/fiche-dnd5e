@@ -264,7 +264,11 @@ _register("celerite_alliee", "Aura de célérité d'un allié", "🏃", "Bonus",
           "Vous avez commencé votre tour près du paladin : +3 m de vitesse jusqu'à la fin du tour.")
 _register("zephyr_elan", "Frappe du zéphyr (élan)", "🌪️", "Bonus", "Frappe du zéphyr", "Jusqu'à la fin du tour",
           "Votre vitesse au sol augmente de 9 m jusqu'à la fin de ce tour.", vitesse=9)
+_register("esprit_combatif", "Esprit combatif", "🏯", "Bonus", "Guerrier (Samouraï) niv. 3", "Jusqu'à la fin du tour",
+          "Avantage à vos jets d'attaque avec une arme jusqu'à la fin du tour.", notes=["Avantage aux attaques d'arme ce tour-ci"])
 MECH["celerite_alliee"] = {"vitesse_bonus": 3.0}
+MECH["esprit_combatif"] = {"attaque": [ADV]}
+TURN_ONLY = ("esprit_combatif", "celerite_alliee", "zephyr_elan")   # finis avec le tour (end_turn)
 MECH["zephyr_elan"] = {"vitesse_bonus": 9.0}
 for _key in FX.EFFECTS:                                  # v62 : sur l'arme (weapon_stats), pas sur les attaques de sort
     if BS.is_weapon_buff(_key):
