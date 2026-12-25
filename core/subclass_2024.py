@@ -299,6 +299,10 @@ class Subclass2024Mixin:
         s'il n'en reste aucune) et Carapace nécrotique (1d4 repos longs)."""
         self.etat.pop("rage_implacable", None)           # v72 : le DD revient à 10
         self.etat.pop("chute", None)
+        if long:
+            self.etat.pop("pouvoir_divin", None)
+        elif self.exhaustion_level() and any(a["id"] in ("cap:infatigable", "cap:infatigable_2024") for a in self.class_actions()):
+            self.set_exhaustion(self.exhaustion_level() - 1)   # Infatigable (rôdeur 10) : un niveau par repos court
         tr = next((t for t in self.class_tile_trackers() if t["key"] == "cap:surtension"), None)
         if tr and (long or self.resource_used(tr["key"]) >= tr["total"]):
             self.set_resource_used(tr["key"], tr["total"] - 1)

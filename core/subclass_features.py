@@ -318,12 +318,13 @@ class SubclassFeaturesMixin:
             sides = psi_die(pw)
             out.append(self._sub_tracker("psi_guerrier", "Dés d'énergie psionique", 2 * self.prof, "psionique",
                                          "repos long", "{} dés (d{}) = 2 × bonus de maîtrise — tous récupérés au repos "
-                                         "long ; 1 dé regagné par une action bonus une fois par repos court".format(
-                                             2 * self.prof, sides), de="d{}".format(sides)))
+                                         "long ; 1 dé regagné {}".format(
+                                             2 * self.prof, sides, "à chaque repos court" if self.sheet_edition == 2024
+                                             else "par une action bonus une fois par repos court"), de="d{}".format(sides)))
             for key, lvl, rec in (("tk_gratuit", 3, "repos court"), ("bond_gratuit", 7, "repos court"),
                                   ("rempart_gratuit", 15, "repos long"), ("tkm_gratuit", 18, "repos long"),
                                   ("psi_g_recup", 3, "repos court")):
-                if pw >= lvl:
+                if pw >= lvl and not (key == "psi_g_recup" and self.sheet_edition == 2024):
                     out.append(self._sub_tracker(key, key, 1, "ki", rec, "Utilisation gratuite", where="interne"))
         aa = self._fighter_sub("Archer arcanique")
         if aa:
@@ -436,9 +437,10 @@ class SubclassFeaturesMixin:
                                  dict(psi, gratuit="tk_gratuit"),
                                  "Déplacez de 9 m un objet ou une créature consentante de taille Grande ou moins à "
                                  "9 m (gratuit une fois par repos court ou long, sinon 1 dé).", sous_classe=sc))
-            out.append(self._act("psi_recup_g", "Récupération psionique", "🔋", "Action bonus",
-                                 {"ressource": "psi_g_recup", "n": 1}, "Regagnez 1 dé d'énergie psionique (une fois "
-                                 "par repos court ou long).", sous_classe=sc, rend="psi_guerrier"))
+            if self.sheet_edition != 2024:               # 2024 : le dé revient tout seul au repos court
+                out.append(self._act("psi_recup_g", "Récupération psionique", "🔋", "Action bonus",
+                                     {"ressource": "psi_g_recup", "n": 1}, "Regagnez 1 dé d'énergie psionique (une fois "
+                                     "par repos court ou long).", sous_classe=sc, rend="psi_guerrier"))
             if pw >= 7:
                 out.append(self._act("psi_bond", "Bond psi", "🪽", "Action bonus", dict(psi, gratuit="bond_gratuit"),
                                      "Vitesse de vol égale à deux fois votre vitesse au sol jusqu'à la fin du tour "

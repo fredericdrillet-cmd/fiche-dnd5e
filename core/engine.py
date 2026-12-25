@@ -2742,6 +2742,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         """
         before = self.resource_used(key)
         self.ch.ressources_utilisees[key] = max(0, int(used))
+        if key == "superiorite" and used > before:       # Implacable (Maître de guerre 2024)
+            self.mark_per_turn("sup_depense")
         effect = {"rage": "rage", "forme": "forme_sauvage"}.get(key)
         if effect and used > before:
             self.add_effect(effect)

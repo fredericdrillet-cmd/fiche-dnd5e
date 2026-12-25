@@ -279,18 +279,27 @@ class ClassAutoMixin:
             refill_to("ki", 4, "Concentration parfaite : 4 points de concentration")
         elif not self._ed24 and monk >= 20:
             refill_to("ki", 4, "Yo perfectionné : 4 points de ki")
-        if self._ed24 and monk >= 2 and used.get("ki") and not used.get("metabolisme"):   # Métabolisme surnaturel
+        if self._ed24 and monk >= 2 and not used.get("metabolisme") and \
+                2 * used.get("ki", 0) >= monk:           # Métabolisme surnaturel : gardé tant que la moitié des points reste
             import random as _random
             die = self.martial_arts_die(monk)
             gained = self.heal(_random.randint(1, die) + monk)
             used["ki"] = 0
             used["metabolisme"] = 1
             msgs.append("Métabolisme surnaturel : concentration récupérée, +{} PV".format(gained))
-        if self.class_level("Barbare") >= 15 and self._ed24 and used.get("rage") and \
-                not used.get("rage_persistante"):
+        if self.class_level("Barbare") >= 15 and self._ed24 and not used.get("rage_persistante") and \
+                2 * used.get("rage", 0) >= ((tr.get("rage") or {}).get("total") or 99):   # même règle
             used["rage"] = 0
             used["rage_persistante"] = 1
             msgs.append("Rage persistante : rages récupérées")
+        if not self._ed24 and self._fighter_sub("Maître de guerre") >= 15:
+            refill_to("superiorite", 1, "Implacable : 1 dé de supériorité")
+        if self._fighter_sub("Archer arcanique") >= 15:
+            refill_to("tir_arcanique", 1, "Tir infaillible : 1 utilisation de Tir arcanique")
+        if self._fighter_sub("Samouraï") >= 10:
+            refill_to("cap:esprit_combatif", 1, "Esprit infatigable : 1 utilisation d'Esprit combatif")
+        if self._ed24 and self.class_level("Druide") >= 20:
+            refill_to("forme", 1, "Archidruide : 1 Forme sauvage")
         if hasattr(self, "echo_level") and self.echo_level() >= 18:   # v53 : Légion à soi seul
             refill_to("cap:liberation_incarnation", 1, "Légion à soi seul : 1 utilisation de Libération de l'incarnation")
         return msgs
@@ -304,7 +313,23 @@ class ClassAutoMixin:
             used["sorcellerie"] -= back
             used["restauration_ensorceleur"] = 1
             msgs.append("Restauration d'ensorceleur : {} point(s) de sorcellerie".format(back))
+        if self._ed24:                                   # Pouvoir psionique 2024 (Soldat psi, Âme acérée) : 1 dé
+            for key in ("psi_guerrier", "psionique"):
+                if used.get(key):
+                    used[key] -= 1
+                    msgs.append("Pouvoir psionique : 1 dé d'énergie psionique")
         return msgs
+
+    def celestial_vigor(self) -> str:
+        """Persévérance / Résilience céleste (Occultiste Céleste 10) : PV temporaires à la fin d'un repos, et à la
+        Ruse magique en 2024 ; '' sinon. Les cinq alliés les notent sur leur fiche."""
+        if not self._has("perseverance celeste", "resilience celeste"):
+            return ""
+        lvl, cha = self.class_level("Occultiste"), self.mod("Charisme")
+        self.apply_temp_hp(max(1, lvl + cha))
+        return ("{} céleste : vous gagnez {} PV temporaires ; choisissez jusqu'à cinq créatures visibles, chacune gagne "
+                "{} PV temporaires (à noter sur leur fiche).").format("Résilience" if self._ed24 else "Persévérance",
+                                                                     max(1, lvl + cha), max(1, lvl // 2 + cha))
 
     def class_flag_trackers(self) -> list[dict]:
         """Indicateurs « déjà utilisé » (internes) des récupérations limitées à une fois par repos long."""
@@ -529,15 +554,32 @@ class ClassAutoMixin:
         return gone
 
     # ================================================================== v52 : options de Tasha (ajouts)
-    def harness_divine_power(self) -> str:
+    HARNESS = {"cap:canalisation_divine": ("Clerc", 6, 18), "cap:exploitation_divine": ("Paladin", 7, 15)}
+
+    def harness_kind(self, action_id: str) -> str:
+        """Tuile « pouvoir divin » (Canalisation du clerc, Exploitation du paladin), ou ''."""
+        if action_id.startswith("conduit:canalisation-de-puissance"):
+            return "cap:canalisation_divine"
+        return action_id if action_id in self.HARNESS else ""
+
+    def harness_left(self, kind: str) -> int:
+        """Utilisations restantes avant un repos long : 1, puis 2 et 3 (clerc 6 / 18, paladin 7 / 15)."""
+        cls, two, three = self.HARNESS[kind]
+        lvl = self.class_level(cls)
+        used = int((self.etat.get("pouvoir_divin") or {}).get(kind, 0) or 0)
+        return max(0, 1 + (lvl >= two) + (lvl >= three) - used)
+
+    def harness_slot(self) -> int:
+        """Niveau de l'emplacement que le pouvoir divin rendrait (le plus haut autorisé), 0 sinon."""
+        return next((lvl for lvl in range(-(-self.prof // 2), 0, -1) if self.ch.emplacements_utilises[lvl - 1] > 0), 0)
+
+    def harness_divine_power(self, kind: str) -> str:
         """Canalisation / Exploitation du pouvoir divin : rend le plus haut emplacement dépensé autorisé."""
-        import math
-        limit = math.ceil(self.prof / 2)
-        for lvl in range(min(limit, 9), 0, -1):
-            if self.ch.emplacements_utilises[lvl - 1] > 0:
-                self.ch.emplacements_utilises[lvl - 1] -= 1
-                return "emplacement de niveau {} récupéré".format(lvl)
-        return "aucun emplacement dépensé de niveau {} ou moins à récupérer".format(limit)
+        lvl = self.harness_slot()
+        self.ch.emplacements_utilises[lvl - 1] -= 1
+        used = dict(self.etat.get("pouvoir_divin") or {})
+        self.etat["pouvoir_divin"] = dict(used, **{kind: int(used.get(kind, 0)) + 1})
+        return "emplacement de niveau {} récupéré".format(lvl)
 
     # ------------------------------------------------------------------ v52 : remplacements de Tasha choisis
     PRIMAL_AWARENESS = [(3, "Communication avec les animaux"), (5, "Sens animal"), (9, "Communication avec les plantes"),

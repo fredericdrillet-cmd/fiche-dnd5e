@@ -1401,6 +1401,8 @@ class ExtrasMixin:
         self.purge_after_rest(long_rest=False)
         self.ch.reaction_utilisee = ""
         self.advance_time(SHORT_REST_MIN)
+        vigor = self.celestial_vigor()
+        self.last_rest_notes = [vigor] if vigor else []
         self.log("Repos court")
 
     def do_long_rest(self, eat_ration: bool = False, recharge_rolls: Optional[dict] = None,
@@ -1441,6 +1443,9 @@ class ExtrasMixin:
             self.consume_ration()
         self.advance_time(self.long_rest_minutes())        # Transe elfique : 4 heures au lieu de 8
         self.ch.dernier_repos_long = self.ch.temps_minutes
+        vigor = self.celestial_vigor()
+        if vigor:
+            self.last_rest_notes.append(vigor)
         self.log("Repos long")
         if self.resourceful():                             # v52 : Ingénieux (Humain 2024)
             self.ch.inspiration = True

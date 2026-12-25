@@ -219,8 +219,9 @@ class ClassActionsMixin(ChannelTilesMixin):
                 if rogue["niveau"] >= lvl and not (key == "rupture_gratuit" and self.sheet_edition == 2024):
                     out.append(dict(self._tracker(key, 1, "Première utilisation gratuite par repos long"),
                                     where="interne"))
-            out.append(dict(self._tracker("psi_recup", 1, "Action bonus : récupérer 1 dé (1 / repos court)"),
-                            where="interne"))
+            if self.sheet_edition != 2024:               # 2024 : le dé revient tout seul au repos court
+                out.append(dict(self._tracker("psi_recup", 1, "Action bonus : récupérer 1 dé (1 / repos court)"),
+                                where="interne"))
         wiz = self.ch.find_class("Magicien")
         if wiz and wiz["niveau"] >= 2 and "chantelame" in sub_norm_of(wiz):
             out.append(self._tracker("chant_lame", self.prof, "Activations : bonus de maîtrise ({}) — CA + mod. d'INT, "
@@ -300,6 +301,8 @@ class ClassActionsMixin(ChannelTilesMixin):
                 if own:
                     out += [dict(x, **self.class_action_state(x)) for x in own]
                     continue
+            if a["id"] == "recup_psi" and self.sheet_edition == 2024:   # 2024 : le dé revient tout seul au repos court
+                continue
             if a["id"] == "ruse":                         # Action astucieuse : Foncer / Se désengager / Se cacher
                 for r in self.cunning_actions_tiles(a):
                     out.append(dict(r, **self.class_action_state(r)))
@@ -592,6 +595,13 @@ class ClassActionsMixin(ChannelTilesMixin):
             cost_txt = "1 emplacement de Pacte (niveau {})".format(plvl) if count else "emplacement de Pacte"
             if not count or self.ch.pacte_utilises >= count:
                 ok, why = False, "Plus d'emplacement de Pacte — récupération au repos court."
+        if ok and self.harness_kind(a["id"]):            # pouvoir divin (Tasha) : limité par repos long, en plus du Conduit
+            left = self.harness_left(a["id"])
+            cost_txt = "1 Conduit divin ({} fois encore avant un repos long)".format(left)
+            if not left:
+                ok, why = False, "Déjà utilisé autant que possible — récupération au repos long."
+            elif not self.harness_slot():
+                ok, why = False, "Aucun emplacement dépensé de niveau {} ou moins à récupérer.".format(-(-self.prof // 2))
         backup = False
         if not ok and a.get("ou_cout") and cost.get("ressource") == a["id"]:   # v53 : « ou en dépensant X »
             alt = self.class_action_state(dict(a, cout=a["ou_cout"], ou_cout=None, requiert_effet="",
@@ -607,6 +617,11 @@ class ClassActionsMixin(ChannelTilesMixin):
         need = NEEDS_ALL.get(a["id"], ())
         if ok and not set(need) <= set(self.ch.effets_actifs):   # v69 : Corps de l'astre intérieur
             ok, why = False, "Il faut les bras et le visage astraux."
+        if ok and a["id"] == "cap:implacable":           # Maître de guerre 2024 : le dé d'une manœuvre de ce tour revient
+            sup = self._tracker_by_key().get("superiorite")
+            if "sup_depense" not in (self.ch.tour_utilises or []) and not (
+                    sup and self.resource_used("superiorite") >= sup["total"]):
+                ok, why = False, "Après une manœuvre de ce tour, ou s'il ne vous reste aucun dé de supériorité."
         if ok and a["id"] == "cap:calice_soin" and not self.etat.get("calice"):
             ok, why = False, "Après un sort de soins lancé avec un emplacement."
         if ok and a.get("par_tour") and self.per_turn_used(a.get("tour_cle") or a["id"]):
@@ -884,8 +899,7 @@ class ClassActionsMixin(ChannelTilesMixin):
             if self.ch.concentration:                    # v53 : la rage met fin à la concentration
                 old = self.break_concentration()
                 spent = (spent + " — " if spent else "") + "concentration sur {} rompue (rage)".format(old)
-        harness = a["id"] in ("cap:exploitation_divine", "cap:canalisation_divine") or (
-            a["id"].startswith("conduit:canalisation-de-puissance"))
+        harness = self.harness_kind(a["id"])
         if a["id"] == "cap:ennemi_jure":                 # v52 : Ennemi favori (Tasha) — concentration
             old = self.break_concentration() if self.ch.concentration not in ("", "Ennemi favori") else ""
             self.ch.concentration = "Ennemi favori"
@@ -904,8 +918,10 @@ class ClassActionsMixin(ChannelTilesMixin):
             self.ch.pacte_utilises -= back
             spent = "{} — {} emplacement(s) de pacte récupéré(s)".format(spent, back) if spent else \
                 "{} emplacement(s) de pacte récupéré(s)".format(back)
+            vigor = self.celestial_vigor()               # Céleste 2024 : la Ruse magique compte comme un repos
+            spent = spent + " — " + vigor if vigor else spent
         if harness:                                      # v52 : pouvoir divin (Tasha) — un emplacement revient
-            extra = self.harness_divine_power()
+            extra = self.harness_divine_power(harness)
             spent = "{} — {}".format(spent, extra) if spent else extra
         if a["id"] == "cap:marees_chaos" and hasattr(self, "on_tides_used"):   # v53 : excès au sort suivant
             self.on_tides_used()
@@ -1008,6 +1024,8 @@ class ClassActionsMixin(ChannelTilesMixin):
             self.mark_per_turn(a.get("tour_cle") or a["id"])
         if a["id"] == "cap:calice_soin":
             self.etat.pop("calice", None)
+        if a["id"] == "cap:implacable":
+            self.ch.tour_utilises = [k for k in self.ch.tour_utilises if k != "sup_depense"]
         if a.get("attaque_arme"):                        # v39 : attaque avec l'arme équipée + dé de la capacité
             with self.batch():                           # v55 : lectures seules, après la dépense
                 attack, dmg = self.weapon_action_specs(a, state["formule"])

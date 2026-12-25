@@ -764,8 +764,8 @@ def _guerrier():
            "Une créature visible à 9 m : vous apprenez ses immunités, résistances et vulnérabilités. (Utilisation "
            "rechargeable avec un dé de supériorité.)", ed=2024, uses=1, ou_cout={"ressource": "superiorite", "n": 1}),
         _T("implacable", "Implacable", "♾️", G, "maitre de guerre", 15, "Spécial",
-           "Une fois par tour, en utilisant une manœuvre : lancez 1d8 et utilisez-le au lieu de dépenser un dé de "
-           "supériorité.", ed=2024, degats="1d8", par_tour=True),
+           "Une fois par tour, une manœuvre ne dépense pas de dé de supériorité (le dé vaut alors 1d8) : cliquez juste après la "
+           "manœuvre, ou avant s'il ne vous reste aucun dé — un dé revient.", ed=2024, par_tour=True, rend="superiorite", rend_n=1),
     ]
 
 
@@ -1356,7 +1356,7 @@ def _rodeur():
            "Action Se cacher par une action bonus. (Vous ne pouvez plus être pisté par des moyens non magiques.)",
            effet="cache", ed=2014),
         _T("infatigable_2024", "Infatigable", "💪", R, "", 10, "Action",
-           "Gagnez 1d8 + Sag PV temporaires. (Repos court : épuisement −1.)", ed=2024, uses="MOD:Sagesse",
+           "Gagnez 1d8 + Sag PV temporaires. (Repos court : épuisement −1, retiré automatiquement.)", ed=2024, uses="MOD:Sagesse",
            pv_temp_des="1d8+{MOD_SAG_MIN}"),
         _T("voile_nature_2024", "Voile de la nature", "🍃", R, "", 14, "Action bonus",
            "Vous êtes invisible jusqu'à la fin de votre prochain tour.", ed=2024, uses="MOD:Sagesse",

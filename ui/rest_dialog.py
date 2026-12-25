@@ -414,10 +414,10 @@ def run_rest(win, kind: str) -> bool:
             win.statusBar().showMessage(" ".join(msgs), 10000)
         if kind == "long" and getattr(dialog, "portent_message", ""):   # v53 : Présage
             win.statusBar().showMessage(dialog.portent_message, 10000)
-        notes = getattr(win.engine, "last_rest_notes", None) if kind == "long" else None
+        notes = getattr(win.engine, "last_rest_notes", None)
         if isinstance(notes, list) and notes:             # v54 : réveil à 0 PV, épuisement sans nourriture
             from .dialogs import ask_yes_no
-            ask_yes_no(win, "Repos long", "\n\n".join(notes), yes="OK", no="Fermer", default_no=False)
+            ask_yes_no(win, "Repos long" if kind == "long" else "Repos court", "\n\n".join(notes), yes="OK", no="Fermer", default_no=False)
         elix = getattr(win.engine, "last_elixirs", None)  # v53 : élixirs apparus / disparus
         if kind == "long" and isinstance(elix, dict) and (elix.get("crees") or elix.get("disparus")):
             from .dialogs import ask_yes_no
