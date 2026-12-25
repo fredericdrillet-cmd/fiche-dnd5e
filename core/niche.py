@@ -549,6 +549,15 @@ class NicheMixin:
                 out.append(("Nouvelle lune", {"competences": {"Discrétion": ["avantage"]}}))
             if "phase_croissant" in active:
                 out.append(("Croissant de lune", {"resistances": ["nécrotique", "radiant"]}))
+        if self._sub_level("Rôdeur", "vagabond") >= 3:   # Charme de l'autre monde
+            out.append(("Charme de l'autre monde", {"tests": {"Charisme": ["mod:Sagesse"]}}))
+        if getattr(self, "sheet_edition", 2014) == 2024 and self._sub_level("Guerrier", "champion") >= 3:
+            out.append(("Athlète accompli", {"competences": {"Athlétisme": ["avantage"]}}))
+        if "incarnation_element" in active:              # Liaison élémentaire 14 : l'élément choisi
+            own = [norm(x) for x in (self.ch.options_classe or {}).get("element_liaison", [])[:1]]
+            out.append(("Incarnation de l'élément", {
+                "immunites": [t for t in ("acide", "feu", "foudre", "froid", "tonnerre") if any(t in x for x in own)],
+                "resistances": ["contondant (non magique)", "perforant (non magique)", "tranchant (non magique)"]}))
         if "astre_accompli" in active:
             out.append(("Armure de l'esprit (Astre intérieur)", {"ca": 2}))
         return out

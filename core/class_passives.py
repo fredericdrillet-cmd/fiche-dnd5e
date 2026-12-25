@@ -16,6 +16,10 @@ PASSIVES = [
     ("Barbare", "tempetes - mer", 2014, 6, "Âme des tempêtes (Mer)", {"nage": 9}),
     ("Barbare", "colosse des glaces", 2014, 6, "Sourdine glaciale", {"resistances": ["froid"]}),
     ("Clerc", "forge", 2014, 17, "Saint de la forge et du feu", {"immunites": ["feu"], "lourde": NM}),
+    ("Clerc", "tempete", 2014, 17, "Né de la tempête (à l'extérieur)", {"vol": "marche"}),
+    ("Moine", "ombre", 2024, 3, "Arts des ombres", {"vision_plus": 18}),
+    ("Roublard", "lame d'ombre", 2014, 3, "Enfant des ténèbres", {"vision_plus": 9}),
+    ("Clerc", "arcane", 2014, 1, "Initié aux arcanes", {"competences": ["Arcanes"]}),
     ("Clerc", "crepuscule", 2014, 1, "Yeux de la nuit", {"vision": 90}),
     ("Druide", "spores", 2014, 14, "Corps fongique", {"etats": ["aveugle", "assourdi", "effraye", "empoisonne"]}),
     ("Ensorceleur", "magie des ombres", 2014, 1, "Yeux de ténèbres", {"vision": 36}),
@@ -37,6 +41,7 @@ PASSIVES = [
     ("Moine", "dragon ascendant", 2014, 17, "Aspect ascendant", {"sens": {"vision aveugle": 3}}),
     ("Rôdeur", "", 2024, 18, "Sens bestiaux", {"sens": {"vision aveugle": 9}}),
 ]
+COEUR = {"Panthère": {"escalade": "marche"}, "Saumon": {"nage": "marche"}}   # Aspect de faune (Cœur sauvage 2024)
 BESTIAL = {"Nage": {"nage": "marche"}, "Escalade": {"escalade": "marche"}}
 
 
@@ -58,7 +63,19 @@ class ClassPassivesMixin:
         for pick in ((self.ch.options_classe or {}).get("ame_bestiale", [])[:1] if beast else []):
             if pick in BESTIAL:                          # Âme bestiale (Voie de la Bête) — choix lu directement
                 out.append(("Âme bestiale : " + pick, BESTIAL[pick]))
+        if ed == 2024 and barb and barb["niveau"] >= 6 and "coeur sauvage" in norm(self.active_subclass(barb)):
+            for pick in (self.ch.options_classe or {}).get("coeur_sauvage_aspect", [])[:1]:
+                if pick in COEUR:
+                    out.append(("Aspect de faune : " + pick, COEUR[pick]))
+        pal = self.ch.find_class("Paladin")
+        if ed != 2024 and pal and pal["niveau"] >= 20 and "redemption" in norm(self.active_subclass(pal)) and \
+                "paix_rompue" not in self.ch.effets_actifs:
+            out.append(("Émissaire de la rédemption (sauf créature que vous avez attaquée)", {"resistances": ["tous les dégâts"]}))
         return out
+
+    def reflects_harm(self) -> bool:
+        """Émissaire de la rédemption (Paladin 20) en vigueur : la moitié des dégâts subis revient à leur auteur."""
+        return any(label.startswith("Émissaire de la rédemption") for label, _fx in self.class_passive_entries())
 
     def class_passive_modifiers(self) -> list[tuple[str, dict]]:
         out = []

@@ -142,6 +142,8 @@ EFFECTS = [
      "Des ailes vous portent : vitesse de vol de 18 m. Aura de menace autour de vous.", {"vol": 18}),
     ("emissaire_paix", "Émissaire de paix", "🕊️", "Bonus", "Serment de Rédemption", "10 minutes",
      "+5 aux tests de Charisme (Persuasion).", {}),
+    ("paix_rompue", "Paix rompue", "🕊️", "Malus", "Serment de Rédemption", "Jusqu'au prochain repos long",
+     "Émissaire de la rédemption est suspendu : plus de résistance ni de dégâts renvoyés.", {}),
     ("athlete_exception", "Athlète d'exception", "🏋️", "Bonus", "Serment de la Gloire", "10 minutes",
      "Avantage aux tests de Force (Athlétisme) et de Dextérité (Acrobaties) ; sauts plus longs et plus hauts de 3 m.", {}),
     ("volonte_guetteur", "Volonté du guetteur", "👁️", "Bonus", "Serment des Guetteurs", "1 minute",
@@ -343,7 +345,7 @@ EFFECT_FORMULES = {
     "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
     "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
     "transe_ordre": "cerveau+cycle",
-    "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
+    "paix_rompue": "bouclier+epee", "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
     "chair_adaptable_vision": "silhouette+oeil", "chair_adaptable_nage": "silhouette+goutte", "oeil_noir": "oeil+lune",
     "oeil_invisible": "oeil+fantome", "oeil_ethere": "oeil+portail", "lumiere_pleine_lune": "lune+soleil",
     "couronne_lumiere": "couronne+soleil", "entite_symbiotique": "crane+feuille", "phenomene_croissant": "lune+bouclier",
@@ -869,7 +871,7 @@ FORMULES.update({
     "tir incurve": "arc+retour", "charge feroce": "cheval+lance", "poussee telekinetique": "cerveau+fleche",
     "lame de sang": "epee longue+goutte", "armure de sang": "armure+goutte", "prise de fer": "poing+chaine",
     "projection devastatrice": "poing+explosion", "fracas d'ossements": "poing+crane", "esprit tactique": "cerveau+etoile",
-    "observation de l'ennemi": "oeil+bouclier", "implacable": "epee+cycle", "troisieme oeil": "oeil+etoile",
+    "observation de l'ennemi": "oeil+bouclier", "emissaire de la redemption : paix rompue": "bouclier+epee", "implacable": "epee+cycle", "troisieme oeil": "oeil+etoile",
     "realite illusoire": "miroir+porte", "menue invocation": "main+gemme", "sinistre moisson": "crane+coeur",
     "commandement des morts-vivants": "crane+couronne", "maitre transmutateur": "fiole+gemme",
     "chant de victoire : attaque": "note+epee", "plume du mage": "parchemin+main",
@@ -1279,6 +1281,10 @@ def _paladin():
            "Aura active : attaque de sort au corps à corps des ombres, 3d10 + Cha nécrotiques.",
            capacite="Seigneur de l'effroi", requiert="seigneur_effroi", degats="3d10+{MOD_CHA}",
            type_degats="nécrotique"),
+        _T("paix_rompue", "Émissaire de la rédemption : paix rompue", "🕊️", P, "redemption", 20, "Spécial",
+           "D'office, vous résistez à tous les dégâts et renvoyez la moitié de ceux subis (radiants). Sauf contre une créature "
+           "que vous avez attaquée, visée d'un sort ou blessée depuis votre dernier repos long : activez cette tuile avant son "
+           "attaque, puis désactivez-la.", ed=2014, capacite="Émissaire de la rédemption", effet="paix_rompue", bascule=True),
         _T("champion_exalte", "Champion exalté", "👑", P, "couronne", 20, "Action",
            "1 heure : résistance aux dégâts physiques non magiques ; avantage aux JS de Sagesse pour vous et vos "
            "alliés à 9 m, et à leurs JS contre la mort.", uses=1, effet="champion_exalte", bascule=True),

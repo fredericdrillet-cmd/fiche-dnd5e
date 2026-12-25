@@ -47,6 +47,8 @@ class InitiativeMixin:
         if half:
             terms.append(max(half, key=lambda x: x[1]))
         for frag, ab, label, minimum in ABILITY_FEATURES:
+            if frag == "esprit tactique" and not self.has_feature("deviation arcanique"):
+                continue                                  # celui du guerrier 2024 ne touche pas l'initiative
             if self.has_feature(frag):
                 terms.append(("{} ({})".format(label, ab), max(minimum, self.mod(ab))))
         sub_terms, sub_adv = self.subclass_initiative()  # v52 : Embusqué redoutable, Athlète accompli, Assassinat

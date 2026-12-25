@@ -293,6 +293,8 @@ _register("discours_motivant", "Discours motivant", "📣", "Bonus", "Discours (
 MECH["discours_motivant"] = {"js": {"Sagesse": [ADV]}}
 for _key in ("potion_forme_gazeuse", "potion_forme_aqueuse"):   # « dégâts non magiques » ne correspondait à aucun type
     MECH[_key]["resistances"] = list(BS.NON_MAGIC)
+FX.EFFECTS["potion_forme_gazeuse"]["mods"]["vol"] = 3
+FX.EFFECTS["potion_forme_aqueuse"]["mods"]["nage"] = 9
 
 
 def _generic(key: str) -> dict:

@@ -300,7 +300,7 @@ _e("sanctuaire", "Sanctuaire", "🕊️", "Bonus", _sort(1, "Sanctuaire"), "1 mi
    notes=["Les attaquants doivent réussir un JS de Sagesse"])
 _e("vol", "Vol", "🪽", "Bonus", _sort(3, "Vol"), "10 minutes",
    "La cible gagne une vitesse de vol de 18 m. Si le sort prend fin en vol, elle tombe, à moins de "
-   "pouvoir l'éviter.", True, notes=["Vitesse de vol 18 m"])
+   "pouvoir l'éviter.", True, vol=18, notes=["Vitesse de vol 18 m"])
 _e("saut", "Saut", "🦘", "Bonus", _sort(1, "Saut"), "1 minute",
    "La distance de saut de la cible est triplée.", notes=["Distance de saut ×3"])
 # v53 : mécaniques de sous-classe (core/niche.py)

@@ -1325,6 +1325,9 @@ class ExtrasMixin:
         if sub_dv:
             gain = sub_dv if (best == 0 or self._ed24) else 9.0
             best, src = best + gain if best else sub_dv, "Vision ombreuse (Traqueur des ténèbres)"
+        for label, fx in self.class_passive_entries():   # Arts des ombres (2024), Enfant des ténèbres
+            if fx.get("vision_plus"):
+                best, src = (best + fx["vision_plus"], src + " + " + label) if best else (18.0, label)
         for f, spec in self.feat_specs():                # v54 : Adresse du géant des pierres (+18 m ou 18 m)
             plus = spec.get("vision_noir_plus", 0)
             if plus:
