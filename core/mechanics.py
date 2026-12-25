@@ -257,6 +257,9 @@ for _key, _nom, _icone, _spell, _niv, _duree, _conc, _text, _mods, _m in BS.SPEL
     _register(_key, _nom, _icone, "Bonus", "Sort de niveau {} ({})".format(_niv, _spell), _duree, _text, _conc, **_mods)
     if _m:
         MECH[_key] = _m
+_register("zephyr_elan", "Frappe du zéphyr (élan)", "🌪️", "Bonus", "Frappe du zéphyr", "Jusqu'à la fin du tour",
+          "Votre vitesse au sol augmente de 9 m jusqu'à la fin de ce tour.", vitesse=9)
+MECH["zephyr_elan"] = {"vitesse_bonus": 9.0}
 for _key in FX.EFFECTS:                                  # v62 : sur l'arme (weapon_stats), pas sur les attaques de sort
     if BS.is_weapon_buff(_key):
         MECH[_key] = {}
@@ -510,7 +513,7 @@ def item_mech(name: str) -> dict:
 SPELL_ALIASES = {"armure_mage": "Armure de mage", "agrandissement": "Agrandissement/Rapetissement",
                  "rapetissement": "Agrandissement/Rapetissement",
                  "vision_veritable": "Vision suprême"}
-PERSONAL_BUFFS = {"passage sans trace"}           # sorts de zone centrés sur le lanceur : appliqués d'office
+PERSONAL_BUFFS = {"passage sans trace", "gourdin magique", "coup au but"}           # sorts de zone centrés sur le lanceur : appliqués d'office
 # Nombre de créatures qu'un sort de buff peut viser : {nom normalisé: (base, niveau d'emplacement au-delà duquel
 # chaque niveau ajoute une cible (0 = jamais), même règle en 2024 seulement)}. Absent : une seule créature.
 BUFF_TARGETS = {

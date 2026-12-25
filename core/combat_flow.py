@@ -93,7 +93,7 @@ class CombatFlowMixin:
         return self.main_hand_slot() is not None and self.off_hand_slot() is not None
 
     def _props(self, slot: Optional[dict]) -> set[str]:
-        w = self.db.weapons.get((slot or {}).get("nom", ""), {})
+        w = self.db.weapons.get((slot or {}).get("nom", "")) or self.model_weapon((slot or {}).get("nom", "")) or {}
         return {norm(p) for p in w.get("proprietes", [])}
 
     def has_dual_wielder(self) -> bool:
@@ -127,6 +127,9 @@ class CombatFlowMixin:
         for key in self.active_effect_keys():
             if ranged and key in BS.MELEE_ONLY:          # v61 : Fontaine de lune, Maillet occulte
                 continue
+            if key in BS.ON_ARM and (slot or {}).get("nom") == "Mains nues" or key in BS.AMMO_ONLY and not (
+                    slot and self.ammo_kind(self.db.weapons.get(slot.get("nom", ""), {}))):
+                continue                                 # v78 : Arme sacrée, Flèches enflammées
             if BS.is_weapon_buff(key):                   # v62 : une arme non magique, dés selon l'emplacement
                 buff = self.weapon_spell_buff(slot) if slot else None
                 if buff and buff[3] and buff[4] == key:
@@ -151,6 +154,8 @@ class CombatFlowMixin:
         if not st or not st.get("degats"):
             return None
         always, conditional = self.damage_riders(slot)
+        if offhand:                                      # v78 : Arme sacrée imprègne une seule arme
+            always = [a for a in always if not a[0].startswith("Arme sacrée (sort)")]
         cls_always, cls_once = self.class_weapon_riders(slot)       # v52 : Frappes radiantes, Frappe divine…
         always, conditional = always + cls_always, conditional + cls_once + self.subclass_weapon_riders() + \
             self.subclass24_riders()
@@ -603,6 +608,7 @@ class OnHitMixin(HitRidersMixin):
         out += self.bite_on_hit(slot)                    # v63 : Morsure vampirique (se renforcer)
         out += self.tattoo_on_hit(slot)                  # v53 : Tatouage de fureur sanglante
         out += self.item_on_hit(slot, crit)                    # v77 : objets magiques (core/item_effects.py)
+        out += self.boon_on_hit(slot)                          # v78 : Voile spirituel, Frappe du zéphyr…
         for a in acts.values():
             if not a.get("disponible") or a.get("des_sournoise") or a.get("conduit") or a["id"] in RIDERS or a["id"] in SHOTS or a["id"] == "cap:tir_cible" \
                     or not self.on_hit_rider(a):
@@ -789,7 +795,7 @@ class OnHitMixin(HitRidersMixin):
         for o in options:
             if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
                 continue
-            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges", "objet_poison"):   # v70 : une seule case du groupe
+            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges", "objet_poison", "elementaires"):   # v70 : une seule case du groupe
                 if o["groupe"] in groups:
                     continue
                 groups.add(o["groupe"])
@@ -820,6 +826,10 @@ class OnHitMixin(HitRidersMixin):
                 self.spend_item_use(self.ch.objets_magiques[o["usage_objet"][0]], o["usage_objet"][1])
             if o.get("tour"):
                 self.mark_per_turn(o["tour"])
+            if o.get("etat_fin"):                         # v78 : bonus de sort qui ne sert qu'une fois
+                self.ch.etat_classe.pop(o["etat_fin"][0], None)
+                if o["etat_fin"][1]:
+                    self.ch.etat_classe[o["etat_fin"][0]] = o["etat_fin"][1]
             if o.get("perte"):                            # v71 : Lame de sacrifice — PV perdus, sans réduction
                 n = max(1, sum(random.randint(1, 6) for _ in range(int(o["perte"].split("d")[0]))))
                 now = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()

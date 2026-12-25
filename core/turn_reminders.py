@@ -100,6 +100,7 @@ class TurnRemindersMixin:
         """⏹ Fin de mon tour : ce qui n'a pas servi et ce qui se déclenche maintenant."""
         out = []
         ch = self.ch
+        ch.etat_classe.pop("absorption", None)           # v78 : ne servait qu'à ce tour
         with self.batch():                               # lecture seule : la liste des tuiles calculée une fois
             active = {a["id"] for a in self.class_actions() if a.get("actif")}        # rage déjà active…
             tiles = [t for t in self.turn_actions() if t.get("disponible")

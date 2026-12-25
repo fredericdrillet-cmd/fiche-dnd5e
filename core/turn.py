@@ -218,7 +218,7 @@ class TurnMixin:
             best = 1 + (ftr >= 5) + (ftr >= 11) + (ftr >= 20)
         if best < 2 and any(n.startswith("attaque supplementaire") for n in self.unlocked_feature_names()):
             best = 2
-        if best < 2 and {"costume_inferieur", "costume_superieur"} & set(self.ch.effets_actifs):   # v62
+        if best < 2 and {"costume_inferieur", "costume_superieur", "transformation_tenser"} & set(self.ch.effets_actifs):   # v62
             best = 2
         if best < 2 and self.thirsting_blade():           # manifestation « Lame assoiffée » (arme de pacte)
             best = 2
@@ -290,6 +290,7 @@ class TurnMixin:
         n_att, done = self.attacks_per_action(), int(self.ch.tour_attaques)
         attack_open = not self.ch.tour_action or 0 < done < n_att
         blade = self.blade_ready()
+        blade_with = ("armes_cac", "armes_distance") if self.true_strike() else ("armes_cac",)   # Coup au but 2024 : tout type d'arme
         why_attack = "" if attack_open else ("Toutes les attaques de l'action Attaquer sont faites." if done
                                              else "Action déjà utilisée ce tour.")
         count_txt = " — attaque {} / {}".format(min(done + 1, n_att), n_att) if n_att > 1 else ""
@@ -306,7 +307,7 @@ class TurnMixin:
                 unprof = not st["maitrise"] and st["nom"] != "Mains nues"     # v43 : sans bonus de maîtrise
                 away = self.is_thrown_away(slot)          # v54 : arme lancée, restée au sol
                 ok_w, why_w = (False, "🎯 {} lancée — à ramasser.".format(st.get("affichage", st["nom"]))) if away \
-                    else (attack_open or blade and key == "armes_cac", "" if blade and key == "armes_cac" else why_attack)
+                    else (attack_open or blade and key in blade_with, "" if blade and key in blade_with else why_attack)
                 always = self.always_thrown(slot)         # fléchette, filet : chaque attaque est un lancer
                 stock = self.thrown_stock(slot) if self.throwable(slot) else 0
                 back = self.returns_to_hand(slot) if stock else ""
@@ -389,6 +390,14 @@ class TurnMixin:
                                                st["type_degats"], " Portée {}.".format(st["portee"]) if st.get(
                                                    "portee") else "", st.get("calcul", "")),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
+        if not beast_form and "lame_ombres" in self.ch.effets_actifs:     # v78 : arme créée par le sort
+            st = self.weapon_stats(self.shadow_slot())
+            out.append({"id": "arme:lame_ombres", "nom": "Attaque — Lame d'ombres", "icone": "🗡️", "type": "Action",
+                        "origine": "sort Lame d'ombres (concentration){}".format(count_txt),
+                        "description": "Jet de toucher {} ; si l'attaque touche : {} psychiques. Finesse, légère. Avantage si la cible "
+                                       "est dans une lumière faible ou dans les ténèbres.\nCalcul des dégâts : {}".format(
+                                           R.fmt_bonus(st["attaque"]), st["degats"], st.get("calcul", "")),
+                        "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"lame_ombres": True}})
         if not beast_form and self.has_vampire_bite():     # v63 : Morsure vampirique = une attaque (jet, puis dégâts)
             st = self.weapon_stats(self.bite_slot())
             if st:
@@ -885,6 +894,8 @@ class TurnMixin:
         for k in ONE_ATTACK_EFFECTS:
             if k in self.ch.effets_actifs:
                 self.remove_effect(k)
+                if k == "coup_au_but" and norm(self.ch.concentration or "") == "coup au but":
+                    self.break_concentration()
 
     def tile_options(self, tile_id: str) -> list[dict]:
         """v55 : options d'une tuile à choix (Esprit totem, Révélation dans la chair) : [{nom, description}]."""
@@ -964,10 +975,10 @@ class TurnMixin:
             self._spend_one_attack_effects()
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
-                self.bite_slot() if ref.get("morsure") else \
+                self.bite_slot() if ref.get("morsure") else self.shadow_slot() if ref.get("lame_ombres") else \
                 self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
-            blade = self.blade_ready() and ref.get("slot") == "armes_cac"
+            blade = self.blade_ready() and (ref.get("slot") == "armes_cac" or self.true_strike() and ref.get("slot") == "armes_distance")
             if blade:                                    # l'attaque du sort n'ouvre pas l'Attaque supplémentaire
                 self.ch.etat_classe["sort_impact"]["lame"] = "lancee"
             else:

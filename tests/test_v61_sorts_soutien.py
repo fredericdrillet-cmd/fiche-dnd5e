@@ -101,6 +101,8 @@ class SoutienTests(unittest.TestCase):
         o.cast_spell("Armure d'Agathys", effect="armure_agathys", target="soi")
         o.apply_temp_hp(15)
         self.assertEqual(o.melee_retaliation(), [("Armure d'Agathys", "15", "froid")])
+        o.add_effect("ombre_egarement")
+        self.assertEqual(o.melee_retaliation()[-1], ("Ombre d'égarement", "2d8", "nécrotiques"))
         o.take_damage(15)
         self.assertNotIn("armure_agathys", o.ch.effets_actifs)
 

@@ -136,6 +136,7 @@ from .situational import SituationalMixin  # noqa: E402
 from .automation import AutomationMixin  # noqa: E402
 from .passives import PassivesMixin  # noqa: E402
 from .armorer import ArmorerMixin  # noqa: E402
+from .attack_boons import AttackBoonsMixin  # noqa: E402
 from .vampire_bite import VampireBiteMixin  # noqa: E402
 from .infusions import InfusionsMixin  # noqa: E402
 from .elixirs import ElixirsMixin  # noqa: E402
@@ -195,7 +196,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
              DurationsMixin, ConditionsMixin, LuckMixin, CombatEndMixin, RitualsMixin, ThrownMixin, ImprovisedMixin,
              EnvironmentMixin, ComponentsMixin, SearchMixin, CounterspellMixin,
              LightMixin, JournalMixin, ItemPassivesMixin, SituationalMixin,
-             AutomationMixin, PassivesMixin, ArmorerMixin, VampireBiteMixin,
+             AutomationMixin, PassivesMixin, ArmorerMixin, AttackBoonsMixin, VampireBiteMixin,
              InfusionsMixin, ElixirsMixin, NicheMixin, WildSurgeMixin, FeatureTilesMixin, DisciplinesMixin, BuildChoicesMixin, RaceChoicesMixin, ClassPassivesMixin, SaveEffectsMixin):
     def __init__(self, db: Database, char: Character):
         self.ch = char
@@ -949,7 +950,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
         return self._clean_profs(out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() +
-                                 self.kensei_weapons())   # v53 : armes de kensei maîtrisées
+                                 self.kensei_weapons() +   # v53 : armes de kensei maîtrisées
+                                 (["Armes courantes", "Armes de guerre"] if "transformation_tenser" in self.ch.effets_actifs else []))
 
     # ==================================================================================
     # Compétences et sauvegardes
@@ -971,7 +973,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         polymorph = self.ch.forme_type == "metamorphose" and bool(self.ch.forme_active)
         form_saves = self.form_saves() if polymorph else {}   # v54 : JS maîtrisés du dragon (statblock)
         for ab in ABILITIES:
-            prof = (self.ch.sauvegardes.get(ab, False) or ab in res) and not polymorph
+            prof = (self.ch.sauvegardes.get(ab, False) or ab in res or ab in ("Force", "Constitution") and
+                    "transformation_tenser" in self.ch.effets_actifs) and not polymorph
             fx = self.save_mods(ab)
             value = self.mod(ab) + (self.prof if prof else 0) + aura + items + fx["bonus"]
             detail = [(R.mod_label(ab), "{:+d}".format(self.mod(ab)))]
@@ -1742,7 +1745,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             ab = "Charisme"                               # v53 : Guerrier des maléfices / Pacte de la lame (2024)
         if not unarmed and {"costume_inferieur", "costume_superieur"} & set(self.ch.effets_actifs):   # v62
             ab = max([ab] + [c["carac"] for c in self.casters() if c.get("carac")], key=self.mod)
-        model_notes = []
+        w, ab, spell_note = self.spell_weapon(w, ab, offhand)   # v78 : Gourdin magique, Coup au but (2024)
+        model_notes = [spell_note] if spell_note else []
         if w.get("modele") == "Gardien":
             model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "
                                "cibles que vous jusqu'au début de votre prochain tour")

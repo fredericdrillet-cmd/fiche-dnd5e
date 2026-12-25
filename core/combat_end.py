@@ -111,7 +111,7 @@ class CombatEndMixin:
         """Attaque avec une arme à munitions : une munition consommée et comptée pour la récupération."""
         if not slot or not self.ammo_kind(self.db.weapons.get(slot.get("nom", ""), {})):
             return ""
-        return self.shoot(slot)
+        return " ".join(x for x in (self.shoot(slot), self.burn_arrow()) if x)
 
     def note_shot(self, ammo_name: str) -> None:
         self.ch.munitions_tirees[ammo_name] = int(self.ch.munitions_tirees.get(ammo_name, 0)) + 1

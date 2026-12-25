@@ -113,12 +113,86 @@ for _k, _nom, _res, _hit, _icon in (("bouclier_feu_chaud", "Bouclier de feu (cha
                    "corps subit 2d8 dégâts de {}.".format(_res, _hit),
                    {"resistances": [_res], "notes": ["2d8 dégâts de {} à l'attaquant au corps à corps".format(_hit)]}, None))
 
+# ---- v78 : sorts qui renforcent les attaques (dés ajoutés : damage_riders ; à cocher : AttackBoonsMixin.boon_on_hit)
+_ATK = [
+    ("arme_sacree_sort", "Arme sacrée (sort)", "🌞", "Arme sacrée", 5, "1 heure", True,
+     "L'arme touchée est magique, éclaire (vive 9 m, faible 9 m de plus) et inflige 2d8 dégâts radiants de plus. Action bonus : "
+     "vous pouvez dissiper le sort ; chaque créature choisie à 9 m fait un JS de Constitution (4d8 radiants et aveuglée 1 "
+     "minute, moitié sans aveuglement sur une réussite).", {"degats": "+2d8 radiants"}, None),
+    ("transformation_tenser", "Transformation de Tenser", "⚔️", "Transformation de Tenser", 6, "10 minutes", True,
+     "50 PV temporaires, avantage aux attaques d'arme, 2d12 dégâts de force de plus par attaque d'arme qui touche, deux attaques "
+     "par action Attaquer, maîtrise des armes, des armures et des JS de Force et de Constitution. Vous ne pouvez pas lancer de "
+     "sorts. À la fin : JS de Constitution DD 15 ou un niveau d'épuisement.",
+     {"attaque": ADV, "degats": "+2d12 force", "notes": ["Deux attaques par action Attaquer", "Ni sort ni incantation"]},
+     {"attaque": [ADV]}),
+    ("fleches_enflammees", "Flèches enflammées", "🏹", "Flèches enflammées", 3, "1 heure", True,
+     "Les munitions de ce carquois infligent 1d6 dégâts de feu de plus. Le sort prend fin après 12 munitions tirées (2 de plus "
+     "par niveau d'emplacement au-dessus du 3e).", {"degats": "+1d6 feu"}, None),
+    ("gardien_bete", "Gardien de la nature (bête primordiale)", "🐻", "Gardien de la nature", 4, "1 minute", True,
+     "Vitesse +3 m, vision dans le noir 36 m, avantage aux jets d'attaque basés sur la Force ; vos attaques de corps à corps "
+     "infligent 1d6 dégâts de force de plus.",
+     {"degats": "+1d6 force", "vitesse": 3, "notes": ["Avantage aux attaques de Force", "Vision dans le noir 36 m"]},
+     {"vitesse_bonus": 3.0}),
+    ("gardien_arbre", "Gardien de la nature (grand arbre)", "🌳", "Gardien de la nature", 4, "1 minute", True,
+     "10 PV temporaires, avantage aux JS de Constitution et aux jets d'attaque basés sur la Dextérité ou la Sagesse. Le sol à "
+     "4,50 m autour de vous est un terrain difficile pour vos ennemis.",
+     {"notes": ["Avantage aux JS de Constitution", "Avantage aux attaques de Dextérité et de Sagesse",
+                "Terrain difficile à 4,50 m pour les ennemis"]}, {"js": {"Constitution": [ADV]}}),
+    ("frappe_zephyr", "Frappe du zéphyr", "🌪️", "Frappe du zéphyr", 1, "1 minute", True,
+     "Vos déplacements ne provoquent pas d'attaque d'opportunité. Une seule fois, à votre tour : avantage à une attaque d'arme "
+     "(case avant le d20), 1d8 dégâts de force de plus si elle touche, et vitesse +9 m jusqu'à la fin du tour.",
+     {"notes": ["Pas d'attaque d'opportunité", "Une fois : avantage, +1d8 force, +9 m"]}, None),
+    ("foulee_ashardalon", "Foulée d'Ashardalon", "🐲", "Foulée d'Ashardalon", 3, "1 minute", True,
+     "Vitesse +6 m (1,50 m de plus par niveau d'emplacement au-dessus du 3e), vos déplacements ne provoquent pas d'attaque "
+     "d'opportunité. Chaque créature dont vous passez à 1,50 m subit 1d6 dégâts de feu (1d6 de plus par niveau au-dessus du "
+     "3e), une fois par tour.", {"vitesse": 6, "notes": ["Pas d'attaque d'opportunité", "1d6 feu à qui vous frôlez"]},
+     {"vitesse_bonus": 6.0}),
+    ("escapade_cinetique", "Escapade cinétique", "💃", "Escapade cinétique", 2, "1 minute", True,
+     "Vitesse +3 m, vos déplacements ne provoquent pas d'attaque d'opportunité et vous traversez l'espace des autres créatures.",
+     {"vitesse": 3, "notes": ["Pas d'attaque d'opportunité", "Traverse les créatures"]}, {"vitesse_bonus": 3.0}),
+    ("lame_ombres", "Lame d'ombres", "🗡️", "Lame d'ombres", 2, "1 minute", True,
+     "Une épée d'ombre dans votre main (tuile d'attaque) : finesse, légère, 2d8 dégâts psychiques, 3d8 avec un emplacement de "
+     "niveau 3, 4d8 au niveau 5, 5d8 au niveau 7. Avantage si la cible est dans une lumière faible ou les ténèbres.",
+     {"notes": ["Avantage contre une cible dans la pénombre ou les ténèbres"]}, None),
+    ("elementaires_mineurs", "Élémentaires mineurs", "🌀", "Invocation d'élémentaires mineurs (2024)", 4, "10 minutes", True,
+     "Toute attaque qui touche une créature à 4,50 m ou moins inflige 2d8 dégâts de plus (2d8 par niveau d'emplacement au-dessus "
+     "du 4e) : acide, froid, feu ou foudre, au choix à chaque attaque. Le sol y est un terrain difficile pour vos ennemis.",
+     {"notes": ["+2d8 à 4,50 m (à cocher)", "Terrain difficile à 4,50 m pour les ennemis"]}, None),
+    ("coup_au_but", "Coup au but", "🎯", "Coup au but", 0, "1 round", True,
+     "Avantage à votre premier jet d'attaque contre la cible, à votre prochain tour.",
+     {"attaque": ADV, "notes": ["Première attaque du prochain tour"]}, {"attaque": [ADV]}),
+    ("gourdin_magique", "Gourdin magique", "🌿", "Gourdin magique", 0, "1 minute", False,
+     "Votre gourdin ou votre bâton est magique, utilise votre caractéristique d'incantation et son dé devient un d8 (2024 : "
+     "d10 au niveau 5, d12 au niveau 11, 2d6 au niveau 17, dégâts de force).", {"notes": ["Gourdin et bâton seulement"]}, None),
+    ("ombre_egarement", "Ombre d'égarement", "🌑", "Ombre d'égarement", 5, "1 minute", True,
+     "Des ombres vous dissimulent ; résistance aux dégâts radiants. Une créature à 3 m ou moins qui vous touche avec une attaque "
+     "subit 2d8 dégâts nécrotiques.", {"resistances": ["radiants"], "notes": ["Riposte 2d8 nécrotiques à 3 m"]},
+     {"resistances": ["radiants"]}),
+]
+_ATK += [("voile_spirituel_" + _k, "Voile spirituel ({})".format(_label), "👻", "Voile spirituel", 3, "1 minute", True,
+          "Vos attaques contre une créature à 3 m ou moins infligent 1d8 dégâts {} de plus (1d8 de plus tous les deux niveaux "
+          "au-dessus du 3e) ; elle ne peut pas récupérer de PV jusqu'au début de votre prochain tour.".format(_label),
+          {"notes": ["+1d8 {} à 3 m (à cocher)".format(_label)]}, None)
+         for _k, _label in (("radiants", "radiants"), ("necrotiques", "nécrotiques"), ("froid", "de froid"))]
+_ATK += [("absorption_" + _k, "Absorption des éléments ({})".format(_k), _icon, "Absorption des éléments", 1,
+          "Jusqu'au début de votre prochain tour", False,
+          "Résistance aux dégâts de {0} jusqu'au début de votre prochain tour ; à ce tour, votre première attaque de corps à corps "
+          "qui touche inflige 1d6 dégâts de {0} de plus (1d6 par niveau d'emplacement).".format(_k),
+          {"resistances": [_k], "notes": ["Prochain tour : +1d6 au corps à corps"]}, {"resistances": [_k]})
+         for _k, _icon in (("acide", "🧪"), ("froid", "❄️"), ("feu", "🔥"), ("foudre", "⚡"), ("tonnerre", "🔊"))]
+SPELLS += _ATK
+EDITION = {"coup_au_but": False, "elementaires_mineurs": True}   # sort différent dans l'autre édition (True : 2024)
+ON_ARM = ("arme_sacree_sort", "transformation_tenser")    # une arme, pas les mains nues
+AMMO_ONLY = ("fleches_enflammees",)
+NO_OPPORTUNITY = ("frappe_zephyr", "foulee_ashardalon", "escapade_cinetique")   # déplacements sans attaque d'opportunité
+TEMP_HP = {"transformation_tenser": 50, "gardien_arbre": 10}
+
 REPLACED = {"protection_energie", "bouclier_feu", "arme_elementaire"}   # anciens effets sans type : gardés pour les sauvegardes
 GROUP = {"aura sacree", "aura de purete", "festin des heros"}   # portée personnelle, mais des alliés choisis
 TARGETS = {"forteresse d'intellect": (1, 3, 3), "lueur d'espoir": (12, 0, 0), "aura sacree": (12, 0, 0),
            "aura de purete": (12, 0, 0), "festin des heros": (12, 0, 0), "marche sur le vent": (11, 0, 0),
            "faveur de la fortune": (1, 2, 2)}
-MELEE_ONLY = {"fontaine_lune", "maillet_occulte"}         # dés ajoutés au corps à corps seulement
+MELEE_ONLY = {"fontaine_lune", "maillet_occulte", "gardien_bete"}         # dés ajoutés au corps à corps seulement
 IMMUNITIES = {"heroisme": ("effraye",), "festin_heros": ("effraye", "empoisonne"), "costume_inferieur": ("empoisonne",),
               "costume_superieur": ("charme",)}
 
@@ -146,6 +220,16 @@ def power(key: str, level: int, new: bool = False, rng=None) -> int:
         return 3 if level >= 6 else 2 if level >= (3 if new else 4) else 1
     if key.startswith("arme_elementaire"):
         return 3 if level >= 7 else 2 if level >= 5 else 1
+    if key == "fleches_enflammees":                       # munitions encore enflammées
+        return 12 + 2 * max(0, level - 3)
+    if key == "lame_ombres":
+        return 5 if level >= 7 else 4 if level >= 5 else 3 if level >= 3 else 2
+    if key == "elementaires_mineurs":
+        return 2 * max(1, level - 3)
+    if key.startswith("voile_spirituel"):
+        return 1 + max(0, level - 3) // 2
+    if key.startswith("absorption_") or key == "foulee_ashardalon":
+        return max(1, level - (2 if key == "foulee_ashardalon" else 0))
     if key == "festin_heros":
         import random
         return sum((rng or random).randint(1, 10) for _ in range(2))

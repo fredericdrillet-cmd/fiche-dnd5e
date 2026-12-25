@@ -114,6 +114,8 @@ class ProficiencyMixin:
     def unproficient_gear(self) -> list[dict]:
         """Armure / bouclier portés sans maîtrise : [{type, nom, message}]."""
         out = []
+        if "transformation_tenser" in self.ch.effets_actifs:   # v78 : armures et boucliers maîtrisés
+            return out
         armor = self.db.armors.get(self.ch.armure.get("nom", ""))
         if armor and armor.get("categorie") != "aucune" and not R.armor_proficient(armor["categorie"],
                                                                                     self.armor_proficiencies()):
@@ -147,6 +149,8 @@ class ProficiencyMixin:
                             "maintenue)."
         if "rage" in self.active_effect_keys():          # v53 : en rage, ni sort ni concentration (2014 et 2024)
             return "rage", "En rage, vous ne pouvez pas lancer de sorts (mettez fin à la rage pour en lancer)."
+        if "transformation_tenser" in self.ch.effets_actifs:
+            return "tenser", "Transformation de Tenser : vous ne pouvez pas lancer de sorts tant qu'elle dure."
         if self.unproficient_gear():
             return "armure", CAST_BLOCKED
         return None

@@ -135,7 +135,7 @@ FREE_SPELL_TILES = {
 }
 LUNAR_SPELLS = {"phase_pleine_lune": "Bouclier", "phase_nouvelle_lune": "Rayon empoisonné",
                 "phase_croissant": "Couleurs dansantes"}
-ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque",)    # retiré après la prochaine attaque
+ONE_ATTACK_EFFECTS = ("avantage_prochaine_attaque", "coup_au_but")    # retiré après la prochaine attaque
 
 _ACTIVE_RX = re.compile(r"par une action|action bonus|(votre|sa|une) reaction|depens|utilisations?\s*:|une fois par "
                         r"(repos|jour)|recuperee?s? (apres|au)|vous apprenez|vous connaissez|choisissez|incantation|"

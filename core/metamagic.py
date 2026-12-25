@@ -166,4 +166,6 @@ class MetamagicMixin:
     def spell_rounds(self, spell: dict) -> int:
         """Durée d'un sort en rounds, doublée par Sort étendu (24 heures au plus)."""
         n = parse_rounds((spell or {}).get("duree") or "") or 0
+        if (spell or {}).get("nom") == "Coup au but":     # v78 : sert au prochain tour, à la fin duquel il s'arrête
+            n = 2
         return max(n, min(2 * n, 14400)) if n and "etendu" in self.metamagic_running((spell or {}).get("nom") or "") else n

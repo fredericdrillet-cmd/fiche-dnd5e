@@ -219,6 +219,12 @@ class SituationalMixin:
             out.append({"label": "{} — {}".format(cond[:1].upper() + cond[1:], o["source"]), "detail": o["condition"],
                         "source": o["source"]})
         out += self._tool_skill_options(spec)
+        if kind == "attaque" and self.zephyr_ready():     # v78
+            out.append({"label": "Frappe du zéphyr — avantage, +1d8 force si l'attaque touche, vitesse +9 m (une seule fois)",
+                        "detail": "une seule fois pendant le sort", "source": "Frappe du zéphyr"})
+        if kind == "attaque" and "lame_ombres" in self.ch.effets_actifs and "Lame d'ombres" in getattr(spec, "title", ""):
+            out.append({"label": "La cible est dans une lumière faible ou dans les ténèbres — Lame d'ombres",
+                        "detail": "cible dans une lumière faible ou dans les ténèbres", "source": "Lame d'ombres"})
         return out
 
     _AGAINST = {"charme": "charm", "effraye": "effra[yi]", "empoisonne": "poison", "paralyse": "paralys",

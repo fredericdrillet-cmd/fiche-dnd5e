@@ -284,8 +284,9 @@ class ExtrasMixin:
         if key not in self.ch.effets_actifs:
             return done, ""
         value = max(old, M.BS.power(key, level, new, rng))
+        extra = self.boon_started(key, level)            # v78 : PV temporaires de Tenser…
         if not value:
-            return done, ""
+            return done, extra
         self.ch.etat_classe.setdefault("sort_force", {})[key] = value
         if key in M.BS.HP:
             if value > old:
@@ -325,6 +326,8 @@ class ExtrasMixin:
         for key, dtype in (("bouclier_feu_chaud", "feu"), ("bouclier_feu_froid", "froid")):
             if key in on:
                 out.append(("Bouclier de feu", "2d8", dtype))
+        if "ombre_egarement" in on:                       # v78 : toute attaque, à 3 m ou moins
+            out.append(("Ombre d'égarement", "2d8", "nécrotiques"))
         if "rage" in on and self._sub_level("Barbare", "fou de guerre") >= 14:   # v71 (armure à pointes de cette voie)
             out.append(("Représailles hérissées", "3", "perforant"))
         return out
@@ -412,6 +415,8 @@ class ExtrasMixin:
                 m = self.exhaustion_mech_2024(int(k.split("_")[1]))
             if k in M.BS.HP:                             # v62 : Aide, Festin des héros selon le lancement
                 m = dict(m, pv_max=self.buff_power(k))
+            if k == "foulee_ashardalon":                 # v78 : +1,50 m par niveau d'emplacement
+                m = dict(m, vitesse_bonus=4.5 + 1.5 * self.buff_power(k))
             if m:
                 out.append((FX.EFFECTS[k]["nom"], m))
         out += self.order_modifiers()                    # v52 : Thaumaturge / Magicien (2024)
@@ -954,6 +959,7 @@ class ExtrasMixin:
         self.ch.reaction_utilisee = ""
         if ((self.ch.etat_classe or {}).get("sort_impact") or {}).get("lame"):
             self.ch.etat_classe.pop("sort_impact")       # Lame retentissante lancée sans attaquer : perdue
+        self.absorption_turn()                           # v78 : Absorption des éléments
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
         applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table
         self.ch.tour_action = self.ch.tour_bonus = False
@@ -1033,7 +1039,10 @@ class ExtrasMixin:
         if not hasattr(self.db, "_spell_buffs"):
             self.db._spell_buffs = M.spell_buffs(self.db)
         spell = self.db.find_spell(spell_name)
-        return list(self.db._spell_buffs.get(R.spell_key(spell["nom"]), [])) if spell else []   # v53 : 2024 aussi
+        if not spell:
+            return []
+        out = list(self.db._spell_buffs.get(R.spell_key(spell["nom"]), []))   # v53 : 2024 aussi
+        return [k for k in out if M.BS.EDITION.get(k, "(2024)" in spell["nom"]) == ("(2024)" in spell["nom"])]
 
     def spell_is_personal(self, spell_name: str) -> bool:
         """Portée « personnelle » (Bouclier, Flou, Esprits gardiens…) ou sort de zone centré sur le lanceur."""
@@ -1513,7 +1522,7 @@ class ExtrasMixin:
         bite = ["Morsure vampirique (la moitié des PV ou moins)"] if slot.get("nom") == BITE and self.bite_bloodied() \
             else []                                       # v63
         spec = D.spec_from_detail("Attaque — " + st.get("affichage", st["nom"]), "attaque", detail + fx["detail"],
-                                  list(fx["avantage"]) + reckless + bite,
+                                  list(fx["avantage"]) + reckless + bite + self.boon_advantage(st["carac"]),
                                   list(fx["desavantage"]) + ([heavy] if heavy else []), fx["echec"], note)
         spec.crit_min = min(self.crit_min(), self.item_crit_min(slot))   # v52 : Champion ; v53 : Lamelune…
         if "tranchant" in R.norm(st.get("type_degats", "")) and self.wears_magic("bavoir du boucher"):   # v77
@@ -1590,6 +1599,8 @@ class ExtrasMixin:
         fx = self.attack_mods()
         if self.innate_sorcery_active() and caster is not None and caster["classe"] == "Ensorceleur":
             fx = dict(fx, avantage=list(fx["avantage"]) + ["Sorcellerie innée"])      # v52 (2024)
+        if self.boon_advantage(ab):                      # v78 : Gardien de la nature (grand arbre)
+            fx = dict(fx, avantage=list(fx["avantage"]) + self.boon_advantage(ab))
         stats = self.cantrip_stats(spell["nom"]) if spell["niveau"] == 0 else None
         dmg = ((stats or {}).get("degats") or spell.get("degats", "")) if spell["niveau"] == 0 else \
             self.spell_damage_formula(spell["nom"], slot_level, class_name)

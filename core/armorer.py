@@ -66,6 +66,8 @@ class ArmorerMixin:
         return bool(armor) and armor.get("categorie") not in ("aucune", None)
 
     def model_weapon(self, name: str) -> Optional[dict]:
+        if name == "Lame d'ombres":                       # v78 : arme créée par le sort
+            return self.shadow_weapon()
         return MODEL_WEAPONS.get(name) or (BITE_WEAPON if name == BITE else None)   # v63 : Morsure vampirique
 
     def model_weapon_name(self) -> str:
