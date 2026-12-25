@@ -562,12 +562,14 @@ class ClassAutoMixin:
             return "cap:canalisation_divine"
         return action_id if action_id in self.HARNESS else ""
 
-    def harness_left(self, kind: str) -> int:
-        """Utilisations restantes avant un repos long : 1, puis 2 et 3 (clerc 6 / 18, paladin 7 / 15)."""
-        cls, two, three = self.HARNESS[kind]
-        lvl = self.class_level(cls)
-        used = int((self.etat.get("pouvoir_divin") or {}).get(kind, 0) or 0)
-        return max(0, 1 + (lvl >= two) + (lvl >= three) - used)
+    def harness_max(self, action_id: str) -> int:
+        """Utilisations par repos long : 1, puis 2 et 3 (clerc 6 / 18, paladin 7 / 15)."""
+        cls, two, three = self.HARNESS[self.harness_kind(action_id)]
+        return 1 + (self.class_level(cls) >= two) + (self.class_level(cls) >= three)
+
+    def harness_left(self, action_id: str) -> int:
+        used = (self.etat.get("pouvoir_divin") or {}).get(self.harness_kind(action_id), 0)
+        return max(0, self.harness_max(action_id) - int(used or 0))
 
     def harness_slot(self) -> int:
         """Niveau de l'emplacement que le pouvoir divin rendrait (le plus haut autorisé), 0 sinon."""

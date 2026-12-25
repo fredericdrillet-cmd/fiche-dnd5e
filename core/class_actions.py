@@ -597,7 +597,7 @@ class ClassActionsMixin(ChannelTilesMixin):
                 ok, why = False, "Plus d'emplacement de Pacte — récupération au repos court."
         if ok and self.harness_kind(a["id"]):            # pouvoir divin (Tasha) : limité par repos long, en plus du Conduit
             left = self.harness_left(a["id"])
-            cost_txt = "1 Conduit divin ({} fois encore avant un repos long)".format(left)
+            cost_txt = "1 Conduit divin (au plus {} par repos long)".format(self.harness_max(a["id"]))
             if not left:
                 ok, why = False, "Déjà utilisé autant que possible — récupération au repos long."
             elif not self.harness_slot():
