@@ -1,0 +1,87 @@
+"""v78 : états qui s'affichaient sans rien changer (Arme magique au toucher, Lame affûtée, Transe de l'ordre…)."""
+import unittest
+
+from tests.test_v78_auras import hero as blank
+
+
+def hero(cls, lvl, sub, edition=2014, effets=(), **k):
+    e = blank()
+    e.ch.classes = [dict(e.ch.classes[0], nom=cls, niveau=lvl, sous_classe=sub)]
+    e.ch.armes_cac = [{"nom": "Dague"}]
+    e.ch.effets_actifs = list(effets)
+    for key, v in k.items():
+        setattr(e.ch, key, v)
+    e.normalize()
+    return e
+
+
+def total(spec):
+    return sum(t.value for t in spec.terms)
+
+
+class SilentStates(unittest.TestCase):
+    def test_bonus_au_toucher_dans_le_jet(self):
+        for fx, etat in ((["arme_magique"], {"sort_force": {"arme_magique": 2}}),
+                         (["huile_affutage"], {"huile_affutage": "Épée longue"})):
+            e = hero("Guerrier", 9, "Champion", effets=fx, armes_cac=[{"nom": "Épée longue"}])
+            e.ch.etat_classe.update(etat)
+            slot = e.ch.armes_cac[0]
+            self.assertEqual(total(e.weapon_attack_spec(slot)), e.weapon_stats(slot)["attaque"], fx)
+
+    def test_lame_affutee(self):
+        e = hero("Moine", 11, "Voie du Kensei", armes_cac=[{"nom": "Épée longue"}])
+        e.ch.options_classe["armes_kensei"] = ["Épée longue"]
+        slot, before = e.ch.armes_cac[0], None
+        before = e.weapon_stats(slot)["attaque"]
+        e.variable_n = 3
+        r = e.use_class_action("cap:lame_affutee")
+        self.assertTrue(r["ok"], r)
+        st = e.weapon_stats(slot)
+        self.assertEqual(st["attaque"], before + 3)
+        self.assertIn(("Lame affûtée", 3), st["bonus_degats"])
+        self.assertEqual(total(e.weapon_attack_spec(slot)), st["attaque"])
+
+    def test_transe_de_l_ordre(self):
+        e = hero("Ensorceleur", 14, "Âme mécanique", effets=["transe_ordre"], armes_cac=[{"nom": "Dague"}])
+        for spec in (e.weapon_attack_spec(e.ch.armes_cac[0]), e.save_spec("Force"), e.skill_spec("Athlétisme"),
+                     e.spell_attack_spec("Trait de feu")):
+            self.assertEqual(spec.d20_min, 10)
+        self.assertEqual(hero("Ensorceleur", 14, "Âme mécanique").save_spec("Force").d20_min, 1)
+
+    def test_martyr_ecarlate(self):
+        e = hero("Paladin", 20, "Serment du Sang", effets=["martyr_ecarlate"], pv_actuels=10, armes_cac=[{"nom": "Épée longue"}])
+        self.assertEqual(sum("martyr" in o["key"] for o in e.on_hit_options(e.ch.armes_cac[0])), 1)
+        e.take_damage(30)
+        self.assertEqual(e.ch.pv_actuels, 1)
+        e.remove_effect("martyr_ecarlate")
+        self.assertEqual(e.exhaustion_level(), 1)
+        e.remove_effect("martyr_ecarlate")
+        self.assertEqual(e.exhaustion_level(), 1)
+
+    def test_phases_et_camouflage(self):
+        row = lambda e, n: next(r for r in e.skill_rows() if r["nom"] == n)
+        e = hero("Ensorceleur", 14, "Sorcellerie lunaire", effets=["phase_nouvelle_lune"])
+        self.assertTrue(row(e, "Discrétion")["avantage"])
+        e = hero("Ensorceleur", 14, "Sorcellerie lunaire", effets=["phase_croissant"])
+        self.assertIn("radiant", [t for t, _ in e.defenses()["resistances"]])
+        e = hero("Ensorceleur", 13, "Sorcellerie lunaire", effets=["phase_croissant"])
+        self.assertNotIn("radiant", [t for t, _ in e.defenses()["resistances"]])
+        a = hero("Rôdeur", 10, "Chasseur")
+        b = hero("Rôdeur", 10, "Chasseur", effets=["camouflage_rodeur"])
+        self.assertEqual(total(b.skill_spec("Discrétion")) - total(a.skill_spec("Discrétion")), 10)
+
+    def test_formes_choisies(self):
+        e = hero("Druide", 6, "Cercle de la Mutation")
+        self.assertTrue(e.use_class_action("cap:chair_adaptable", 0, "Vision dans le noir")["ok"])
+        self.assertEqual(e.darkvision()["portee"], 18)
+        self.assertTrue(e.use_class_action("cap:chair_adaptable")["ok"])   # active : la tuile l'arrête
+        self.assertEqual(e.ch.effets_actifs, [])
+        e = hero("Druide", 6, "Cercle de la Mutation", effets=["chair_adaptable_nage"])
+        self.assertTrue({"nage", "escalade"} <= set(e.other_speeds()))
+        e = hero("Magicien", 10, "École de divination")
+        e.use_class_action("cap:troisieme_oeil", 0, "Voir l'invisible")
+        self.assertIn("oeil_invisible", e.ch.effets_actifs)
+
+
+if __name__ == "__main__":
+    unittest.main()

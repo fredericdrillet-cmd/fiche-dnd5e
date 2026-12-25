@@ -208,6 +208,9 @@ MECH: dict[str, dict] = {
     "esprit_ours": {"tests": {"Force": [ADV]}, "js": {"Force": [ADV]}},
     "esprit_faucon": {"competences": {"Perception": [ADV]}},
     "conquerant_invincible": {"resistances": ["tous les dégâts"]},
+    "camouflage_rodeur": {"competences": {"Discrétion": [10]}},
+    "corps_vide": {"attaque": [ADV]}, "linceul_ombre": {"attaque": [ADV]},   # invisibles
+    "lumiere_pleine_lune": {"competences": {"Investigation": [ADV], "Perception": [ADV]}},
     "phenomene_croissant": {"resistances": ["tous les dégâts"]},
     "emissaire_paix": {"competences": {"Persuasion": [5]}},
     "athlete_exception": {"competences": {"Acrobaties": [ADV], "Athlétisme": [ADV]}},

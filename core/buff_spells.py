@@ -248,7 +248,7 @@ IMMUNITIES = {"heroisme": ("effraye",), "festin_heros": ("effraye", "empoisonne"
 
 # ---- v62 : effets dont la force dépend de l'emplacement dépensé (rangée dans etat_classe["sort_force"])
 HP = {"aide": 5, "festin_heros": 0}                       # PV maximums (et actuels) ajoutés, valeur sans lancement
-INVISIBLE = ("invisibilite_sort", "invisibilite_sup", "double_illusoire")
+INVISIBLE = ("invisibilite_sort", "invisibilite_sup", "double_illusoire", "corps_vide", "linceul_ombre")
 FRAGILE = ("invisibilite_sort", "double_illusoire", "sanctuaire")   # rompus en attaquant ou en lançant un sort
 
 

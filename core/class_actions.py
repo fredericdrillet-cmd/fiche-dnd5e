@@ -88,7 +88,20 @@ _FLESH = [{"nom": "Vol", "effet": "chair_vol", "description": "Vitesse de vol é
           {"nom": "Vision", "effet": "chair_vision", "description": "Vous voyez les créatures invisibles à 18 m."},
           {"nom": "Interstices", "effet": "chair_interstices", "description": "Passage par des espaces de 2,5 cm."}]
 NEEDS_ALL = {"cap:deviation_energie": ("bras_astraux", "visage_astral")}   # v69 : tous ces effets à la fois
+_CHAIR = [{"nom": "Vision dans le noir", "effet": "chair_adaptable_vision", "description": "Vision dans le noir à 18 m."},
+          {"nom": "Escalade et nage", "effet": "chair_adaptable_nage", "description": "Escalade et nage égales à votre vitesse, "
+           "respiration aquatique."},
+          {"nom": "Armes naturelles", "effet": "chair_adaptable", "description": "Griffes magiques : 1d8 + Sagesse."}]
+_OEIL = [{"nom": "Vision dans le noir", "effet": "oeil_noir", "description": "18 m (36 m avec les règles 2024)."},
+         {"nom": "Voir l'invisible", "effet": "oeil_invisible", "description": "Créatures et objets invisibles à 3 m (règles 2024 : "
+          "sort Voir l'invisible)."},
+         {"nom": "Lire toutes les langues", "effet": "troisieme_oeil", "description": "Vous lisez n'importe quelle langue."}]
+_ETHER = {"nom": "Vision éthérée", "effet": "oeil_ethere", "description": "Vous voyez le plan éthéré à 18 m."}
 STATE_TILES = {
+    "cap:chair_adaptable": {"choix": "forme", "options_effet": _CHAIR, "effet": "chair_adaptable"},
+    "cap:troisieme_oeil": {"choix": "forme", "options_effet": _OEIL + [_ETHER], "effet": "troisieme_oeil"},
+    "cap:troisieme_oeil_2024": {"choix": "forme", "options_effet": _OEIL, "effet": "troisieme_oeil"},
+    "cap:lumiere_pleine_lune": {"effet": "lumiere_pleine_lune", "bascule": True},
     "cap:ange_vengeur": {"effet": "ange_vengeur", "etat_rounds": 600},
     "cap:affinite_elementaire": {"etat_rounds": 600},    # type de l'ascendance (_state_tile)
     "cap:ailes_dragon": {"effet": "ailes_dragon", "bascule": True},
@@ -973,6 +986,8 @@ class ClassActionsMixin(ChannelTilesMixin):
         on_self = cible != "allies" and (cible != "soi_allies" or getattr(self, "state_on_self", True) is not False)
         if effect and effect != "rage" and on_self:
             self.add_effect(effect)
+            if a.get("variable") and effect == "lame_affutee":   # v78 : bonus = points de ki dépensés
+                self.ch.etat_classe.setdefault("sort_force", {})[effect] = int((a.get("cout") or {}).get("n") or 1)
             if a.get("etat_rounds"):                     # durée propre à la capacité (Contre-charme : 2 rounds)
                 self.start_effect_timer(effect, int(a["etat_rounds"]))
         for k in a.get("etats_plus", []) or []:          # Visée stable : vitesse 0 + avantage à la prochaine attaque

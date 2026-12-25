@@ -1769,13 +1769,21 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         mod = self.mod(ab)
         sharp = self.sharpening_bonus(w["nom"])          # v54 : Huile d'affûtage (+3 à l'arme enduite)
         attack = mod + (self.prof if prof else 0) + magic + sharp
+        hits = [("Huile d'affûtage", sharp)] if sharp else []   # v78 : ce que le jet d'attaque ajoute en plus
         notes: list[str] = list(model_notes)
         if sharp:
             notes.append("Huile d'affûtage : +3 au toucher et aux dégâts (arme magique)")
         spell_buff = self.weapon_spell_buff(slot, offhand)   # v62 : Arme magique, Arme élémentaire
         if spell_buff:
             attack += spell_buff[1]
+            hits.append((spell_buff[0], spell_buff[1]))
             notes.append("{} : {:+d} au toucher".format(spell_buff[0], spell_buff[1]))
+        honed = self.buff_power("lame_affutee") if "lame_affutee" in self.ch.effets_actifs and not offhand \
+            and not magic and w["nom"] in self.kensei_weapons() else 0
+        if honed:                                        # v78 : Lame affûtée (Kensei)
+            attack += honed
+            hits.append(("Lame affûtée", honed))
+            notes.append("Lame affûtée : +{} au toucher et aux dégâts".format(honed))
         if w["type"] == "distance" and self.style_active("Archerie"):
             attack += 2
             notes.append("Archerie : +2 au toucher")
@@ -1806,6 +1814,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 8:
             dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
             notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
+        if unarmed and "lien_elementaire" in self.ch.effets_actifs:
+            notes.append("Lien élémentaire : allonge +3 m ; dégâts d'acide, de feu, de foudre, de froid ou de tonnerre au choix")
         if unarmed and "bras_astraux" in self.ch.effets_actifs:
             notes.append("Bras astraux : allonge +1,50 m, dégâts de force")
             dtype = "force"                               # v69
@@ -1820,6 +1830,9 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         if spell_buff and spell_buff[2]:
             flat += spell_buff[2]
             terms.append((spell_buff[0], spell_buff[2]))
+        if honed:
+            flat += honed
+            terms.append(("Lame affûtée", honed))
         if bow_dmg:
             flat += bow_dmg
             terms.append(("Objet : " + bow_src, bow_dmg))
@@ -1883,6 +1896,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
                 if dmg_up:
                     flat += dmg_up
                     attack += hit_up
+                    hits += [(name, hit_up)] if hit_up else []
                     terms.append((name, dmg_up))
                     notes.append("{} : +{} dégâts{}".format(name, dmg_up, ", +1 au toucher" if hit_up else ""))
         power = self.power_attack_feat(w) if prof else ""   # v52 : −5 / +10 (2014, arme maîtrisée)
@@ -1925,7 +1939,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             calc_1m, calc_2m = calc, ""
         versatile = (one_txt if two_handed_grip else two_txt) if w.get("polyvalent") else ""
         return {"nom": w["nom"], "affichage": slot.get("affichage") or w["nom"], "carac": ab, "maitrise": bool(prof), "auto_maitrise": bool(auto),
-                "attaque": attack, "degats": text, "polyvalent": versatile, "type_degats": dtype,
+                "attaque": attack, "bonus_toucher": hits, "degats": text, "polyvalent": versatile, "type_degats": dtype,
                 "polyvalente": bool(w.get("polyvalent")), "deux_mains": two_handed_grip,
                 "deux_mains_possible": versatile_ok, "degats_1m": one_txt, "degats_2m": two_txt,
                 "prise": ("à deux mains" if two_handed_grip else "à une main") if w.get("polyvalent") else "",

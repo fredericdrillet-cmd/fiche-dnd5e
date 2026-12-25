@@ -544,6 +544,11 @@ class NicheMixin:
             out.append(("Plénitude stellaire", {"resistances": ["contondant", "perforant", "tranchant"]}))
         if self.ch.concentration and self._sub_level("Magicien", "magie de guerre") >= 10:   # v71
             out.append(("Magie durable", {"ca": 2, "js": {"*": [2]}}))
+        if self._sub_level("Ensorceleur", "lunaire") >= 14:   # v78 : Renforcement lunaire
+            if "phase_nouvelle_lune" in active:
+                out.append(("Nouvelle lune", {"competences": {"Discrétion": ["avantage"]}}))
+            if "phase_croissant" in active:
+                out.append(("Croissant de lune", {"resistances": ["nécrotique", "radiant"]}))
         if "astre_accompli" in active:
             out.append(("Armure de l'esprit (Astre intérieur)", {"ca": 2}))
         return out

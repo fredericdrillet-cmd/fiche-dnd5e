@@ -334,6 +334,7 @@ class ExtrasMixin:
 
     def remove_effect(self, key: str) -> None:
         """Retire un effet ; un trait inné (race / classe) est mémorisé comme « retiré » (l'interface confirme)."""
+        had = key in self.ch.effets_actifs
         self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k != key]
         self.ch.effets_potions = [k for k in self.ch.effets_potions if k != key]
         if key == "concentration":                        # retirer l'icône rompt la concentration
@@ -343,6 +344,8 @@ class ExtrasMixin:
             self.on_bardic_effect_removed()
         if key == "suffoque" and self.ch.suffocation_niveaux:   # v52 : on respire, épuisement de suffocation retiré
             self.breathe_again()
+        if key == "martyr_ecarlate" and had:             # v78 : un niveau d'épuisement à la fin
+            self.gain_exhaustion("Avatar du martyr écarlate")
         if self.innate_source(key) and key not in self.ch.effets_retires:
             self.ch.effets_retires.append(key)
         if key in ("forme_sauvage", "metamorphose") and self.ch.forme_active:   # retirer l'état = fin de la forme
@@ -1331,6 +1334,10 @@ class ExtrasMixin:
             best, src, text = self.tattoo_darkvision(), "Tatouage de Gisombre", "Vision dans le noir à 18 m."
         if "vision_noir" in self.ch.effets_actifs and best < 18:
             best, src, text = 18.0, "Sort « Vision dans le noir »", "La cible voit dans les ténèbres jusqu'à 18 m."
+        for key, src2, far in (("chair_adaptable_vision", "Chair adaptable", 18.0),
+                               ("oeil_noir", "Troisième œil", 36.0 if self._ed24 else 18.0)):   # v78
+            if key in self.ch.effets_actifs and best < far:
+                best, src, text = far, src2, "Vision dans le noir à {:g} m ({}).".format(far, src2)
         magic = False
         if "visage_astral" in self.ch.effets_actifs:     # v69 : Vision astrale
             magic = True
@@ -1472,11 +1479,20 @@ class ExtrasMixin:
             spec.note = (spec.note + " — " if spec.note else "") + "Bagou : un d20 inférieur à 15 compte 15"
         if ab in ("Intelligence", "Sagesse") and kind == "test" and "constellation_dragon" in self.ch.effets_actifs:
             self.dragon_floor(spec)                      # v69
+        self.order_floor(spec)
         if ab == "Force" and self.has_feature("puissance indomptable") and (
                 kind == "test" or self.sheet_edition == 2024):
             spec.total_min, spec.floor_label = self.score("Force"), "Puissance indomptable"
             spec.note = (spec.note + " — " if spec.note else "") + "Puissance indomptable : total au moins {}".format(
                 self.score("Force"))
+        return spec
+
+    def order_floor(self, spec):
+        """v78 : Transe de l'ordre (Âme mécanique) — d20 de 9 ou moins = 10 aux attaques, tests et JS."""
+        if spec is not None and "transe_ordre" in self.ch.effets_actifs:
+            if spec.d20_min < 10:
+                spec.d20_min, spec.floor_label = 10, "Transe de l'ordre"
+            spec.note = (spec.note + " — " if spec.note else "") + "Transe de l'ordre : un d20 de 9 ou moins compte 10"
         return spec
 
     @staticmethod
@@ -1510,6 +1526,7 @@ class ExtrasMixin:
             detail.append(("Maîtrise", "{:+d}".format(self.prof)))
         if st["magique"]:
             detail.append(("Arme magique", "{:+d}".format(st["magique"])))
+        detail += [(name, "{:+d}".format(n)) for name, n in st["bonus_toucher"]]   # v78 : Arme magique (sort), huile…
         if any(n.startswith("Archerie") for n in st["styles"]):
             detail.append(("Style Archerie", "+2"))
         if st.get("puissance"):                          # v52 : Tireur d'élite / Briseur d'armes lourdes
@@ -1533,7 +1550,7 @@ class ExtrasMixin:
             spec.crit_min = min(spec.crit_min, 19)
         if spec.crit_min < 20:
             spec.note += " — critique sur {}-20".format(spec.crit_min)
-        return spec
+        return self.order_floor(spec)
 
     def weapon_action_spec(self, slot: dict, row: dict) -> Optional["D.RollSpec"]:
         """Jet d'attaque d'une action / botte d'arme : attaque normale de l'arme + rappel de l'effet et du DD."""
@@ -1615,8 +1632,8 @@ class ExtrasMixin:
                 dmg += " (niveau {}{})".format(lvl, ", Magie des pactes" if not slot_level and lvl == self.pact()[1]
                                               else "")
         note = "Dégâts si le sort touche : {} {}".format(dmg, spell.get("type_degats", "")) if dmg else ""
-        return D.spec_from_detail("Attaque de sort — " + spell["nom"], "sort", detail + fx["detail"],
-                                  fx["avantage"], fx["desavantage"], fx["echec"], note)
+        return self.order_floor(D.spec_from_detail("Attaque de sort — " + spell["nom"], "sort", detail + fx["detail"],
+                                                   fx["avantage"], fx["desavantage"], fx["echec"], note))
 
     # ==================================================================================
     # Ascendance draconique (Drakéide, Demi-dragon, Ensorceleur de lignée draconique)
@@ -1914,6 +1931,9 @@ class ExtrasMixin:
             ch.pv_actuels = 1
             self.remove_effect("protection_mort")
             text += ". Protection contre la mort : vous restez à 1 PV, le sort prend fin"
+        if ch.pv_actuels == 0 and before > 0 and "martyr_ecarlate" in ch.effets_actifs and overflow < self.hp_max():   # v78
+            ch.pv_actuels = 1
+            text += ". Avatar du martyr écarlate : vous restez à 1 PV"
         self.pending_concentration = 0
         if ch.concentration and amount > 0:
             last_stand = self.feat_flag("dernier_rempart") and not self.resource_used("don_dernier_rempart")
