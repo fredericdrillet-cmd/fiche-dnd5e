@@ -147,7 +147,7 @@ FREE_SPELL_TILES = {
     "cap:manteau_majeste": ["Injonction"], "cap:manteau_injonction": ["Injonction"],
     "psi_maitre": ["Télékinésie"],
     "cap:metamorphe": ["Métamorphose"],
-    "cap:projection_astrale_moine": ["Projection astrale"],
+    "cap:projection_astrale_moine": ["Projection astrale"], "cap:appel_foudre_moine": None,
     "cap:restauration_alchimiste": ["Restauration partielle"],
     "cap:vagabond_brumes": ["Foulée brumeuse"],
     # listes calculées (_free_spells) : phase lunaire, sorts de cercle, sorts connus éligibles
@@ -627,8 +627,8 @@ class ClassActionsMixin(ChannelTilesMixin):
             elif not self.harness_slot():
                 ok, why = False, "Aucun emplacement dépensé de niveau {} ou moins à récupérer.".format(-(-self.prof // 2))
         backup = False
-        if not ok and a.get("ou_cout") and cost.get("ressource") == a["id"]:   # v53 : « ou en dépensant X »
-            alt = self.class_action_state(dict(a, cout=a["ou_cout"], ou_cout=None, requiert_effet="",
+        if not ok and a.get("ou_cout") and str(cost.get("ressource") or "").startswith("cap:"):   # v53 : « ou en dépensant X »
+            alt = self.class_action_state(dict(a, cout=a["ou_cout"], ou_cout=None, requiert_effet="", depense=None,
                                                par_tour=False, bascule=False), slot_level)
             if alt["disponible"]:
                 ok, why, cost_txt, backup = True, "", alt["cout_txt"] + " (utilisations épuisées)", True

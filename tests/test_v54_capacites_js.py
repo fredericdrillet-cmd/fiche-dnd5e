@@ -192,7 +192,8 @@ class OnHitTests(unittest.TestCase):
 
     def test_technique_de_la_paume_une_seule(self):
         eng = make("Moine", 3, "Voie de la paume ouverte")
-        opts = eng.on_hit_options({"nom": "Mains nues"})
+        self.assertFalse([x for x in eng.on_hit_options({"nom": "Mains nues"}) if x.get("groupe") == "paume"])   # 2014 : Déluge seulement
+        opts = eng.on_hit_options({"nom": "Mains nues", "deluge": True})
         keys = [x["key"] for x in opts if x.get("groupe") == "paume"]
         self.assertEqual(keys, ["paume_renverser", "paume_repousser", "paume_reactions"])
         eng.apply_on_hit(opts, keys)

@@ -74,7 +74,8 @@ class HitRidersMixin:
         if kind == "mains":
             return name == "Mains nues"
         if kind == "kensei":
-            return name != "Mains nues"
+            mine = {norm(x) for x in self.kensei_weapons()}   # v88 : ses armes de kensei (toute arme si rien n'est choisi)
+            return name != "Mains nues" and (not mine or norm(name) in mine)
         if kind == "cac":
             return name == "Mains nues" or w.get("type") == "cac"
         low = norm(name)

@@ -255,9 +255,10 @@ TILES = [
       "avant la fin du tour."),
     T("tir_kensei", "Tir du kensei", "🏹", "Moine", "kensei", 3, "Action bonus",
       "Jusqu'à la fin du tour, vos attaques à distance avec une arme de kensei infligent 1d4 dégâts "
-      "supplémentaires.", degats="1d4"),
+      "supplémentaires.", effet="tir_kensei"),
     T("balancement_ivre", "Balancement éméché", "🍶", "Moine", "ivre", 6, "Réaction",
-      "Une attaque au corps à corps vous rate : 1 point de ki pour la rediriger vers une autre créature à 1,50 m.",
+      "Une attaque au corps à corps vous rate : 1 point de ki, et elle touche à la place une autre créature à 1,50 m de vous (pas "
+      "l'attaquant).",
       cout=KI),
     T("bras_astral", "Bras du moi astral", "👐", "Moine", "astre", 3, "Action bonus",
       "1 point de ki : bras spectraux 10 minutes ; les créatures à 3 m font un JS de Dextérité ou subissent 2 dés "

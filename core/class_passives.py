@@ -33,6 +33,7 @@ PASSIVES = [
     ("Paladin", "parjure", 2014, 15, "Résistance surnaturelle", {"resistances": NM}),
     ("Rôdeur", "artisan des pieges", 2014, 3, "Fabrication de pièges", {"outils": ["Outils de bricoleur"]}),
     ("Roublard", "eclaireur", 2014, 9, "Mobilité supérieure", {"vitesse_bonus": 3.0}),
+    ("Moine", "maitre ivre", 2014, 3, "Compétences supplémentaires", {"outils": ["Matériel de brasseur"]}),
     ("Moine", "misericorde", 0, 3, "Instruments de miséricorde", {"outils": ["Matériel d'herboriste"]}),
     ("Druide", "cercle des mers", 2024, 6, "Affinité aquatique", {"nage": "marche"}),
     ("Rôdeur", "", 2024, 6, "Nomade", {"nage": "marche", "escalade": "marche"}),

@@ -115,7 +115,7 @@ def class_economy(kind: str) -> str:
 
 
 # v55 : actions bonus du moine 2014 qui suivent l'action Attaquer (Arts martiaux, Déluge de coups ; 2024 : sans condition)
-AFTER_ATTACK_2014 = ("deluge_coups", "frappe_martiale")
+AFTER_ATTACK_2014 = ("deluge_coups", "frappe_martiale", "cap:soin_deluge", "cap:suture_deluge", "cap:rayons_supplementaires", "cap:vague_brulante")
 KI_ACTION = "ki_action"          # v55 : ki dépensé pendant l'action ce tour-ci (Attaque alimentée par le ki, Tasha)
 
 class TurnMixin:
@@ -343,13 +343,14 @@ class TurnMixin:
                                                                     t.split(".")[0] for t in beast.get("traits", [])[:4])
                                                                 if beast and beast.get("traits") else ""),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"bete": i}})
-        if not beast_form and self.main_hand_slot() is None:   # main principale vide : attaque à mains nues
+        armed = self.main_hand_slot() is not None
+        if not beast_form and (not armed or self.class_level("Moine")):   # main vide, ou moine (v88 : même armé)
             st = self.weapon_stats(self.unarmed_slot())
             if st:
                 out.append({"id": "arme:mains_nues", "nom": "Attaque à mains nues", "icone": "👊", "type": "Action",
                             "origine": "arme (corps à corps){}".format(count_txt),
-                            "description": "Aucune arme en main principale. Jet de toucher {} ; dégâts {} {}.".format(
-                                R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"]),
+                            "description": "{}Jet de toucher {} ; dégâts {} {}.".format(
+                                "" if armed else "Aucune arme en main principale. ", R.fmt_bonus(st["attaque"]), st["degats"], st["type_degats"]),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"mains_nues": True}})
         if not beast_form:                                 # v54 : arme improvisée (chaise, chope, pied…)
             from .improvised import IMPROVISED_TYPES

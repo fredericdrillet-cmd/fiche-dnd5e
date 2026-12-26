@@ -354,6 +354,8 @@ class NicheMixin:
                                             "tour."},
         "cap:survivant_discipline": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:guidage_magique": {"jets": ("test", "competence"), "effet": "relance", "icone": "✨"},
+        "cap:presence_draconique": {"jets": ("test", "competence"), "effet": "relance", "icone": "🐉",   # v88
+                                    "titre": ("intimidation", "persuasion")},
         "cap:precision_infaillible": {"jets": ("attaque",), "effet": "relance", "icone": "🎯"},
         "cap:tir_incurve": {"jets": ("attaque",), "effet": "relance", "icone": "🏹"},
         "cap:ricochet_acrobatique": {"jets": ("attaque",), "effet": "relance", "icone": "🔫"},
