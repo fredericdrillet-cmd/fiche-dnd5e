@@ -695,6 +695,12 @@ _e("puissance_geants", "Puissance des géants", "🗿", "Aptitude", "Guerrier (C
    "Taille G si l'espace le permet : avantage aux tests et aux JS de Force ; une fois par tour, une attaque d'arme ou "
    "à mains nues qui touche inflige un dé de dégâts en plus.",
    notes=["Taille G", "Avantage aux tests et JS de Force", "Une fois par tour : dé de dégâts en plus"])
+_e("sursis_samourai", "Tour supplémentaire", "💀", "Aptitude", "Guerrier (Samouraï) niv. 18", "Ce tour supplémentaire",
+   "À 0 PV mais debout : jouez un tour entier. Chaque dégât subi compte un échec contre la mort ; à la fin du tour, vous "
+   "tombez inconscient si vous êtes toujours à 0 PV.", notes=["Debout à 0 PV"])
+_e("sursis_martyr", "Inexorable martyr", "💀", "Aptitude", "Guerrier (Chevalier de sang) niv. 18", "Fin de votre prochain tour",
+   "À 0 PV mais conscient : vous agissez normalement. Chaque dégât subi compte un échec contre la mort ; Lame de sang ne "
+   "coûte rien ; à la fin, inconscient et stabilisé si vous êtes toujours à 0 PV.", notes=["Debout à 0 PV"])
 _e("rune_givre", "Rune du givre", "❄️", "Aptitude", "Guerrier (Chevalier runique)", "10 minutes",
    "+2 aux tests de caractéristique et aux jets de sauvegarde de Force et de Constitution.",
    notes=["+2 aux tests et JS de Force et de Constitution"])

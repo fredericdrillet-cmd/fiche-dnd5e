@@ -921,6 +921,10 @@ class ExtrasMixin:
         """Bouclier mental (Occultiste, Grand Ancien niv. 10) : qui inflige des dégâts psychiques en subit autant."""
         return self.class_level("Occultiste") >= 10 and any(n.startswith("bouclier mental") for n in self.unlocked_feature_names())
 
+    def vigilant_defender(self) -> bool:
+        """v81 : Cavalier 18 : une réaction de plus, au tour de chaque autre créature, pour l'attaque d'opportunité seulement."""
+        return self._sub_level("Guerrier", "cavalier") >= 18
+
     def reactions(self) -> list[dict]:
         """Réactions disponibles : [{cle, nom, icone, source, declencheur, effet}]."""
         out = [{"cle": "opportunite", "nom": "Attaque d'opportunité", "icone": "⚔", "source": "Règle de base (PHB)",
@@ -929,6 +933,8 @@ class ExtrasMixin:
         if self.vengeful_soul():
             out[0]["effet"] += (" Âme vengeresse : aussi quand la créature sous votre Vœu d'hostilité vient d'attaquer (touché ou "
                                 "raté), si elle est à votre portée.")
+        if self.vigilant_defender():
+            out[0]["effet"] += (" Défenseur vigilant : une fois au tour de chaque autre créature, sans dépenser votre réaction.")
         for name in self.known_spell_names():
             spell = self.db.find_spell(name)
             if spell and "reaction" in norm(spell.get("temps", "")):
@@ -943,7 +949,7 @@ class ExtrasMixin:
                 n = norm(f["nom"])
                 curated = next((c for c in REACTION_FEATURES if c[0] in n), None)
                 generic = ("votre reaction" in norm(f["description"]) or "par une reaction" in norm(f["description"])) \
-                    and not n.startswith("style de combat") and n not in ("armure parachevee",
+                    and not n.startswith("style de combat") and n not in ("armure parachevee", "defenseur vigilant", "pouvoirs psioniques",
                                                                            "manifestation d'un echo")
                 # (Protection / Interception : voir plus bas ; Armure parachevée : tuile « Attraction » du Gardien)
                 if (curated or generic) and f["nom"] not in seen:
@@ -984,6 +990,10 @@ class ExtrasMixin:
         self.absorption_turn()                           # v78 : Absorption des éléments
         applied = self.subclass24_turn_start()           # v52 : Héros du champ d'honneur, Ralliement héroïque
         applied = list(applied) + self.surge_turn_start()   # v53 : un pic par tour ; régénérations de la table
+        if self.reprieve() == "sursis_samourai":         # v81 : tour supplémentaire oublié en cours
+            applied = list(applied) + [self.end_reprieve()]
+        elif self.reprieve():
+            self.etat["sursis"] = 1                      # Inexorable martyr : finit avec ce tour-ci
         self.ch.tour_action = self.ch.tour_bonus = False
         self.ch.tour_attaques = 0
         self.ch.tour_deplacement = 0.0
@@ -1147,6 +1157,8 @@ class ExtrasMixin:
                 self.ch.pacte_utilises += 1
             else:
                 self.ch.emplacements_utilises[int(slot[5:]) - 1] += 1
+        if norm(spell.get("temps", "")).startswith(("1 action", "action")) and "bonus" not in norm(spell.get("temps", "")):
+            self.mark_per_turn("sort_action" if spell["niveau"] else "mineur_action")   # v81 : Magie de guerre
         msg = "{} lancé".format(spell["nom"])
         if ritual == "rituel":
             msg += " en rituel (+10 minutes d'incantation, sans emplacement)"

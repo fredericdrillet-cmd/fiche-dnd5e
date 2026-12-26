@@ -744,6 +744,17 @@ def _guerrier():
         _T("armure_sang", "Armure de sang", "🛡️", G, "chevalier de sang", 7, "Action bonus",
            "PV temporaires = niveau de guerrier + Con., 1 minute (aussi sans action sur un coup critique).",
            uses=1, recover=SHORT, pv_temp_des="{NIV}+{MOD_CON}"),
+        _T("chatiment_sang", "Châtiment de sang", "🩸", G, "chevalier de sang", 10, "Réaction",
+           "Une créature à 1,50 m vous blesse avec une attaque de corps à corps : attaque d'arme de corps à corps contre elle, "
+           "+1d8 dégâts nécrotiques (2d8 au niveau 18). Lame de sang peut s'y ajouter.", uses="BM", attaque_arme=True,
+           degats={10: "1d8", 18: "2d8"}, type_degats="nécrotique"),
+        _T("inexorable_martyr", "Inexorable martyr", "💀", G, "chevalier de sang", 18, "Réaction",
+           "Des dégâts vous font tomber à 0 PV sans vous tuer : vous restez conscient et agissez normalement jusqu'à la fin de "
+           "votre prochain tour. Chaque dégât subi compte un échec contre la mort ; Lame de sang ne coûte rien. À la fin, "
+           "toujours à 0 PV : inconscient et stabilisé.", uses=1, effet="sursis_martyr", bascule=True),
+        _T("charge_arcanique", "Charge arcanique", "⚡", G, "chevalier occulte", 15, "Gratuit",
+           "Téléportez-vous jusqu'à 9 m, dans un espace libre que vous voyez : une fois par Sursaut d'activité, avant ou après "
+           "l'action supplémentaire.", par_tour=True),
         _T("prise_fer", "Prise de fer", "✊", G, "pancratiaste", 3, "Action bonus",
            "Pendant l'action Attaquer, une main libre : tentez d'agripper ou de bousculer une créature (Force "
            "(Athlétisme) opposé)."),
@@ -848,6 +859,8 @@ def _magicien():
 
 
 NO_TILE.update({
+    "Pouvoirs psioniques": "tuiles Champ protecteur, Frappe psionique, Mouvement télékinétique (et réserve de dés)",
+    "Défenseur vigilant": "réaction à part de l'attaque d'opportunité (Engine.vigilant_defender)",
     "Adepte télékinésique": "tuiles Bond psi et Poussée télékinétique",
     "Pouvoir psionique": "tuiles Champ protecteur, Frappe psionique, Mouvement télékinétique (et réserve de dés)",
     "Fougue (une utilisation)": "tuile Sursaut d'activité",
@@ -866,6 +879,8 @@ HIDDEN_2024 = {"cap:troisieme_oeil", "cap:paume_vibratoire", "cap:paume_vibratoi
 
 FORMULES.update({
     "tir incurve": "arc+retour", "charge feroce": "cheval+lance", "poussee telekinetique": "cerveau+fleche",
+    "chatiment de sang": "epee longue+goutte", "inexorable martyr": "coeur+bouclier", "charge arcanique": "silhouette+eclair",
+    "force avant la mort : finir": "crane+poing", "inexorable martyr : finir": "coeur+bouclier",
     "lame de sang": "epee longue+goutte", "armure de sang": "armure+goutte", "prise de fer": "poing+chaine",
     "projection devastatrice": "poing+explosion", "fracas d'ossements": "poing+crane", "esprit tactique": "cerveau+etoile",
     "observation de l'ennemi": "oeil+bouclier", "emissaire de la redemption : paix rompue": "bouclier+epee", "implacable": "epee+cycle", "troisieme oeil": "oeil+etoile",
@@ -1307,7 +1322,8 @@ def _paladin():
            "d'Inspiration bardique sans utilisation dépensée.", uses="MOD:Charisme"),
         _T("force_avant_mort", "Force avant la mort", "💀", "Guerrier", "samourai", 18, "Réaction",
            "Des dégâts vous font tomber à 0 PV sans vous tuer : jouez immédiatement un tour supplémentaire avant de "
-           "tomber inconscient.", uses=1),
+           "tomber inconscient (recliquez pour finir ce tour). Chaque dégât subi pendant ce tour compte un échec contre la mort.",
+           uses=1, effet="sursis_samourai", bascule=True),
         _T("maitre_duelliste", "Maître duelliste", "🤺", "Roublard", "bretteur", 17, "Spécial",
            "Vous ratez un jet d'attaque : relancez-le avec l'avantage.", uses=1, recover="repos court"),
         _T("voleur_sort", "Voleur de sort", "📜", "Roublard", "arnaqueur arcanique", 17, "Réaction",

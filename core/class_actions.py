@@ -625,6 +625,10 @@ class ClassActionsMixin(ChannelTilesMixin):
                                                      "longues_dents" else "sous l'effet requis")
         if ok and a["id"] in ((self.etat.get("chute") or {}).get("rate") or ()) and self.at_zero():
             ok, why = False, "JS déjà raté pour cette chute."
+        if ok and a["id"] in ("cap:force_avant_mort", "cap:inexorable_martyr") and not self.at_zero():
+            ok, why = False, "Quand des dégâts vous font tomber à 0 PV."
+        if ok and a["id"] == "psi_esprit" and not {"charme", "effraye"} & set(self.active_effect_keys()):
+            ok, why = False, "Seulement si vous êtes charmé ou effrayé."
         need = NEEDS_ALL.get(a["id"], ())
         if ok and not set(need) <= set(self.ch.effets_actifs):   # v69 : Corps de l'astre intérieur
             ok, why = False, "Il faut les bras et le visage astraux."
@@ -837,6 +841,9 @@ class ClassActionsMixin(ChannelTilesMixin):
         if not state["disponible"]:
             return {"ok": False, "message": "{} : {}".format(a["nom"], state["raison"]), "attaque": None,
                     "degats": None, "soin": False}
+        if state.get("actif") and a["effet"] in ("sursis_samourai", "sursis_martyr"):   # v81
+            return {"ok": True, "message": self.end_reprieve(), "attaque": None, "degats": None, "soin": False,
+                    "lancer_maintenant": False}
         if state.get("actif"):                           # capacité active : on y met fin, sans coût
             for k in self._action_effect_keys(a):        # v54 : forme choisie à l'activation (Révélation céleste)
                 if k in self.ch.effets_actifs:
@@ -1027,6 +1034,8 @@ class ClassActionsMixin(ChannelTilesMixin):
                 self.ch.etat_classe.setdefault("sort_force", {})[effect] = int((a.get("cout") or {}).get("n") or 1)
             if a.get("etat_rounds"):                     # durée propre à la capacité (Contre-charme : 2 rounds)
                 self.start_effect_timer(effect, int(a["etat_rounds"]))
+        if effect in ("sursis_samourai", "sursis_martyr") and self.reprieve():
+            spent = (spent + " — " if spent else "") + self.start_reprieve()
         for k in a.get("etats_plus", []) or []:          # Visée stable : vitesse 0 + avantage à la prochaine attaque
             self.add_effect(k)
         if effect == "esprit_ours" and on_self:          # Esprit totem : ours — PV temporaires
@@ -1208,7 +1217,7 @@ class ClassActionsMixin(ChannelTilesMixin):
     # ---- v72 : aptitudes qui se déclenchent en tombant à 0 PV ; elles restent utilisables quand tout est grisé
     AT_ZERO = ("cap:vengeance_ardente", "cap:vengeance_aveuglante", "cap:maitrise_mort", "cap:sentinelle_immortelle",
                "cap:sentinelle_immortelle_2014", "cap:force_avant_mort", "cap:renaissance_flamboyante", "cap:defier_mort",
-               "cap:carapace_necrotique", "cap:rage_implacable", "cap:force_tombe", "cap:renouveau_braises")
+               "cap:carapace_necrotique", "cap:inexorable_martyr", "cap:rage_implacable", "cap:force_tombe", "cap:renouveau_braises")
 
     def at_zero(self) -> bool:
         """À 0 PV, ni mort ni stabilisé, sans autre état qui neutralise."""
@@ -1246,8 +1255,41 @@ class ClassActionsMixin(ChannelTilesMixin):
 
     def fights_at_zero(self) -> bool:
         """Rage au-delà de la mort (Zélote 14, 2014) : en rage, être à 0 PV ne rend pas inconscient."""
+        if self.ch.pv_actuels == 0 and not self.is_dead() and self.reprieve():
+            return True                                  # v81 : Force avant la mort, Inexorable martyr
         return self.sheet_edition == 2014 and self.ch.pv_actuels == 0 and "rage" in self.ch.effets_actifs and \
             self._sub_level("Barbare", "zelote") >= 14 and not self.is_dead()
+
+    def reprieve(self) -> str:
+        """v81 : effet du sursis à 0 PV en cours (Samouraï 18, Chevalier de sang 18), "" sinon."""
+        return next((k for k in ("sursis_samourai", "sursis_martyr") if k in self.ch.effets_actifs), "")
+
+    def start_reprieve(self) -> str:
+        """Debout à 0 PV ; le samouraï joue aussitôt un tour entier (la réaction reste dépensée)."""
+        self.ch.effets_actifs = [k for k in self.ch.effets_actifs if k not in ("inconscient", "a_terre")]
+        self.etat.pop("sursis", None)
+        if self.reprieve() != "sursis_samourai":
+            return "vous restez conscient jusqu'à la fin de votre prochain tour"
+        self.ch.tour_action = self.ch.tour_bonus = False
+        self.ch.tour_attaques, self.ch.tour_deplacement, self.ch.tour_utilises = 0, 0.0, []
+        return "jouez votre tour supplémentaire maintenant, puis recliquez sur la tuile"
+
+    def end_reprieve(self) -> str:
+        """Fin du sursis : toujours à 0 PV, on tombe inconscient (stabilisé pour le Chevalier de sang)."""
+        key = self.reprieve()
+        if not key:
+            return ""
+        self.remove_effect(key)
+        self.etat.pop("sursis", None)
+        if self.ch.pv_actuels > 0:
+            return "Fin du sursis."
+        if self.is_dead():
+            return "Fin du sursis : vous êtes mort."
+        self.add_effect("inconscient")
+        self.add_effect("a_terre")
+        if key == "sursis_martyr":
+            return "Fin du sursis : vous tombez inconscient. " + self.stabilize()
+        return "Fin du tour supplémentaire : vous tombez inconscient."
 
     def wake_up(self) -> bool:
         """Au-dessus de 0 PV : l'état Inconscient prend fin et les jets contre la mort repartent de zéro

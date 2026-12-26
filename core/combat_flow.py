@@ -353,6 +353,8 @@ class CombatFlowMixin:
             dmg = self.weapon_damage_spec(slot)
         if attack is not None:
             attack.title = "{} — {}".format(a["nom"], attack.title)
+            if a.get("id") == "cap:marque_inebranlable":  # v81 : attaque avec l'avantage
+                attack.avantage = list(attack.avantage) + ["Marque inébranlable"]
         return attack, dmg
 
     # ------------------------------------------------------------------ sorts : résolution

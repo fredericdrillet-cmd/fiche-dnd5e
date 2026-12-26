@@ -410,6 +410,7 @@ class SubclassFeaturesMixin:
                                  "par tour une attaque d'arme ou à mains nues qui touche inflige 1d{} dégâts "
                                  "supplémentaires{}.".format(" (Très grande possible, allonge +1,50 m)" if rk >= 18
                                                             else "", giant_die(rk),
+                                                            " (Colosse runique, niveau 18)" if rk >= 18 else
                                                             " (Grande stature, niveau 10)" if rk >= 10 else ""),
                                  "", "", sous_classe=sc, effet="puissance_geants"))   # v58 : dé coché au toucher
             if rk >= 7:
@@ -450,7 +451,7 @@ class SubclassFeaturesMixin:
                 out.append(self._act("psi_esprit", "Esprit gardé", "🧠", "Spécial", psi,
                                      "Au début de votre tour, si vous êtes charmé ou effrayé : dépensez 1 dé pour mettre "
                                      "fin à tous ces effets (résistance aux dégâts psychiques en permanence).",
-                                     niveau=10, sous_classe=sc))
+                                     niveau=10, sous_classe=sc, retire=["charme", "effraye"]))
             if pw >= 15:
                 out.append(self._act("psi_rempart", "Rempart de force", "🏰", "Action bonus",
                                      dict(psi, gratuit="rempart_gratuit"),

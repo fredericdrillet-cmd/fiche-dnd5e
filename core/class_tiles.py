@@ -226,7 +226,7 @@ TILES = [
     T("marque_inebranlable", "Marque inébranlable", "🐎", "Guerrier", "cavalier", 3, "Action bonus",
       "Une créature marquée qui a attaqué un autre que vous : attaque d'arme au corps à corps avec avantage, + la "
       "moitié de votre niveau de guerrier en dégâts.", uses="MOD:Force", attaque_arme=True, degats="{DEMI_NIV}"),
-    T("manoeuvre_protectrice", "Manœuvre protectrice", "🛡", "Guerrier", "cavalier", 7, "Réaction",
+    T("manoeuvre_protectrice", "Manœuvre d'interposition", "🛡", "Guerrier", "cavalier", 7, "Réaction",
       "Une créature à 1,50 m est attaquée : +1d8 à sa CA contre l'attaque (et résistance si elle touche).",
       uses="MOD:Constitution", degats="1d8"),
     T("esprit_combatif", "Esprit combatif", "🏯", "Guerrier", "samourai", 3, "Action bonus",
@@ -693,6 +693,12 @@ class ClassTilesMixin:
                 if due.get("des"):
                     t = dict(t, nom=due["nom"] + " (pic)", degats=due["des"], type_degats=due.get("type", ""),
                              description=due.get("texte") or t["description"])
+            if t["id"] in ("cap:force_avant_mort", "cap:inexorable_martyr") and t["effet"] in self.ch.effets_actifs:
+                t = dict(t, nom=t["nom"] + " : finir", type="Gratuit", description=(   # v81 : sursis en cours
+                    "Finissez votre tour supplémentaire : à 0 PV, vous tombez inconscient." if t["id"] == "cap:force_avant_mort" else
+                    "Mettez fin au sursis (il finit seul à la fin de votre prochain tour) : à 0 PV, inconscient et stabilisé."))
+            if t["id"] == "cap:lame_sang" and "sursis_martyr" in self.ch.effets_actifs:   # v81 : ni dé de vie, ni utilisation
+                t = dict(t, uses=None, des_de_vie=False)
             surge = {"cap:ms_teleport": 2, "cap:ms_esprit": 3, "cap:ms_rayon": 4}.get(t["id"])
             if surge and self.barbarian_surge() != surge:  # v53 : Accès sauvage en cours
                 continue

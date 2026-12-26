@@ -606,6 +606,12 @@ class TurnMixin:
             if ok and a["id"] in AFTER_ATTACK_2014 and self.sheet_edition != 2024 and self.in_combat() \
                     and int(self.ch.tour_attaques) <= 0:  # v55 : 2014 — après l'action Attaquer
                 ok, why = False, "Faites d'abord l'action Attaquer (2014)."
+            if ok and a["id"] == "cap:charge_arcanique" and self.in_combat() and not self.per_turn_used("sursaut_ce_tour"):
+                ok, why = False, "Utilisez d'abord Sursaut d'activité, ce tour-ci."
+            if ok and a["id"] == "cap:magie_guerre" and kind == "Action bonus" and self.in_combat():   # v81
+                any_spell = self._sub_level("Guerrier", "chevalier occulte") >= 18
+                if not self.per_turn_used("mineur_action") and not (any_spell and self.per_turn_used("sort_action")):
+                    ok, why = False, "Lancez d'abord un sort{} avec votre action.".format("" if any_spell else " mineur")
             if ok and a["id"] == "cap:attaque_ki" and self.in_combat() and not self.per_turn_used(KI_ACTION):
                 ok, why = False, "Dépensez d'abord au moins 1 point de ki pendant votre action, ce tour-ci."
             tile("classe:" + a["id"], a["nom"], a.get("icone", "⚔"), kind, origin, a.get("description", ""),
@@ -621,6 +627,10 @@ class TurnMixin:
                  r.get("icone", "⚡"), "Réaction", "réaction ({})".format(r.get("source", "")),
                  "Déclencheur : {}\nEffet : {}".format(r.get("declencheur", ""), r.get("effet", "")),
                  ref={"reaction": r["cle"]})
+        if self.vigilant_defender():                     # v81 : réaction à part (Cavalier 18)
+            for t in out:
+                if t["id"] == "reaction:opportunite":
+                    t["disponible"], t["raison"] = True, ""
         # sorts de réaction désactivés : retirés aussi
         out = [t for t in out if not (t["type"] == "Réaction" and t["id"].startswith("sort:") and
                                       self.reaction_mode("sort:" + t["nom"]) == "off")]
@@ -838,6 +848,8 @@ class TurnMixin:
         `acts` : la liste `turn_actions()` déjà calculée pour ce personnage tel quel (évite de la recalculer)."""
         res = self._use_turn_action(tile_id, count, acts)
         if res.get("ok"):
+            if tile_id == "classe:sursaut":
+                self.mark_per_turn("sursaut_ce_tour")    # v81 : Charge arcanique
             if tile_id == "classe:sursaut":              # v55 : l'action supplémentaire (demande utilisateur)
                 if self.SURGE_PENDING not in self.ch.tour_utilises:
                     self.ch.tour_utilises = list(self.ch.tour_utilises) + [self.SURGE_PENDING]
@@ -1100,8 +1112,11 @@ class TurnMixin:
             if out["ok"] and kind != "Réaction":            # la réaction est déjà synchronisée par use_class_action
                 self.spend_economy(kind)
         elif tile_id.startswith("reaction:"):
-            self.ch.reaction_utilisee = ref["reaction"]
-            res.update(ok=True, message="{} : réaction du round utilisée.".format(t["nom"].lstrip("★ ")))
+            special = ref["reaction"] == "opportunite" and self.vigilant_defender()
+            if not special:
+                self.ch.reaction_utilisee = ref["reaction"]
+            res.update(ok=True, message="{} : {}.".format(t["nom"].lstrip("★ "), "réaction spéciale du Défenseur vigilant "
+                       "(votre réaction reste libre)" if special else "réaction du round utilisée"))
             beast = self.opportunity_beast() if ref["reaction"] == "opportunite" else None
             if beast is not None:                          # v64 : sous une forme, l'attaque de la bête, jamais l'arme
                 res["bete"], hit = beast, self._beast_hit(beast)
@@ -1182,8 +1197,13 @@ class TurnMixin:
             if what == "manifester":
                 self.spend_economy(kind)
                 res.update(ok=True, message=self.manifest_echo())
+            elif what == "echanger" and self.in_combat() and \
+                    self.turn_state()["vitesse"] - float(self.ch.tour_deplacement or 0) < 4.5:
+                res.update(ok=False, message="Échanger de place coûte 4,50 m de déplacement : il ne vous en reste pas assez.")
             elif what == "echanger":
                 self.spend_economy(kind)
+                if self.in_combat():                     # v81 : le déplacement est vraiment dépensé
+                    self.ch.tour_deplacement = float(self.ch.tour_deplacement or 0) + 4.5
                 res.update(ok=True, message="Vous échangez de place avec votre écho (4,50 m de déplacement dépensés).")
             elif what == "detruit":
                 self.destroy_echo()

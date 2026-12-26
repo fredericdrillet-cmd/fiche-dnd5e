@@ -217,6 +217,8 @@ def _special(key: str):
         "ame_radieuse_2014": lambda: over(M["aile"](), M["etoile"](), 7),
         "consomption_radiante_2014": lambda: over(M["soleil"](), M["flamme"](), 7),
         "voile_necrotique_2014": lambda: over(M["aile"](), M["lune"](), 7),
+        "sursis_samourai": lambda: over(M["crane"](), M["poing"](), 7),
+        "sursis_martyr": lambda: over(M["crane"](), M["coeur"](), 7),
         "puissance_geants": lambda: over(M["fleche_haut"](), M["poing"](), 7),
         "rune_givre": lambda: over(M["pierres"](), M["etoile"](), 7),
         "rune_colline": lambda: over(M["pierres"](), M["bouclier"](), 7),
