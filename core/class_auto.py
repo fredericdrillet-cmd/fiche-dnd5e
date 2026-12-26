@@ -532,6 +532,9 @@ class ClassAutoMixin:
         if n > 0:
             spec.terms = list(spec.terms) + [D.Term("{} ({})".format(
                 "Aura de protection" if kind == "js" else "Aura de la sentinelle", who), n)]
+        n, who = (self.aura_allies or {}).get("dex") or (0, "")
+        if n and kind == "js" and getattr(spec, "ability", "") == "Dextérité" and "sanctuaire_crepuscule" not in self.ch.effets_actifs:
+            spec.terms = list(spec.terms) + [D.Term("Linceul crépusculaire ({})".format(who), n)]   # v84
         return spec
 
     def elusive(self) -> bool:
