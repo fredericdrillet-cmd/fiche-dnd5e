@@ -190,6 +190,7 @@ MECH: dict[str, dict] = {
     "fleau": {"attaque": ["-1d4"], "js": {"*": ["-1d4"]}},
     "resistance": {"js": {"*": ["+1d4"]}},
     "assistance": {"tests": {"*": ["+1d4"]}},
+    "lien_enhardissant": {"notes": True},   # une fois par tour : core/clerc.py ajoute le d4
     "hate": {"ca": 2, "vitesse_mult": 2.0, "js": _ALL_DEX},
     "potion_vitesse": {"ca": 2, "vitesse_mult": 2.0, "js": _ALL_DEX},
     "lenteur": {"ca": -2, "vitesse_mult": 0.5, "js": {"Dextérité": [-2]}},

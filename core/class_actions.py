@@ -108,6 +108,11 @@ STATE_TILES = {
     "psi_bond": {"effet": "bond_psi"},
     "cap:benediction_escroc": {"effet": "benediction_escroc", "etat_cible": "allies", "etat_max": 1},
     "cap:benediction_vigilance": {"effet": "benediction_vigilance", "etat_cible": "soi_allies", "etat_max": 1},
+    "cap:yeux_nuit": {"effet": "yeux_nuit", "etat_cible": "allies", "etat_rounds": 600},                 # v84
+    "cap:lien_enhardissant": {"effet": "lien_enhardissant", "etat_cible": "soi_allies", "etat_rounds": 100},
+    "cap:courroux_tempete": {"choix": "forme", "options_effet": [
+        {"nom": "Foudre", "effet": "", "description": "2d8 dégâts de foudre."},
+        {"nom": "Tonnerre", "effet": "", "description": "2d8 dégâts de tonnerre."}]},
     "cap:champion_antique": {"effet": "champion_antique"},
     "cap:conquerant_invincible": {"effet": "conquerant_invincible"},
     "cap:contre_charme": {"effet": "contre_charme", "etat_cible": "aura", "etat_max": 20, "etat_rounds": 2},
@@ -380,6 +385,10 @@ class ClassActionsMixin(ChannelTilesMixin):
             spec["etat_cible"] = "soi_allies"            # 2024 : vous ou une créature consentante
         if a["id"] == "psi_rempart":
             spec["etat_max"] = max(1, self.mod("Intelligence"))
+        if a["id"] == "cap:yeux_nuit":
+            spec["etat_max"] = max(1, self.mod("Sagesse"))
+        if a["id"] == "cap:lien_enhardissant":
+            spec["etat_max"] = self.prof
         if a["id"] == "cap:ange_vengeur" and self.sheet_edition == 2024:
             spec["etat_rounds"] = 100
         if a["id"] == "cap:ame_vent":

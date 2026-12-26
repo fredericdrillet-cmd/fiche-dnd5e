@@ -145,9 +145,11 @@ TILES = [
     T("sentinelle_mort", "Sentinelle aux portes de la mort", "⚰️", "Clerc", "tombe", 6, "Réaction",
       "Un coup critique contre vous ou un allié à 9 m devient un coup normal.", uses="MOD:Sagesse"),
     T("lien_enhardissant", "Lien enhardissant", "🕊", "Clerc", "paix", 1, "Action",
-      "Jusqu'à BM créatures liées ajoutent 1d4 à un jet par tour pendant 10 minutes.", uses="BM", degats="1d4"),
+      "Jusqu'à BM créatures consentantes à 9 m (vous compris) sont liées 10 minutes : tant qu'une autre créature liée est à "
+      "9 m (18 m au niveau 17), chacune ajoute 1d4 à une attaque, un test ou un JS, une fois par tour.", uses="BM"),
     T("lien_protecteur", "Lien protecteur", "🕊", "Clerc", "paix", 6, "Réaction",
-      "Une créature liée subit des dégâts : téléportez-vous à 1,50 m d'elle et subissez les dégâts à sa place."),
+      "Une créature liée à 9 m (18 m au niveau 17) subit des dégâts : téléportez-vous à 1,50 m d'elle et subissez les dégâts "
+      "à sa place (avec résistance dès le niveau 17). Toute créature liée peut le faire avec sa propre réaction."),
     # ================================================================== DRUIDE
     T("forme_sauvage", "Forme sauvage", "🐺", "Druide", "", 2, "Action",
       "Prenez la forme d'une bête (FP selon votre niveau ; action bonus pour le Cercle de la Lune).",

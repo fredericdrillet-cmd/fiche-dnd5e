@@ -504,7 +504,7 @@ class TurnMixin:
                 continue
             seen.add(spell["nom"])
             kind = spell_economy(spell)
-            if quick and kind == "Action":
+            if quick and kind == "Action" or self.quick_spell(spell):   # v84 : Épargner les mourants (Tombe)
                 kind = "Action bonus"
             gm = any(norm(g["nom"]) == norm(spell["nom"]) for g in self.ch.sorts_mj)
             if not kind and gm:                          # v55 : sort du MJ à incantation longue (Appel de destrier

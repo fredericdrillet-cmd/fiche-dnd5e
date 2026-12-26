@@ -1362,6 +1362,8 @@ class ExtrasMixin:
             best, src, text = item_dv, item_src, "Vision dans le noir à {:g} m (objet).".format(item_dv)
         if self.tattoo_darkvision() > best:              # v53 : Tatouage de Gisombre
             best, src, text = self.tattoo_darkvision(), "Tatouage de Gisombre", "Vision dans le noir à 18 m."
+        if "yeux_nuit" in self.ch.effets_actifs and best < 90:   # v84 : partagée par un clerc du Crépuscule
+            best, src, text = 90.0, "Yeux de la nuit (partagée)", "Vision dans le noir à 90 m (Yeux de la nuit)."
         if "vision_noir" in self.ch.effets_actifs and best < 18:
             best, src, text = 18.0, "Sort « Vision dans le noir »", "La cible voit dans les ténèbres jusqu'à 18 m."
         for key, src2, far in (("chair_adaptable_vision", "Chair adaptable", 18.0),

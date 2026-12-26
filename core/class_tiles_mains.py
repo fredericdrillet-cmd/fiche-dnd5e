@@ -355,6 +355,7 @@ EFFECT_FORMULES = {
     "marche_macabre": "fantome+botte", "avatar_mort": "crane+ondes", "forme_effroi": "crane+masque",
     "projection_spirituelle": "fantome+aile",
     "corps_vide": "fantome+etoile", "avatar_tempete": "nuage+eclair", "aspect_ver": "dragon+bouclier",
+    "yeux_nuit": "lune+oeil", "lien_enhardissant": "coeur+chaine", "savoir_ages": "livre+sablier",
     "lame_affutee": "epee+eclat", "linceul_ombre": "fantome+lune",
     "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
     "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
@@ -471,7 +472,14 @@ def _clerc():
            "(une fois par tour).", par_tour=True),
         _T("yeux_nuit", "Yeux de la nuit", "🌙", C, "domaine du crepuscule", 1, "Action",
            "Partagez votre vision dans le noir (90 m) pendant 1 heure avec jusqu'à mod. de Sagesse créatures "
-           "consentantes à 3 m. (Ensuite : en dépensant un emplacement de sort.)", uses=1),
+           "consentantes à 3 m. (Ensuite : en dépensant un emplacement de sort.)", uses=1, ou_cout=SLOT_MIN(1)),
+        _T("attenuation_elements", "Atténuation des éléments", "🌈", C, "domaine de la nature", 6, "Réaction",
+           "Vous ou une créature à 9 m subissez des dégâts d'acide, de froid, de feu, de foudre ou de tonnerre : résistance à "
+           "ces dégâts (moitié)."),
+        _T("vision_passe", "Vision du passé", "🏺", C, "domaine du savoir", 17, "Spécial",
+           "Après 1 minute de méditation (concentration) : dernier propriétaire d'un objet tenu, ou événements marquants du "
+           "lieu sur autant de jours que votre valeur de Sagesse. Le MJ décrit ce que vous voyez.", uses=1, recover=SHORT,
+           concentration=True),
         _T("benediction_vigilance", "Bénédiction de vigilance", "⏰", C, "domaine du crepuscule", 1, "Action",
            "Une créature (vous compris) a l'avantage à son prochain jet d'initiative."),
         _T("incarnation_loi", "Incarnation de la loi", "⚖️", C, "domaine de l'ordre", 6, "Action bonus",
@@ -500,7 +508,8 @@ NO_TILE.update({
     "Inspiration martiale": "donnée avec la tuile Inspiration bardique : le bénéficiaire garde le dé",
     "Crescendo créatif": "incluse dans la tuile Représentation de la création",
     "Prestation dansante": "tuile Représentation animée (même capacité)",
-    "Cercle de mortalité": "soins maximisés appliqués par la règle ; Épargner les mourants est dans l'onglet Magie",
+    "Cercle de mortalité": "soins au maximum sur une créature à 0 PV (appliqués par la carte) ; Épargner les mourants est "
+                           "l'action bonus Stabilisation, à 9 m",
     "Préservation de la vie": "option de la tuile Conduit divin",
     "Radiance de l'aube": "option de la tuile Conduit divin",
     "Invocation de réplique": "option de la tuile Conduit divin",
@@ -517,6 +526,7 @@ FORMULES.update({
     "commandement absolu": "couronne+epee", "dissonance cacophonique": "note+ondes",
     "crescendo destructeur": "note+explosion", "onde de choc acoustique": "ondes+bouclier",
     "voile de murmure": "fantome+masque", "injonction (manteau de majeste)": "couronne+bulle", "couronne de lumiere": "couronne+soleil",
+    "attenuation des elements": "flamme+bouclier", "vision du passe": "oeil+sablier",
     "maitre de la nature": "feuille+bulle", "deplacer les repliques": "masque+silhouette",
     "gardien des ames": "fantome+coeur", "yeux de la nuit": "oeil+lune", "benediction de vigilance": "oeil+sablier",
     "incarnation de la loi": "balance+eclair", "sens de la vie": "coeur+oeil",
@@ -899,7 +909,8 @@ NO_TILE.update({
     "Indomptable (deux utilisations)": "tuile Inflexible (même capacité)",
     "Fougue (deux utilisations)": "tuile Sursaut d'activité",
     "Formation martiale et artistique": "tuile Chant de la lame",
-    "Briseur de sorts": "Dissipation de la magie (onglet Magie) : action bonus et bonus de maîtrise au jet",
+    "Briseur de sorts": "Clerc : rappelé quand un sort soigne un allié (un sort qui l'affecte prend fin). Magicien : "
+                        "Dissipation de la magie par une action bonus, bonus de maîtrise au jet",
     "Illusions améliorées": "Illusion mineure (onglet Magie)",
 })
 

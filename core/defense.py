@@ -38,6 +38,7 @@ DEFENSE_REACTIONS = {
     "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
     "cap:defense_glorieuse": ("attaque", "ca", "CHA", "modificateur de Charisme à la CA", None),   # v58
     "cap:dispersion_essaim": ("degats", "moitie", 0, "résistance à ces dégâts, téléportation à 9 m", None),
+    "cap:attenuation_elements": ("degats", "moitie", 0, "acide, froid, feu, foudre ou tonnerre seulement", None),   # v84
     # v58 : réactions qui servent aussi pour un allié (ALLY_TOO)
     "bouclier_runique": ("attaque", "relance", 0, "l'attaquant relance son d20 et garde le nouveau résultat", None),
     "cap:dephasage_chronal": ("attaque", "relance", 0, "l'attaquant relance son d20 et garde le nouveau résultat", None),
@@ -62,7 +63,7 @@ DEFENSE_REACTIONS = {
     "don_mj_benediction_de_resilience": ("degats", "moitie", 0, "acide, froid, feu, foudre ou tonnerre seulement", None),
 }
 ALLY_TOO = {"cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique", "cap:dephasage_chronal",
-            "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ", "don_mj_don_des_dragons_metalliques"}
+            "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ", "don_mj_don_des_dragons_metalliques", "cap:attenuation_elements"}
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {
     "cap:aura_gardien": "Vous subissez ces dégâts à sa place (sans résistance ni immunité).",

@@ -777,6 +777,15 @@ _e("benediction_escroc", "Bénédiction de l'escroc", "🎭", "Aptitude", "Clerc
 _e("benediction_vigilance", "Bénédiction de vigilance", "⏰", "Aptitude", "Clerc (Domaine du crépuscule) niv. 1",
    "Jusqu'au prochain jet d'initiative", "Avantage au prochain jet d'initiative.",
    notes=["Avantage au prochain jet d'initiative"])
+_e("yeux_nuit", "Yeux de la nuit", "🌙", "Aptitude", "Clerc (Domaine du crépuscule) niv. 1", "1 heure",
+   "Vision dans le noir sur 90 m, partagée par un clerc du Crépuscule.", notes=["Vision dans le noir 90 m"])
+_e("lien_enhardissant", "Lien enhardissant", "🕊️", "Aptitude", "Clerc (Domaine de la paix) niv. 1", "10 minutes",
+   "Une fois par tour, tant qu'une autre créature liée est à 9 m ou moins (18 m au niveau 17 du clerc) : 1d4 ajouté à un jet "
+   "d'attaque, un test de caractéristique ou un jet de sauvegarde. En combat, il va au premier de ces jets de votre tour.",
+   attaque="+1d4", js="+1d4", tests="+1d4", notes=["Une fois par tour"])
+_e("savoir_ages", "Savoir des âges", "📖", "Aptitude", "Conduit divin (Domaine du Savoir)", "10 minutes",
+   "Maîtrise de la compétence choisie (déjà comptée sur la fiche), ou d'un outil : ajoutez votre bonus de maîtrise.",
+   notes=["Maîtrise d'une compétence ou d'un outil"])
 _e("champion_antique", "Champion antique", "🌳", "Aptitude", "Paladin (Serment des anciens) niv. 20", "1 minute",
    "Au début de chacun de vos tours, vous regagnez 10 PV ; vos sorts de paladin d'une action se lancent par une "
    "action bonus ; les ennemis à 3 m ont le désavantage aux JS contre vos sorts de paladin et votre Conduit divin.",
