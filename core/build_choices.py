@@ -179,6 +179,9 @@ class BuildChoicesMixin:
         barb = self.class_level("Barbare")
         if barb >= 6 and "bete" in self._sub_of("Barbare") and ed != 2024:
             out.append(self._set("ame_bestiale", "Âme bestiale (changeable après un repos)", 1, dict(BESTIAL_SOUL)))
+        if self.college("esprits", 6):                   # v83
+            out.append(self._set("seance_spirituelle", "Séance spirituelle : sort appris (changeable après un repos long)", 1,
+                                 self.seance_options()))
         rogue = self.class_level("Roublard")
         if rogue >= 3 and "fantome" in self._sub_of("Roublard"):
             opts = {n: "Compétence" for n in self.db.skill_names}

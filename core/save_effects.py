@@ -86,6 +86,7 @@ TILES = {
                                      "moitié des dégâts, sans désavantage"),
     "cap:crescendo_destructeur": S("moitie", "dégâts de tonnerre, assourdie 1 minute, pas de réaction jusqu'au "
                                              "début de votre prochain tour", "moitié des dégâts, sans autre effet"),
+    "cap:onde_choc_acoustique": S("moitie", "dégâts de tonnerre et repoussée de 3 m", "moitié des dégâts, sans recul"),
     "cap:magie_envoutante_barde": S("", "charmée ou effrayée (au choix) 1 minute (nouveau JS à la fin de chacun "
                                         "de ses tours)"),
     # Clerc

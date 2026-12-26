@@ -507,6 +507,9 @@ class InvocationsMixin:
         if life:                                         # v52 : Disciple de la vie (+2 + niveau du sort)
             heal = R.add_flat(heal, life)
             bonus = list(bonus) + [("Disciple de la vie", life)]
+        for _lab, die in self.focus_dice(spell) if heal and not dmg else []:   # v83 : Focaliseur spirituel
+            heal = R.add_dice(heal, die)
+            more = more + [(_lab, die)]
         count, plvl = self.pact()
         return {"niveau": sc["niveau"], "base": int(spell["niveau"]), "surclasse": sc["niveau"] > int(spell["niveau"]),
                 "pacte": bool(count) and sc["niveau"] == plvl and default == plvl,

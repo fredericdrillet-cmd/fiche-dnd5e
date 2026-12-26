@@ -95,6 +95,7 @@ def tiles_2024() -> list[dict]:
 
 # tuile 2014 -> aptitude 2024 équivalente (nom différent) ; nom, texte et niveau 2024 remplacent ceux de 2014
 TILE_FEATURE_2024 = {
+    "cap:manteau_injonction": "Mante de majesté",         # v83
     "cap:capacite_inegalee": "Compétence hors-pair", "cap:ultime_misericorde": "Main de la miséricorde ultime",
     "cap:vagabond_brumes": "Vagabond brumeux", "cap:passe_passe": "Escamotage et main de mage", "cap:discours_telepathique": "Parole télépathique", "cap:distorsion_implosive": "Implosion déformante",
     "cap:transe_ordre": "Transe de l’ordre", "cap:magie_guerriere": "Magie de combat", "cap:majeste_inebranlable": "Majesté souveraine",   # v53
@@ -218,6 +219,7 @@ for _k, _d in TEXTS_2024.items():
     TILE_RULES_2024["cap:" + _k] = dict(TILE_RULES_2024.get("cap:" + _k, {}), description=_d)
 # règle inchangée en 2024 : le texte court de la tuile 2014 reste
 SAME_2024 = {"cap:" + _k for _k in (
+    "manteau_injonction",
     "distorsion_implosive", "eclair_tracant_carte", "lumiere_guerisseuse", "main_guerison", "main_souffrance",
     "pas_ombre_moine", "ultime_misericorde", "vagabond_brumes", "bastion_loi", "cavalcade_mecanique", "defense_glorieuse",
     "discours_telepathique", "eclat_protecteur", "frappes_terribles", "inspiration_combat", "lien_arme", "mains_lestes",
@@ -225,7 +227,7 @@ SAME_2024 = {"cap:" + _k for _k in (
     "presence_zelee", "protection_projetee", "realite_illusoire", "represailles", "retablir_equilibre", "revelation_chair",
     "torsion_seduisante", "transe_ordre", "tueur_colosses", "briseur_hordes")}
 # l'aptitude 2024 donne plusieurs tuiles, ou porte un nom qui ne dit pas ce que fait la tuile : la tuile garde le sien
-OWN_NAME_2024 = {"cap:eclair_tracant_carte", "cap:tueur_colosses", "cap:briseur_hordes", "cap:defense_attaques_multiples",
+OWN_NAME_2024 = {"cap:manteau_injonction", "cap:eclair_tracant_carte", "cap:tueur_colosses", "cap:briseur_hordes", "cap:defense_attaques_multiples",
                  "cap:poussee_telekinetique", "cap:presage_cosmique_fortune", "cap:presage_cosmique_sort"}
 
 TERRAIN_RESIST = {"Aride": "feu", "Polaire": "froid", "Tempérée": "foudre", "Tropicale": "poison"}

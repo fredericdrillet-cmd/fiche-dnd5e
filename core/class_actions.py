@@ -137,7 +137,7 @@ FREE_SPELL_TILES = {
     "cap:destrier_fidele": ["Appel de destrier"],
     "cap:magie_envoutante_barde": ["Foulée brumeuse"],
     "cap:magie_envoutante_occ": ["Foulée brumeuse"],
-    "cap:manteau_majeste": ["Injonction"],
+    "cap:manteau_majeste": ["Injonction"], "cap:manteau_injonction": ["Injonction"],
     "psi_maitre": ["Télékinésie"],
     "cap:metamorphe": ["Métamorphose"],
     "cap:projection_astrale_moine": ["Projection astrale"],
@@ -598,9 +598,10 @@ class ClassActionsMixin(ChannelTilesMixin):
             elif tr["total"] is not None and tr["total"] - self.resource_used(key) < n:
                 ok, why = False, "{} épuisé(e)s — récupération au {}.".format(label, tr["recover"])
         elif cost.get("emplacement"):
-            cost_txt = "1 emplacement de sort"
-            if not self.smite_levels():
-                ok, why = False, "Aucun emplacement de sort disponible."
+            least = int(cost.get("min") or 0)            # v83 : « emplacement de niveau 5 ou plus »
+            cost_txt = "1 emplacement de sort" + (" de niveau {}+".format(least) if least else "")
+            if not any(x >= least for x in self.smite_levels()):
+                ok, why = False, "Aucun emplacement de sort{} disponible.".format(" de niveau {} ou plus".format(least) if least else "")
         elif cost.get("pacte"):                          # Attaque occulte : emplacement de Pacte uniquement
             count, plvl = self.pact()
             cost_txt = "1 emplacement de Pacte (niveau {})".format(plvl) if count else "emplacement de Pacte"
@@ -881,7 +882,7 @@ class ClassActionsMixin(ChannelTilesMixin):
                 self.ch.ressources_utilisees.pop(key, None)
                 spent = (spent + " — " if spent else "") + "troisième souffle : l'effet de la potion prend fin"
         elif cost.get("emplacement"):
-            levels = self.smite_levels()
+            levels = [x for x in self.smite_levels() if x >= int(cost.get("min") or 0)]
             lvl = slot_level if slot_level in levels else levels[0]
             count, plvl = self.pact()
             slots = self.spell_slots()

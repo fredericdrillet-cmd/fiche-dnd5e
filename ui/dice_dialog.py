@@ -982,6 +982,9 @@ class DamageRollDialog(QDialog):
     def __init__(self, parent, spec: D.DamageSpec, rng=None):
         super().__init__(parent)
         self.spec = spec
+        hero = None if getattr(spec, "entity", False) else getattr(parent, "engine", None)
+        if hero is not None and hasattr(hero, "damage_die_min"):   # v83 : Fréquence résonnante
+            spec.de_min = max(spec.de_min, hero.damage_die_min(spec.title, spec.damage_type, spec.kind))
         self.result = D.roll_damage(spec, rng)
         self._rng = random.Random()
         self.phase = "roll"

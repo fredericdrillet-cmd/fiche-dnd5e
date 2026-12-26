@@ -416,9 +416,11 @@ class ClassAutoMixin:
                         "chosen": list((self.ch.options_classe or {}).get("resistance_fielonne", []))[:1]})
         bard = self.ch.find_class("Barde")
         if bard and bard["niveau"] >= 3 and "savoir" in norm(bard.get("sous_classe", "")):
+            picked = list((self.ch.options_classe or {}).get("savoir_competences", []))[:3]
             out.append({"key": "savoir_competences", "label": "Maîtrises supplémentaires (Collège du savoir)",
-                        "total": 3, "options": {s["nom"]: "" for s in self.db.skills},
-                        "chosen": list((self.ch.options_classe or {}).get("savoir_competences", []))[:3]})
+                        "total": 3, "options": {s["nom"]: "" for s in self.db.skills if s["nom"] in picked or   # v83 : pas déjà maîtrisée
+                                               not (self.ch.competences.get(s["nom"]) or {}).get("maitrise")},
+                        "chosen": picked})
         return out
 
     def subclass_skill_grants(self) -> set[str]:

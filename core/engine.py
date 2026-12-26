@@ -145,6 +145,7 @@ from .wild_surge import WildSurgeMixin  # noqa: E402
 from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .disciplines import DisciplinesMixin  # noqa: E402
 from .barbare import BarbareMixin
+from .barde import BardeMixin
 from .build_choices import BuildChoicesMixin  # noqa: E402
 from .race_choices import RaceChoicesMixin  # noqa: E402
 from .class_passives import ClassPassivesMixin  # noqa: E402
@@ -186,7 +187,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -1648,6 +1649,7 @@ class Engine(BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, Compa
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
         out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
         out += self.totem_rituals()                      # v82 : totems du Barbare
+        out += self.bard_granted_spells()                # v83 : Collège des Esprits
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
         from .engine_extras import GM_LIMITS
         for g in self.ch.sorts_mj:                       # sorts accordés par le MJ (roleplay)

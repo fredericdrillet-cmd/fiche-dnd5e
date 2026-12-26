@@ -109,7 +109,8 @@ TILES = [
       "Jusqu'à mod. de Charisme créatures à 18 m gagnent des PV temporaires et peuvent se déplacer (réaction) sans "
       "attaque d'opportunité.", cout=INSP, degats={3: "5", 5: "8", 10: "11", 15: "14"}),
     T("manteau_majeste", "Manteau de majesté", "👑", "Barde", "seduction", 6, "Action bonus",
-      "Pendant 1 minute (concentration) : Injonction sans emplacement par une action bonus à chaque tour.", uses=1),
+      "Pendant 1 minute (concentration) : Injonction sans emplacement par une action bonus à chaque tour.", uses=1, effet="manteau_majeste",
+      concentration=True),
     T("lames_psychiques_barde", "Lames psychiques", "🧠", "Barde", "murmures", 3, "Spécial",
       "Une fois par tour, quand vous touchez : dépensez un dé d'inspiration pour des dégâts psychiques "
       "supplémentaires.", cout=INSP, degats={3: "2d6", 5: "3d6", 10: "5d6", 15: "8d6"}, type_degats="psychique",
@@ -118,10 +119,11 @@ TILES = [
       "Une créature à 18 m soustrait le dé d'inspiration de son prochain jet de sauvegarde.", cout=INSP,
       degats="{INSPIRATION}"),
     T("representation_creation", "Représentation de la création", "🎨", "Barde", "creation", 3, "Action",
-      "Créez un objet non magique (valeur ≤ 20 × niveau de barde po).", uses=1),
+      "Créez un objet non magique (valeur ≤ 20 × niveau de barde po). (Ensuite : emplacement de niveau 2+.)", uses=1,
+      ou_cout={"emplacement": True, "min": 2}),
     T("representation_animee", "Représentation animée", "🪄", "Barde", "creation", 6, "Action",
-      "Animez un objet de taille Grande ou moins : il agit à votre initiative (action bonus pour le commander).",
-      uses=1),
+      "Animez un objet de taille Grande ou moins : il agit à votre initiative (action bonus pour le commander). "
+      "(Ensuite : emplacement de niveau 3+.)", uses=1, ou_cout={"emplacement": True, "min": 3}),
     # ================================================================== CLERC
     T("intervention_divine", "Intervention divine", "🙏", "Clerc", "", 10, "Action",
       "Implorez l'aide de votre divinité : réussite si d100 ≤ niveau de clerc (automatique au niveau 20) ; 7 jours "

@@ -232,7 +232,7 @@ class SituationalMixin:
     _NOT_SURE = ("tant que", "lorsque", "vous affectent deja", "plantes", "cible unique", "ne cible que", "situees a",
                  "lances par", "gaz ", "jusqu'au debut", "concentration", "pieges", "presence terrifiante")
     _EFFECT_ADV = {"aura_purete": ("aveugle", "charme", "assourdi", "effraye", "paralyse", "empoisonne", "etourdi"),
-                   "protection_poison": ("empoisonne",)}
+                   "protection_poison": ("empoisonne",), "contre_charme": ("charme", "effraye")}
 
     def advantages_against(self, spec, states=(), magic: bool = False) -> list[str]:
         """v61 — avantages sous condition que l'on SAIT remplis, pour un jet de sauvegarde lancé sans fenêtre : `states`

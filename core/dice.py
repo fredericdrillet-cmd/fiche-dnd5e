@@ -184,6 +184,7 @@ class DamageSpec:
     save: dict = field(default_factory=dict)  # v54 : sort à JS de la cible {dd, carac, succes: moitie|aucun|toujours|texte}
     type_choices: list = field(default_factory=list)   # v54 : types au choix (arme improvisée), demandés aux dégâts
     maximise: bool = False                    # v54 : chaque dé au maximum (Potion de puissance maximale, Pic)
+    de_min: int = 1                           # v83 : un dé plus bas compte cette valeur (Fréquence résonnante)
 
 
 def save_banner(save: dict) -> str:
@@ -372,6 +373,6 @@ def roll_damage(spec: DamageSpec, rng=None) -> DamageResult:
     dice = []
     for sign, count, sides in groups:
         for _ in range(count):
-            dice.append((sides, sides if spec.maximise else rng.randint(1, sides), sign))
+            dice.append((sides, sides if spec.maximise else max(spec.de_min, rng.randint(1, sides)), sign))
     total = sum(sign * v for _, v, sign in dice) + flat
     return DamageResult(dice, flat, max(0, total) if spec.kind != "de" else total)

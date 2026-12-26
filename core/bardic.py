@@ -27,13 +27,15 @@ from typing import Optional
 EFFECT_KEY = "inspiration_bardique"
 DICE = (6, 8, 10, 12)
 COLLEGES = {"": "Barde (sans variante)", "vaillance": "Collège de la Vaillance",
-            "eloquence": "Collège de l'Éloquence", "creation": "Collège de la Création"}
+            "eloquence": "Collège de l'Éloquence", "creation": "Collège de la Création",
+            "commandants": "Collège des Commandants"}
 COLLEGE_HELP = {
     "": "Le dé s'ajoute à un test, un jet d'attaque ou un jet de sauvegarde.",
     "vaillance": "Aussi : aux dégâts d'une attaque qui touche, ou à la CA contre une attaque (réaction).",
     "eloquence": "Si le jet échoue malgré le dé, l'inspiration n'est pas perdue.",
     "creation": "Note de potentiel : test — deux dés, le meilleur ; attaque — explosion de tonnerre ; "
                 "sauvegarde — PV temporaires (dé + Charisme du barde).",
+    "commandants": "Tant que vous gardez le dé : avantage aux JS contre charmé et effrayé.",
 }
 D20_KINDS = ("test", "competence", "sauvegarde", "attaque", "sort")
 ROUNDS = {2014: 100, 2024: 600}                     # 10 minutes / 1 heure
@@ -59,7 +61,7 @@ class BardicInspirationMixin:
             return ""
         college = held.get("college", "")
         return "d{}{}".format(held["de"], " · " + COLLEGES[college].replace("Collège de l'", "").replace(
-            "Collège de la ", "") if college in COLLEGES and college else "")
+            "Collège de la ", "").replace("Collège des ", "") if college in COLLEGES and college else "")
 
     def bardic_rounds(self) -> int:
         return ROUNDS[2024 if self.sheet_edition == 2024 else 2014]
