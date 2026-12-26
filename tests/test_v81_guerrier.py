@@ -126,6 +126,12 @@ class FighterTilesTests(unittest.TestCase):
         e.ch.competences["Persuasion"] = {"maitrise": True, "expertise": False}
         self.assertIn("emissaire_comp", [s["key"] for s in e.build_option_sets()])
 
+    def test_blood_smite_type(self):
+        e = fighter("Chevalier de Sang", 18)
+        e.ch.armes_cac = [{"nom": "Épée longue"}]
+        a = next(x for x in e.class_actions() if x["id"] == "cap:chatiment_sang")
+        self.assertIn(("2d8", "nécrotiques"), e.weapon_action_specs(a, "2d8")[1].parts)
+
     def test_archer_lore(self):
         sets = {s["key"]: set(s["options"]) for s in fighter("Archer arcanique", 3).build_option_sets()}
         self.assertEqual(sets["archer_comp"], {"Arcanes", "Nature"})

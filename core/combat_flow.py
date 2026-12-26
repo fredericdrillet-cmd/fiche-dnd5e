@@ -331,6 +331,8 @@ class CombatFlowMixin:
         attack = self.weapon_attack_spec(slot)
         label = ("Attaque sournoise" if a.get("id") == "sournoise" else
                  "Dé de supériorité ({})".format(a["manoeuvre"]) if a.get("manoeuvre") else a["nom"])
+        if a.get("type_degats") and not D.damage_type_in(label):   # v81 : Châtiment de sang (nécrotique)
+            label += " ({})".format(a["type_degats"])
         if a.get("flux") == "pommeau":                              # v52 : talon d'une arme d'hast, 1d4 contondant
             st = self.weapon_stats(slot) or {}
             mod = self.mod(st.get("carac", "Force"))
