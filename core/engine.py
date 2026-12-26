@@ -108,7 +108,7 @@ from .sorcery import SorceryMixin  # noqa: E402
 from .slot_recovery import SlotRecoveryMixin  # noqa: E402
 from .ranged import RangedMixin  # noqa: E402
 from .initiative import InitiativeMixin  # noqa: E402
-from .creation import CreationMixin  # noqa: E402
+from .creation import CreationMixin, RACIAL_AMONG  # noqa: E402
 from .class_guide import ClassGuideMixin  # noqa: E402
 from .feat_effects import FeatEffectsMixin, feat_base  # noqa: E402
 from .class_auto import ClassAutoMixin  # noqa: E402
@@ -950,7 +950,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         for i, e in enumerate(self.ch.classes):
             out += self.db.start_info(e["nom"])["armes"] if i == 0 else self._mc_profs(e)[1]
         return self._clean_profs(out + self.racial_weapon_proficiencies() + self.extra_weapon_profs() +
-                                 self.kensei_weapons() +   # v53 : armes de kensei maîtrisées
+                                 self.trance_picks()[1] + self.kensei_weapons() +   # v53 : armes de kensei maîtrisées
                                  (["Armes courantes", "Armes de guerre"] if "transformation_tenser" in self.ch.effets_actifs else []))
 
     # ==================================================================================
@@ -1003,7 +1003,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         beast_skills = self.beast_skills()
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
         granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
-            self.build_skill_grants() | self.race_skill_grants() | \
+            self.build_skill_grants() | self.race_skill_grants() | set(self.trance_picks()[0]) | \
             self.class_passive_skills()                  # v53 : choix de sous-classe, d'espèce ; passifs
         rows = []
         for s in self.db.skills:
@@ -1638,6 +1638,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
                             "categorie": "Manifestations occultes", "emplacement": bool(g.get("emplacement")),
                             "limite": g.get("limite", ""), "cle": key, "cible": g.get("cible", "")})
         out += self.feat_spells()                        # v52 : sorts des dons (Initié à la magie, Affinité féérique…)
+        out += self.fey_reinforcements()                 # v80 : Renforts féeriques (Vagabond féérique 11)
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
         out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
@@ -2501,7 +2502,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             imported = "sous_race_de" in race and "*" in desc     # v53 : races importées (sorts marqués)
             if not (GRANT_TRAIT.search(norm(cap.get("nom", ""))) or dn.startswith(GRANT_START) or imported):
                 continue
-            if any(x in dn for x in GRANT_EXCLUDE):
+            if any(x in dn for x in GRANT_EXCLUDE) or RACIAL_AMONG.search(desc):     # v80 : un seul, choisi (chosen_racial_spells)
                 continue
             choice = "au choix" in dn or "selon la saison" in dn or " ou un sort" in dn
             for mt in re.finditer(r"\*([^*]+)\*", desc):

@@ -283,7 +283,7 @@ class ToolsMixin:
             if item[0] == "fixe":
                 for x in re.split(r"\s+et\s+(?=[A-ZÀ-Ü]|outils|matériel|accessoires|kit)", item[1]):
                     out.append(x.strip())
-        return out + list(self.granted_tools()) + list(self.ch.outils or [])
+        return out + list(self.granted_tools()) + self.trance_picks()[1] + list(self.ch.outils or [])
 
     def tool_choice_options(self, cats, named=()) -> dict:
         """Outils proposés pour un choix : catégories (artisan, instrument, jeu, tout) et outils nommés."""

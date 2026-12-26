@@ -521,6 +521,8 @@ class TurnMixin:
             needs_slot = lvl > 0 and not racial and (free_grant is None or known_normally)
             grant = free_grant or (grants[0] if grants else None)
             limit_key = grant.get("cle", "") if grant and not known_normally else ""
+            if limit_key and not racial:                  # v80 : la fois gratuite d'abord, un emplacement ensuite
+                limit_key, needs_slot = self.grant_payment(limit_key, needs_slot)
             if racial and race_sp.get("cle") and not known_normally:   # v53 : sort racial 1 fois / repos
                 limit_key = race_sp["cle"]
                 if not self.granted_limit_left(limit_key) and race_sp.get("emplacement_aussi"):

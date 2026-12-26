@@ -299,12 +299,14 @@ class CompanionsMixin:
                 break
         return sorted(out, key=lambda o: (o["note"] != "", norm(o["nom"])))
 
-    def summon_cast(self, spell_name: str, level: int, entity_id: str, count: int = 1) -> list[dict]:
+    def summon_cast(self, spell_name: str, level: int, entity_id: str, count: int = 1, brief: bool = False) -> list[dict]:
         """Ajoute les créatures appelées à la ménagerie (onglet Familiers / Invocations). Un nouvel Appel de
-        familier remplace l'ancien familier ; un sort de concentration relancé remplace ses créatures."""
+        familier remplace l'ancien familier ; un sort de concentration relancé remplace ses créatures.
+        `brief` (v80) : lancé sans concentration — la créature reste 1 minute (10 rounds)."""
         spell = self.db.find_spell(spell_name) or {}
         base = spell_base(spell.get("nom") or spell_name)
         conc = bool(spell.get("concentration")) or "concentration" in norm(str(spell.get("duree", "")))
+        conc = conc and not brief
         if conc or base.startswith("appel de familier") or base == "appel de destrier":
             self.ch.menagerie = [m for m in self.ch.menagerie if m.get("sort") != base]
         ent = self.entity(entity_id) or {}
@@ -315,6 +317,8 @@ class CompanionsMixin:
             if inst is None:
                 break
             inst.update(sort=base, sort_nom=spell.get("nom") or spell_name, concentration=conc)
+            if brief:
+                inst["tours"] = 10
             if inst.get("niveau_sort") is not None and level:
                 inst["niveau_sort"] = max(int(inst["niveau_sort"]), int(level))
             inst["pv"] = self.entity_sheet(inst)["pv_max"]    # fiche du sort (pas celle d'un compagnon de même id)
@@ -328,6 +332,17 @@ class CompanionsMixin:
         if gone:
             self.ch.menagerie = [m for m in self.ch.menagerie
                                  if not (m.get("concentration") and m.get("sort") == base)]
+        return gone
+
+    def tick_summons(self, rounds: int = 1) -> list[str]:
+        """v80 — créatures appelées pour 1 minute : `rounds` rounds passent ; noms de celles qui disparaissent."""
+        gone = []
+        for m in list(self.ch.menagerie):
+            if m.get("tours"):
+                m["tours"] = int(m["tours"]) - int(rounds)
+                if m["tours"] <= 0:
+                    gone.append(m["nom"])
+                    self.ch.menagerie = [x for x in self.ch.menagerie if x is not m]
         return gone
 
     def menagerie_remove(self, uid: str) -> None:

@@ -95,3 +95,98 @@ class AutresTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VagabondFeeriqueTests(unittest.TestCase):
+    """v80 — le sixième : elfe astral, rôdeur Vagabond féérique (2014)."""
+
+    def of(self, lvl):
+        e = hero("Rôdeur", lvl, sub("Rôdeur", "vagabond"), Sagesse=16)
+        e.ch.race = "Elfe astral"
+        e.normalize()
+        return e
+
+    def test_feu_astral_un_seul(self):
+        e = self.of(3)
+        self.assertEqual(e.racial_spells(), [])
+        self.assertEqual(e.racial_choices_missing(), 1)
+        key = e.racial_choice_slots()[0]["cle"]
+        self.assertEqual([s["nom"] for s in e.racial_choice_options(key)], ["Lumières dansantes", "Lumière", "Flamme sacrée"])
+        self.assertFalse(e.set_racial_choice(key, "Trait de feu"))
+        self.assertTrue(e.set_racial_choice(key, "Flamme sacrée"))
+        self.assertEqual([(s["nom"], s["carac"]) for s in e.racial_spells()], [("Flamme sacrée", "Sagesse")])
+
+    def test_transe(self):
+        e = self.of(3)
+        self.assertEqual((e.long_rest_minutes(), e.trance_rule()), (240, (1, 1)))
+        self.assertIn("Arcanes", e.trance_options()["competences"])
+        self.assertIn("Outils de voleur", e.trance_options()["outils"])
+        self.assertNotIn("Arc long", e.trance_options()["outils"])      # déjà maîtrisé
+        missing = e.skills_missing()
+        self.assertIn("Arcanes", e.set_trance(["Arcanes", "Histoire"], ["Outils de voleur"]))
+        rows = {r["nom"]: r["maitrise"] for r in e.skill_rows()}
+        self.assertTrue(rows["Arcanes"] and not rows["Histoire"])
+        self.assertIn("Outils de voleur", e.tool_proficiencies())
+        self.assertEqual(e.skills_missing(), missing)                   # hors du compte des compétences de classe
+        self.assertIn("Arcanes", e.trance_options()["competences"])     # reproposée au repos suivant
+        self.assertEqual(e.set_trance([], []), "")
+        self.assertNotIn("Outils de voleur", e.tool_proficiencies())
+
+    def test_transe_arme(self):
+        e = hero("Magicien", 3, "", Intelligence=16)
+        e.ch.race = "Elfe astral"
+        e.normalize()
+        self.assertIn("Épée longue", e.trance_options()["outils"])
+        e.set_trance([], ["Épée longue"])
+        self.assertIn("Épée longue", e.weapon_proficiencies())
+
+    def test_renforts_feeriques(self):
+        self.assertEqual(self.of(7).fey_reinforcements(), [])
+        e = self.of(11)
+        g = next(x for x in e.granted_spells() if x["nom"] == "Convocation de fée")
+        self.assertEqual(e.granted_limit_left(g["cle"]), 1)
+        e.spend_granted_limit(g["cle"])
+        self.assertEqual(e.granted_limit_left(g["cle"]), 0)
+        e.do_long_rest()
+        self.assertEqual(e.granted_limit_left(g["cle"]), 1)
+        self.assertTrue(e.may_drop_concentration("Convocation de fée"))
+        self.assertFalse(e.may_drop_concentration("Convocation de bête"))
+
+    def test_fee_une_minute(self):
+        e = self.of(11)
+        o = e.summon_options("Convocation de fée", 3)[0]
+        inst = e.summon_cast("Convocation de fée", 3, o["id"], 1, brief=True)[0]
+        self.assertFalse(inst["concentration"])
+        e.tick_effects(9)
+        self.assertEqual(len(e.ch.menagerie), 1)
+        self.assertIn(inst["nom"], e.tick_effects(1))
+        self.assertEqual(e.ch.menagerie, [])
+
+    def test_frappes_par_creature(self):
+        e = self.of(11)
+        e.ch.armes_distance = [{"nom": "Arc long"}]
+        e.start_turn()
+        slot = e.ranged_slot()
+
+        def row(target):
+            e.hit_target = target
+            opts = e.on_hit_options(slot)
+            return opts, next((o for o in opts if o["key"] == "cap:frappes_terribles"), None)
+        opts, o = row("a")
+        self.assertEqual((o["dice"], o["type"], o["label"]), ("1d6", "psychiques", "Frappes redoutables"))
+        e.apply_on_hit(opts, [o["key"]])
+        self.assertIsNone(row("a")[1])                                  # la même créature : une fois par tour
+        self.assertIsNotNone(row("b")[1])                               # une autre : oui
+        e.start_turn()
+        self.assertIsNotNone(row("a")[1])
+
+    def test_gratuit_puis_emplacement(self):
+        """Une fois sans emplacement, ensuite avec : jamais les deux à la fois."""
+        e = self.of(11)
+        key = "sous:renforts_feeriques"
+        ref = lambda: next(t for t in e.turn_actions() if t["id"] == "sort:Convocation de fée")["ref"]
+        self.assertEqual((ref()["limite"], ref()["emplacement"]), (key, False))
+        self.assertEqual(e.grant_payment(key, True, 4, 3), ("", True))   # niveau supérieur choisi : l'emplacement
+        e.spend_granted_limit(key)
+        self.assertEqual((ref()["limite"], ref()["emplacement"]), ("", True))
+        self.assertEqual(e.grant_payment("autre", True, 0, 3), ("autre", True))

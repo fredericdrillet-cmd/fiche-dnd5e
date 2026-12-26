@@ -122,7 +122,7 @@ ALIASES = {
     "sentinelle au seuil de la mort", "nemesis des mages": "nemesis des lanceurs", "eclat protecteur":
     "illumination protectrice", "mante d'inspiration": "manteau d'inspiration", "mante de majeste": "manteau de majeste",
     "marees du chaos": "maree du chaos", "retablir l\u2019equilibre": "retablir l'equilibre",
-    "torsion envoutante": "torsion seduisante", "revirement envoutant": "torsion seduisante",
+    "torsion envoutante": "torsion seduisante", "frappes redoutables": "frappes terribles", "revirement envoutant": "torsion seduisante",
     "pas feerique": "foulee des fees", "protection entropique": "garde entropique", "main de guerison": "mains guerisseuses",
     "mains guerisseuses": "mains guerisseuses", "egide projetee": "protection projetee",
     "manifestation d'un echo": "manifestation d'un echo", "chance du nombre": "chance du nombre",

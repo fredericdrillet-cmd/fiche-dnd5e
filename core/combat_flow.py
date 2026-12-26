@@ -549,6 +549,8 @@ class OnHitMixin(HitRidersMixin):
     # v55 : capacités activées AVANT l'attaque (marque, transformation…) : leur tuile, pas une case au toucher
     _ACTIVATION_WORDS = ("designez", "pendant 1 minute", "jusqu'a la fin du tour", "votre prochaine attaque")
 
+    hit_target = ""                                      # v80 : la créature touchée (jeton de la carte), « » si inconnue
+
     def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None,
                        crit: bool = False, psy: bool = False) -> list[dict]:
         """[{key, label, dice, cout, action, niveau}] proposés après un coup réussi (crit : effets d'un 20 naturel
@@ -631,12 +633,16 @@ class OnHitMixin(HitRidersMixin):
                 continue
             if True:
                 once = "une fois par tour" in desc                       # v55 : Fureur des petits…
-                if once and self.per_turn_used("touche:" + a["id"]):
+                turn = "touche:" + a["id"]
+                if a["id"] == "cap:frappes_terribles":   # v80 : une fois par tour ET par créature (cible connue sur la carte)
+                    once = bool(self.hit_target)
+                    turn += ":" + self.hit_target
+                if once and self.per_turn_used(turn):
                     continue
                 out.append({"key": a["id"], "label": a["nom"] + ("" if dice else " — " + self._short_text(a.get("description", ""))),
                             "dice": formula if dice else "", "type": D.dealt_type(a.get("description", "")) if dice else "",
                             "cout": self.class_action_state(a).get("cout_txt", ""), "action": a["id"], "niveau": 0,
-                            **({"tour": "touche:" + a["id"]} if once else {}), **({} if dice else {"sans_des": True}),
+                            **({"tour": turn} if once else {}), **({} if dice else {"sans_des": True}),
                             **({"action_bonus": True} if a.get("origine") == "race" and a.get("type") == "Action bonus" else {})})
         return out
 

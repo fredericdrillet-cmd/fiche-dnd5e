@@ -108,6 +108,8 @@ KIT_GENERIC_DEFAULT = {"guerre": "Épée longue", "guerre_cac": "Épée longue",
 COIN_RATES = {"po": 1.0, "pa": 0.1, "pc": 0.01, "pp": 10.0, "pe": 0.5}
 RACIAL_CHOICE = re.compile(r"(?:sort mineur|tour de magie)s? (?:de votre choix|au choix) (?:de|dans) la liste "
                            r"(?:des sorts )?du (\w+)")
+# v80 : « un sort mineur au choix parmi *A*, *B* ou *C* » (Elfe astral : Feu astral) — un seul est connu
+RACIAL_AMONG = re.compile(r"sort mineur (?:de votre choix|au choix) parmi ((?:\*[^*]+\*(?:, | ou | et )?)+)", re.I)
 LIST_NAMES = {"magicien": "Magicien", "clerc": "Clerc", "druide": "Druide", "barde": "Barde",
               "ensorceleur": "Ensorceleur", "occultiste": "Occultiste", "sorcier": "Occultiste"}
 
@@ -159,10 +161,15 @@ class CreationMixin:
         """Traits raciaux « sort mineur de votre choix de la liste du X » : [{cle, liste, source, choix}]."""
         out = []
         for cap in self.race_capacities():
+            key = cap.get("nom", "") or "Sort mineur"
+            among = RACIAL_AMONG.search(cap.get("description", ""))
+            if among:
+                names = re.findall(r"\*([^*]+)\*", among.group(1))
+                out.append({"cle": key, "liste": "", "parmi": names, "source": key, "choix": (self.ch.sorts_raciaux or {}).get(key, "")})
+                continue
             m = RACIAL_CHOICE.search(norm(cap.get("description", "")))
             if not m:
                 continue
-            key = cap.get("nom", "") or "Sort mineur"
             out.append({"cle": key, "liste": LIST_NAMES.get(m.group(1), m.group(1).capitalize()), "source": key,
                         "choix": (self.ch.sorts_raciaux or {}).get(key, "")})
         return out
@@ -171,6 +178,8 @@ class CreationMixin:
         slot = next((s for s in self.racial_choice_slots() if s["cle"] == key), None)
         if slot is None:
             return []
+        if slot.get("parmi"):
+            return [s for s in (self.db.find_spell_fuzzy(n) for n in slot["parmi"]) if s]
         return sorted((s for s in self.db.spells_for_class(slot["liste"]) if s["niveau"] == 0),
                       key=lambda s: norm(s["nom"]))
 
@@ -199,7 +208,7 @@ class CreationMixin:
             m = self.mod("Intelligence") if slot["liste"] == "Magicien" else self.mod(ab)
             out.append({"nom": spell["nom"], "sort": spell, "niveau": spell["niveau"], "niveau_requis": 1,
                         "debloque": True, "usage": "À volonté", "carac": "Intelligence" if slot["liste"] ==
-                        "Magicien" else ab, "carac_choix": False, "dc": R.spell_save_dc(self.prof, m),
+                        "Magicien" else ab, "carac_choix": bool(slot.get("parmi")) and ab_choice, "dc": R.spell_save_dc(self.prof, m),
                         "attaque": R.spell_attack_bonus(self.prof, m), "source": slot["source"], "au_choix": True,
                         "choisi": True})
         return out

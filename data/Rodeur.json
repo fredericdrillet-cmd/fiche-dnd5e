@@ -413,7 +413,7 @@
           {
             "niveau": 3,
             "nom": "Frappes redoutables",
-            "description": "Au niveau 3, une fois à chacun de vos tours, quand vous touchez une créature avec une arme, vous pouvez lui infliger 1d4 dégâts psychiques supplémentaires. Ce dé passe à 1d6 au niveau 11."
+            "description": "Au niveau 3, quand vous touchez une créature avec une arme, vous pouvez lui infliger 1d4 dégâts psychiques supplémentaires ; une même créature ne subit ces dégâts qu'une fois par tour. Ce dé passe à 1d6 au niveau 11."
           },
           {
             "niveau": 3,

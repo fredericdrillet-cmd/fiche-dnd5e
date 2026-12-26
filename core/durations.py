@@ -74,7 +74,7 @@ class DurationsMixin:
 
     def tick_effects(self, rounds: int = 1) -> list[str]:
         """Fait passer `rounds` rounds ; renvoie les noms des effets qui prennent fin."""
-        ended = []
+        ended = self.tick_summons(rounds)                  # v80 : créatures appelées pour 1 minute
         for key in list(self.ch.effets_rounds):
             if not self._timer_alive(key):
                 self.ch.effets_rounds.pop(key, None)

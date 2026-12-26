@@ -706,6 +706,7 @@ class MagicTab(BaseTab):
                 if rs.get("emplacement_aussi"):           # v53 : ensuite avec un emplacement (espèces 2024)
                     key, use_slot = "", True
                     slot_level = self._slot_level_for(table, row.get("sort") or {"nom": row["nom"]})
+            key, use_slot = self.engine.grant_payment(key, use_slot, slot_level, row.get("niveau") or 0)   # v80
             if key and not self.engine.granted_limit_left(key):
                 self.win.statusBar().showMessage("{} : déjà utilisé — récupéré au repos long.".format(row["nom"]), 6000)
                 return

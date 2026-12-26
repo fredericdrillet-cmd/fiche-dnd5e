@@ -124,10 +124,18 @@ class InvocationsMixin:
 
     def granted_limit_left(self, key: str) -> Optional[int]:
         """Utilisations restantes d'un sort accordé limité (None = à volonté)."""
-        tr = next((t for t in self.invocation_trackers() + self.feat_trackers() + self.tasha_trackers()
+        tr = next((t for t in self.invocation_trackers() + self.feat_trackers() + self.tasha_trackers() + self.fey_trackers()
                    + self.build_trackers() + self.racial_spell_trackers() + self.gm_spell_trackers()
                    if t["key"] == key), None)
         return None if tr is None else max(0, tr["total"] - self.resource_used(key))
+
+    def grant_payment(self, key: str, use_slot: bool, slot_level: int = 0, level: int = 0) -> tuple[str, bool]:
+        """v80 — sort « 1 fois sans emplacement, puis avec vos emplacements » (dons, Tasha, Renforts féeriques) :
+        (compteur à dépenser, emplacement à dépenser) — jamais les deux. Un niveau supérieur choisi : l'emplacement."""
+        if not key or not any(g.get("cle") == key and g.get("emplacement") and "sans emplacement" in norm(g["usage"])
+                              for g in self.granted_spells()):
+            return key, use_slot
+        return (key, False) if self.granted_limit_left(key) and int(slot_level or 0) <= int(level or 0) else ("", True)
 
     def spend_granted_limit(self, key: str) -> None:
         if key and self.granted_limit_left(key) is not None:

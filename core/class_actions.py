@@ -231,6 +231,7 @@ class ClassActionsMixin(ChannelTilesMixin):
         out += self.feat_trackers()                      # v52 : dons (points de chance, Faveurs épiques…)
         out += self.class_flag_trackers()                # v52 : Rage persistante, Restauration d'ensorceleur
         out += self.tasha_trackers()                     # v52 : Conscience primordiale (Tasha)
+        out += self.fey_trackers()                       # v80 : Renforts féeriques
         out += self.build_trackers()                     # v53 : Arcanum mystique, Sorts de prédilection
         out += self.racial_spell_trackers()              # v53 : sorts raciaux 1 fois / repos
         out += self.gm_spell_trackers()                  # v55 : sorts du MJ 1 fois / repos

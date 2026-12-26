@@ -339,12 +339,12 @@ TILES = [
     T("essaim", "Essaim rassemblé", "🐝", "Rôdeur", "nuees", 3, "Spécial",
       "Une fois par tour, quand vous touchez : +1d6 perforants, repousser de 4,50 m (JS de Force) ou vous déplacer "
       "de 1,50 m.", degats={3: "1d6", 11: "1d8"}, type_degats="perforant", par_tour=True),
-    T("frappes_terribles", "Frappes terribles", "🧚", "Rôdeur", "feerique", 3, "Spécial",
-      "Une fois par tour par créature, quand vous touchez : dégâts psychiques supplémentaires.",
-      degats={3: "1d4", 11: "1d6"}, type_degats="psychique", par_tour=True),
-    T("torsion_seduisante", "Torsion séduisante", "🌀", "Rôdeur", "feerique", 7, "Réaction",
-      "Une créature réussit un JS contre charme / peur : une autre créature à 36 m fait un JS de Sagesse ou est "
-      "charmée / effrayée.", js="SAG", js_carac="Sagesse"),
+    T("frappes_terribles", "Frappes redoutables", "🧚", "Rôdeur", "feerique", 3, "Spécial",
+      "Une fois par tour et par créature, quand vous touchez avec une arme : dégâts psychiques supplémentaires.",
+      degats={3: "1d4", 11: "1d6"}, type_degats="psychique"),
+    T("torsion_seduisante", "Torsion envoûtante", "🌀", "Rôdeur", "feerique", 7, "Réaction",
+      "Vous, ou une créature que vous voyez à 36 m, réussissez un JS contre l'état charmé ou effrayé : une autre "
+      "créature à 36 m fait un JS de Sagesse ou est charmée ou effrayée (au choix) 1 minute.", js="SAG", js_carac="Sagesse"),
     # ================================================================== ROUBLARD
     T("coup_chance", "Coup de chance", "🍀", "Roublard", "", 20, "Spécial",
       "Une attaque ratée touche, ou un test raté devient un 20.", uses=1, recover=SHORT),

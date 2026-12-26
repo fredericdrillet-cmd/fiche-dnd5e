@@ -610,6 +610,32 @@ class ClassAutoMixin:
                         "recover": "repos long"})
         return out
 
+    FEY_SPELL = "convocation de fee"
+
+    def fey_reinforcements(self) -> list[dict]:
+        """v80 — Renforts féeriques (Vagabond féérique, niveau 11) : Convocation de fée connue hors quota, sans composante
+        matérielle, une fois par repos long sans emplacement."""
+        if self._sub_level("Rôdeur", "feerique") < 11:
+            return []
+        from . import rules as R
+        spell = self.db.find_spell("Convocation de fée" + (" (2024)" if self.sheet_edition == 2024 else ""))
+        if not spell:
+            return []
+        m, key = self.mod("Sagesse"), "sous:renforts_feeriques"
+        return [{"nom": spell["nom"], "niveau": spell["niveau"], "sort": spell,
+                 "usage": "1 fois sans emplacement / repos long — {} / 1 restant ; aussi avec vos emplacements".format(
+                     max(0, 1 - self.resource_used(key))), "source": "Renforts féeriques", "categorie": "Rôdeur",
+                 "emplacement": True, "limite": "1", "cle": key, "cible": "", "carac": "Sagesse",
+                 "dc": R.spell_save_dc(self.prof, m), "attaque": R.spell_attack_bonus(self.prof, m), "recover": "repos long"}]
+
+    def fey_trackers(self) -> list[dict]:
+        return [{"key": s["cle"], "label": s["nom"], "total": 1, "kind": "sursaut", "recover": "repos long",
+                 "where": "interne", "de": "", "info": s["usage"]} for s in self.fey_reinforcements()]
+
+    def may_drop_concentration(self, name: str) -> bool:
+        """v80 — ce sort peut être lancé sans concentration, pour 1 minute (Renforts féeriques)."""
+        return norm(name).replace(" (2024)", "") == self.FEY_SPELL and self._sub_level("Rôdeur", "feerique") >= 11
+
     def tasha_trackers(self) -> list[dict]:
         return [{"key": s["cle"], "label": s["nom"], "total": 1, "kind": "sursaut", "recover": "repos long",
                  "where": "interne", "de": "", "info": s["usage"]} for s in self.tasha_granted_spells()]

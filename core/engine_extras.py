@@ -1387,8 +1387,49 @@ class ExtrasMixin:
 
     def has_trance(self) -> bool:
         """Transe elfique (Elfe et ses sous-espèces, Drow, Eladrin…) : trait racial « Transe »."""
-        return any(norm(c.get("nom", "")).startswith("transe") or norm(c.get("nom", "")) == "trance"
+        return any(norm(c.get("nom", "")).startswith(("transe", "trance"))    # v80 : « Trance astrale »
                    for c in self.race_capacities())
+
+    def trance_rule(self) -> tuple[int, int]:
+        """v80 — (compétences, armes ou outils) dont la transe donne la maîtrise jusqu'au prochain repos long."""
+        for c in self.race_capacities():
+            d = norm(c.get("description", ""))
+            if norm(c.get("nom", "")).startswith(("transe", "trance")) and "jusqu'a votre prochain repos long" in d:
+                return (1, 1) if "maitrise d'une competence" in d else (0, 2) if "deux maitrises" in d else (0, 0)
+        return 0, 0
+
+    def trance_picks(self) -> tuple[list[str], list[str]]:
+        """v80 — (compétences, armes ou outils) choisis pendant la dernière transe."""
+        held = (self.ch.etat_classe or {}).get("transe")
+        if not held:
+            return [], []
+        s, t = self.trance_rule()
+        return [str(x) for x in held.get("competences") or []][:s], [str(x) for x in held.get("outils") or []][:t]
+
+    def trance_options(self) -> dict:
+        """v80 — ce que la fenêtre de repos long propose : compétences, armes et outils pas encore maîtrisés."""
+        had = (self.ch.etat_classe or {}).pop("transe", None)      # sans les choix de la dernière transe
+        try:
+            tools = set(self.tool_proficiencies())
+            profs = self.weapon_proficiencies()
+            return {"competences": [r["nom"] for r in self.skill_rows() if not r["maitrise"]],
+                    "outils": sorted({n for n, w in self.db.weapons.items() if n != "Mains nues" and w.get("categorie") and
+                                      not R.weapon_proficient(n, w["categorie"], profs)}, key=norm) +
+                    sorted({t["nom"] for t in self.db.tools} - tools, key=norm)}
+        finally:
+            if had is not None:
+                self.ch.etat_classe["transe"] = had
+
+    def set_trance(self, skills: list, tools: list) -> str:
+        """v80 — maîtrises gagnées à la fin de la transe ; « » si rien n'est choisi."""
+        s, t = self.trance_rule()
+        opts = self.trance_options()
+        skills = list(dict.fromkeys(x for x in skills if x in opts["competences"]))[:s]
+        tools = list(dict.fromkeys(x for x in tools if x in opts["outils"]))[:t]
+        self.etat.pop("transe", None)
+        if skills or tools:
+            self.etat["transe"] = {"competences": skills, "outils": tools}
+        return "Transe — maîtrises jusqu'au prochain repos long : {}.".format(", ".join(skills + tools)) if skills or tools else ""
 
     def long_rest_minutes(self) -> int:
         """Durée du repos long : 4 heures sous Transe elfique, 8 heures sinon."""
