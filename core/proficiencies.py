@@ -42,6 +42,7 @@ SUBCLASS_PROFS = [
     ("Barde", "epees", 3, ["Armures intermédiaires"], ["Cimeterres"]),
     ("Occultiste", "lame maudite", 1, ["Armures intermédiaires", "Boucliers"], ["Armes de guerre"]),
     ("Magicien", "chantelame", 2, ["Armures légères"], []),
+    ("Roublard", "pistolero", 3, [], ["Pistolet", "Mousquet"]),           # v92 : Armurier
     ("Artificier", "armurier", 3, ["Armures lourdes"], []),
     ("Artificier", "forgeur", 3, [], ["Armes de guerre"]),
 ]

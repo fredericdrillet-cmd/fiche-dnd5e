@@ -308,6 +308,8 @@ class TurnMixin:
                 away = self.is_thrown_away(slot)          # v54 : arme lancée, restée au sol
                 ok_w, why_w = (False, "🎯 {} lancée — à ramasser.".format(st.get("affichage", st["nom"]))) if away \
                     else (attack_open or blade and key in blade_with, "" if blade and key in blade_with else why_attack)
+                if self.jammed(slot):                     # v92 : Pistoléro
+                    ok_w, why_w = False, "Arme enrayée : dégagez-la (action, ou action bonus d'Action rusée)."
                 always = self.always_thrown(slot)         # fléchette, filet : chaque attaque est un lancer
                 stock = self.thrown_stock(slot) if self.throwable(slot) else 0
                 back = self.returns_to_hand(slot) if stock else ""

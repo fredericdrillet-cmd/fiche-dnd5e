@@ -364,7 +364,7 @@ TILES = [
       "d'opportunité."),
     T("panache", "Panache", "🎩", "Roublard", "bretteur", 9, "Action",
       "Charisme (Persuasion) contre Sagesse (Perspicacité) : un ennemi a le désavantage contre les autres que vous."),
-    T("plaintes_tombe", "Plaintes d'outre-tombe", "👻", "Roublard", "fantome", 3, "Spécial",
+    T("plaintes_tombe", "Lamentations sépulcrales", "👻", "Roublard", "fantome", 3, "Spécial",
       "Juste après une Attaque sournoise : une seconde créature à 9 m subit la moitié des dés d'Attaque sournoise en "
       "dégâts nécrotiques.", uses="BM", degats="{DEMI_SOURNOISE}", type_degats="nécrotique"),
     # ================================================================== MAGICIEN
@@ -485,7 +485,7 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "Une créature meurt à 9 m : une babiole d'âme apparaît dans votre main (maximum : bonus de maîtrise)."),
     T("marche_spectrale", "Marche spectrale", "👻", "Roublard", "fantome", 13, "Action bonus",
       "Forme spectrale 10 minutes : vol de 3 m, attaques contre vous avec désavantage, traversée des créatures et "
-      "objets.", uses=1, effet="marche_spectrale"),
+      "objets.", uses=1, effet="marche_spectrale", bascule=True),
     T("visage_astral", "Visage astral", "🎭", "Moine", "astre", 6, "Action bonus",
       "1 point de ki : visage astral 10 minutes — vision dans les ténèbres 36 m, avantage en Intuition et "
       "Intimidation, voix portée.", cout=KI, effet="visage_astral"),

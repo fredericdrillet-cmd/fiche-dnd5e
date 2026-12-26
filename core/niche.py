@@ -361,7 +361,6 @@ class NicheMixin:
                                     "titre": ("intimidation", "persuasion")},
         "cap:precision_infaillible": {"jets": ("attaque",), "effet": "relance", "icone": "🎯"},
         "cap:tir_incurve": {"jets": ("attaque",), "effet": "relance", "icone": "🏹"},
-        "cap:ricochet_acrobatique": {"jets": ("attaque",), "effet": "relance", "icone": "🔫"},
         "cap:coup_chance": {"jets": ("attaque", "test", "competence"), "effet": "vingt", "icone": "🍀"},
         "cap:chance_ivrogne": {"jets": ("attaque", "test", "competence", "sauvegarde"), "effet": "sans_desavantage",
                                "icone": "🍺"},

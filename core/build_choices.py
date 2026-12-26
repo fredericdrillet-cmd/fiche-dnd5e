@@ -82,8 +82,10 @@ ARTISAN_TOOLS = ["Matériel d'alchimiste", "Matériel de brasseur", "Matériel d
                  "Outils de potier", "Outils de souffleur de verre", "Outils de tanneur", "Outils de tisserand",
                  "Ustensiles de cuisinier"]
 SUB_TOOLS = [("Guerrier", "maitre de guerre", 0, 3, "disciple_outil", "Disciple de la guerre : outils d'artisan", 1),
-             ("Moine", "kensei", 2014, 3, "kensei_outil", "Voie du kensei : outil", 1)]
-TOOL_OPTIONS = {"kensei_outil": ["Matériel de calligraphe", "Outils de peintre"]}
+             ("Moine", "kensei", 2014, 3, "kensei_outil", "Voie du kensei : outil", 1),
+             ("Roublard", "conspirateur", 2014, 3, "conspirateur_jeu", "Maître des intrigues : type de jeu", 1)]
+TOOL_OPTIONS = {"kensei_outil": ["Matériel de calligraphe", "Outils de peintre"],
+                "conspirateur_jeu": ["Jeu de dés", "Jeu de cartes", "Échecs des dragons", "Jeu des trois dragons", "Osselets"]}
 # sorts mineurs offerts : (classe, fragment, édition, niveau, clé, libellé, nombre, liste, école imposée)
 SUB_CANTRIPS = [
     ("Clerc", "nature", 2014, 1, "nature_mineur", "Acolyte de la nature : sort mineur de druide", 1, "Druide", ""),
@@ -271,7 +273,8 @@ class BuildChoicesMixin:
 
     def build_tool_grants(self) -> list[str]:
         keys = {k for _c, _f, _e, _l, k, _lab, _n in SUB_TOOLS} | {"murmures_defunts"}
-        return [t for s in self.build_option_sets() if s["key"] in keys for t in s["chosen"] if t in ARTISAN_TOOLS]
+        return [t for s in self.build_option_sets() if s["key"] in keys for t in s["chosen"]
+                if t in ARTISAN_TOOLS or t in TOOL_OPTIONS["conspirateur_jeu"]]
 
     def kensei_weapons(self) -> list[str]:
         return self.build_choice("armes_kensei")

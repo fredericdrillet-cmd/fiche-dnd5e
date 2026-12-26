@@ -838,7 +838,7 @@ class OnHitMixin(HitRidersMixin):
         for o in options:
             if o["key"] not in chosen or o.get("exige") and o["exige"] not in chosen:
                 continue
-            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "psi_poussee", "objet_charges", "objet_poison", "elementaires", "frappe_divine"):   # v70 : une seule case du groupe
+            if o.get("groupe") in ("fioriture", "tir", "tir_cible", "tenebreuse", "psi_poussee", "objet_charges", "objet_poison", "elementaires", "frappe_divine"):   # v70 : une seule case du groupe
                 if o["groupe"] in groups:
                     continue
                 groups.add(o["groupe"])

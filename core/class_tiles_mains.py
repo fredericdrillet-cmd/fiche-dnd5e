@@ -45,6 +45,9 @@ def tiles() -> list[dict]:
 # états propres à ces tuiles : (clé, nom, icône, catégorie, source, durée, description, modificateurs)
 # — enregistrés par core/effects.py, dessinés par EFFECT_FORMULES
 EFFECTS = [
+    ("clone_ombre", "Clone d'ombre", "👥", "Bonus", "Lame d'ombre", "1 minute (concentration)",
+     "Votre ombre se tient à part : votre CA, 1 PV. Au contact d'une créature, elle permet l'Attaque sournoise ; quand une attaque vous "
+     "touche, votre réaction échange vos places et le clone est détruit.", {}),
     ("fendoir_elementaire", "Arme imprégnée", "🪓", "Aptitude", "Voie du Géant", "Durée de la rage",
      "Votre arme inflige le type de dégâts choisi, avec des dés en plus, et peut être lancée (6 / 18 m) : elle revient aussitôt "
      "dans votre main.", {}),
@@ -393,6 +396,7 @@ NO_TILE = {
 }
 
 EFFECT_FORMULES = {
+    "clone_ombre": "lune+foule",
     "fendoir_elementaire": "hache d'armes+flamme",
     "objet_tempete": "nuage+eclair", "objet_ardent": "bouclier+flamme", "objet_vipere": "baguette+goutte",
     "objet_scintillant": "cape+etoile", "objet_bottes_rapidite": "botte+eclair", "objet_vol": "aile+etoile", "objet_ailes": "aile+cape",
@@ -1782,24 +1786,47 @@ def _roublard():
         _T("vision_infaillible", "Vision infaillible", "👁️", Ro, "enqueteur", 13, "Action",
            "Vous percevez illusions, métamorphes et magies trompeuses à 9 m (sans leur nature).",
            uses="MOD:Sagesse"),
-        _T("pas_ombres_gratuit", "Pas des ombres gratuit", "🌘", Ro, "lame d'ombre", 9, "Spécial",
-           "Manteau d'obscurité : un Pas des ombres sans dépenser d'utilisation. (Invisible pour la vision dans le "
+        _T("pas_ombres", "Pas des ombres", "🌘", Ro, "lame d'ombre", 3, "Action bonus",
+           "Dans la lumière faible ou l'obscurité : téléportez-vous à 9 m au plus, vers une case libre que vous voyez, elle aussi dans la "
+           "pénombre. Ce tour-ci, la Frappe ténébreuse peut infliger des dégâts de force.", capacite="Pas des ombres & Frappe ténébreuse",
+           uses="BM"),
+        _T("pas_ombres_gratuit", "Pas des ombres gratuit", "🌘", Ro, "lame d'ombre", 9, "Action bonus",
+           "Manteau d'obscurité : un Pas des ombres (9 m) sans dépenser d'utilisation. (Invisible pour la vision dans le "
            "noir dans l'obscurité ; avantage en Discrétion dans la pénombre.)", capacite="Manteau d'obscurité",
            uses=1, recover=SHORT),
+        _T("clone_ombre", "Clone d'ombre", "👥", Ro, "lame d'ombre", 13, "Action bonus",
+           "Votre ombre se détache dans une case libre à 9 m (concentration, 1 minute) : votre CA, 1 PV, elle bouge de 9 m à votre tour. Au "
+           "contact d'une créature, elle permet l'Attaque sournoise. (Ensuite : 2 utilisations de Pas des ombres.)", uses=1,
+           ou_cout={"ressource": "cap:pas_ombres", "n": 2}, concentration=True, effet="clone_ombre"),
+        _T("clone_echange", "Échanger avec le clone", "🔄", Ro, "lame d'ombre", 13, "Réaction",
+           "Une attaque vous touche : vous prenez la place de votre clone d'ombre, qui la reçoit et disparaît.", capacite="Clone d'ombre"),
         _T("execution_tenebreuse", "Exécution ténébreuse", "🗡️", Ro, "lame d'ombre", 17, "Action bonus",
-           "Marquez une créature visible à 18 m (1 minute) : une fois, téléportation à 1,50 m d'elle et avantage à "
-           "l'attaque ; si l'Attaque sournoise touche, JS de Constitution ou ses dés infligent leur maximum.",
-           uses=1, recover=SHORT, js="DEX", js_carac="Constitution"),
+           "Marquez une créature visible à 18 m (1 minute). Une fois : bond à côté d'elle, avantage à l'attaque et, si l'Attaque "
+           "sournoise touche, JS de Constitution ou ses dés infligent leur maximum (tuile « bondir »).",
+           uses=1, recover=SHORT),
+        _T("execution_bond", "Exécution ténébreuse : bondir", "🌑", Ro, "lame d'ombre", 17, "Spécial",
+           "Contre la créature marquée, si l'un de vous est dans la pénombre : téléportez-vous dans une case libre à 1,50 m d'elle, avec "
+           "l'avantage à votre prochaine attaque ; si l'Attaque sournoise touche, JS de Constitution ou ses dés infligent leur maximum.",
+           capacite="Exécution ténébreuse", effet="avantage_prochaine_attaque"),
+        _T("question_babiole", "Interroger une babiole d'âme", "💬", Ro, "fantome", 9, "Action",
+           "Détruisez une babiole d'âme : l'esprit qui y est lié répond brièvement à une question, dans une langue qu'il connaissait.",
+           capacite="Bribes des défunts"),
+        _T("redirection", "Redirection", "↪️", Ro, "conspirateur", 13, "Réaction",
+           "Une attaque vous vise et une créature à 1,50 m de vous fait écran : l'attaque prend cette créature pour cible."),
         _T("degager_arme", "Dégager l'arme enrayée", "🔧", Ro, "pistolero", 3, "Action",
-           "Un 1 naturel enraye l'arme à feu : une action (ou l'action bonus d'Action rusée) pour la dégager.",
-           capacite="Armurier"),
+           "Un 1 naturel enraye l'arme à feu : une action pour la dégager.", capacite="Armurier"),
+        _T("degager_ruse", "Action rusée : dégager l'arme", "🔧", Ro, "pistolero", 3, "Action bonus",
+           "Un 1 naturel enraye l'arme à feu : l'action bonus d'Action rusée pour la dégager.", capacite="Armurier"),
+        _T("rechargement_eclair", "Rechargement éclair", "⚡", Ro, "pistolero", 9, "Réaction",
+           "À votre tour, votre tir d'arme à feu réduit une créature à 0 PV : une attaque d'arme à feu contre une autre créature à portée. "
+           "(Ni chargement ni désavantage au contact avec une arme à feu.)", attaque_arme=True),
         _T("tir_cible", "Tir ciblé", "🎯", Ro, "pistolero", 3, "Spécial",
            "Une fois par tour, Attaque sournoise avec une arme à feu : renoncez à 1d6 — jambe (vitesse ÷ 2), bras "
            "(JS de Force ou lâche un objet), tête (JS de Constitution ou désavantage à ses attaques).",
            par_tour=True, js="DEX", js_carac="Force ou Constitution"),
         _T("ricochet_acrobatique", "Ricochet acrobatique", "↪️", Ro, "pistolero", 13, "Spécial",
            "Attaque d'arme à feu ratée : nouveau jet contre une autre créature visible à 3 m de la cible (Attaque "
-           "sournoise si pas encore utilisée). (Vos tirs ignorent l'abri partiel.)", uses="BM"),
+           "sournoise si pas encore utilisée). (Vos tirs ignorent l'abri partiel.)", uses="BM", attaque_arme=True),
         _T("pluie_plomb", "Pluie de plomb", "🔫", Ro, "pistolero", 17, "Action",
            "Tirez sur jusqu'à 3 créatures visibles (un jet chacune, sans munition supplémentaire) : Attaque "
            "sournoise sans avantage ; la première touchée subit tous les dés, les suivantes la moitié.", uses=1,
@@ -1819,7 +1846,9 @@ NO_TILE.update({
 FORMULES.update({
     "controler la main du mage": "main+etoile", "escroquerie polyvalente": "masque+main", "voleur de sort": "parchemin+main",
     "manoeuvre elegante": "rapiere+botte", "frappe soudaine": "dague+eclair", "oeil percant": "oeil+loupe",
-    "sagacite au combat": "cerveau+cible", "vision infaillible": "oeil+masque", "pas des ombres gratuit": "lune+botte",
+    "sagacite au combat": "cerveau+cible", "vision infaillible": "oeil+masque", "pas des ombres gratuit": "lune+botte", "pas des ombres": "lune+portail", "clone d'ombre": "lune+foule", "lamentations sepulcrales": "crane+ondes",
+    "echanger avec le clone": "lune+cycle", "execution tenebreuse : bondir": "dague+portail", "interroger une babiole d'ame": "crane+parchemin",
+    "redirection": "bouclier+cycle", "action rusee : degager l'arme": "mousquet+botte", "rechargement eclair": "mousquet+eclair",
     "execution tenebreuse": "dague+lune", "degager l'arme enrayee": "mousquet+outil", "tir cible": "mousquet+cible",
     "ricochet acrobatique": "mousquet+retour", "pluie de plomb": "mousquet+fleches", "dechirer l'esprit": "cerveau+eclat",
 })
