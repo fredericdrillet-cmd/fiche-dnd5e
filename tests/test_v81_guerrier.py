@@ -126,6 +126,20 @@ class FighterTilesTests(unittest.TestCase):
         e.ch.competences["Persuasion"] = {"maitrise": True, "expertise": False}
         self.assertIn("emissaire_comp", [s["key"] for s in e.build_option_sets()])
 
+    def test_survivor(self):
+        e = fighter("Champion", 18, Constitution=16)
+        half = e.hp_max() // 2
+        for before, gain in ((0, 0), (10, 5 + e.mod("Constitution")), (half, 5 + e.mod("Constitution")), (half + 1, 0)):
+            e.ch.pv_actuels = before
+            e.start_turn()
+            self.assertEqual(e.ch.pv_actuels - before, gain, before)
+
+    def test_ring_colossus(self):
+        for lvl, on in ((17, False), (18, True)):
+            e = fighter("Pancratiaste", lvl)
+            self.assertEqual("Colosse du ring" in e.save_spec("Force").avantage, on)
+            self.assertEqual(next(r for r in e.skill_rows() if r["nom"] == "Athlétisme")["etat"], "avantage" if on else "")
+
     def test_blood_smite_type(self):
         e = fighter("Chevalier de Sang", 18)
         e.ch.armes_cac = [{"nom": "Épée longue"}]

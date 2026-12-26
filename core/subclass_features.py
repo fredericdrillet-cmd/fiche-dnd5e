@@ -398,6 +398,8 @@ class SubclassFeaturesMixin:
             sc = "Chevalier runique"
             dc = 8 + self.prof + self.mod("Constitution")
             for name in self.chosen_options("runes"):
+                if name not in RUNES:                    # ancienne fiche : nom inconnu
+                    continue
                 r = RUNES[name]
                 key = "rune:" + _slug(name)
                 out.append(self._act(key, name, r["icone"], r["type"], {"ressource": key, "n": 1},
@@ -481,6 +483,8 @@ class SubclassFeaturesMixin:
         if aa:
             dc = 8 + self.prof + self.mod("Intelligence")
             for name in self.chosen_options("tirs"):
+                if name not in ARCANE_SHOTS:
+                    continue
                 low, high, dtype, effect = ARCANE_SHOTS[name]
                 dice = high if aa >= 18 else low
                 out.append(self._act("tir:" + _slug(name), name, "🏹", "Spécial",
@@ -507,7 +511,7 @@ class SubclassFeaturesMixin:
     def subclass_passives(self) -> list[dict]:
         rk = self._fighter_sub("Chevalier runique")
         return [{"nom": "{} (passif)".format(n), "description": RUNES[n]["passif"], "niveau": 3,
-                 "source": "Chevalier runique niv. {}".format(RUNES[n]["niveau"])} for n in self.chosen_options("runes")
+                 "source": "Chevalier runique niv. {}".format(RUNES[n]["niveau"])} for n in self.chosen_options("runes") if n in RUNES
                 if rk]
 
     def sub_action(self, aid: str) -> Optional[dict]:

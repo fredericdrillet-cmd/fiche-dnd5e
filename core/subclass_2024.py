@@ -376,12 +376,13 @@ class Subclass2024Mixin:
         if self._sub24("Guerrier", "champion", 10) and not self.ch.inspiration:
             self.ch.inspiration = True
             msgs.append("Héros du champ d'honneur : Inspiration héroïque")
-        if self._sub24("Guerrier", "champion", 18):
+        old = getattr(self, "sheet_edition", 2014) != 2024 and self._sub_level("Guerrier", "champion") >= 18   # v81 : Survivant
+        if old or self._sub24("Guerrier", "champion", 18):
             hp = self.ch.pv_actuels if self.ch.pv_actuels >= 0 else self.hp_max()
             if 1 <= hp <= self.hp_max() // 2:
                 gained = self.heal(5 + self.mod("Constitution"))
                 if gained:
-                    msgs.append("Ralliement héroïque : +{} PV".format(gained))
+                    msgs.append("{} : +{} PV".format("Survivant" if old else "Ralliement héroïque", gained))
         return msgs
 
     def death_save_crit_min(self) -> int:

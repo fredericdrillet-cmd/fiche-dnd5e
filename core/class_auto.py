@@ -123,6 +123,8 @@ class ClassAutoMixin:
         out = []
         if self._feat_on("sens du danger"):
             out.append(("Sens du danger", {"js": {"Dextérité": ["avantage"]}}))
+        if self._feat_on("colosse du ring"):             # v81 : Pancratiaste 18
+            out.append(("Colosse du ring", {"js": {"Force": ["avantage"]}, "tests": {"Force": ["avantage"]}}))
         return out
 
     # ------------------------------------------------------------------ vitesse, sens, caractéristiques
