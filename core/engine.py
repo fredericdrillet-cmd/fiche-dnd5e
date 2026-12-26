@@ -148,6 +148,7 @@ from .barbare import BarbareMixin
 from .barde import BardeMixin
 from .clerc import ClercMixin
 from .druide import DruideMixin
+from .ensorceleur import EnsorceleurMixin
 from .build_choices import BuildChoicesMixin  # noqa: E402
 from .race_choices import RaceChoicesMixin  # noqa: E402
 from .class_passives import ClassPassivesMixin  # noqa: E402
@@ -189,7 +190,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -2246,7 +2247,7 @@ class Engine(DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, 
                            ("Druide", 1): ([2], 1),
                            ("Ensorceleur", 15): ([1, 3, 5, 7, 9], 3)}   # v58 : Sorcellerie lunaire
 
-    def domain_spells(self, entry: dict) -> list[str]:
+    def _domain_table(self, entry: dict) -> list[str]:
         """
         Sorts toujours préparés accordés par la sous-classe (domaine du Clerc, serment du Paladin...), débloqués
         selon le niveau de classe. Deux formats sont reconnus : listes de 2 sorts par palier, ou paires

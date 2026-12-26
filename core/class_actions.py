@@ -129,6 +129,7 @@ STATE_TILES = {
     "cap:revelation_chair": {"choix": "forme", "options_effet": _FLESH, "effet": "chair_vol"},
     "cap:visee_stable": {"effet": "visee_stable", "etats_plus": ["avantage_prochaine_attaque"]},
     "cap:visee_stable_2024": {"effet": "visee_stable", "etats_plus": ["avantage_prochaine_attaque"]},
+    "cap:bastion_loi": {"effet": "bastion_loi", "etat_cible": "soi_allies", "etat_max": 1},            # v86 : autant de d8 que de points
     "cap:ame_vent": {"effet": "ame_vent", "etat_cible": "allies"},
 }
 # v55 (audit, lot 3) : capacités qui lancent un sort sans emplacement (le sort est ensuite lancé par l'interface)
@@ -151,6 +152,7 @@ FREE_SPELL_TILES = {
     # listes calculées (_free_spells) : phase lunaire, sorts de cercle, sorts connus éligibles
     "cap:sort_lunaire": None, "cap:recuperation_naturelle": None, "cap:incarnation_loi": None,
     "cap:main_as": None, "cap:stockage_sort": None, "cap:rune_infinite": None,
+    "cap:tenebres_ombre": ["Ténèbres"], "cap:sorcellerie_psionique": None,   # v86 : payés en points de sorcellerie
 }
 ONE_ACTION = {"1 action", "action", "action ou rituel"}     # écritures 2014 et 2024 d'un sort qui prend une action
 LUNAR_SPELLS = {"phase_pleine_lune": "Bouclier", "phase_nouvelle_lune": "Rayon empoisonné",
@@ -1036,7 +1038,7 @@ class ClassActionsMixin(ChannelTilesMixin):
         on_self = cible != "allies" and (cible != "soi_allies" or getattr(self, "state_on_self", True) is not False)
         if effect and effect != "rage" and on_self:
             self.add_effect(effect)
-            if a.get("variable") and effect == "lame_affutee":   # v78 : bonus = points de ki dépensés
+            if a.get("variable") and effect in ("lame_affutee", "bastion_loi"):   # v78 : bonus = points de ki dépensés
                 self.ch.etat_classe.setdefault("sort_force", {})[effect] = int((a.get("cout") or {}).get("n") or 1)
             if a.get("etat_rounds"):                     # durée propre à la capacité (Contre-charme : 2 rounds)
                 self.start_effect_timer(effect, int(a["etat_rounds"]))

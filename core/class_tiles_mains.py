@@ -67,6 +67,8 @@ EFFECTS = [
     ("transe_ordre", "Transe d'ordre", "⚙️", "Bonus", "Âme mécanique", "1 minute",
      "Les attaques contre vous ne peuvent pas avoir l'avantage ; un 9 ou moins au d20 de vos jets d'attaque, "
      "tests et JS compte comme un 10.", {}),
+    ("bastion_loi", "Bastion de la loi", "🛡", "Bonus", "Âme mécanique", "Jusqu'au repos long",
+     "Des d8 de protection : quand vous subissez des dégâts, lancez-en autant que vous voulez et retirez leur total.", {}),
     ("phase_pleine_lune", "Phase : pleine lune", "🌕", "Aptitude", "Sorcellerie lunaire", "Jusqu'au repos long",
      "Sorts de pleine lune ; au niveau 14 : lumière en action bonus, avantage en Investigation et Perception dans "
      "votre lumière vive.", {}),
@@ -360,7 +362,7 @@ EFFECT_FORMULES = {
     "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
     "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
     "manteau_majeste": "cape+couronne", "majeste_inebranlable": "couronne+bouclier",
-    "transe_ordre": "cerveau+cycle",
+    "transe_ordre": "cerveau+cycle", "bastion_loi": "bouclier+outil",
     "paix_rompue": "bouclier+epee", "phase_pleine_lune": "cercle:lune", "phase_nouvelle_lune": "lune+oeil_clos", "phase_croissant": "lune+etoile",
     "chair_adaptable_vision": "silhouette+oeil", "chair_adaptable_nage": "silhouette+goutte", "oeil_noir": "oeil+lune",
     "oeil_invisible": "oeil+fantome", "oeil_ethere": "oeil+portail", "lumiere_pleine_lune": "lune+soleil",
@@ -643,6 +645,9 @@ def _ensorceleur():
         _T("force_tombe", "Force de la tombe", "⚰️", E, "magie des ombres", 1, "Spécial",
            "Des dégâts (ni radiants ni critique) vous font tomber à 0 PV : JS de Charisme DD 5 + dégâts ; en cas "
            "de réussite, vous restez à 1 PV.", uses=1),
+        _T("tenebres_ombre", "Ténèbres (2 points)", "🌑", E, "magie des ombres", 3, "Action",
+           "Lancez Ténèbres contre 2 points de sorcellerie au lieu d'un emplacement : vous voyez à travers ces ténèbres.",
+           capacite="Yeux de ténèbres", cout=SORC(2)),
         _T("traverser_ombres", "Traverser les ombres", "🌘", E, "magie des ombres", 14, "Action bonus",
            "Dans la lumière faible ou l'obscurité : téléportation jusqu'à 36 m vers un espace visible lui aussi dans "
            "la pénombre."),
@@ -663,6 +668,9 @@ def _ensorceleur():
         _T("discours_telepathique", "Discours télépathique", "🧠", E, "aberrant", 1, "Action bonus",
            "Liez votre esprit à une créature visible à 9 m : télépathie (langue commune) à 1,5 × Cha km, pendant un "
            "nombre de minutes égal à votre niveau d'ensorceleur."),
+        _T("sorcellerie_psionique", "Sorcellerie psionique", "🧠", E, "aberrant", 6, "Action",
+           "Lancez un de vos sorts psioniques contre autant de points de sorcellerie que son niveau, sans emplacement, sans "
+           "paroles ni gestes.", capacite="Sorcellerie psionique & Défenses psychiques", cout=SORC(1)),
         _T("distorsion_implosive", "Distorsion implosive", "🌀", E, "aberrant", 18, "Action",
            "Téléportation à 36 m ; chaque créature à 9 m de l'espace quitté fait un JS de Force : 3d10 force et "
            "attirée vers cet espace (moitié en cas de réussite).", uses=1, ou_cout=SORC(5), degats="3d10",
@@ -677,10 +685,13 @@ def _ensorceleur():
            "Dépensez un dé de vie sans le lancer : +1 point de sorcellerie ; vous subissez 1d6 dégâts nécrotiques "
            "(non réductibles). Une fois par tour.", uses="BM", des_de_vie=True, rend="sorcellerie",
            degats="1d6", type_degats="nécrotique", par_tour=True),
+        _T("metamagie_sanguine", "Métamagie sanguine", "🩸", E, "lignee du sang", 6, "Gratuit",
+           "À préparer avant une métamagie : 2 points de son coût au plus sont payés de votre sang, 1d6 dégâts nécrotiques par "
+           "point (que rien ne réduit, sans jet de concentration).", uses="BM"),
         _T("ebullition_magique", "Ébullition magique", "♨️", E, "lignee du sang", 14, "Spécial",
            "Une fois par tour, votre sort blesse une créature déjà blessée : JS de Constitution ou elle saigne "
            "1 minute (2d6 nécrotiques au début de ses tours, nouveau JS à la fin). Une seule à la fois.",
-           degats="2d6", type_degats="nécrotique", js="CHA", js_carac="Constitution", par_tour=True),
+           js="CHA", js_carac="Constitution", par_tour=True),
         _T("souverain_sang", "Souverain du sang", "🫀", E, "lignee du sang", 18, "Action",
            "Créature vivante visible à 18 m : JS de Constitution ou paralysée, ou elle vous obéit (action bonus : "
            "elle se déplace et attaque la cible choisie). 1 minute (concentration), nouveau JS à chacun de ses "
@@ -720,7 +731,7 @@ def _ensorceleur():
            "Lancez une fois le sort de niveau 1 de votre phase (table des sorts lunaires) sans emplacement. (Niveau "
            "6 : un par phase.)", capacite="Incarnation lunaire", uses={1: 1, 6: 3}),
         _T("croissance_decroissance", "Croissance et décroissance", "🔁", E, "lunaire", 6, "Action bonus",
-           "Changez de phase d'Incarnation lunaire (puis cliquez la nouvelle phase).", cout=SORC(1)),
+           "Changez de phase d'Incarnation lunaire.", cout=SORC(1)),
         _T("lumiere_pleine_lune", "Lumière de pleine lune", "🌕", E, "lunaire", 14, "Action bonus",
            "Pleine lune : lumière vive de 3 m (+3 m faible), ou l'éteindre ; avantage en Investigation et "
            "Perception pour vous et les créatures choisies dans votre lumière vive.",
@@ -728,7 +739,10 @@ def _ensorceleur():
         _T("phenomene_pleine", "Phénomène lunaire : pleine lune", "🌕", E, "lunaire", 18, "Action bonus",
            "Créatures choisies à 9 m : JS de Constitution ou aveuglées jusqu'à la fin de leur prochain tour ; une "
            "créature choisie récupère 3d8 PV.", capacite="Phénomène lunaire", uses=1, ou_cout=SORC(5),
-           degats="3d8", soin=True, js="CHA", js_carac="Constitution", requiert="phase_pleine_lune"),
+           js="CHA", js_carac="Constitution", requiert="phase_pleine_lune"),
+        _T("phenomene_pleine_soin", "Pleine lune : soigner une créature", "🌕", E, "lunaire", 18, "Gratuit",
+           "Suite du Phénomène lunaire : une créature de votre choix à 9 m récupère 3d8 PV.", capacite="Phénomène lunaire",
+           degats="3d8", soin=True),
         _T("phenomene_nouvelle", "Phénomène lunaire : nouvelle lune", "🌑", E, "lunaire", 18, "Action bonus",
            "Créatures choisies à 9 m : JS de Dextérité, 3d10 nécrotiques et vitesse 0 jusqu'à la fin de leur "
            "prochain tour. Vous devenez invisible jusqu'à la fin de votre prochain tour (ou votre attaque / sort).",
@@ -740,7 +754,7 @@ def _ensorceleur():
            uses=1, ou_cout=SORC(5), requiert="phase_croissant"),
         _T("faveurs_lunaires", "Faveurs lunaires", "🌗", E, "lunaire", 6, "Spécial",
            "Métamagie sur un sort d'une école de votre phase (pleine lune : abjuration, divination ; nouvelle lune : "
-           "évocation, nécromancie ; croissant : divination, transmutation) : 1 point de sorcellerie rendu.",
+           "enchantement, nécromancie ; croissant : illusion, transmutation) : 1 point de sorcellerie rendu. Le site le fait seul.",
            uses="BM", rend="sorcellerie", rend_n=1),
         _T("bouffee_domptee", "Bouffée domptée", "🎲", E, "sorcellerie sauvage", 18, "Spécial",
            "Juste après un sort d'ensorceleur lancé avec un emplacement : choisissez l'effet de la table des vagues "
@@ -780,6 +794,8 @@ FORMULES.update({
     "phase : nouvelle lune": "lune+oeil_clos", "phase : croissant de lune": "lune+etoile",
     "sort lunaire gratuit": "lune+parchemin", "croissance et decroissance": "lune+cycle",
     "lumiere de pleine lune": "lune+ampoule", "phenomene lunaire : pleine lune": "lune+soin",
+    "pleine lune : soigner une creature": "lune+coeur", "tenebres (2 points)": "lune+oeil_clos", "sorcellerie psionique": "cerveau+gemme",
+    "metamagie sanguine": "goutte+gemme",
     "phenomene lunaire : nouvelle lune": "lune+crane", "phenomene lunaire : croissant": "lune+portail",
 "sorcellerie innee (2 points)": "flamme+gemme",
     "bouffee domptee": "spirale+main",

@@ -450,8 +450,8 @@ TILES += [                                       # v53 : mécaniques de sous-cla
       "Dans la lumière faible ou les ténèbres : vitesse de vol égale à votre vitesse de marche pendant 1 minute.",
       uses="BM", effet="foulee_crepusculaire"),
     T("soins_ameliores", "Soins améliorés", "💗", "Ensorceleur", "ame divine", 6, "Spécial",
-      "1 point de sorcellerie : relancez autant de dés de soins que vous voulez (vous ou un allié à 1,50 m), une "
-      "fois par tour.", cout=SORC),
+      "À préparer avant un sort de soins : contre 1 point de sorcellerie, ses dés faibles sont relancés. Aussi pour le sort d'un "
+      "allié à 1,50 m, une fois par tour.", cout=SORC),
     T("ailes_outre_monde", "Ailes d'outre-monde", "🪽", "Ensorceleur", "ame divine", 14, "Action bonus",
       "Des ailes spectrales : vitesse de vol de 9 m jusqu'à ce que vous les congédiiez.", effet="ailes_outre_monde"),
     T("retablissement_celeste", "Rétablissement céleste", "✨", "Ensorceleur", "ame divine", 18, "Action bonus",

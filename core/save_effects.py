@@ -110,15 +110,14 @@ TILES = {
     "cap:presence_draconique": S("", "charmée (fascination) ou effrayée (terreur) jusqu'à la fin de l'aura"),
     "cap:distorsion_implosive": S("moitie", "dégâts de force et attirée vers l'espace que vous avez quitté",
                                   "moitié des dégâts, pas attirée"),
-    "cap:ebullition_magique": S("aucun", "elle saigne 1 minute : ces dégâts nécrotiques au début de chacun de ses "
+    "cap:ebullition_magique": S("aucun", "elle saigne 1 minute : 2d6 dégâts nécrotiques au début de chacun de ses "
                                          "tours (nouveau JS à la fin de chacun)", "aucun effet"),
     "cap:souverain_sang": S("", "paralysée, ou elle vous obéit (au choix) — 1 minute, nouveau JS à chacun de ses "
                                 "tours"),
     "cap:saut_stellaire": S("moitie", "dégâts de force complets", "moitié des dégâts"),
     "cap:supernova": S("moitie", "dégâts radiants (ou de force) et aveuglée jusqu'à la fin de votre prochain tour",
                        "moitié des dégâts, pas aveuglée"),
-    "cap:phenomene_pleine": S("", "aveuglée jusqu'à la fin de son prochain tour (les dés sont les soins d'une "
-                                  "créature choisie)"),
+    "cap:phenomene_pleine": S("", "aveuglée jusqu'à la fin de son prochain tour"),
     "cap:phenomene_nouvelle": S("toujours", "vitesse 0 jusqu'à la fin de son prochain tour",
                                 "vitesse normale"),
     # Guerrier

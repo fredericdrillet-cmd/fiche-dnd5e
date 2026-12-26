@@ -1616,6 +1616,7 @@ class TuilesGeneriquesTests(unittest.TestCase):
     def test_phases_lunaires_exclusives(self):
         eng = _niche("Ensorceleur", 6, "Sorcellerie lunaire")
         eng.use_turn_action("classe:cap:phase_pleine")
+        eng.etat.pop("phase_prise", None)                 # v86 : une phase par repos long
         eng.use_turn_action("classe:cap:phase_croissant")
         self.assertIn("phase_croissant", eng.ch.effets_actifs)
         self.assertNotIn("phase_pleine_lune", eng.ch.effets_actifs)

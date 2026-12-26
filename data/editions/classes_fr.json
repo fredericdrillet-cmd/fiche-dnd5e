@@ -27619,7 +27619,7 @@
      "nom": "Faveurs lunaires",
      "nom_en": "Lunar Boons",
      "nom_officiel_fr": false,
-     "description": "La phase actuelle de votre Incarnation lunaire peut affecter votre aptitude Métamagie. Chaque phase de l’Incarnation lunaire est associée à certaines écoles de magie, comme indiqué ci-dessous :\nPleine lune. Sorts d’abjuration et de divination\nNouvelle lune. Sorts d’évocation et de nécromancie\nCroissant de lune. Sorts de divination et de transmutation\nChaque fois que vous utilisez la Métamagie sur un sort d’une école de magie associée à votre phase actuelle d’Incarnation lunaire, vous pouvez réduire de 1 les points de sorcellerie dépensés (minimum 0). Vous pouvez réduire les points de sorcellerie dépensés pour votre Métamagie un nombre de fois égal à votre bonus de maîtrise, et vous récupérez toutes les utilisations dépensées lorsque vous terminez un repos long."
+     "description": "La phase actuelle de votre Incarnation lunaire peut affecter votre aptitude Métamagie. Chaque phase de l’Incarnation lunaire est associée à certaines écoles de magie, comme indiqué ci-dessous :\nPleine lune. Sorts d’abjuration et de divination\nNouvelle lune. Sorts d’enchantement et de nécromancie\nCroissant de lune. Sorts d’illusion et de transmutation\nChaque fois que vous utilisez la Métamagie sur un sort d’une école de magie associée à votre phase actuelle d’Incarnation lunaire, vous pouvez réduire de 1 les points de sorcellerie dépensés (minimum 0). Vous pouvez réduire les points de sorcellerie dépensés pour votre Métamagie un nombre de fois égal à votre bonus de maîtrise, et vous récupérez toutes les utilisations dépensées lorsque vous terminez un repos long."
     },
     {
      "niveau": 6,
