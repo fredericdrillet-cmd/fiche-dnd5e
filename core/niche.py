@@ -344,6 +344,7 @@ class NicheMixin:
     # s'impose), vingt (le d20 devient 20), sans_desavantage (relance sans le désavantage), points (+bonus par point
     # dépensé, `max` points au plus).
     AFTER_ROLL = {
+        "tueur_ennemis": {"jets": ("attaque",), "effet": "de", "icone": "🏹"},   # v81 : proposé par foe_slayer(), sans tuile
         "cap:inflexible": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🛡"},
         "cap:ame_diamantee": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:survivant_discipline": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
@@ -394,9 +395,14 @@ class NicheMixin:
             with self.batch():
                 mine = {a["id"]: a for a in self.class_actions()}
             found = [aid for aid in found if aid in mine]
+        slayer = self.foe_slayer() if kind == "attaque" else None
+        out = [] if not slayer else [{   # v81 : Tueur d'ennemis (rôdeur 20), au jet d'attaque ou aux dégâts
+            "id": "tueur_ennemis", "nom": "Tueur d'ennemis", "effet": "de", "icone": "🏹", "max": 1, "bonus": 0,
+            "cout": "une fois par tour", "de": str(slayer["bonus"]),
+            "aide": "Attaque ratée {} : ajoutez votre modificateur de Sagesse (+{}) au jet. Une fois par tour, au jet d'attaque ou "
+                    "aux dégâts.".format(slayer["contre"], slayer["bonus"])}]
         if not found:
-            return []
-        out = []
+            return out
         with self.batch():
             tiles = {t["id"]: t for t in self.turn_actions() if t["id"].startswith("classe:")}
         for aid in found:
@@ -436,6 +442,9 @@ class NicheMixin:
         opt = next((o for o in self.after_roll_actions(kind, mode, title) if o["id"] == aid), None)
         if opt is None:
             return {"ok": False, "effet": "", "bonus": 0, "text": ""}
+        if aid == "tueur_ennemis":
+            self.mark_per_turn("tueur_ennemis")
+            return {"ok": True, "effet": "de", "bonus": int(opt["de"]), "text": "{} +{}".format(opt["nom"], opt["de"])}
         n = max(1, min(int(points or 1), opt["max"])) if opt["effet"] == "points" else 1
         a = next((x for x in self.class_actions() if x["id"] == aid), None)
         for _i in range(n):

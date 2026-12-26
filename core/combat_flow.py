@@ -551,12 +551,37 @@ class OnHitMixin(HitRidersMixin):
 
     hit_target = ""                                      # v80 : la créature touchée (jeton de la carte), « » si inconnue
 
+    hit_type = ""                                        # v81 : son type (« Géant »), « » si inconnu
+
+    def foe_slayer(self) -> Optional[dict]:
+        """v81 — Tueur d'ennemis (rôdeur 20, 2014) : {bonus, contre, sur} encore disponible ce tour contre la cible visée,
+        ou None. `sur` : la cible est à coup sûr un ennemi juré."""
+        if self.class_level("Rôdeur") < 20 or self.sheet_edition == 2024 or self.mod("Sagesse") < 1 or \
+                self.per_turn_used("tueur_ennemis"):
+            return None
+        bonus = self.mod("Sagesse")
+        if self.has_tasha("ennemi favori"):              # Tasha : la créature marquée
+            return {"bonus": bonus, "contre": "contre la créature marquée", "sur": False} \
+                if self.ch.concentration == "Ennemi favori" else None
+        words = lambda x: {w.rstrip("sx") for w in re.findall(r"[a-z]+", norm(str(x).split("(")[0]))}   # noqa: E731
+        foes, kind = [str(x) for x in (self.ch.options_classe or {}).get("ennemis_jures") or [] if x], words(self.hit_type)
+        if kind:
+            foes = [f for f in foes if words(f) <= kind]
+        if not foes:
+            return None
+        return {"bonus": bonus, "sur": bool(kind) and any("(" not in f for f in foes),   # humanoïdes : deux espèces au choix
+                "contre": "contre un ennemi juré ({})".format(", ".join(f.split(" (")[0].lower() for f in foes))}
+
     def on_hit_options(self, slot: Optional[dict] = None, riders: Optional[list] = None,
                        crit: bool = False, psy: bool = False) -> list[dict]:
         """[{key, label, dice, cout, action, niveau}] proposés après un coup réussi (crit : effets d'un 20 naturel
         de l'arme magique, cochés d'office — v53 ; psy : lame psychique du roublard, sans emplacement d'arme — v70)."""
         out = [{"key": "rider:{}".format(i), "label": label, "dice": dice, "cout": "", "action": "", "niveau": 0}
                for i, (label, dice) in enumerate(riders or [])]
+        slayer = self.foe_slayer() if slot is not None else None
+        if slayer:
+            out.append({"key": "tueur_ennemis", "label": "Tueur d'ennemis — " + slayer["contre"], "dice": str(slayer["bonus"]),
+                        "cout": "une fois par tour", "action": "", "niveau": 0, "tour": "tueur_ennemis", "coche": slayer["sur"]})
         if crit and slot is not None:
             out += self.item_crit_options(slot)
         monk = self.class_level("Moine")

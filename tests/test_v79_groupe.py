@@ -106,6 +106,30 @@ class VagabondFeeriqueTests(unittest.TestCase):
         e.normalize()
         return e
 
+    def test_tueur_d_ennemis(self):
+        e = self.of(20)
+        e.ch.armes_distance = [{"nom": "Arc long"}]
+        e.ch.options_classe["ennemis_jures"] = ["Géants", "Morts-vivants", "Humanoïdes (deux espèces au choix)"]
+        e.normalize()
+        e.start_turn()
+        opt = lambda: next((o for o in e.on_hit_options(e.ranged_slot()) if o["key"] == "tueur_ennemis"), None)   # noqa: E731
+        post = lambda: [o["id"] for o in e.after_roll_actions("attaque", "", "Attaque — Arc long")]   # noqa: E731
+        for kind, seen, sure in (("Géant", True, True), ("Mort-vivant", True, True), ("Humanoïde (elfe)", True, False),
+                                 ("Dragon", False, False), ("", True, False)):
+            e.hit_type = kind
+            self.assertEqual(bool(opt()), seen, kind)
+            self.assertEqual(bool(opt() and opt()["coche"]), sure, kind)
+            self.assertEqual("tueur_ennemis" in post(), seen, kind)
+        e.hit_type = "Géant"
+        w = e.mod("Sagesse")
+        self.assertEqual(opt()["dice"], str(w))
+        self.assertEqual(e.use_after_roll("tueur_ennemis", "attaque")["bonus"], w)
+        self.assertEqual((opt(), post()), (None, []))          # une fois par tour, jet ou dégâts
+        e.start_turn()
+        self.assertTrue(opt())
+        self.assertIsNone(self.of(19).foe_slayer())
+        self.assertEqual(e.AFTER_ROLL["tueur_ennemis"]["effet"], "de")   # le site y lit « ajout au total », pas « relance »
+
     def test_feu_astral_un_seul(self):
         e = self.of(3)
         self.assertEqual(e.racial_spells(), [])
