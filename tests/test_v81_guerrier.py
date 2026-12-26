@@ -116,6 +116,25 @@ class FighterTilesTests(unittest.TestCase):
         self.assertNotIn("effraye", e.ch.effets_actifs)
         self.assertNotIn("Pouvoirs psioniques", [t["nom"] for t in e.turn_actions()])
 
+    def test_persuasion(self):
+        row = lambda e: next(r for r in e.skill_rows() if r["nom"] == "Persuasion")
+        e = fighter("Samouraï", 7, Sagesse=14, Charisme=12)
+        self.assertEqual(row(e)["bonus"] - row(fighter("Samouraï", 6, Sagesse=14, Charisme=12))["bonus"], e.mod("Sagesse"))
+        e = fighter("Chevalier du Dragon pourpre", 7)
+        self.assertEqual(row(e)["bonus"], e.mod("Charisme") + 2 * e.prof)     # Émissaire royal
+        self.assertNotIn("emissaire_comp", [s["key"] for s in e.build_option_sets()])
+        e.ch.competences["Persuasion"] = {"maitrise": True, "expertise": False}
+        self.assertIn("emissaire_comp", [s["key"] for s in e.build_option_sets()])
+
+    def test_archer_lore(self):
+        sets = {s["key"]: set(s["options"]) for s in fighter("Archer arcanique", 3).build_option_sets()}
+        self.assertEqual(sets["archer_comp"], {"Arcanes", "Nature"})
+        self.assertEqual(sets["archer_mineur"], {"Prestidigitation", "Druidisme"})
+        e = fighter("Archer arcanique", 3)
+        e.ch.options_classe.update(archer_comp=["Nature"], archer_mineur=["Druidisme"])
+        self.assertIn("Druidisme", e.known_spell_names())
+        self.assertTrue(next(r for r in e.skill_rows() if r["nom"] == "Nature")["maitrise"])
+
 
 if __name__ == "__main__":
     unittest.main()

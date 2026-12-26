@@ -1001,6 +1001,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         jack = self.has_feature("touche-a-tout")
         remarkable = self.has_feature("athlete remarquable")
         beast_skills = self.beast_skills()
+        envoy = self._sub_level("Guerrier", "dragon pourpre") >= 7   # v81 : Émissaire royal (maîtrise doublée)
+        courtier = self._sub_level("Guerrier", "samourai") >= 7 and self.sheet_edition != 2024   # Courtisan élégant
         feat_prof, feat_exp = self.feat_skill_grants()   # v52 : Doué, Expert, Observateur, Faveur de compétence…
         granted_skills = self.invocation_skills() | feat_prof | self.class_skill_grants() | self.subclass_skill_grants() | \
             self.build_skill_grants() | self.race_skill_grants() | set(self.trance_picks()[0]) | \
@@ -1010,7 +1012,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             name, ab = s["nom"], s["carac"]
             st = self.ch.competences.get(name, {})
             prof = bool(st.get("maitrise")) or name in granted_skills     # Présence captivante (manifestation)
-            exp = (bool(st.get("expertise")) or name in feat_exp or
+            exp = (bool(st.get("expertise")) or name in feat_exp or name == "Persuasion" and envoy or
                    M.BS.skill_key(name) in self.ch.effets_actifs) and prof   # v62 : Amélioration de compétences
             half, up = False, False
             if not prof:
@@ -1032,6 +1034,9 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
             elif base != self.mod(ab):
                 detail.append(("Expertise" if exp else "Maîtrise" if prof else "Demi-maîtrise",
                                "{:+d}".format(base - self.mod(ab))))
+            if courtier and name == "Persuasion" and self.ch.forme_type != "metamorphose":
+                base += self.mod("Sagesse")
+                detail.append(("Courtisan élégant (Sagesse)", "{:+d}".format(self.mod("Sagesse"))))
             rows.append({"nom": name, "carac": ab, "maitrise": prof, "expertise": exp, "bonus": base + fx["bonus"],
                          "historique": name in self.ch.competences_historique, "des": fx["des"],
                          "etat": M.adv_state(fx), "avantage": fx["avantage"], "desavantage": fx["desavantage"],

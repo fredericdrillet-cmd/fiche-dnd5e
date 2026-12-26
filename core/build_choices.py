@@ -68,6 +68,8 @@ SUB_SKILLS = [
      ["Dressage", "Histoire", "Perspicacité", "Représentation", "Persuasion", "Une langue (à la place)"]),
     ("Guerrier", "samourai", 2014, 3, "samourai_comp", "Maîtrise supplémentaire (Samouraï) : compétence", 1,
      ["Histoire", "Perspicacité", "Représentation", "Persuasion", "Une langue (à la place)"]),
+    ("Guerrier", "archer arcanique", 2014, 3, "archer_comp", "Savoir de l'archer arcanique : compétence", 1,
+     ["Arcanes", "Nature"]),
     ("Rôdeur", "vagabond", 0, 3, "vagabond_comp", "Charme de l'autre monde : compétence", 1,
      ["Persuasion", "Représentation", "Tromperie"]),
     ("Guerrier", "maitre de guerre", 2024, 3, "disciple_martial_comp", "Disciple martial : compétence", 1,
@@ -87,6 +89,8 @@ SUB_CANTRIPS = [
     ("Clerc", "nature", 2014, 1, "nature_mineur", "Acolyte de la nature : sort mineur de druide", 1, "Druide", ""),
     ("Clerc", "mort", 2014, 1, "faucheur_mineur", "Faucheur : sort mineur de nécromancie", 1, "", "necromancie"),
     ("Clerc", "arcane", 2014, 1, "arcane_mineurs", "Initié aux arcanes : sorts mineurs de magicien", 2, "Magicien", ""),
+    ("Guerrier", "archer arcanique", 2014, 3, "archer_mineur", "Savoir de l'archer arcanique : sort mineur", 1,
+     ("Prestidigitation", "Druidisme"), ""),
     ("Druide", "cercle de la terre", 2014, 2, "terre_mineur", "Sort mineur de druide supplémentaire", 1, "Druide", ""),
 ]
 DIVINE_AFFINITY = {"Bien": "Soins", "Mal": "Blessure", "Loi": "Bénédiction", "Chaos": "Fléau",
@@ -155,6 +159,10 @@ class BuildChoicesMixin:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
                 out.append(self._set(key, label, n, {x: "" for x in opts}))
         out += self._rest_and_creation_sets(ed)
+        if self.class_level("Guerrier") >= 7 and "dragon pourpre" in self._sub_of("Guerrier") and (
+                (self.ch.competences.get("Persuasion") or {}).get("maitrise") or "Persuasion" in self.ch.competences_historique):
+            out.append(self._set("emissaire_comp", "Émissaire royal : compétence (Persuasion déjà maîtrisée)", 1,   # v81
+                                 {x: "" for x in ("Dressage", "Perspicacité", "Intimidation", "Représentation")}))
         f = self.ch.find_class("Guerrier")
         if f and f["niveau"] >= 7 and "samourai" in self._sub_of("Guerrier") and \
                 self.ch.classes[0]["nom"] in ("Clerc", "Druide", "Magicien", "Moine", "Occultiste", "Paladin"):
@@ -194,7 +202,8 @@ class BuildChoicesMixin:
                 "options": {t: ", ".join(v[:6]) for t, v in terr.items()}, "chosen": [c for c in chosen if c in terr]})
         for cls, frag, edition, lvl, key, label, n, lst, school in SUB_CANTRIPS:
             if self.class_level(cls) >= lvl and frag in self._sub_of(cls) and edition in (0, ed):
-                pool = self.db.spells_for_class(lst) if lst else self.db.all_spells()
+                pool = [x for x in self.db.all_spells() if x["nom"] in lst] if isinstance(lst, tuple) else \
+                    self.db.spells_for_class(lst) if lst else self.db.all_spells()
                 opts = {x["nom"]: "" for x in pool if x["niveau"] == 0 and self.allowed(x)
                         and (not school or school in _school(x))}
                 out.append(self._set(key, label, n, opts))
@@ -245,7 +254,7 @@ class BuildChoicesMixin:
 
     def build_skill_grants(self) -> set[str]:
         out: set[str] = set()
-        keys = {k for _c, _f, _e, _l, k, *_ in SUB_SKILLS} | {"murmures_defunts"}
+        keys = {k for _c, _f, _e, _l, k, *_ in SUB_SKILLS} | {"murmures_defunts", "emissaire_comp"}
         if self.class_level("Guerrier") >= 7 and "dragon pourpre" in self._sub_of("Guerrier"):
             out.add("Persuasion")                        # Émissaire royal
         for s in self.build_option_sets():
