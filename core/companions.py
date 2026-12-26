@@ -114,7 +114,8 @@ NO_CREATURE_2024 = {"invocation d'animaux", "invocation d'elementaires mineurs",
 # sorts dont la version 2024 appelle une autre créature (sources marquées "edition": 2024)
 EDITION_2024_ONLY = {"appel de destrier", "convocation de dragon", "animation d'objets"}   # v54 : Esprit draconique 2024
 # tuiles de classe qui lancent un sort de convocation (Compagnon sauvage : Appel de familier, forme féerique)
-FEATURE_SUMMONS = {"cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
+FEATURE_SUMMONS = {"cap:invocation_loyale": "Invocation d'animaux",
+                   "cap:compagnon_sauvage": "Appel de familier", "cap:compagnon_sauvage_druide": "Appel de familier",
                    "cap:compagnon_sauvage_druide_sort": "Appel de familier"}
 # créatures par facteur de puissance (Invocation d'animaux, d'élémentaires mineurs, d'êtres des bois — 2014)
 # v66 : Animation d'objets — ce que compte un objet de cette taille (2014 : sur 10, +2 par niveau ; 2024 : sur le

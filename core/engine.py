@@ -147,6 +147,7 @@ from .disciplines import DisciplinesMixin  # noqa: E402
 from .barbare import BarbareMixin
 from .barde import BardeMixin
 from .clerc import ClercMixin
+from .druide import DruideMixin
 from .build_choices import BuildChoicesMixin  # noqa: E402
 from .race_choices import RaceChoicesMixin  # noqa: E402
 from .class_passives import ClassPassivesMixin  # noqa: E402
@@ -188,7 +189,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -2630,6 +2631,7 @@ class Engine(ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, 
         else:
             self.ch.forme_pv = self.beast_hp_max(name)   # PV tampon de la bête ; ceux du druide sont mis de côté
         self.add_effect("forme_sauvage")                  # la concentration éventuelle n'est PAS rompue
+        self._shape_ends()                               # v85 : Symbiote, Chair adaptable
         return True
 
     def wild_shape_2024(self) -> bool:

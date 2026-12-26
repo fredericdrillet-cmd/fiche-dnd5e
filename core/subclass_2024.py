@@ -121,7 +121,7 @@ TILES_HIDDEN_2024 = {"cap:frenesie",                     # mécanisme 2024 diff�
                      # v55 : aptitudes 2014 absentes de la sous-classe 2024 (une tuile 2014 sans aptitude 2024
                      # correspondante ne doit pas s'afficher sur une fiche 2024 : voir test_v55_tuiles_2024)
                      "cap:obstination_fanatique", "cap:representation_envoutante", "cap:replique_amelioree",
-                     "cap:ressourcement", "cap:guerison_lune", "cap:mille_formes", "cap:presence_draconique",
+                     "cap:ressourcement", "cap:guerison_lune", "cap:forme_elementaire", "cap:mille_formes", "cap:presence_draconique",
                      "cap:artiste_ombres", "cap:sombre_delire", "cap:tueur_geants", "cap:escroquerie_polyvalente",
                      # v58 : résistance permanente ; amélioration d'un sort ; doublon de la tuile 2024
                      "cap:affinite_elementaire", "cap:asservissement", "cap:surcharge_magique_2014",

@@ -158,8 +158,9 @@ TILES = [
       "Sous forme sauvage : dépensez un emplacement pour regagner 1d8 PV par niveau d'emplacement.",
       cout={"emplacement": True}, degats="{SOINS_LUNE}", soin=True),
     T("baume_cour", "Baume de la Cour d'été", "🌸", "Druide", "reves", 2, "Action bonus",
-      "Dépensez des d6 de la réserve (niveau de druide) : une créature à 36 m regagne ces PV (+1 PV temporaire par "
-      "dé).", uses="NIV", degats="1d6", soin=True),
+      "Dépensez des d6 de la réserve (un par niveau de druide, au plus la moitié de votre niveau à la fois) : une créature à 36 m "
+      "regagne ces PV, et 1 PV temporaire par dé.", uses="NIV", soin=True,
+      variable={"min": 1, "max": {n: n // 2 for n in range(2, 21)}, "par": "1d6"}),
     T("totem_esprit", "Esprit totem", "🐻", "Druide", "berger", 2, "Action bonus",
       "Esprit de l'ours (PV temporaires 5 + niveau), du faucon (avantage par réaction) ou de la licorne (soins) "
       "pendant 1 minute.", uses=1, recover=SHORT),

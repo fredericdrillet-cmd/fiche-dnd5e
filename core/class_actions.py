@@ -551,7 +551,7 @@ class ClassActionsMixin(ChannelTilesMixin):
     def _variable_apply(self, a: dict) -> dict:
         """Tuile à coût variable : coût et dés multipliés par le nombre choisi (variable_n)."""
         v = a.get("variable")
-        if not v:
+        if not v or "nom_variable" in a:                 # v85 : déjà appliqué (les dés étaient comptés deux fois)
             return a
         n = getattr(self, "variable_n", None)
         n = max(v.get("min", 1), min(v["max"], n if n is not None else v.get("min", 1)))

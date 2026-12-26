@@ -194,6 +194,8 @@ class ZeroPVTests(unittest.TestCase):
                 ("Druide", 14, "Cercle des Fournaises", 2014, "renaissance_flamboyante", "moitie")):
             with self.subTest(sub, ed=ed):
                 e = self.down(cls, lvl, sub, ed)
+                if cls == "Druide":                       # v85 : l'esprit du feu sauvage doit être là
+                    e.menagerie_add("esprit_feu_sauvage")
                 self.assertEqual(self.free(e), ["classe:cap:" + tile])
                 self.assertTrue(e.use_turn_action("classe:cap:" + tile)["ok"])
                 self.assertEqual(e.ch.pv_actuels, e.hp_max() // 2 if hp == "moitie" else hp)
@@ -360,7 +362,7 @@ class Rules2014Test(unittest.TestCase):
                 self.assertIn(key, acts(e))
                 nom = acts(e)[key]["nom"].split(" :")[0]
                 tiles = [t for t in e.turn_actions() if t["nom"].split(" :")[0] == nom]
-                self.assertEqual(len(tiles), 1, [t["id"] for t in tiles])
+                self.assertEqual(len(tiles), 2 if key == "flammes_cauterisantes" else 1, [t["id"] for t in tiles])   # brûler ou soigner
 
     def test_sans_limite(self):
         self.assertNotIn("charme_instinctif", tracks(hero("Magicien", 6, "École d'Enchantement")))

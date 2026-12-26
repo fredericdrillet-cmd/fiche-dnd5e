@@ -575,10 +575,31 @@ def _druide():
            "Deux utilisations de Forme sauvage : forme d'une aberration ou créature monstrueuse déjà vue, FP ≤ "
            "niveau / 3 (règles de Forme sauvage ; ni sorts, ni actions légendaires ; recharge une fois).",
            cout={"ressource": "forme", "n": 2}),
-        _T("lien_fluide_vital", "Lien de fluide vital", "🩸", D, "sangsue", 2, "Spécial",
-           "En lançant avec un emplacement un sort de druide de dégâts ou de soins : sacrifiez 3 PV par niveau "
-           "d'emplacement pour +1d8 par niveau (5d8 max) aux soins d'une cible ou en dégâts nécrotiques.",
-           uses="BM", degats="1d8"),
+        _T("lien_fluide_vital", "Lien de fluide vital : dégâts", "🩸", D, "sangsue", 2, "Spécial",
+           "Juste après un sort de druide de dégâts lancé avec un emplacement : sacrifiez 3 PV par niveau de cet emplacement ; "
+           "une cible du sort subit 1d8 nécrotiques de plus par niveau (5d8 au plus).", capacite="Lien de fluide vital",
+           uses="BM", type_degats="nécrotique", variable={"min": 1, "max": 5, "par": "1d8"}),
+        _T("lien_fluide_vital_soin", "Lien de fluide vital : soins", "🩸", D, "sangsue", 2, "Spécial",
+           "Juste après un sort de druide de soins lancé avec un emplacement : sacrifiez 3 PV par niveau de cet emplacement ; "
+           "une créature soignée à 36 m regagne 1d8 PV de plus par niveau (5d8 au plus).", capacite="Lien de fluide vital",
+           partage="lien_fluide_vital", soin=True, variable={"min": 1, "max": 5, "par": "1d8"}),
+        _T("sanguisuga_forme", "Sanguisuga suprême : Forme sauvage", "🧛", D, "sangsue", 14, "Réaction",
+           "Une créature (ni artificielle ni morte-vivante) meurt à 9 m : une utilisation de Forme sauvage revient, et vous gagnez "
+           "des PV temporaires égaux à votre niveau de druide.", capacite="Sanguisuga suprême", uses=1, recover=SHORT,
+           rend="forme", rend_n="1", pv_temp_niveau=True),
+        _T("sanguisuga_emplacement", "Sanguisuga suprême : emplacement", "🧛", D, "sangsue", 14, "Réaction",
+           "Une créature (ni artificielle ni morte-vivante) meurt à 9 m : votre plus haut emplacement dépensé de niveau 3 ou moins "
+           "revient, et vous gagnez des PV temporaires égaux à votre niveau de druide.", capacite="Sanguisuga suprême",
+           partage="sanguisuga_forme", rend_emplacement=1, pv_temp_niveau=True),
+        _T("generation_alchimique", "Génération alchimique : régénération", "⚗️", D, "mutation", 10, "Réaction",
+           "Vous subissez des dégâts d'acide ou de poison (vous y résistez déjà) : regagnez 1d10 + votre niveau de druide PV.",
+           capacite="Génération alchimique", uses="BM", degats="1d10+{NIV}", soin=True),
+        _T("forme_elementaire", "Forme sauvage élémentaire", "🌋", D, "lune", 10, "Action bonus",
+           "Deux utilisations de Forme sauvage : vous devenez un élémentaire de l'air, de l'eau, de la terre ou du feu (FP 5), avec "
+           "les règles de Forme sauvage.", cout={"ressource": "forme", "n": 2}),
+        _T("invocation_loyale", "Invocation loyale", "🐾", D, "berger", 14, "Spécial",
+           "Vous tombez à 0 PV ou êtes neutralisé contre votre volonté : quatre bêtes de FP 2 ou moins, de votre choix, apparaissent à "
+           "6 m et vous défendent pendant 1 heure, sans concentration.", uses=1),
         _T("emprise_lymphe", "Emprise de la lymphe", "🫀", D, "sangsue", 10, "Action",
            "Champ de sang (sphère de 4,50 m à 18 m), 1 minute (concentration) : terrain difficile pour vos ennemis ; "
            "une créature choisie qui y commence son tour fait un JS de Constitution — 3d6 nécrotiques et aucun soin "
@@ -740,7 +761,10 @@ FORMULES.update({
     "chemins secrets : allie": "portail+silhouette", "domination des spores": "feuille+crane",
     "animation fongique": "crane+feuille",
     "chair adaptable": "silhouette+griffes", "griffes (chair adaptable)": "griffes+feuille",
-    "forme monstrueuse": "bete+tentacules", "lien de fluide vital": "goutte+soin", "emprise de la lymphe": "cercle:goutte",
+    "forme monstrueuse": "bete+tentacules", "lien de fluide vital : degats": "goutte+eclat",
+    "lien de fluide vital : soins": "goutte+soin", "sanguisuga supreme : forme sauvage": "bete+goutte",
+    "sanguisuga supreme : emplacement": "gemme+goutte", "generation alchimique : regeneration": "fiole+coeur",
+    "forme sauvage elementaire": "bete+flamme", "invocation loyale": "patte+bouclier", "emprise de la lymphe": "cercle:goutte",
     "compagnon sauvage": "oiseau+feuille", "compagnon sauvage (emplacement)": "oiseau+gemme",
     "resurgence sauvage : forme sauvage": "bete+cycle", "resurgence sauvage : emplacement": "gemme+cycle",
     "magicien de la nature": "arbre+gemme", "foulee selene": "lune+botte",
@@ -1370,9 +1394,14 @@ def _paladin():
            "Juste après un sort qui vous cible ou vous inclut : le lanceur fait un JS avec sa caractéristique "
            "d'incantation contre le DD de vos sorts ; en cas d'échec, l'effet est annulé contre vous et vous volez le "
            "sort pendant 8 heures.", uses=1),
-        _T("flammes_cauterisantes", "Flammes cautérisantes", "🔥", "Druide", "fournaises", 10, "Réaction",
-           "Une créature entre dans l'espace d'une flamme spectrale (créature morte à 9 m de vous ou de votre esprit) : "
-           "elle regagne ces PV ou subit ces dégâts de feu.", uses="BM", degats="2d10+{MOD_SAG}", type_degats="feu"),
+        _T("flammes_cauterisantes", "Flammes cautérisantes : brûler", "🔥", "Druide", "fournaises", 10, "Réaction",
+           "Une créature entre dans l'espace d'une flamme spectrale (créature morte à 9 m de vous ou de votre esprit depuis moins "
+           "d'une minute) : elle subit ces dégâts de feu.", capacite="Flammes cautérisantes", uses="BM", degats="2d10+{MOD_SAG}",
+           type_degats="feu"),
+        _T("flammes_cauterisantes_soin", "Flammes cautérisantes : soigner", "💗", "Druide", "fournaises", 10, "Réaction",
+           "Une créature entre dans l'espace d'une flamme spectrale (créature morte à 9 m de vous ou de votre esprit depuis moins "
+           "d'une minute) : elle regagne ces PV.", capacite="Flammes cautérisantes", partage="flammes_cauterisantes",
+           degats="2d10+{MOD_SAG}", soin=True),
         _T("renaissance_flamboyante", "Renaissance flamboyante", "🔥", "Druide", "fournaises", 14, "Spécial",
            "Vous tombez à 0 PV, votre esprit à 36 m : il tombe à 0 PV, vous récupérez la moitié de vos PV maximum et "
            "vous vous relevez.", uses=1, soin_moitie=True),
@@ -1762,7 +1791,7 @@ FORMULES.update({
     "frappe eclair": "epee longue+eclair", "surtension": "eclair+gemme", "surtension : sort dissipe ou contre": "eclair+gemme",
     "faveurs lunaires": "lune+gemme",
     "defense glorieuse": "bouclier+couronne", "inspiration contagieuse": "note+explosion",
-    "force avant la mort": "crane+poing", "flammes cauterisantes": "flamme+soin",
+    "force avant la mort": "crane+poing", "flammes cauterisantes : bruler": "flamme+eclat", "flammes cauterisantes : soigner": "flamme+soin",
     "dispersion de l'essaim": "insecte+cycle", "carapace necrotique": "armure+crane", "lien parfait": "dragon+bouclier",
     "maitre duelliste": "epee+cycle", "renaissance flamboyante": "flamme+coeur", "tentacules agrippants": "toile+main", "surcharge magique": "explosion+etoile",
     "metamorphe": "bete+cycle", "creatures fantasmagoriques": "bete+fantome", "defense superieure": "bouclier+etoile",

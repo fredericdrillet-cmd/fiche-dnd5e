@@ -617,7 +617,7 @@ class TurnMixin:
             tile("classe:" + a["id"], a["nom"], a.get("icone", "⚔"), kind, origin, a.get("description", ""),
                  ok, why, a.get("cout_txt", ""), ref={"action": a["id"]})
         # réactions (attaque d'opportunité, sorts de réaction déjà listés, aptitudes, dons, styles)
-        names = {norm(t["nom"]) for t in out}
+        names = {norm(t["nom"]) for t in out} | {norm(t["nom"].split(" : ")[0]) for t in out}   # « Flammes… : brûler »
         auto = self.auto_reaction()
         for r in self.reactions():
             mode = self.reaction_mode(r["cle"])
