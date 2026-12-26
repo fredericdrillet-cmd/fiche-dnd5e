@@ -60,7 +60,8 @@ class RangedMixin:
         return float(m.group(1).replace(",", ".")), float(m.group(2).replace(",", "."))
 
     def is_ranged_attack(self, slot: dict) -> bool:
-        w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
+        name = (slot or {}).get("nom", "")               # v93 : Lance-foudre, Carte tranchante
+        w = self.db.weapons.get(name) or self.model_weapon(name) or {}
         return w.get("type") == "distance"
 
     def is_thrown_weapon(self, slot: dict) -> bool:

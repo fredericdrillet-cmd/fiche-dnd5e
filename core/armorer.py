@@ -111,7 +111,7 @@ class ArmorerMixin:
                    "d'atténuation : avantage en Discrétion (annule le désavantage de l'armure).")
             if perfected:
                 txt += (" Armure parachevée : une créature touchée par le lance-foudre scintille jusqu'au début de "
-                        "votre prochain tour — la prochaine attaque contre elle a l'avantage et inflige 1d6 foudre de "
-                        "plus si elle touche.")
+                        "votre prochain tour — elle a le désavantage pour vous attaquer, et la prochaine attaque d'un "
+                        "autre que vous contre elle a l'avantage et inflige 1d6 foudre de plus si elle touche.")
             return txt
         return ""

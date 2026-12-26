@@ -225,7 +225,7 @@ TILES = {
                            "de votre prochain tour (JS de Constitution)"),
     "cap:dechirer_esprit": S("", "étourdie 1 minute (nouveau JS à la fin de chacun de ses tours)"),
     # Artificier
-    "cap:attraction_magnetique": S("", "attirée de 9 m vers vous (puis attaque des gantelets si elle arrive à "
+    "cap:attraction_magnetique": S("", "attirée de 7,50 m vers vous (puis attaque des gantelets si elle arrive à "
                                        "1,50 m)"),
     "cap:canon_occulte": S("moitie", "Lance-flammes : dégâts de feu complets (la Baliste est une attaque, le "
                                      "Protecteur donne des PV temporaires)", "moitié des dégâts"),

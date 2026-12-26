@@ -153,6 +153,7 @@ FREE_SPELL_TILES = {
     "cap:metamorphe": ["Métamorphose"],
     "cap:projection_astrale_moine": ["Projection astrale"], "cap:appel_foudre_moine": None,
     "cap:restauration_alchimiste": ["Restauration partielle"],
+    "cap:restauration_chimique": ["Restauration supérieure"], "cap:guerison_chimique": ["Guérison"],
     "cap:vagabond_brumes": ["Foulée brumeuse"],
     # listes calculées (_free_spells) : phase lunaire, sorts de cercle, sorts connus éligibles
     "cap:sort_lunaire": None, "cap:recuperation_naturelle": None, "cap:incarnation_loi": None,

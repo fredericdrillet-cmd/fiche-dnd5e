@@ -45,6 +45,12 @@ def tiles() -> list[dict]:
 # états propres à ces tuiles : (clé, nom, icône, catégorie, source, durée, description, modificateurs)
 # — enregistrés par core/effects.py, dessinés par EFFECT_FORMULES
 EFFECTS = [
+    ("destin_carreau", "Carreau (Tirage du destin)", "🃏", "Bonus", "Cartomancien", "1 minute",
+     "+1 à votre CA, jusqu'au tirage suivant.", {"ca": 1}),
+    ("destin_pique", "Pique (Tirage du destin)", "🃏", "Bonus", "Cartomancien", "1 minute",
+     "Une fois par tour, vos Cartes tranchantes ou vos attaques de sort infligent 1d4 dégâts de plus (feu, froid ou foudre) : proposé au toucher.", {}),
+    ("destin_trefle", "Trèfle (Tirage du destin)", "🃏", "Bonus", "Cartomancien", "1 minute",
+     "+1d4 à vos jets de sauvegarde, jusqu'au tirage suivant.", {"js": "+1d4"}),
     ("clone_ombre", "Clone d'ombre", "👥", "Bonus", "Lame d'ombre", "1 minute (concentration)",
      "Votre ombre se tient à part : votre CA, 1 PV. Au contact d'une créature, elle permet l'Attaque sournoise ; quand une attaque vous "
      "touche, votre réaction échange vos places et le clone est détruit.", {}),
@@ -250,6 +256,12 @@ def _artificier():
            "Ingrédients revigorants : lancez Restauration partielle sans emplacement ni préparation, outils "
            "d'alchimiste comme focaliseur. (Vos élixirs donnent aussi 2d6 + Int PV temporaires : appliqué en les "
            "buvant.)", capacite="Ingrédients revigorants", uses="MOD:Intelligence"),
+        _T("restauration_chimique", "Restauration supérieure (alchimie)", "⚗️", A, "alchimiste", 15, "Action",
+           "Maîtrise chimique : lancez Restauration supérieure sans emplacement, sans préparation ni composante matérielle, outils "
+           "d'alchimiste comme focaliseur.", capacite="Maîtrise chimique", uses=1),
+        _T("guerison_chimique", "Guérison (alchimie)", "⚗️", A, "alchimiste", 15, "Action",
+           "Maîtrise chimique : lancez Guérison sans emplacement, sans préparation ni composante matérielle, outils d'alchimiste comme "
+           "focaliseur.", capacite="Maîtrise chimique", uses=1),
         _T("position_fortifiee", "Position fortifiée", "🏰", A, "artilleur", 15, "Spécial",
            "À 3 m ou moins d'un de vos canons occultes : vous et vos alliés avez un abri partiel (+2 CA et aux JS de "
            "Dextérité). Deux canons à la fois, créés par la même action, activés par la même action bonus.",
@@ -279,7 +291,11 @@ def _artificier():
         _T("singularite_mecanique", "Singularité mécanique", "🌌", A, "automaturge", 15, "Action",
            "Champ d'absorption de 3 m autour d'un drone, 1 minute (concentration) : les créatures choisies ont "
            "l'avantage aux JS contre les sorts et la résistance aux dégâts des sorts. Une fois : Contresort niveau 3 "
-           "par le drone sans emplacement. (Sinon : emplacement de niveau 4 ou plus.)", uses=1, concentration=True),
+           "par le drone sans emplacement. (Ensuite : emplacement de niveau 4 ou plus.)", uses=1, ou_cout=SLOT_MIN(4),
+           concentration=True),
+        _T("reseau_maille", "Réseau maillé", "🔀", A, "automaturge", 9, "Réaction",
+           "Une attaque ou un JS vous vise : vous échangez votre place avec un de vos drones à 30 m avant la résolution, et l'effet "
+           "s'applique à l'emplacement d'arrivée.", uses="MOD:Intelligence"),
         _T("tirage_destin", "Tirage du destin", "🃏", A, "cartomancien", 3, "Action bonus",
            "1d4, 1 minute : 1 Carreau +1 CA — 2 Cœur 1d6 + Int PV temporaires (vous ou une créature à 9 m) — "
            "3 Pique +1d4 dégâts (feu, froid ou foudre) une fois par tour — 4 Trèfle +1d4 aux JS.",
@@ -292,6 +308,13 @@ def _artificier():
         _T("main_as", "Main d'as : libérer une carte", "🂡", A, "cartomancien", 9, "Action bonus",
            "Lancez le sort stocké dans une carte (niveau 1 à 3, emplacement déjà dépensé au repos long), avec votre "
            "DD et votre bonus d'attaque.", capacite="Main d'as", uses={9: 2, 15: 3}),
+        _T("quinte_flush", "Quinte flush royale", "👑", A, "cartomancien", 15, "Réaction",
+           "Vous ou une créature à 18 m ratez un JS : il devient une réussite ; ou vous touchez avec une attaque : le coup devient critique. "
+           "(Ensuite : emplacement de niveau 5.)", capacite="Quinte flush royale", uses=1, ou_cout=SLOT_MIN(5)),
+        _T("retrogradation", "Rétrogradation", "⏪", A, "horloger", 3, "Réaction",
+           "Une créature à 9 m touche avec un jet d'attaque : elle relance le d20 et garde le nouveau résultat ; ou une créature "
+           "consentante à 9 m finit son déplacement : elle revient à son point de départ, sans attaque d'opportunité.",
+           capacite="Cadran d'arcanes & Rétrogradation", uses="BM"),
         _T("rouages_efficacite", "Rouages d'efficacité", "⚙️", A, "horloger", 3, "Action bonus",
            "Une créature consentante à 9 m : +3 m de vitesse et +1 CA pendant 1 minute (une seule à la fois).",
            uses="BM"),
@@ -307,7 +330,7 @@ def _artificier():
         _T("grande_horloge", "Grande Horloge", "🕰️", A, "horloger", 15, "Action",
            "Sphère de 9 m centrée sur vous, 1 minute (concentration) : un ennemi qui y entre ou y commence son tour "
            "fait un JS de Sagesse ou subit Lenteur jusqu'au début de son prochain tour ; vos alliés ont la vitesse "
-           "doublée, +2 CA et l'avantage aux JS de Dextérité. (Sinon : emplacement de niveau 5.)", uses=1,
+           "doublée, +2 CA et l'avantage aux JS de Dextérité. (Ensuite : emplacement de niveau 5.)", uses=1, ou_cout=SLOT_MIN(5),
            concentration=True, js="INT", js_carac="Sagesse"),
     ]
 
@@ -396,7 +419,7 @@ NO_TILE = {
 }
 
 EFFECT_FORMULES = {
-    "clone_ombre": "lune+foule",
+    "clone_ombre": "lune+foule", "destin_carreau": "parchemin+bouclier", "destin_pique": "parchemin+epee", "destin_trefle": "parchemin+feuille",
     "fendoir_elementaire": "hache d'armes+flamme",
     "objet_tempete": "nuage+eclair", "objet_ardent": "bouclier+flamme", "objet_vipere": "baguette+goutte",
     "objet_scintillant": "cape+etoile", "objet_bottes_rapidite": "botte+eclair", "objet_vol": "aile+etoile", "objet_ailes": "aile+cape",
@@ -1846,7 +1869,8 @@ NO_TILE.update({
 FORMULES.update({
     "controler la main du mage": "main+etoile", "escroquerie polyvalente": "masque+main", "voleur de sort": "parchemin+main",
     "manoeuvre elegante": "rapiere+botte", "frappe soudaine": "dague+eclair", "oeil percant": "oeil+loupe",
-    "sagacite au combat": "cerveau+cible", "vision infaillible": "oeil+masque", "pas des ombres gratuit": "lune+botte", "pas des ombres": "lune+portail", "clone d'ombre": "lune+foule", "lamentations sepulcrales": "crane+ondes",
+    "sagacite au combat": "cerveau+cible", "vision infaillible": "oeil+masque", "pas des ombres gratuit": "lune+botte", "pas des ombres": "lune+portail", "reseau maille": "outil+cycle", "quinte flush royale": "parchemin+couronne", "retrogradation": "sablier+cycle",
+    "restauration superieure (alchimie)": "fiole+etoile", "guerison (alchimie)": "fiole+coeur", "clone d'ombre": "lune+foule", "lamentations sepulcrales": "crane+ondes",
     "echanger avec le clone": "lune+cycle", "execution tenebreuse : bondir": "dague+portail", "interroger une babiole d'ame": "crane+parchemin",
     "redirection": "bouclier+cycle", "action rusee : degager l'arme": "mousquet+botte", "rechargement eclair": "mousquet+eclair",
     "execution tenebreuse": "dague+lune", "degager l'arme enrayee": "mousquet+outil", "tir cible": "mousquet+cible",

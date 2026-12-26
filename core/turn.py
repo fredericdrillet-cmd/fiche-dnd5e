@@ -393,6 +393,14 @@ class TurnMixin:
                                                st["type_degats"], " Portée {}.".format(st["portee"]) if st.get(
                                                    "portee") else "", st.get("calcul", "")),
                             "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"modele": True}})
+        if not beast_form and self.specialty("cartomancien"):   # v93 : Cartes tranchantes
+            st = self.weapon_stats(self.card_slot())
+            out.append({"id": "arme:carte", "nom": "Attaque — " + st["nom"], "icone": "🃏", "type": "Action",
+                        "origine": "carte enchantée (distance){}".format(count_txt),
+                        "description": "Carte magique lancée : jet de toucher {} ; si l'attaque touche : {} dégâts de force ou tranchants, au "
+                                       "choix. Portée {}. La carte revient dans le paquet.".format(R.fmt_bonus(st["attaque"]), st["degats"],
+                                                                                                    st["portee"]),
+                        "disponible": attack_open, "raison": why_attack, "cout": "", "ref": {"carte": True}})
         if not beast_form and "lame_ombres" in self.ch.effets_actifs:     # v78 : arme créée par le sort
             out += self.shadow_tiles(attack_open, why_attack, count_txt)
         if not beast_form and self.has_vampire_bite():     # v63 : Morsure vampirique = une attaque (jet, puis dégâts)
@@ -988,6 +996,7 @@ class TurnMixin:
             self._spend_one_attack_effects()
         elif tile_id.startswith("arme:"):
             slot = self.unarmed_slot() if ref.get("mains_nues") else self.model_slot() if ref.get("modele") else \
+                self.card_slot() if ref.get("carte") else \
                 self.bite_slot() if ref.get("morsure") else self.shadow_slot() if ref.get("lame_ombres") else \
                 self.improvised_slot(bool(ref.get("lancer"))) if ref.get("improvisee") else \
                 getattr(self.ch, ref["slot"])[ref["index"]]
@@ -1009,6 +1018,9 @@ class TurnMixin:
             if ref.get("improvisee") and res["degats"] is not None:   # v54 : type selon l'objet
                 from .improvised import IMPROVISED_TYPES
                 res["degats"].type_choices = list(IMPROVISED_TYPES)
+            if ref.get("carte") and res["degats"] is not None:
+                from .artificier import CARD_TYPES
+                res["degats"].type_choices = list(CARD_TYPES)
             if (ref.get("improvisee") or ref.get("mains_nues")) and self.tavern_grapple_available():
                 res["lutte_bagarreur"] = True            # v54 : Bagarreur de tavernes 2014 — lutte si ça touche
         elif tile_id == "rappel:lame_ombres":             # v78

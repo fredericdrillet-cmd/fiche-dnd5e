@@ -399,11 +399,11 @@ TILES = [
       "Modèle Gardien : PV temporaires égaux à votre niveau d'artificier (appliqués).", uses="BM"),
     T("attraction_magnetique", "Attraction (Gardien parachevé)", "🧲", "Artificier", "armurier", 15, "Réaction",
       "Une créature de taille TG ou moins termine son tour à 9 m de vous : JS de Force ou elle est attirée de "
-      "9 m au plus vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
+      "7,50 m au plus vers vous ; si elle arrive à 1,50 m, attaque de corps à corps (gantelets) dans la même réaction.",
       uses="BM", js="INT", js_carac="Force"),
     T("canon_occulte", "Canon occulte", "💥", "Artificier", "artilleur", 3, "Action",
       "Créez un canon (Lance-flammes 2d8 feu JS Dex, Baliste de force 2d8 force, Protecteur 1d8 + Int PV "
-      "temporaires) — une fois par repos long, ou un emplacement de sort.", uses=1, degats={3: "2d8", 9: "3d8"},
+      "temporaires) à 1,50 m de vous — une fois par repos long, puis un emplacement de sort.", uses=1, ou_cout={"emplacement": True}, degats={3: "2d8", 9: "3d8"},
       type_degats="feu ou force", js="INT", js_carac="Dextérité"),
     T("defenseur_acier", "Commander le défenseur d'acier", "🤖", "Artificier", "forgeur", 3, "Action bonus",
       "Le défenseur d'acier effectue une action (Attaquer, Foncer, Se désengager, Esquiver, Aider)."),

@@ -42,7 +42,8 @@ class ThrownMixin:
             return IMPROVISED_RANGES
         if (slot or {}).get("nom") == "Lame d'ombres":    # v78 : arme créée par le sort
             return 6.0, 18.0
-        w = self.db.weapons.get((slot or {}).get("nom", "")) or {}
+        name = (slot or {}).get("nom", "")
+        w = self.db.weapons.get(name) or self.model_weapon(name) or {}
         rng = self.weapon_ranges(w)
         if w.get("type") == "distance" or any(norm(p).startswith("lancer") for p in w.get("proprietes", [])):
             return rng

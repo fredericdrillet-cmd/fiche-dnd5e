@@ -120,6 +120,11 @@ def _model():
     return over(helm, wrench, 3)
 
 
+def _card():
+    card = R(-15, -21, 30, 42, 4) + black(R(-11, -17, 22, 34, 2)) + P("M0 -13 L9 0 L0 13 L-9 0 Z")
+    return G(card, 36, 30, 24) + L([(4, 26), (13, 24)], 3) + L([(3, 38), (14, 35)], 3) + L([(6, 50), (17, 46)], 3)
+
+
 def _magnet():
     u = S("M14 50 V28 C14 16 22 8 32 8 C42 8 50 16 50 28 V50", 10)
     tips = R(9, 48, 10, 8, 1) + R(45, 48, 10, 8, 1) + black(L([(9, 52), (19, 52)], 1.8) + L([(45, 52), (55, 52)], 1.8))
@@ -127,7 +132,7 @@ def _magnet():
 
 
 CAP_FIX.update({norm(k): v for k, v in {
-    "Attaque — Gantelets tonnants": _gauntlet, "Attaque — Lance-foudre": _launcher,
+    "Attaque — Gantelets tonnants": _gauntlet, "Attaque — Lance-foudre": _launcher, "Attaque — Carte tranchante": _card,
     "Modèle d'armure : Gardien": _model, "Modèle d'armure : Infiltré": _model, "Modèle d'armure : à choisir": _model,
     "Attraction (Gardien parachevé)": _magnet}.items()})
 

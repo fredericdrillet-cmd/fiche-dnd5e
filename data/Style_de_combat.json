@@ -131,7 +131,7 @@
       },
       {
         "nom": "Infiltré parachevé",
-        "description": "Si une créature subit vos dégâts de foudre, elle subit un désavantage contre les cibles autres que vous, gagne un avantage sur votre prochaine attaque et lui inflige +1d6 dégâts de foudre supplémentaires."
+        "description": "Une créature touchée par votre lance-foudre luit jusqu'au début de votre prochain tour : elle a le désavantage pour vous attaquer, et la prochaine attaque d'une autre créature contre elle a l'avantage et inflige +1d6 dégâts de foudre."
       }
     ]
   }

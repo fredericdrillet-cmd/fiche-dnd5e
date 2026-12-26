@@ -300,7 +300,7 @@ class DoublonsTests(unittest.TestCase):
                 e.use_class_action("cap:" + then)
                 self.assertEqual({k: v for k, v in e.ch.ressources_utilisees.items() if v}, {k: v for k, v in spent.items() if v})
         pull = next(t for t in TILES if t["id"] == "cap:attraction_magnetique")
-        self.assertIn("attirée de 9 m", pull["description"])
+        self.assertIn("attirée de 7,50 m", pull["description"])   # v93 : la distance du texte
 
 
 class SpellsTest(unittest.TestCase):

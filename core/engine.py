@@ -176,6 +176,7 @@ from .occultiste import OccultisteMixin  # noqa: E402
 from .paladin import PaladinMixin  # noqa: E402
 from .rodeur import RodeurMixin  # noqa: E402
 from .roublard import RoublardMixin  # noqa: E402
+from .artificier import ArtificierMixin  # noqa: E402
 from .metamagic import MetamagicMixin  # noqa: E402
 from .item_effects import ItemEffectsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
@@ -196,7 +197,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(RoublardMixin, RodeurMixin, PaladinMixin, OccultisteMixin, MoineMixin, MagicienMixin, EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(ArtificierMixin, RoublardMixin, RodeurMixin, PaladinMixin, OccultisteMixin, MoineMixin, MagicienMixin, EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -1760,6 +1761,8 @@ class Engine(RoublardMixin, RodeurMixin, PaladinMixin, OccultisteMixin, MoineMix
             ab = "Force"
         if w.get("modele") and self.mod("Intelligence") > self.mod(ab):
             ab = "Intelligence"                           # v53 : armes du modèle d'armure (Armurier)
+        if not unarmed and self.mod("Intelligence") > self.mod(ab) and self.smart_weapon(w, slot):
+            ab = "Intelligence"                           # v93 : Apte au combat (Forgeur d'armes), arme magique
         if unarmed and "bras_astraux" in self.ch.effets_actifs and self.mod("Sagesse") > self.mod(ab):
             ab = "Sagesse"                                # v53 : Bras astraux (Astre intérieur)
         if w.get("naturelle") and (not monk_weapon or self.mod("Constitution") > self.mod(ab)):
@@ -1775,8 +1778,8 @@ class Engine(RoublardMixin, RodeurMixin, PaladinMixin, OccultisteMixin, MoineMix
             model_notes.append("Gantelets tonnants : la cible touchée a le désavantage aux attaques contre d'autres "
                                "cibles que vous jusqu'au début de votre prochain tour")
         elif w.get("modele") == "Infiltré" and self.armorer_level() >= 15:
-            model_notes.append("Armure parachevée : la cible scintille — prochaine attaque contre elle avec avantage, "
-                               "+1d6 foudre si elle touche")
+            model_notes.append("Armure parachevée : la cible scintille — désavantage si elle vous attaque ; prochaine attaque d'un autre "
+                               "que vous contre elle avec avantage, +1d6 foudre si elle touche")
         bow_prof, bow_dmg, bow_src = self.bow_item_bonus(w["nom"])   # v53 : Bracelets d'archer
         auto = R.weapon_proficient(w["nom"], w["categorie"], self.weapon_proficiencies()) or unarmed or bow_prof \
             or bool(w.get("modele") or w.get("naturelle")) or pact is not None \
