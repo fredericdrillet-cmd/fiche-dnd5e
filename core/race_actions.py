@@ -351,6 +351,8 @@ class RaceActionsMixin:
 
     def after_roll_tile(self, a: dict) -> bool:
         """La tuile d'un trait qui s'utilise dans la fenêtre de dés l'explique seulement (rien n'est dépensé)."""
+        if a.get("id") == "cap:eclair_genie":            # v82 : aussi pour le jet d'une créature à 9 m, la tuile reste
+            return False
         if a.get("id") in getattr(self, "AFTER_ROLL", {}) or a.get("id") == "cap:dephasage_chronal":
             return True                                  # v55 : relances de classe (fenêtre de dés)
         return norm(a.get("nom", "")) in self.NUMBERS_LUCK and a.get("origine") == "race"

@@ -232,12 +232,12 @@
           {
             "niveau": 11,
             "nom": "Discipline élémentaire avancée",
-            "description": "Au niveau 11, vous apprenez une nouvelle discipline élémentaire. Les disciplines de niveau 11 deviennent accessibles : Flammes du phénix (4 ki, Boule de feu), Posture de brume (4 ki, Forme gazeuse, sur vous seul) et Chevaucher le vent (4 ki, Vol, sur vous seul)."
+            "description": "Au niveau 11, vous apprenez une nouvelle discipline élémentaire. Les disciplines de niveau 11 deviennent accessibles : Flammes du phénix (4 ki, Boule de feu), Posture de brume (4 ki, Forme gazeuse, sur vous seul) et Destrier des vents (4 ki, Vol, sur vous seul)."
           },
           {
             "niveau": 17,
             "nom": "Maîtrise élémentaire ultime",
-            "description": "Au niveau 17, vous apprenez une nouvelle discipline élémentaire, et celles de niveau 17 deviennent accessibles : Souffle de l'hiver (6 ki, Cône de froid), Défense de la montagne éternelle (5 ki, Peau de pierre, sur vous seul), Rivière de flammes affamées (5 ki, Mur de feu) et Vague de terre déferlante (6 ki, Mur de pierre). Votre plafond de ki par sort est désormais de 6."
+            "description": "Au niveau 17, vous apprenez une nouvelle discipline élémentaire, et celles de niveau 17 deviennent accessibles : Souffle de l'hiver (6 ki, Cône de froid), Défense de la montagne éternelle (5 ki, Peau de pierre, sur vous seul), Torrent de flammes voraces (5 ki, Mur de feu) et Vague de terre grondante (6 ki, Mur de pierre). Votre plafond de ki par sort est désormais de 6."
           }
         ]
       },

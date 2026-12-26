@@ -966,6 +966,25 @@ class CompanionsMixin:
         inst["pv"] = self.entity_sheet(inst)["pv_max"]
         return inst, "Canon occulte — {} créé{}.".format(kind, gone)
 
+    def cannon_pairs(self) -> list[str]:
+        """Position fortifiée (niveau 15) : deux canons par la même action, le second contre un emplacement de sort."""
+        if self.cannon_max() < 2 or not self.smite_levels():
+            return []
+        t = self.CANNON_TYPES
+        return ["{} + {}".format(a, b) for i, a in enumerate(t) for b in t[i:]]
+
+    def cannon_create_pair(self, pair: str) -> str:
+        """« Lance-flammes + Protecteur » : les deux canons ; le plus petit emplacement disponible paie le second."""
+        if pair not in self.cannon_pairs():
+            return ""
+        lvl, slots = self.smite_levels()[0], self.spell_slots()
+        if lvl - 1 < len(slots) and self.ch.emplacements_utilises[lvl - 1] < slots[lvl - 1]:
+            self.ch.emplacements_utilises[lvl - 1] += 1
+        else:
+            self.ch.pacte_utilises += 1
+        msgs = [self.cannon_create(k)[1] for k in pair.split(" + ")]
+        return "{} Second canon : emplacement de niveau {}.".format(" ".join(msgs), lvl)
+
     def creature_set_hp(self, uid: str, value: int) -> str:
         """PV d'une créature ; une créature appelée par un sort disparaît à 0 PV. Renvoie un message (ou "")."""
         inst = self.menagerie_get(uid)

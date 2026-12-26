@@ -214,3 +214,47 @@ class VagabondFeeriqueTests(unittest.TestCase):
         e.spend_granted_limit(key)
         self.assertEqual((ref()["limite"], ref()["emplacement"]), ("", True))
         self.assertEqual(e.grant_payment("autre", True, 0, 3), ("autre", True))
+
+
+class NiveauVingtTests(unittest.TestCase):
+    """v82 : les cinq autres personnages de la table au niveau 20 (2014)."""
+
+    def test_corps_vide(self):
+        e = hero("Moine", 20, sub("Moine", "quatre"))
+        self.assertEqual(e.damage_after_defenses(20, "feu")[0], 20)
+        e.add_effect("corps_vide")
+        self.assertEqual([e.damage_after_defenses(20, t)[0] for t in ("feu", "contondant", "radiant", "force")], [10, 10, 10, 20])
+
+    def test_yo_perfectionne_a_sec_seulement(self):
+        e = hero("Moine", 20, sub("Moine", "quatre"))
+        for left, after in ((0, 4), (2, 2), (5, 5)):
+            e.set_resource_used("ki", 20 - left)
+            e.initiative_recovery()
+            self.assertEqual(20 - e.resource_used("ki"), after)
+
+    def test_noms_des_disciplines(self):
+        from core import disciplines as DI
+        text = " ".join(f["description"] for s in DB.classes["Moine"]["sous_classes"] if isinstance(s, dict) and "uatre" in s["nom"]
+                        for f in s.get("capacites", []) if isinstance(f, dict))
+        for name in ("Torrent de flammes voraces", "Vague de terre grondante", "Destrier des vents"):
+            self.assertIn(name, DI.LEVELS)
+            self.assertIn(name, text)
+
+    def test_eclair_de_genie_apres_le_jet(self):
+        e = hero("Artificier", 20, sub("Artificier", "artilleur"), Intelligence=15)
+        e.ensure_combat_started()                                       # hors combat, la réaction est rendue
+        o = next(o for o in e.after_roll_actions("sauvegarde") if o["id"] == "cap:eclair_genie")
+        self.assertEqual(o["de"], str(e.mod("Intelligence")))
+        self.assertEqual(e.use_after_roll("cap:eclair_genie", "sauvegarde")["bonus"], e.mod("Intelligence"))
+        self.assertTrue(e.ch.reaction_utilisee)
+        self.assertEqual([o for o in e.after_roll_actions("sauvegarde") if o["id"] == "cap:eclair_genie"], [])
+        e.start_turn()                                                  # la tuile sert toujours pour un allié
+        self.assertNotIn("apres_jet", e.use_turn_action("classe:cap:eclair_genie"))
+
+    def test_deux_canons(self):
+        self.assertEqual(hero("Artificier", 14, sub("Artificier", "artilleur")).cannon_pairs(), [])
+        e = hero("Artificier", 15, sub("Artificier", "artilleur"))
+        self.assertEqual(len(e.cannon_pairs()), 6)
+        self.assertIn("niveau 1", e.cannon_create_pair("Lance-flammes + Protecteur"))
+        self.assertEqual([m["canon_type"] for m in e.ch.menagerie if m["id"] == "canon_occulte"], ["Lance-flammes", "Protecteur"])
+        self.assertEqual(e.ch.emplacements_utilises[0], 1)

@@ -278,7 +278,8 @@ class ClassAutoMixin:
         if self._ed24 and monk >= 15:
             refill_to("ki", 4, "Concentration parfaite : 4 points de concentration")
         elif not self._ed24 and monk >= 20:
-            refill_to("ki", 4, "Yo perfectionné : 4 points de ki")
+            if (tr.get("ki") or {}).get("total") and tr["ki"]["total"] - used.get("ki", 0) <= 0:   # 2014 : seulement à sec
+                refill_to("ki", 4, "Yo perfectionné : 4 points de ki")
         if self._ed24 and monk >= 2 and not used.get("metabolisme") and \
                 2 * used.get("ki", 0) >= monk:           # Métabolisme surnaturel : gardé tant que la moitié des points reste
             import random as _random

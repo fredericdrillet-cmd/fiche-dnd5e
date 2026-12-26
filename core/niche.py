@@ -347,6 +347,8 @@ class NicheMixin:
         "tueur_ennemis": {"jets": ("attaque",), "effet": "de", "icone": "🏹"},   # v81 : proposé par foe_slayer(), sans tuile
         "cap:inflexible": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🛡"},
         "cap:ame_diamantee": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
+        "cap:eclair_genie": {"jets": ("sauvegarde", "test", "competence"), "effet": "de", "icone": "💡",
+                             "aide": "Réaction : ajoutez votre modificateur d'Intelligence (+{de}) à ce jet."},
         "cap:survivant_discipline": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:guidage_magique": {"jets": ("test", "competence"), "effet": "relance", "icone": "✨"},
         "cap:precision_infaillible": {"jets": ("attaque",), "effet": "relance", "icone": "🎯"},
@@ -407,7 +409,7 @@ class NicheMixin:
             tiles = {t["id"]: t for t in self.turn_actions() if t["id"].startswith("classe:")}
         for aid in found:
             t = tiles.get("classe:" + aid)
-            if t is None or not t["disponible"]:
+            if t is None or not t["disponible"] or mine[aid].get("type") == "Réaction" and self.ch.reaction_utilisee:
                 continue
             spec = self.AFTER_ROLL[aid]
             n = 1
