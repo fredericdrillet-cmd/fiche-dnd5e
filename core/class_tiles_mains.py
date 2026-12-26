@@ -440,7 +440,7 @@ def _barde():
            js_carac="Force"),
         _T("voile_murmure", "Voile de murmure", "🌫️", B, "murmures", 6, "Réaction",
            "Un humanoïde meurt à 9 m ou moins : capturez son ombre, gardée jusqu'au repos long. Plus tard, par une action : "
-           "vous prenez son apparence pendant 1 heure (Investigation contre votre Tromperie + 5 pour vous démasquer).",
+           "vous prenez son apparence pendant 1 heure (Perspicacité contre votre Tromperie + 5 pour vous démasquer).",
            uses=1, recover=SHORT),
         _T("manteau_injonction", "Injonction (Manteau de majesté)", "👑", B, "seduction", 6, "Action bonus",
            "Tant que dure le Manteau de majesté : Injonction sans emplacement. Une créature que vous avez charmée rate d'office "

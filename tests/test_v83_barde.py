@@ -34,6 +34,13 @@ class CollegeTests(unittest.TestCase):
         opts = next(s for s in e.subclass_option_sets() if s["key"] == "savoir_competences")["options"]
         self.assertIn("Arcanes", opts)
 
+    def test_secrets_sans_doublon(self):
+        e = bard("Collège du Savoir", 10)
+        e.ch.sorts["Barde"] = [{"nom": "Confusion"}]
+        opts = next(s for s in e.build_option_sets() if s["key"] == "secrets_magiques")["options"]
+        self.assertNotIn("Confusion", opts)
+        self.assertIn("Boule de feu", opts)
+
     def test_moulinet(self):
         e = bard("Collège des Épées", 3)
         base = e.speed()

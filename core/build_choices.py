@@ -234,8 +234,11 @@ class BuildChoicesMixin:
                 n += 2                                     # Secrets magiques supplémentaires (Collège du savoir)
             if n:
                 top = (self.caster("Barde") or {}).get("niveau_max", 0)
+                known = {s.get("nom") for s in self.ch.sorts.get("Barde", [])}   # v83 : pas un sort déjà connu
+                mine = (self.ch.options_classe or {}).get("secrets_magiques") or []
                 opts = {s["nom"]: "Niveau {} — {}".format(s["niveau"], ", ".join(s.get("classes", [])[:4]))
-                        for s in self.db.all_spells() if s["niveau"] <= top and self.allowed(s)}
+                        for s in self.db.all_spells() if s["niveau"] <= top and self.allowed(s)
+                        and (s["nom"] not in known or s["nom"] in mine)}
                 out.append(self._set("secrets_magiques", "Secrets magiques (sorts de n'importe quelle classe)", n,
                                      opts))
         lock = self.class_level("Occultiste")

@@ -272,7 +272,7 @@
           {
             "niveau": 6,
             "nom": "Voile de murmure",
-            "description": "Lorsqu'un humanoïde meurt à 9 mètres ou moins de vous, vous pouvez utiliser votre réaction pour capturer son ombre, que vous conservez jusqu'à son utilisation ou jusqu'à un repos long. Par une action, vous l'utilisez pour prendre l'apparence du défunt pendant 1 heure (fin anticipée par une action bonus) et obtenez des bribes de ses souvenirs. Pour percer le déguisement, une créature doit réussir un test d'Intelligence (Investigation) opposé à votre test de Charisme (Tromperie) + 5. Utilisable une fois par repos court ou long."
+            "description": "Lorsqu'un humanoïde meurt à 9 mètres ou moins de vous, vous pouvez utiliser votre réaction pour capturer son ombre, que vous conservez jusqu'à son utilisation ou jusqu'à un repos long. Par une action, vous l'utilisez pour prendre l'apparence du défunt pendant 1 heure (fin anticipée par une action bonus) et obtenez des bribes de ses souvenirs. Pour percer le déguisement, une créature doit réussir un test de Sagesse (Perspicacité) opposé à votre test de Charisme (Tromperie) + 5. Utilisable une fois par repos court ou long."
           },
           {
             "niveau": 14,
