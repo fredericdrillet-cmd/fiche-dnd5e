@@ -1134,7 +1134,7 @@ def _moine():
         _T("riposte_solaire", "Riposte solaire", "☀️", Mo, "ame solaire", 17, "Réaction",
            "Une créature vous touche au corps à corps pendant que votre Bouclier solaire brille : 5 + Sagesse dégâts radiants.",
            capacite="Bouclier solaire", ed=2014, requiert="bouclier_solaire", degats="5+{MOD_SAG}", type_degats="radiant"),
-        _T("presence_draconique", "Présence draconique", "🐉", Mo, "dragon ascendant", 3, "Réaction",
+        _T("relance_draconique", "Présence draconique", "🐉", Mo, "dragon ascendant", 3, "Réaction",
            "Vous ratez un test d'Intimidation ou de Persuasion : relancez-le (bouton de la fenêtre de dés). L'utilisation n'est dépensée que "
            "si la relance réussit : sinon, rendez-la dans l'encart des ressources.", capacite="Disciple draconique", ed=2014, uses=1),
         _T("paume_vibratoire", "Paume vibratoire : vibrations", "〰️", Mo, "paume", 17, "Spécial",

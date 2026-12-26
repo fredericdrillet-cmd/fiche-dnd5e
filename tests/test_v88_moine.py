@@ -194,12 +194,21 @@ class VoiesTests(unittest.TestCase):
         self.assertIn("feu", [t for t, _s in e.defenses()["resistances"]])
         self.assertEqual(use(e, "cap:fureur_explosive", "Acide")["degats"].damage_type, "acide")
         self.assertFalse(tiles(e)["cap:fureur_explosive"]["disponible"])
-        self.assertEqual([o["id"] for o in e.after_roll_actions("competence", "", "Persuasion")], ["cap:presence_draconique"])
+        self.assertEqual([o["id"] for o in e.after_roll_actions("competence", "", "Persuasion")], ["cap:relance_draconique"])
         e = monk("Voie du dragon ascendant", 11)
         use(e, "cap:aspect_ver", "Présence terrifiante")
         self.assertEqual(tiles(e)["cap:presence_terrifiante_ver"]["type"], "Gratuit")
         use(e, "cap:presence_terrifiante_ver")
         self.assertEqual(tiles(e)["cap:presence_terrifiante_ver"]["type"], "Action bonus")
+
+
+class TuilesUniquesTests(unittest.TestCase):
+    def test_un_identifiant_par_tuile(self):
+        """Deux classes ne partagent pas un identifiant : les règles de l'une s'appliqueraient à l'autre."""
+        from core import class_tiles as CT
+        rows = next(v for v in vars(CT).values() if isinstance(v, (list, tuple)) and len(v) > 400 and isinstance(v[0], dict) and "id" in v[0])
+        ids = [x["id"] for x in rows]
+        self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
 
 
 if __name__ == "__main__":
