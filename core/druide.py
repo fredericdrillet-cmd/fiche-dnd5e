@@ -258,6 +258,6 @@ class DruideMixin:
         if lvl and slot is None and self.ch.forme_active and self.ch.forme_type == "sauvage" and not self.per_turn_used("parasitaire"):
             out.append({"key": "parasitaire", "label": "Forme parasitaire (nécrotique) — PV temporaires égaux à ces dégâts ; pas sur un "
                         "mort-vivant ni une créature artificielle", "dice": "1d8" if lvl >= 14 else "1d6", "cout": "une fois par tour",
-                        "action": "", "niveau": 0, "tour": "parasitaire",
+                        "action": "", "niveau": 0, "tour": "parasitaire", "temp": True,
                         "coche": not norm(getattr(self, "hit_type", "") or "").startswith(("mort-vivant", "artificiel"))})
         return out
