@@ -1264,8 +1264,8 @@ class Engine(DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, 
             terms.append((src.split(" : ", 1)[-1] + " (minimum)", _m(floor)))
         beast = self.wild_form()
         if beast is not None:                                # Forme sauvage : vitesse de marche de la bête
-            m = re.match(r"\s*([\d,\.]+)", beast["vitesse"])
-            base = float(m.group(1).replace(",", ".")) if m else base
+            pace = [float(x.replace(",", ".")) for x in re.findall(r"(\d+(?:[,.]\d+)?)\s*m\b", beast["vitesse"])]
+            base = (max(pace) if getattr(self, "_best_pace", False) else pace[0]) if pace else base
             terms.append(("Forme sauvage : " + beast.get("nom", ""), _m(base)))
         fx = self.effect_mods()                              # effets actifs (Hâte ×2, Entravé 0, Grande foulée +3 m...)
         for label, m in self.modifier_sources():

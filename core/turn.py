@@ -140,7 +140,7 @@ class TurnMixin:
     def turn_state(self) -> dict:
         self.relax_economy()
         ride = self.mount_speed() if hasattr(self, "mount_speed") else None   # v54 : en selle -> sa vitesse
-        speed = (ride if ride else self.speed()) * (2 if "foncer" in self.ch.effets_actifs else 1)   # Foncer : x2
+        speed = (ride if ride else self.pace()) * (2 if "foncer" in self.ch.effets_actifs else 1)   # Foncer : x2
         return {"Action": bool(self.ch.tour_action), "Action bonus": bool(self.ch.tour_bonus),
                 "Réaction": bool(self.ch.reaction_utilisee), "Gratuit": False,
                 "deplacement": float(self.ch.tour_deplacement), "vitesse": speed}

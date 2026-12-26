@@ -229,6 +229,14 @@ class DruideMixin:
             self.etat["loyale"] = 1
         return res
 
+    def pace(self) -> float:
+        """Vitesse du tour. Sous forme animale, la meilleure de la bête : vol de l'aigle ou de l'élémentaire de l'air, nage du requin."""
+        self._best_pace = self.wild_form() is not None
+        try:
+            return self.speed()
+        finally:
+            self._best_pace = False
+
     def balm_temp(self) -> int:
         """Baume de la Cour d'été : un PV temporaire par dé dépensé."""
         lvl = self.circle("reves", 2)

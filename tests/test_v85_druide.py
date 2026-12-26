@@ -41,6 +41,16 @@ class CerclesTests(unittest.TestCase):
         self.assertEqual((e.ch.forme_active, e.ch.pv_actuels), ("", e.hp_max() - 8))
         self.assertNotIn("paralyse", e.condition_immunities())
 
+    def test_allure_de_la_forme(self):
+        """Élémentaire de l'air : 0 m à pied, mais il se déplace en volant."""
+        e = druid("de la Lune", 10)
+        self.assertEqual((e.pace(), e.turn_state()["vitesse"]), (9.0, 9.0))
+        use(e, "forme_elementaire", "Élémentaire de l'air")
+        self.assertEqual((e.speed(), e.turn_state()["vitesse"]), (0.0, 27.0))
+        e.end_form()
+        use(druid("de la Lune"), "forme_elementaire", "Élémentaire de l'eau")
+        self.assertEqual(e.turn_state()["vitesse"], 9.0)
+
     def test_archidruide(self):
         e = druid("de la Lune")
         for _ in range(3):                                            # utilisations illimitées
