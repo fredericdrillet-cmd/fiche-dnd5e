@@ -170,6 +170,7 @@ def damage_calc(die: str, terms: list, result: str) -> str:
 
 
 from .quick_slots import QuickSlotsMixin  # noqa: E402
+from .magicien import MagicienMixin  # noqa: E402
 from .metamagic import MetamagicMixin  # noqa: E402
 from .item_effects import ItemEffectsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
@@ -190,7 +191,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(MagicienMixin, EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -2357,7 +2358,8 @@ class Engine(EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin
         swap = self.__dict__.get("_level_swaps", {}).get(class_name) or {}
         held = 1 if swap.get("oublie") and not swap.get("nouveau") else 0   # v44 : sort oublié en attente d'échange
         return {"mineurs": len(cantrips), "sorts": len(leveled) + held,
-                "prepares": sum(1 for s in leveled if s.get("prepare"))}
+                "prepares": sum(1 for s in leveled if s.get("prepare") and not (
+                    class_name == "Magicien" and self.signature(s["nom"])))}   # v87 : sorts de prédilection non comptés
 
     def available_cantrips(self) -> list[str]:
         """Sorts mineurs proposés dans les menus de combat : listes des classes du personnage + sorts mineurs raciaux."""

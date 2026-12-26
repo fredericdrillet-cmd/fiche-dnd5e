@@ -172,6 +172,31 @@ EFFECTS = [
      "Vision dans le noir à 18 m.", {}),
     ("chair_adaptable_nage", "Chair adaptable : nage", "🧬", "Bonus", "Cercle de la Mutation", "1 heure",
      "Escalade et nage égales à votre vitesse ; vous respirez sous l'eau.", {"nage": "marche", "escalade": "marche"}),
+    ("pierre_vision", "Pierre du transmutateur : vision", "💎", "Bonus", "Transmutation", "Permanente",
+     "Vision dans le noir à 18 m.", {}),
+    ("pierre_vitesse", "Pierre du transmutateur : vitesse", "💎", "Bonus", "Transmutation", "Permanente",
+     "Vitesse +3 m si vous n'êtes pas encombré.", {"vitesse": 3}),
+    ("pierre_constitution", "Pierre du transmutateur : Constitution", "💎", "Bonus", "Transmutation", "Permanente",
+     "Maîtrise des jets de sauvegarde de Constitution.", {}),
+    ("pierre_acide", "Pierre du transmutateur : acide", "💎", "Bonus", "Transmutation", "Permanente",
+     "Résistance à l'acide.", {"resistances": ["acide"]}),
+    ("pierre_feu", "Pierre du transmutateur : feu", "💎", "Bonus", "Transmutation", "Permanente",
+     "Résistance au feu.", {"resistances": ["feu"]}),
+    ("pierre_foudre", "Pierre du transmutateur : foudre", "💎", "Bonus", "Transmutation", "Permanente",
+     "Résistance à la foudre.", {"resistances": ["foudre"]}),
+    ("pierre_froid", "Pierre du transmutateur : froid", "💎", "Bonus", "Transmutation", "Permanente",
+     "Résistance au froid.", {"resistances": ["froid"]}),
+    ("pierre_tonnerre", "Pierre du transmutateur : tonnerre", "💎", "Bonus", "Transmutation", "Permanente",
+     "Résistance au tonnerre.", {"resistances": ["tonnerre"]}),
+    ("esprit_manifeste", "Esprit manifesté", "📜", "Aptitude", "Ordre des scribes", "Jusqu'à utilisation",
+     "L'esprit de votre grimoire flotte à 90 m ou moins de vous : vous voyez et entendez par lui.", {}),
+    ("sort_depuis_esprit", "Sort depuis l'esprit", "📜", "Aptitude", "Ordre des scribes", "Jusqu'à utilisation",
+     "Votre prochain sort de magicien part de la place de votre esprit manifesté.", {}),
+    ("deviation_arcanique", "Déviation arcanique", "🛡", "Malus", "Magie de guerre", "Jusqu'à la fin de votre prochain tour",
+     "Vous ne pouvez lancer que des sorts mineurs.", {}),
+    ("rune_gravee", "Rune gravée", "ᚱ", "Bonus", "Gravure runique", "Jusqu'au repos long",
+     "À consommer une fois : +2 à la CA contre une attaque ou moitié d'un coup élémentaire (proposés au moment du coup), ou "
+     "l'avantage à un test de caractéristique : cochez l'avantage puis retirez cet état.", {}),
     ("oeil_noir", "Troisième œil : vision dans le noir", "👁️", "Bonus", "Divination", "Jusqu'au repos",
      "Vision dans le noir à 18 m (36 m avec les règles 2024).", {}),
     ("oeil_invisible", "Troisième œil : voir l'invisible", "👁️", "Bonus", "Divination", "Jusqu'au repos",
@@ -359,6 +384,10 @@ EFFECT_FORMULES = {
     "corps_vide": "fantome+etoile", "avatar_tempete": "nuage+eclair", "aspect_ver": "dragon+bouclier",
     "yeux_nuit": "lune+oeil", "lien_enhardissant": "coeur+chaine", "savoir_ages": "livre+sablier",
     "lame_affutee": "epee+eclat", "linceul_ombre": "fantome+lune",
+    "pierre_vision": "pierres+oeil", "pierre_vitesse": "pierres+botte", "pierre_constitution": "pierres+coeur",
+    "pierre_acide": "pierres+goutte", "pierre_feu": "pierres+flamme", "pierre_foudre": "pierres+eclair", "pierre_froid": "pierres+flocon",
+    "pierre_tonnerre": "pierres+ondes", "esprit_manifeste": "livre+fantome", "sort_depuis_esprit": "livre+fleche",
+    "deviation_arcanique": "bouclier+eclat", "rune_gravee": "rune+bouclier",
     "avatar_sang": "goutte+aile", "incarnation_element": "flamme+aile", "troisieme_oeil": "oeil+etoile",
     "chair_adaptable": "silhouette+griffes", "forme_ombre": "fantome+lune", "fioriture_defensive": "rapiere+bouclier",
     "manteau_majeste": "cape+couronne", "majeste_inebranlable": "couronne+bouclier",
@@ -897,9 +926,8 @@ def _magicien():
            "Lancez un sort rituel avec son temps d'incantation normal. (Le grimoire peut aussi changer le type de "
            "dégâts d'un sort.)", capacite="Grimoire éveillé", uses=1),
         _T("sacrifice_arcanique", "Sacrifice arcanique", "🩸", M, "magicien du sang", 2, "Action bonus",
-           "Dépensez des dés de vie sans les lancer (1d6 nécrotiques par dé, non réductibles) : récupérez un "
-           "emplacement de niveau = nombre de dés (3 max, ≤ la moitié de votre niveau). Un dé par clic.", uses=1,
-           des_de_vie=True, degats="1d6", type_degats="nécrotique"),
+           "Récupérez votre meilleur emplacement dépensé (niveau 3 au plus, et la moitié de votre niveau) : un dé de vie dépensé et "
+           "1d6 dégâts nécrotiques, que rien ne réduit, par niveau.", uses=1),
         _T("saignee", "Saignée", "💧", M, "magicien du sang", 2, "Spécial",
            "Une fois par tour, votre sort de magicien inflige des dégâts : perdez 1d6 PV, une cible touchée subit "
            "1d6 nécrotiques supplémentaires.", capacite="Sacrifice arcanique", uses="BM", par_tour=True,
@@ -925,7 +953,7 @@ def _magicien():
            effet="incarnation_element", bascule=True),
         _T("detonation_runique", "Détonation runique", "💥", M, "gravure runique", 6, "Action",
            "Une de vos runes visible à 18 m explose : créatures choisies à 3 m font un JS de Force, dégâts de force "
-           "et repoussées de 3 m (moitié sans recul en cas de réussite). La rune est consommée.", par_tour=True,
+           "et repoussées de 3 m (moitié sans recul en cas de réussite). Elle consomme une de vos runes à graver.", par_tour=True, partage="graver_rune",
            degats={6: "3d8", 14: "4d8"}, type_degats="force", js="INT", js_carac="Force"),
         _T("barriere_glyphes", "Barrière de glyphes", "🔰", M, "gravure runique", 10, "Action",
            "Cercle de 3 m à 9 m, 1 minute (concentration) : les créatures choisies dans le cercle ont un abri aux "
@@ -934,9 +962,51 @@ def _magicien():
         _T("rune_infinite", "Rune d'infinité", "♾️", M, "gravure runique", 14, "Action bonus",
            "Déclenchez la rune gravée au repos long : son sort (niveau 6 ou moins, une action) est lancé sans "
            "emplacement ni composante.", uses=1),
+        # v87 : audit des écoles (core/magicien.py)
+        _T("alteration_memorielle", "Altération mémorielle : oubli", "🧠", M, "enchantement", 14, "Action",
+           "Une créature charmée par votre sort d'enchantement, une fois avant la fin du sort : JS d'Intelligence ou elle oublie "
+           "jusqu'à 1 + mod. de Charisme heures passées sous le charme. (L'une des créatures charmées ne sait jamais qu'elle l'a été.)",
+           capacite="Altération mémorielle", ed=2014, js="INT", js_carac="Intelligence"),
+        _T("pierre_transmutateur", "Pierre du transmutateur", "💎", M, "transmutation", 6, "Spécial",
+           "Effet de la pierre que vous portez : vision dans le noir, vitesse +3 m, maîtrise des JS de Constitution, ou résistance à un "
+           "élément. Changé après chaque sort de transmutation de niveau 1 ou plus.", ed=2014, effet="pierre_vision"),
+        _T("linceul_deflecteur", "Linceul déflecteur", "🌩", M, "magie de guerre", 14, "Spécial",
+           "Juste après votre Déviation arcanique : jusqu'à trois créatures à 18 m subissent chacune la moitié de votre niveau de "
+           "magicien en dégâts de force, sans jet.", ed=2014, degats="{DEMI_NIV}", type_degats="force"),
+        _T("chant_defense", "Chant de défense", "🎶", M, "chantelame", 10, "Réaction",
+           "Pendant le Chant de la lame, quand vous subissez des dégâts : dépensez un emplacement, les dégâts baissent de 5 par niveau "
+           "de l'emplacement. Proposé au moment des dégâts.", ed=2014, requiert="chant_lame"),
+        _T("grimoire_type", "Grimoire éveillé : type de dégâts", "📖", M, "scribes", 2, "Spécial",
+           "Votre prochain sort lancé avec un emplacement prend le type de dégâts d'un autre sort de votre grimoire du même niveau.",
+           capacite="Grimoire éveillé", ed=2014),
+        _T("sort_esprit", "Sort lancé depuis l'esprit", "📜", M, "scribes", 6, "Spécial",
+           "À votre tour, votre prochain sort de magicien part de la place de votre esprit manifesté. (Sinon : un emplacement.)",
+           capacite="Esprit manifesté", ed=2014, uses="BM", ou_cout=SLOT, requiert="esprit_manifeste", effet="sort_depuis_esprit"),
+        _T("parchemin_scribe", "Maître scribe : écrire le parchemin", "📜", M, "scribes", 10, "Spécial",
+           "Après un repos long : un parchemin d'un sort de niveau 1 ou 2 de votre grimoire (une action), lancé un niveau au-dessus.",
+           capacite="Maître scribe", ed=2014, uses=1),
+        _T("parchemin_lancer", "Parchemin de maître scribe", "📜", M, "scribes", 10, "Action",
+           "Lancez le sort de votre parchemin, un niveau au-dessus du sien, sans emplacement.", capacite="Maître scribe", ed=2014),
+        _T("union_verbe", "Union avec le verbe", "💬", M, "scribes", 14, "Réaction",
+           "Vous subissez des dégâts et votre esprit manifesté est là : il disparaît et vous ne subissez rien. 3d6 niveaux de sorts "
+           "quittent votre grimoire pour 1d6 repos longs. Proposé au moment des dégâts.", ed=2014, uses=1, requiert="esprit_manifeste"),
+        _T("affinite_liaison", "Affinité élémentaire : changer les dégâts", "🔁", M, "liaison elementaire", 2, "Spécial",
+           "Actif : vos sorts de magicien d'acide, de feu, de foudre, de froid ou de tonnerre infligent des dégâts de type votre élément. "
+           "Un clic l'arrête.", capacite="Affinité élémentaire", ed=2014),
+        _T("graver_rune", "Graver une rune", "ᚱ", M, "gravure runique", 2, "Spécial",
+           "Après un repos : une rune sur vous ou une créature consentante, jusqu'au repos long. Son porteur la consomme pour +2 à la CA "
+           "contre une attaque (réaction), la moitié d'un coup élémentaire (réaction) ou l'avantage à un test.",
+           capacite="Inscriptions de pouvoir", ed=2014, uses="BM", effet="rune_gravee"),
+        _T("rune_infinie_graver", "Rune d'infinité : graver", "♾️", M, "gravure runique", 14, "Spécial",
+           "Après un repos long : dépensez un emplacement de niveau 6 ou moins pour graver un sort de votre grimoire de ce niveau.",
+           capacite="Rune d'infinité", ed=2014),
+        _T("puits_gravitationnel", "Puits gravitationnel", "🧲", M, "graviturgie", 6, "Spécial",
+           "Juste après un sort lancé sur une créature consentante, touchée ou qui a raté son JS : déplacez-la de 1,50 m vers une case "
+           "libre de votre choix.", ed=2014),
     ]
 
 
+NO_TILE.update({"Égide projetée": "tuile « Protection projetée »"})
 NO_TILE.update({
     "Pouvoirs psioniques": "tuiles Champ protecteur, Frappe psionique, Mouvement télékinétique (et réserve de dés)",
     "Défenseur vigilant": "réaction à part de l'attaque d'opportunité (Engine.vigilant_defender)",
@@ -966,6 +1036,11 @@ FORMULES.update({
     "observation de l'ennemi": "oeil+bouclier", "emissaire de la redemption : paix rompue": "bouclier+epee", "implacable": "epee+cycle", "troisieme oeil": "oeil+etoile",
     "realite illusoire": "miroir+porte", "menue invocation": "main+gemme", "sinistre moisson": "crane+coeur",
     "commandement des morts-vivants": "crane+couronne", "maitre transmutateur": "fiole+gemme",
+    "alteration memorielle : oubli": "cerveau+brume", "pierre du transmutateur": "pierres+etoile", "linceul deflecteur": "bouclier+explosion",
+    "chant de defense": "note+bouclier", "grimoire eveille : type de degats": "livre+cycle", "sort lance depuis l'esprit": "livre+fleche",
+    "maitre scribe : ecrire le parchemin": "parchemin+main", "parchemin de maitre scribe": "parchemin+eclat", "union avec le verbe": "livre+bulle",
+    "affinite elementaire : changer les degats": "flamme+cycle", "graver une rune": "rune+main", "rune d'infinite : graver": "rune+cycle",
+    "puits gravitationnel": "spirale+retour",
     "chant de victoire : attaque": "note+epee", "plume du mage": "parchemin+main",
     "grimoire eveille : rituel rapide": "livre+sablier", "sacrifice arcanique": "goutte+gemme",
     "saignee": "goutte+eclat", "pacte de sang": "goutte+chaine", "avatar de sang": "goutte+aile",
@@ -1785,7 +1860,7 @@ NO_TILE.update({k: "règle ou bonus appliqué au jet (pas d'activation)" for k i
     "Âme bestiale", "Rage du prédateur", "Pirouettes éblouissantes", "Brûlure des morts-vivants",
     "Illumination améliorée", "Frappe de l'éclair", "Forme lunaire", "Forme parasitaire", "Formes du cercle",
     "Apothéose arcanique", "Sorcellerie psionique", "Métamagie sanguine", "Magie divine",
-    "Divination experte", "Enchantement partagé", "Inscriptions de pouvoir", "Concentration accrue",
+    "Divination experte", "Enchantement partagé", "Concentration accrue",
     "Déluge de guérison et de mal", "Déluge de soins et meurtrissures", "Technique de la paume", "Pas fulgurant",
     "Réprimande méprisante", "Expert en infiltration", "Expertise en infiltration", "Âme radieuse",
     "Maniement des objets magiques", "Utilisation d'objets magiques", "Maîtrises sup.", "Chanson de repos (d6)",

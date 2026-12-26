@@ -135,6 +135,7 @@ TILES = {
                                   "dégâts)"),
     "cap:horizon_evenements": S("moitie", "dégâts de force et vitesse 0 jusqu'au début de son prochain tour",
                                 "moitié des dégâts ; chaque 1,50 m vers vous lui coûte 3 m supplémentaires"),
+    "cap:alteration_memorielle": S("", "oublie jusqu'à 1 + mod. de Charisme heures passées sous le charme", "se souvient de tout"),
     "cap:commandement_morts_vivants": S("", "amicale : elle vous obéit jusqu'à ce que vous réutilisiez la capacité "
                                             "(Int 8+ : avantage au JS ; Int 12+ : nouveau JS chaque heure)",
                                         "aucun effet ; plus de nouvelle tentative possible sur elle"),

@@ -349,6 +349,9 @@ class NicheMixin:
         "cap:ame_diamantee": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:eclair_genie": {"jets": ("sauvegarde", "test", "competence"), "effet": "de", "icone": "💡",
                              "aide": "Réaction : ajoutez votre modificateur d'Intelligence (+{de}) à ce jet."},
+        "cap:deviation_arcanique": {"jets": ("sauvegarde",), "effet": "de", "de": "4", "icone": "🛡",   # v87 : +4, sans dé
+                                    "aide": "Réaction : +4 à ce jet raté, puis seulement des sorts mineurs jusqu'à la fin de votre prochain "
+                                            "tour."},
         "cap:survivant_discipline": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:guidage_magique": {"jets": ("test", "competence"), "effet": "relance", "icone": "✨"},
         "cap:precision_infaillible": {"jets": ("attaque",), "effet": "relance", "icone": "🎯"},

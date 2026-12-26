@@ -383,7 +383,8 @@ TILES = [
       "Touché par une attaque ou JS raté : +2 à la CA ou +4 au JS (puis seulement des sorts mineurs jusqu'à la fin "
       "de votre prochain tour)."),
     T("esprit_manifeste", "Esprit manifesté", "📜", "Magicien", "scribe", 6, "Action bonus",
-      "L'esprit de votre grimoire apparaît (9 m) ; vos sorts peuvent partir de lui.", uses="BM"),
+      "L'esprit de votre grimoire apparaît à 18 m ou moins (ou se déplace de 9 m) ; vos sorts peuvent partir de lui.",
+      effet="esprit_manifeste"),
     # ================================================================== ARTIFICIER
     T("eclair_genie", "Éclair de génie", "💡", "Artificier", "", 7, "Réaction",
       "Une créature à 9 m fait un test ou un JS : ajoutez votre mod. d'Intelligence.", uses="MOD:Intelligence",

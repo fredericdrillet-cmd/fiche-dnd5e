@@ -248,7 +248,9 @@ class SubclassFeaturesMixin:
                 "chosen": chosen}
 
     # v52 : échanges permis au repos long (règles 2024) — une botte d'arme, une forme connue du Druide
-    REST_SWAPS = {"bottes": "Changer une botte d'arme", "formes_connues": "Remplacer une forme connue"}
+    REST_SWAPS = {"bottes": "Changer une botte d'arme", "formes_connues": "Remplacer une forme connue",
+                  "maitrise_sorts_1": "Maîtrise des sorts : changer le sort de niveau 1",
+                  "maitrise_sorts_2": "Maîtrise des sorts : changer le sort de niveau 2"}
 
     def rest_option_swaps(self) -> list[dict]:
         """Ensembles dont UN choix peut être remplacé à la fin d'un repos long : [{key, titre, set}]."""

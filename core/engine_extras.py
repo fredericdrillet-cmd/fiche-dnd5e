@@ -1367,7 +1367,7 @@ class ExtrasMixin:
         if "vision_noir" in self.ch.effets_actifs and best < 18:
             best, src, text = 18.0, "Sort « Vision dans le noir »", "La cible voit dans les ténèbres jusqu'à 18 m."
         for key, src2, far in (("chair_adaptable_vision", "Chair adaptable", 18.0),
-                               ("oeil_noir", "Troisième œil", 36.0 if self._ed24 else 18.0)):   # v78
+                               ("oeil_noir", "Troisième œil", 36.0 if self._ed24 else 18.0), ("pierre_vision", "Pierre du transmutateur", 18.0)):   # v78
             if key in self.ch.effets_actifs and best < far:
                 best, src, text = far, src2, "Vision dans le noir à {:g} m ({}).".format(far, src2)
         magic = False

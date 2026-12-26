@@ -37,7 +37,7 @@ PASSIVES = [
     ("Druide", "cercle des mers", 2024, 6, "Affinité aquatique", {"nage": "marche"}),
     ("Rôdeur", "", 2024, 6, "Nomade", {"nage": "marche", "escalade": "marche"}),
     ("Roublard", "voleur", 2024, 3, "Monte-en-l'air", {"escalade": "marche"}),
-    ("Magicien", "scribes", 2014, 18, "Union avec le verbe", {"avantage_competences": ["Arcanes"]}),
+    ("Magicien", "scribes", 2014, 14, "Union avec le verbe", {"avantage_competences": ["Arcanes"]}),
     ("Moine", "dragon ascendant", 2014, 17, "Aspect ascendant", {"sens": {"vision aveugle": 3}}),
     ("Rôdeur", "", 2024, 18, "Sens bestiaux", {"sens": {"vision aveugle": 9}}),
 ]

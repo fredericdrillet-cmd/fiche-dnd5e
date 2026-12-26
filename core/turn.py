@@ -532,7 +532,7 @@ class TurnMixin:
             ok, why = True, ""
             if blocked:
                 ok, why = False, (self.spell_block_reason() or ("", "Sorts impossibles."))[1]
-            elif needs_slot and not any(x >= lvl for x in free) and not (
+            elif needs_slot and not any(x >= lvl for x in free) and not self.grimoire_free(spell) and not (
                     spell.get("rituel") and not self.in_combat() and self.ritual_ability(spell["nom"])["possible"]):
                 ok, why = False, "Plus d'emplacement de niveau {} ou plus.".format(lvl)   # v54 : sauf rituel
             elif limit_key and not self.granted_limit_left(limit_key):
@@ -576,6 +576,8 @@ class TurnMixin:
                         desc += "\n" + save_success_text(spell)
                     desc += "\n\n" + full                    # v53 : règle complète sous les valeurs calculées
             cost = ("emplacement de Pacte niv. {}".format(eff) if eff > lvl and eff == self.pact()[1]
+                    else "à volonté au niveau {}".format(lvl) if needs_slot and self.grimoire_free(spell) == "maitrise"
+                    else "gratuit une fois, puis emplacement niv. {}+".format(lvl) if needs_slot and self.grimoire_free(spell)
                     else "emplacement niv. {}+".format(lvl)) if needs_slot else ""
             ref = {"sort": spell["nom"], "niveau": lvl, "emplacement": needs_slot, "limite": limit_key,
                    "niveau_effectif": eff}

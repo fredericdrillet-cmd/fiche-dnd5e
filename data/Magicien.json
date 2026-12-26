@@ -47,7 +47,7 @@
       {
         "niveau": 18,
         "nom": "Maîtrise des sorts",
-        "description": "Choisissez dans votre grimoire un sort de magicien de niveau 1 et un sort de niveau 2 dont le temps d'incantation est d'une action. Tant qu'ils sont préparés, vous pouvez les lancer à leur niveau le plus bas sans dépenser d'emplacement. Pour les lancer à un niveau supérieur, vous devez dépenser un emplacement normalement. En étudiant 8 heures, vous pouvez remplacer l'un ou les deux sorts choisis par d'autres sorts de mêmes niveaux."
+        "description": "Choisissez dans votre grimoire un sort de magicien de niveau 1 et un sort de niveau 2. Tant qu'ils sont préparés, vous pouvez les lancer à leur niveau le plus bas sans dépenser d'emplacement. Pour les lancer à un niveau supérieur, vous devez dépenser un emplacement normalement. En étudiant 8 heures, vous pouvez remplacer l'un ou les deux sorts choisis par d'autres sorts de mêmes niveaux."
       },
       {
         "niveau": 19,
