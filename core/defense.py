@@ -36,6 +36,8 @@ DEFENSE_REACTIONS = {
                            "contre une autre créature de votre choix", None),
     "cap:esquive_instinctive_chasseur": ("degats", "moitie", 0, "moitié des dégâts", None),
     "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
+    "inv:tombe_levistus": ("degats", "info", 0, "PV temporaires d'abord : 10 par niveau d'occultiste ; puis neutralisé, vitesse 0 "
+                           "et vulnérable au feu jusqu'à la fin de votre prochain tour", None),   # v89
     "cap:defense_glorieuse": ("attaque", "ca", "CHA", "modificateur de Charisme à la CA", None),   # v58
     "cap:dispersion_essaim": ("degats", "moitie", 0, "résistance à ces dégâts, téléportation à 9 m", None),
     "cap:chance_alteree": ("attaque", "malus", "FORMULE", "1d4 retiré du jet d'attaque", None),   # v86
