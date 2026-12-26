@@ -217,6 +217,7 @@ MECH: dict[str, dict] = {
     "phenomene_croissant": {"resistances": ["tous les dégâts"]},
     "emissaire_paix": {"competences": {"Persuasion": [5]}},
     "athlete_exception": {"competences": {"Acrobaties": [ADV], "Athlétisme": [ADV]}},
+    "champion_exalte": {"js": {"Sagesse": [ADV]}},
     "volonte_guetteur": {"js": {"Intelligence": [ADV], "Sagesse": [ADV], "Charisme": [ADV]}},
     "passage_sans_trace": {"competences": {"Discrétion": [10]}},
     "forme_de_geant": {"tests": {"Force": [ADV]}, "vitesse_bonus": 3.0},              # v54 : transformations

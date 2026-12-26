@@ -316,8 +316,9 @@ TILES = [
     T("conquerant_invincible", "Conquérant invincible", "👑", "Paladin", "conquete", 20, "Action",
       "Pendant 1 minute : résistance à tous les dégâts, une attaque supplémentaire, critiques sur 19-20.", uses=1),
     T("legende_vivante", "Légende vivante", "🏆", "Paladin", "gloire", 20, "Action bonus",
-      "Pendant 1 minute : avantage aux tests de Charisme, une attaque ratée par tour peut être relancée, JS ratés "
-      "relancés (réaction).", uses=1),
+      "Pendant 1 minute : avantage aux tests de Charisme ; une fois par tour, une attaque d'arme ratée touche ; un "
+      "JS raté peut être relancé (réaction). Les deux se proposent dans la fenêtre des dés.", uses=1,
+      ou_cout={"emplacement": True, "min": 5}),
     T("reprimande_vigilante", "Réprimande vigilante", "👁", "Paladin", "guetteurs", 15, "Réaction",
       "Vous ou une créature à 9 m réussissez un JS d'Intelligence, Sagesse ou Charisme : la source subit des dégâts de "
       "force.", degats="2d8+{MOD_CHA}", type_degats="force"),

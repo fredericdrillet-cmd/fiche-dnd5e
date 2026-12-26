@@ -72,6 +72,7 @@ ALLY_TOO = {"cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {
     "cap:aura_gardien": "Vous subissez ces dégâts à sa place (sans résistance ni immunité).",
+    "cap:allegeance_divine": "Vous subissez ces dégâts à sa place : rien ne peut les réduire.",
     "cap:lien_protecteur": "Vous vous téléportez à 1,50 m d'elle et subissez ces dégâts à sa place.",
     "cap:protection_projetee": "Votre Égide arcanique absorbe ces dégâts ; le reste va à la créature.",
 }

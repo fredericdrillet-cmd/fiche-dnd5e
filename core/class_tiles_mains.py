@@ -141,6 +141,13 @@ EFFECTS = [
     ("brasier_eternel", "Avatar du brasier éternel", "🔥", "Bonus", "Serment des Cendres", "1 minute",
      "Vol 18 m, immunité au feu, lumière vive 9 m ; 5 feu + 5 radiants aux hostiles qui commencent leur tour à 3 m ; "
      "vos attaques d'arme ignorent la résistance au feu.", {"vol": 18, "immunites": ["feu"]}),
+    # v90 : états de deux aptitudes qui n'en posaient pas
+    ("nimbe_sacre", "Nimbe sacré", "😇", "Aura", "Serment de Dévotion", "1 minute",
+     "Lumière vive 9 m ; 10 dégâts radiants aux ennemis qui y commencent leur tour ; avantage aux JS contre les sorts des "
+     "fiélons et des morts-vivants.", {}),
+    ("ange_vengeur", "Ange vengeur", "👼", "Aura", "Serment de Vengeance", "1 heure",
+     "Vol 18 m ; aura de menace de 9 m : JS de Sagesse ou effrayé 1 minute, et l'avantage aux attaques contre ceux qui le sont.",
+     {"vol": 18}),
     ("seigneur_effroi", "Seigneur de l'effroi", "🌑", "Aura", "Parjure", "1 minute",
      "Aura de ténèbres de 9 m : 4d10 psychiques aux ennemis effrayés qui y commencent leur tour ; désavantage aux "
      "attaques (vue) contre vous et vos alliés drapés d'ombre.", {}),
@@ -395,6 +402,7 @@ EFFECT_FORMULES = {
     "rage_dieux": "ange+flamme", "defense_superieure": "bouclier+etoile", "camouflage_rodeur": "feuille+cape",
     "maree_fremissante": "insecte+aile", "predateur_ecarlate": "goutte+fantome",
     "rempart_mortels": "bouclier+oeil", "martyr_ecarlate": "goutte+couronne", "brasier_eternel": "flamme+ange",
+    "nimbe_sacre": "ange+soleil", "ange_vengeur": "ange+aile",
     "seigneur_effroi": "lune+crane", "champion_exalte": "couronne+bouclier",
     "marche_macabre": "fantome+botte", "avatar_mort": "crane+ondes", "forme_effroi": "crane+masque",
     "projection_spirituelle": "fantome+aile",
@@ -1530,6 +1538,18 @@ def _paladin():
         _T("defense_glorieuse", "Défense glorieuse", "🛡️", P, "gloire", 15, "Réaction",
            "Vous ou une créature à 3 m êtes touché : + mod. de Charisme à la CA contre cette attaque ; si elle rate, "
            "une attaque d'arme contre l'attaquant à portée.", uses="MOD:Charisme"),
+        # v90 : audit des serments
+        _T("riposte_glorieuse", "Riposte glorieuse", "⚔️", P, "gloire", 15, "Spécial",
+           "Défense glorieuse vient de faire rater une attaque : une attaque d'arme contre l'attaquant, s'il est à votre portée "
+           "(comprise dans la même réaction).", capacite="Défense glorieuse", attaque_arme=True),
+        _T("legende_touche", "Légende vivante : toucher quand même", "🏆", P, "gloire", 20, "Spécial",
+           "Une fois par tour, une attaque d'arme que vous venez de rater touche. Proposé dans la fenêtre des dés.", capacite="Légende vivante",
+           requiert="legende_vivante", par_tour=True),
+        _T("legende_sauvegarde", "Légende vivante : relancer un JS", "🏆", P, "gloire", 20, "Réaction",
+           "Vous ratez un jet de sauvegarde : relancez-le et gardez le nouveau résultat. Proposé dans la fenêtre des dés.",
+           capacite="Légende vivante", requiert="legende_vivante"),
+        _T("allegeance_divine", "Allégeance divine", "🛡️", P, "couronne", 7, "Réaction",
+           "Une créature à 1,50 m subit des dégâts : vous les subissez à sa place. Rien ne peut les réduire."),
         _T("inspiration_contagieuse", "Inspiration contagieuse", "🎶", "Barde", "eloquence", 14, "Réaction",
            "Une créature à 18 m réussit grâce à votre dé d'inspiration : une autre créature à 18 m reçoit un dé "
            "d'Inspiration bardique sans utilisation dépensée.", uses="MOD:Charisme"),
@@ -1579,6 +1599,8 @@ FORMULES.update({
     "renouveau des braises": "oiseau+flamme", "avatar du brasier eternel": "flamme+ange",
     "seigneur de l'effroi": "lune+crane", "ombres de l'aura": "main+lune", "champion exalte": "couronne+bouclier",
     "abjuration des ennemis": "soleil+crane", "contact restaurateur": "main+soin", "sentinelle immortelle": "arbre+coeur",
+    "riposte glorieuse": "retour+couronne", "legende vivante : toucher quand meme": "epee+couronne",
+    "legende vivante : relancer un js": "cycle+couronne", "allegeance divine": "couronne+coeur",
 })
 
 

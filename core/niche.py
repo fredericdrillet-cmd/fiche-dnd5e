@@ -346,6 +346,9 @@ class NicheMixin:
     AFTER_ROLL = {
         "tueur_ennemis": {"jets": ("attaque",), "effet": "de", "icone": "🏹"},   # v81 : proposé par foe_slayer(), sans tuile
         "cap:inflexible": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🛡"},
+        "cap:legende_touche": {"jets": ("attaque",), "effet": "vingt", "icone": "🏆",      # v90
+                               "aide": "Attaque d'arme ratée : elle touche, sans être un critique. Une fois par tour."},
+        "cap:legende_sauvegarde": {"jets": ("sauvegarde",), "effet": "relance", "icone": "🏆"},
         "cap:ame_diamantee": {"jets": ("sauvegarde",), "effet": "relance", "icone": "💎"},
         "cap:eclair_genie": {"jets": ("sauvegarde", "test", "competence"), "effet": "de", "icone": "💡",
                              "aide": "Réaction : ajoutez votre modificateur d'Intelligence (+{de}) à ce jet."},

@@ -114,6 +114,7 @@ STATE_TILES = {
         {"nom": "Foudre", "effet": "", "description": "2d8 dégâts de foudre."},
         {"nom": "Tonnerre", "effet": "", "description": "2d8 dégâts de tonnerre."}]},
     "cap:champion_antique": {"effet": "champion_antique"},
+    "cap:nimbe_sacre": {"effet": "nimbe_sacre"}, "cap:ange_vengeur": {"effet": "ange_vengeur"},   # v90
     "cap:conquerant_invincible": {"effet": "conquerant_invincible"},
     "cap:contre_charme": {"effet": "contre_charme", "etat_cible": "aura", "etat_max": 20, "etat_rounds": 2},
     "cap:escroquerie_polyvalente": {"effet": "escroquerie_polyvalente"},

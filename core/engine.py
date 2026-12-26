@@ -173,6 +173,7 @@ from .quick_slots import QuickSlotsMixin  # noqa: E402
 from .magicien import MagicienMixin  # noqa: E402
 from .moine import MoineMixin
 from .occultiste import OccultisteMixin  # noqa: E402
+from .paladin import PaladinMixin  # noqa: E402
 from .metamagic import MetamagicMixin  # noqa: E402
 from .item_effects import ItemEffectsMixin  # noqa: E402
 from .tattoos import SpellItemBonusMixin, TattoosMixin  # noqa: E402
@@ -193,7 +194,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(OccultisteMixin, MoineMixin, MagicienMixin, EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(PaladinMixin, OccultisteMixin, MoineMixin, MagicienMixin, EnsorceleurMixin, DruideMixin, ClercMixin, BardeMixin, BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,

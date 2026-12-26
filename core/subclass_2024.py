@@ -95,6 +95,7 @@ def tiles_2024() -> list[dict]:
 
 # tuile 2014 -> aptitude 2024 équivalente (nom différent) ; nom, texte et niveau 2024 remplacent ceux de 2014
 TILE_FEATURE_2024 = {
+    "cap:riposte_glorieuse": "Défense glorieuse",        # v90
     "cap:manteau_injonction": "Mante de majesté",         # v83
     "cap:capacite_inegalee": "Compétence hors-pair", "cap:ultime_misericorde": "Main de la miséricorde ultime",
     "cap:vagabond_brumes": "Vagabond brumeux", "cap:passe_passe": "Escamotage et main de mage", "cap:discours_telepathique": "Parole télépathique", "cap:distorsion_implosive": "Implosion déformante",
@@ -224,11 +225,12 @@ SAME_2024 = {"cap:" + _k for _k in (
     "pas_ombre_moine", "ultime_misericorde", "vagabond_brumes", "bastion_loi", "cavalcade_mecanique", "defense_glorieuse",
     "discours_telepathique", "eclat_protecteur", "frappes_terribles", "inspiration_combat", "lien_arme", "mains_lestes",
     "mots_cinglants", "passe_passe", "poussee_telekinetique", "presage_cosmique_fortune", "presage_cosmique_sort",
-    "presence_zelee", "protection_projetee", "realite_illusoire", "represailles", "retablir_equilibre", "revelation_chair",
+    "legende_sauvegarde", "legende_touche", "presence_zelee", "protection_projetee", "riposte_glorieuse", "realite_illusoire", "represailles", "retablir_equilibre", "revelation_chair",
     "torsion_seduisante", "transe_ordre", "tueur_colosses", "briseur_hordes")}
 # l'aptitude 2024 donne plusieurs tuiles, ou porte un nom qui ne dit pas ce que fait la tuile : la tuile garde le sien
 OWN_NAME_2024 = {"cap:manteau_injonction", "cap:eclair_tracant_carte", "cap:tueur_colosses", "cap:briseur_hordes", "cap:defense_attaques_multiples",
-                 "cap:poussee_telekinetique", "cap:presage_cosmique_fortune", "cap:presage_cosmique_sort"}
+                 "cap:poussee_telekinetique", "cap:presage_cosmique_fortune", "cap:presage_cosmique_sort", "cap:legende_sauvegarde",
+                 "cap:legende_touche", "cap:riposte_glorieuse"}
 
 TERRAIN_RESIST = {"Aride": "feu", "Polaire": "froid", "Tempérée": "foudre", "Tropicale": "poison"}
 BEAR_RESIST = ["acide", "contondant", "feu", "foudre", "froid", "perforant", "poison", "tonnerre", "tranchant"]
