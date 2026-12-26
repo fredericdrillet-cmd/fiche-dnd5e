@@ -57,7 +57,7 @@ TILES = [
       "Quand une créature à 1,50 m vous inflige des dégâts : une attaque d'arme au corps à corps contre elle.",
       attaque_arme=True),
     T("bouclier_esprit", "Bouclier spirituel", "👻", "Barbare", "gardien ancestral", 6, "Réaction",
-      "En rage, quand une créature à 9 m subit des dégâts : réduisez-les du résultat des dés.",
+      "En rage, quand une autre créature à 9 m subit des dégâts : réduisez-les du résultat des dés.",
       degats={6: "2d6", 10: "3d6", 14: "4d6"}, requiert="rage"),
     T("aura_desert", "Aura de tempête : désert", "🔥", "Barbare", "desert", 3, "Action bonus",
       "En rage : chaque autre créature de votre choix dans l'aura de 3 m subit des dégâts de feu.",

@@ -229,6 +229,8 @@ class BarbareMixin:
             extra = self.rage_end_message
         elif aid in BEAST and self.raging():
             self._rage_set(forme=BEAST[aid])
+            if aid == "cap:morsure_bete" and self.bite_heal() and not getattr(self, "bite_auto", False):
+                extra = "Si la morsure touche, regagnez {} PV.".format(self.bite_heal())
             if aid == "cap:griffes_bete":
                 self.mark_per_turn("griffes_bete")
         elif aid == "cap:frenesie" and self.sheet_edition == 2014 and "frenesie" not in self.ch.effets_actifs:

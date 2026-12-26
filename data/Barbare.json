@@ -237,7 +237,7 @@
           {
             "niveau": 6,
             "nom": "Bouclier spirituel",
-            "description": "Tant que vous êtes en rage, lorsqu'une créature que vous pouvez voir, située à 9 mètres ou moins de vous, subit des dégâts, vous pouvez utiliser votre réaction pour réduire ces dégâts de 2d6. La réduction passe à 3d6 au niveau 10 et à 4d6 au niveau 14."
+            "description": "Tant que vous êtes en rage, lorsqu'une autre créature que vous pouvez voir, située à 9 mètres ou moins de vous, subit des dégâts, vous pouvez utiliser votre réaction pour réduire ces dégâts de 2d6. La réduction passe à 3d6 au niveau 10 et à 4d6 au niveau 14."
           },
           {
             "niveau": 10,

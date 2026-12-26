@@ -45,7 +45,6 @@ DEFENSE_REACTIONS = {
     "cap:manoeuvre_protectrice": ("attaque", "ca_des", "FORMULE", "dé ajouté à la CA ; si elle touche quand même : "
                                   "résistance aux dégâts", None),
     "cap:queue_parade": ("attaque", "ca_de", "FORMULE", "1d8 ajouté à la CA contre cette attaque, à 3 m ou moins", None),   # v82
-    "cap:bouclier_esprit": ("degats", "reduction", "FORMULE", "les esprits réduisent ces dégâts", None),
     "cap:charme_instinctif": ("attaque", "info", 0, "JS de Sagesse de l'attaquant : s'il échoue, il vise la créature "
                               "la plus proche", None),
     "psi_champ": ("degats", "reduction", "FORMULE", "dé psi + modificateur d'Intelligence", None),
@@ -62,7 +61,7 @@ DEFENSE_REACTIONS = {
     "don_mj_don_des_dragons_chromatiques_2": ("degats", "moitie", 0, "acide, froid, feu, foudre ou poison seulement", None),
     "don_mj_benediction_de_resilience": ("degats", "moitie", 0, "acide, froid, feu, foudre ou tonnerre seulement", None),
 }
-ALLY_TOO = {"cap:bouclier_esprit", "cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique", "cap:dephasage_chronal",
+ALLY_TOO = {"cap:defense_glorieuse", "cap:resistance_reflexe", "bouclier_runique", "cap:dephasage_chronal",
             "rune:rune-du-nuage", "cap:manoeuvre_protectrice", "psi_champ", "don_mj_don_des_dragons_metalliques"}
 # Réactions qui protègent une autre créature : la tuile demande les dégâts qu'elle subit
 ALLY_DAMAGE = {

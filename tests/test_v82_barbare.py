@@ -202,10 +202,11 @@ class GiantTests(unittest.TestCase):
 
 
 class GuardianTests(unittest.TestCase):
-    def test_spirit_shield_for_self(self):
+    def test_spirit_shield_is_for_others(self):
         for lvl, dice in ((6, "2d6"), (10, "3d6"), (14, "4d6")):
-            o = next(o for o in barb("Voie du Gardien ancestral", lvl).defense_options("degats") if o["key"] == "cap:bouclier_esprit")
-            self.assertEqual(o["valeur"], dice)
+            e = barb("Voie du Gardien ancestral", lvl)
+            self.assertNotIn("cap:bouclier_esprit", [o["key"] for o in e.defense_options("degats")])
+            self.assertEqual(next(a for a in e.class_actions() if a["id"] == "cap:bouclier_esprit")["degats"], dice)
 
     def test_consult(self):
         e = barb("Voie du Gardien ancestral", 10, rage=False)
