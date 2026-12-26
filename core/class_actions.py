@@ -848,10 +848,6 @@ class ClassActionsMixin(ChannelTilesMixin):
             for k in self._action_effect_keys(a):        # v54 : forme choisie à l'activation (Révélation céleste)
                 if k in self.ch.effets_actifs:
                     self.remove_effect(k)
-            if a["effet"] == "rage" and "frenesie" in self.ch.effets_actifs and self.sheet_edition == 2014:
-                self.remove_effect("frenesie")           # v52 : Frénésie 2014 — un niveau d'épuisement
-                return {"ok": True, "message": "{} : fin de l'effet. {}".format(a["nom"], self.gain_exhaustion(
-                    "Frénésie")), "attaque": None, "degats": None, "soin": False, "lancer_maintenant": False}
             return {"ok": True, "message": "{} : fin de l'effet.".format(a["nom"]), "attaque": None, "degats": None,
                     "soin": False, "lancer_maintenant": False}
         if needs_reaction and self.ch.reaction_utilisee:

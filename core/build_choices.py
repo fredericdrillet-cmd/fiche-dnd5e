@@ -91,6 +91,7 @@ SUB_CANTRIPS = [
     ("Clerc", "arcane", 2014, 1, "arcane_mineurs", "Initié aux arcanes : sorts mineurs de magicien", 2, "Magicien", ""),
     ("Guerrier", "archer arcanique", 2014, 3, "archer_mineur", "Savoir de l'archer arcanique : sort mineur", 1,
      ("Prestidigitation", "Druidisme"), ""),
+    ("Barbare", "geant", 2014, 3, "geant_mineur", "Pouvoir des géants : sort mineur", 1, ("Druidisme", "Thaumaturgie"), ""),
     ("Druide", "cercle de la terre", 2014, 2, "terre_mineur", "Sort mineur de druide supplémentaire", 1, "Druide", ""),
 ]
 DIVINE_AFFINITY = {"Bien": "Soins", "Mal": "Blessure", "Loi": "Bénédiction", "Chaos": "Fléau",
@@ -306,7 +307,7 @@ class BuildChoicesMixin:
         for cls, frag, edition, lvl, key, label, n, lst, school in SUB_CANTRIPS:
             for name in self.build_choice(key):
                 add(name, label.split(" :")[0], "Sort mineur connu (à volonté)", cls,
-                    "Sagesse" if cls in ("Clerc", "Druide") else "Intelligence")
+                    "Sagesse" if cls in ("Clerc", "Druide", "Barbare") else "Intelligence")
         for name in self.build_choice("maitrise_arcanes"):
             add(name, "Maîtrise des arcanes", "Sort de domaine, toujours préparé (vos emplacements)", "Clerc", "Sagesse")
         for name in self.build_choice("decouvertes_magiques"):

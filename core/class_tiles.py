@@ -56,9 +56,6 @@ TILES = [
     T("represailles", "Représailles", "↩️", "Barbare", "berserker", 14, "Réaction",
       "Quand une créature à 1,50 m vous inflige des dégâts : une attaque d'arme au corps à corps contre elle.",
       attaque_arme=True),
-    T("aigle_foncer", "Esprit de l'aigle : Foncer", "🦅", "Barbare", "aigle", 3, "Action bonus",
-      "En rage : Foncer par une action bonus ; les attaques d'opportunité contre vous ont le désavantage.",
-      effet="foncer", requiert="rage"),
     T("bouclier_esprit", "Bouclier spirituel", "👻", "Barbare", "gardien ancestral", 6, "Réaction",
       "En rage, quand une créature à 9 m subit des dégâts : réduisez-les du résultat des dés.",
       degats={6: "2d6", 10: "3d6", 14: "4d6"}, requiert="rage"),
@@ -84,6 +81,9 @@ TILES = [
     T("queue_bete", "Forme de la bête : queue", "🦎", "Barbare", "bete", 3, "Action",
       "En rage : attaque de queue (allonge 3 m, Force) ; réaction : +1d8 à la CA contre une attaque.",
       naturelle=("1d8", "perforant"), requiert="rage"),
+    T("queue_parade", "Queue : dévier le coup", "🦎", "Barbare", "bete", 3, "Réaction",
+      "En rage, avec la queue pour arme naturelle : quand une créature à 3 m vous touche avec une attaque, 1d8 s'ajoute à "
+      "votre CA contre cette attaque.", degats="1d8", requiert="rage"),
     T("conscience_magique", "Conscience magique", "✨", "Barbare", "magie sauvage", 3, "Action",
       "Vous percevez les sorts et objets magiques à 18 m jusqu'à la fin de votre prochain tour.", uses="BM"),
     # ================================================================== BARDE

@@ -41,6 +41,9 @@ def tiles() -> list[dict]:
 # états propres à ces tuiles : (clé, nom, icône, catégorie, source, durée, description, modificateurs)
 # — enregistrés par core/effects.py, dessinés par EFFECT_FORMULES
 EFFECTS = [
+    ("fendoir_elementaire", "Arme imprégnée", "🪓", "Aptitude", "Voie du Géant", "Durée de la rage",
+     "Votre arme inflige le type de dégâts choisi, avec des dés en plus, et peut être lancée (6 / 18 m) : elle revient aussitôt "
+     "dans votre main.", {}),
     ("chair_adaptable", "Chair adaptable", "🧬", "Bonus", "Cercle de la Mutation", "1 heure",
      "Adaptation choisie : vision dans le noir 18 m, ou escalade et nage égales à votre vitesse et respiration "
      "aquatique, ou armes naturelles magiques (1d8 + Sagesse).", {}),
@@ -329,6 +332,7 @@ NO_TILE = {
 }
 
 EFFECT_FORMULES = {
+    "fendoir_elementaire": "hache d'armes+flamme",
     "objet_tempete": "nuage+eclair", "objet_ardent": "bouclier+flamme", "objet_vipere": "baguette+goutte",
     "objet_scintillant": "cape+etoile", "objet_bottes_rapidite": "botte+eclair", "objet_vol": "aile+etoile", "objet_ailes": "aile+cape",
     "objet_nuage": "nuage+aile", "objet_invulnerable": "armure+bouclier",
@@ -368,7 +372,7 @@ FORMULES = {
     "projection meteoritique": "meteores+main", "puits de gravite": "spirale+chaine",
     "cataclysme celeste": "meteores+explosion", "riposte de givre": "flocon+bouclier",
     "avalanche percutante": "pierres+botte", "jugement du blizzard": "tornade^flocon",
-    "fendoir elementaire": "hache+flamme", "impulsion puissante": "main+fleche_haut",
+    "fendoir elementaire": "hache d'armes+flamme", "impulsion puissante": "main+fleche_haut",
     "pointes de l'armure": "armure+lance", "charge du rageur de bataille": "botte+flamme",
     "guerrier des dieux": "soleil+coeur",
 }

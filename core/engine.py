@@ -144,6 +144,7 @@ from .niche import NicheMixin  # noqa: E402
 from .wild_surge import WildSurgeMixin  # noqa: E402
 from .feature_tiles import FeatureTilesMixin  # noqa: E402
 from .disciplines import DisciplinesMixin  # noqa: E402
+from .barbare import BarbareMixin
 from .build_choices import BuildChoicesMixin  # noqa: E402
 from .race_choices import RaceChoicesMixin  # noqa: E402
 from .class_passives import ClassPassivesMixin  # noqa: E402
@@ -185,7 +186,7 @@ WEAPONS_CHANGED_2024 = {
 }
 
 
-class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
+class Engine(BarbareMixin, MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, RaceActionsMixin, MissingChoicesMixin,
              LevelUpMixin, TurnMixin, EquipmentMixin, SubclassFeaturesMixin, InvocationsMixin,
              CombatFlowMixin, ClassTilesMixin, ProficiencyMixin, SpellSwapMixin,
              MagicGearMixin, PactWeaponMixin, BardicInspirationMixin, EvolvingItemsMixin, ToolsMixin, SorceryMixin, SlotRecoveryMixin, RangedMixin, InitiativeMixin, CreationMixin, ClassGuideMixin, Features2024Mixin,
@@ -1646,6 +1647,7 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         out += self.fey_reinforcements()                 # v80 : Renforts féeriques (Vagabond féérique 11)
         out += self.tasha_granted_spells()               # v52 : Conscience primordiale (Tasha, si choisie)
         out += self.build_granted_spells()               # v53 : Secrets magiques, Arcanum, Sorts de prédilection
+        out += self.totem_rituals()                      # v82 : totems du Barbare
         out += self.ritual_book_spells()                 # Livre des secrets anciens : rituels inscrits
         from .engine_extras import GM_LIMITS
         for g in self.ch.sorts_mj:                       # sorts accordés par le MJ (roleplay)
@@ -1820,6 +1822,9 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         if w["type"] == "cac" and not unarmed and self.barbarian_surge() == 8:
             dtype = "force"                               # v53 : Accès sauvage — arme imprégnée
             notes.append("Arme imprégnée (Accès sauvage) : dégâts de force, légère, lancer 6 / 18 m")
+        if w["type"] == "cac" and not unarmed and not offhand and self.fendoir_type(slot):
+            dtype = self.fendoir_type(slot)               # v82 : Fendoir élémentaire (Géant)
+            notes.append("Fendoir élémentaire : dégâts de type {}, lancer 6 / 18 m".format(dtype))
         if unarmed and "lien_elementaire" in self.ch.effets_actifs:
             notes.append("Lien élémentaire : allonge +3 m ; dégâts d'acide, de feu, de foudre, de froid ou de tonnerre au choix")
         if unarmed and "bras_astraux" in self.ch.effets_actifs:
@@ -3148,7 +3153,8 @@ class Engine(MetamagicMixin, ExtrasMixin, ClassActionsMixin, CompanionsMixin, Ra
         """×2 pour les races dotées de « Puissante carrure » (Goliath, Firbolg, Centaure...)."""
         race = self.db.races.get(self.ch.race, {})
         strong = any(norm(c.get("nom", "")).startswith("puissante carrure") for c in race.get("capacites", []))
-        return 2 if strong or self.passive_carry_x2() else 1      # v53 : « compte comme une taille de plus »
+        base = 2 if strong or self.passive_carry_x2() else 1      # v53 : « compte comme une taille de plus »
+        return base * (2 if self.barb("ours", 6) else 1)          # v82 : Aspect de la bête (Ours)
 
     def carry_capacity(self) -> float:
         """Capacité de charge (Manuel des Joueurs) : Force × 7,5 kg (× 2 avec Puissante carrure)."""

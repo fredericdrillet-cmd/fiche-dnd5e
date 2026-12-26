@@ -320,7 +320,7 @@ class CombatFlowMixin:
             st_mod = self.mod("Force")
             fx = self.attack_mods(False)
             detail = [(R.mod_label("Force"), "{:+d}".format(st_mod)), ("Maîtrise", "{:+d}".format(self.prof))]
-            attack = D.spec_from_detail(a["nom"], "attaque", detail + fx["detail"], fx["avantage"],
+            attack = D.spec_from_detail(a["nom"], "attaque", detail + fx["detail"], list(fx["avantage"]) + self.natural_reckless(),
                                         fx["desavantage"], fx["echec"])
             flat = st_mod + (self.rage_damage_bonus() if "rage" in self.active_effect_keys() else 0)
             formula = R.add_flat(dice, flat) + ("+" + die if die else "")

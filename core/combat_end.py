@@ -140,11 +140,11 @@ class CombatEndMixin:
         """Bilan du combat terminé (lignes lisibles)."""
         lines = []
         start = dict(self.ch.combat_etat or {})
-        if "frenesie" in self.ch.effets_actifs and "rage" in self.ch.effets_actifs and self.sheet_edition == 2014:
-            lines.append(self.gain_exhaustion("Frénésie"))
         ended = [k for k in list(self.ch.effets_actifs) if self._combat_only(k)]
-        for k in ended:
+        for k in sorted(ended, key=lambda k: k != "rage"):   # v82 : la rage d'abord (épuisement, PV temporaires)
             self.remove_effect(k)
+            if k == "rage" and self.rage_end_message:
+                lines.append(self.rage_end_message)
         if ended:
             lines.append("Fin de : " + ", ".join(FX.EFFECTS[k]["nom"] for k in ended if k in FX.EFFECTS))
         lines += self.recover_ammo()

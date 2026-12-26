@@ -98,6 +98,18 @@
       "origine": "Officiel"
     },
     {
+      "nom": "Armure à pointes",
+      "categorie": "Armures intermédiaires",
+      "classe_armure": "14 + modificateur de Dex (max 2)",
+      "force_requise": "—",
+      "discretion": "Désavantage",
+      "poids": "22,5 kg",
+      "prix": "75 po",
+      "temps_enfilage": "5 minutes",
+      "temps_retrait": "1 minute",
+      "origine": "Officiel"
+    },
+    {
       "nom": "Demi-plate",
       "categorie": "Armures intermédiaires",
       "classe_armure": "15 + modificateur de Dex (max 2)",

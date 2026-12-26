@@ -88,7 +88,7 @@ class TurnRemindersMixin:
             reminders.append("Vous êtes à 0 PV : faites votre jet contre la mort (bouton 🎲 dans Points de vie).")
         if ch.concentration:
             reminders.append("Concentration : {} — un JS de Constitution à chaque dégât subi.".format(ch.concentration))
-        if "rage" in self.active_effect_keys():
+        if "rage" in self.active_effect_keys() and not self._has("rage persistante"):   # v82 : Barbare 15
             reminders.append("Rage : " + ("attaquez, forcez un JS ou dépensez une action bonus pour la prolonger, "
                                           "sinon elle prend fin à la fin de votre tour." if self.sheet_edition == 2024
                                           else "elle prend fin si vous n'avez ni attaqué ni subi de dégâts depuis "
