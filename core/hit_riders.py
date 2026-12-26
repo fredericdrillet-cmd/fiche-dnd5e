@@ -6,7 +6,7 @@ RIDERS : id de l'action → {arme : « tout » (tout jet d'attaque, sorts compri
 « mains », « kensei » (arme, pas les mains nues), « arc », « feu » (arme à feu), « psy » (lames psychiques) ; groupe
 (une seule case du groupe) ; tour (une fois par tour) ; exige (case qui doit aussi être cochée) ; seconde (le dé frappe
 d'autres créatures : {n : combien, 0 = toutes ; r : cases autour de la cible ; qui ; seule : pas la cible elle-même ;
-des : dés propres}) ; soin (PV regagnés = le dé) ; ca (le dé s'ajoute à la CA) ; recul (« de » : 1,50 m + 0,30 m par
+des : dés propres}) ; soin (PV regagnés = le dé) ; sang (rien contre un mort-vivant ou une créature artificielle) ; ca (le dé s'ajoute à la CA) ; recul (« de » : 1,50 m + 0,30 m par
 point du dé) ; marque (état du jeton, fin) ; note}. Les clés `seconde`, `soin`, `ca`, `recul`, `marque` et `note` sont
 appliquées par le site (web/attack.py) ; dans l'exe, le libellé les rappelle."""
 from __future__ import annotations
@@ -27,7 +27,7 @@ RIDERS: dict[str, dict] = {
     "cap:effroi_toucher": {"arme": "tout"},
     "cap:traversee_enfers": {"arme": "tout", "marque": ("banni", "f")},
     "cap:lame_sang": {"arme": "cac"},
-    "cap:lame_sanguine": {"arme": "arme"},
+    "cap:lame_sanguine": {"arme": "arme", "marque": ("saignante", "f"), "sang": True},
     "cap:frappe_precise": {"arme": "kensei"},
     "cap:projection_devastatrice": {"arme": "mains", "marque": ("a_terre", ""), "remplace": True},
     "cap:fracas_ossements": {"arme": "mains"},
@@ -56,7 +56,7 @@ MANEUVERS_ALSO = {"Attaque balayage": {"seconde": {"n": 1, "r": 1, "qui": "ennem
 MANEUVERS_FX = {"Distraction": {"marque": ("lueur_mystique", "d")}}
 # « Ajoutez le dé aux dégâts », mais pas à un coup ordinaire (réaction, ordre à un allié, action bonus avant l'attaque)
 MANEUVERS_NOT = ("Riposte", "Commandement", "Garde préparée", "Attaque avec feinte", "Lancer rapide")
-EXTRA = ("seconde", "soin", "temp", "ca", "recul", "marque", "lutte", "remplace", "repli", "continu")
+EXTRA = ("seconde", "sang", "soin", "temp", "ca", "recul", "marque", "lutte", "remplace", "repli", "continu")
 
 
 class HitRidersMixin:

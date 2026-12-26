@@ -211,6 +211,7 @@ TILES = {
     "cap:nemesis_mages": S("", "son sort ou sa téléportation échoue et est gaspillé"),
     "cap:torsion_seduisante": S("", "charmée ou effrayée (au choix) 1 minute (nouveau JS à la fin de chacun de ses "
                                     "tours)"),
+    "cap:frayeur_predatrice": S("", "effrayée jusqu'à la fin de votre prochain tour"),
     "cap:essaim": S("", "déplacée horizontalement de 4,50 m au plus (direction de votre choix) — option « repousser » "
                         "de l'essaim (sinon : +1d6 perforants, ou vous vous déplacez de 1,50 m)", "reste sur place"),
     "cap:piege_immobilisant": S("", "entravée (action et test de Force contre le DD pour se libérer)"),

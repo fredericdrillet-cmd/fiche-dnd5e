@@ -114,6 +114,9 @@ STATE_TILES = {
         {"nom": "Foudre", "effet": "", "description": "2d8 dégâts de foudre."},
         {"nom": "Tonnerre", "effet": "", "description": "2d8 dégâts de tonnerre."}]},
     "cap:champion_antique": {"effet": "champion_antique"},
+    "cap:souffle_drake": {"choix": "forme", "options_effet": [   # v91 : type choisi à chaque souffle
+        {"nom": n, "effet": "", "description": "Dégâts {}.".format(t)} for n, t in (
+            ("Acide", "d'acide"), ("Feu", "de feu"), ("Foudre", "de foudre"), ("Froid", "de froid"), ("Poison", "de poison"))]},
     "cap:nimbe_sacre": {"effet": "nimbe_sacre"}, "cap:ange_vengeur": {"effet": "ange_vengeur"},   # v90
     "cap:conquerant_invincible": {"effet": "conquerant_invincible"},
     "cap:contre_charme": {"effet": "contre_charme", "etat_cible": "aura", "etat_max": 20, "etat_rounds": 2},

@@ -1676,13 +1676,13 @@ def _rodeur():
         _T("piege_immobilisant", "Piège immobilisant", "🪤", R, "artisan des pieges", 3, "Action bonus",
            "Posé à 1,50 m (ou lancé à 4,50 m) : la créature qui y entre fait un JS de Dextérité ou est entravée "
            "(test de Force contre le DD pour se libérer).", capacite=TRAP, uses="BM", js="SAG",
-           js_carac="Dextérité"),
+           degats={11: "1d6+{MOD_SAG}"}, type_degats="perforant", js_carac="Dextérité"),
         _T("piege_aveuglant", "Piège aveuglant", "💡", R, "artisan des pieges", 3, "Action bonus",
            "Posé à 1,50 m (ou lancé à 4,50 m) : JS de Constitution ou aveuglée jusqu'à la fin de son prochain tour.",
            capacite=TRAP, partage="piege_immobilisant", js="SAG", js_carac="Constitution"),
         _T("piege_explosif", "Piège explosif", "💣", R, "artisan des pieges", 3, "Action bonus",
-           "Posé à 1,50 m (ou lancé à 4,50 m) : JS de Dextérité, 2d6 feu (moitié en cas de réussite).",
-           capacite=TRAP, partage="piege_immobilisant", degats="2d6", type_degats="feu", js="SAG",
+           "Posé à 1,50 m (ou lancé à 4,50 m) : JS de Dextérité, dégâts de feu (moitié en cas de réussite).",
+           capacite=TRAP, partage="piege_immobilisant", degats={3: "2d6", 11: "3d6+{MOD_SAG}"}, type_degats="feu", js="SAG",
            js_carac="Dextérité"),
         _T("zone_mort", "Zone de mort", "☠️", R, "artisan des pieges", 15, "Action",
            "Reliez jusqu'à trois pièges actifs à 9 m les uns des autres : ils se déclenchent ensemble, chacun sur "
@@ -1697,6 +1697,34 @@ def _rodeur():
            "Cône de 9 m (vous ou le drake) : acide, froid, feu, foudre ou poison — JS de Dextérité (moitié en cas "
            "de réussite). (Ensuite : emplacement de niveau 3+.)", uses=1, ou_cout=SLOT_MIN(3),
            degats={11: "8d6", 15: "10d6"}, js="SAG", js_carac="Dextérité"),
+        # v91 : aptitudes 2014 qui n'avaient qu'un texte
+        _T("rafale_traqueur", "Rafale du traqueur", "🌪️", R, "traqueur des tenebres", 11, "Spécial",
+           "Une fois par tour, après une attaque d'arme ratée : une autre attaque d'arme dans la même action.",
+           attaque_arme=True, par_tour=True, ed=2014),
+        _T("esquive_ombres", "Esquive des ombres", "🌑", R, "traqueur des tenebres", 15, "Réaction",
+           "Une créature vous attaque sans avoir l'avantage : elle a le désavantage à ce jet (à décider avant de savoir si "
+           "l'attaque touche).", ed=2014),
+        _T("frappe_distance", "Frappe à distance", "🌀", R, "horizon", 11, "Spécial",
+           "Téléportation de 3 m avant chaque attaque de l'action Attaquer, vers une case libre que vous voyez.", ed=2014),
+        _T("troisieme_frappe", "Frappe à distance : troisième cible", "⚔️", R, "horizon", 11, "Spécial",
+           "Une fois par tour, après avoir attaqué deux créatures différentes avec l'action Attaquer : une attaque d'arme de plus "
+           "contre une troisième créature.", capacite="Frappe à distance", attaque_arme=True, par_tour=True, ed=2014),
+        _T("defense_spectrale", "Défense spectrale", "👻", R, "horizon", 15, "Réaction",
+           "Une attaque vous blesse : résistance à tous ses dégâts.", ed=2014),
+        _T("contre_attaque_tueur", "Contre-attaque du tueur", "⚔️", R, "tueur de monstres", 15, "Réaction",
+           "La cible de votre Proie du tueur vous impose un JS : attaquez-la avant de le lancer. Si l'attaque touche, votre JS est "
+           "réussi d'office.", attaque_arme=True, ed=2014),
+        _T("frayeur_predatrice", "Frayeur prédatrice", "😱", R, "traqueur de sang", 7, "Réaction",
+           "Une créature blessée vous rate avec une attaque : JS de Sagesse ou elle est effrayée par vous jusqu'à la fin de votre "
+           "prochain tour.", uses="BM", js="SAG", js_carac="Sagesse", ed=2014),
+        _T("saut_ecarlate", "Saut écarlate", "🩸", R, "traqueur de sang", 15, "Spécial",
+           "Une fois par tour, pour 3 m de déplacement : téléportation de 9 m vers une case libre à 1,50 m d'une créature saignante.",
+           capacite="Forme du prédateur écarlate", par_tour=True, ed=2014),
+        _T("essaim_pas", "Essaim : pas de côté", "🐝", R, "nuees", 3, "Spécial",
+           "Téléportation de 1,50 m portée par l'essaim, sans attaque d'opportunité.", capacite="Essaim rassemblé", ed=2014),
+        _T("rearmement", "Réarmer un piège", "🪤", R, "artisan des pieges", 7, "Réaction",
+           "Un de vos pièges se déclenche : il reste en place, armé de nouveau.", capacite="Adaptation du terrain",
+           uses="MOD:Sagesse", ed=2014),
     ]
 
 
@@ -1719,6 +1747,10 @@ FORMULES.update({
     "invoquer le drake": "dragon+portail", "tueur de geants": "epee longue+pierres", "briseur de hordes": "epee+foule",
     "defense contre les attaques multiples": "bouclier+fleches", "resister a la maree": "vague+bouclier",
     "esquive instinctive (chasseur)": "esquive+bouclier", "ordre au drake": "dragon+bulle", "souffle du drake": "dragon+souffle",
+    "rafale du traqueur": "epee longue+vent", "esquive des ombres": "lune+esquive", "frappe a distance": "portail+epee",
+    "frappe a distance : troisieme cible": "epee+foule", "defense spectrale": "fantome+bouclier",
+    "contre-attaque du tueur": "retour+epee", "saut ecarlate": "goutte+portail", "essaim : pas de cote": "insecte+botte",
+    "rearmer un piege": "cycle+cible", "frayeur predatrice": "goutte+crane",
 })
 
 

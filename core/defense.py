@@ -34,6 +34,8 @@ DEFENSE_REACTIONS = {
                              "créature à 1,50 m", None),
     "cap:resister_maree": ("attaque", "info", 0, "si l'attaque au corps à corps vous rate : l'ennemi la répète "
                            "contre une autre créature de votre choix", None),
+    "cap:esquive_ombres": ("attaque", "desavantage", 0, "désavantage à son jet, si elle n'avait pas l'avantage", None),   # v91
+    "cap:defense_spectrale": ("degats", "moitie", 0, "résistance à tous les dégâts de cette attaque", None),
     "cap:esquive_instinctive_chasseur": ("degats", "moitie", 0, "moitié des dégâts", None),
     "cap:fuite_brumeuse": ("degats", "invisible", 0, "après les dégâts : invisible et téléporté jusqu'à 18 m", None),
     "inv:tombe_levistus": ("degats", "info", 0, "PV temporaires d'abord : 10 par niveau d'occultiste ; puis neutralisé, vitesse 0 "
