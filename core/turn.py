@@ -190,6 +190,19 @@ class TurnMixin:
         return {"ok": True, "message": ("{} : {}{}." + (" " + surge if surge else "")).format(row.get("nom", ""), kind.lower(), " — 1 fois par {}".format(
             row["recharge"].lower()) if norm(row.get("recharge", "")).startswith("repos") else "")}
 
+    BONUS_SPELL, ACTION_SPELL = "sort_bonus_lance", "sort_action_lance"
+
+    def second_spell_block(self, kind: str, level: int) -> str:
+        """Règle 2014 : un sort lancé par une action bonus ne laisse, ce tour-ci, qu'un sort mineur d'une action ; "" si permis.
+        Les réactions ne sont pas bloquées."""
+        if self._ed24 or not self.in_combat():
+            return ""
+        if kind == "Action" and level and self.per_turn_used(self.BONUS_SPELL):
+            return "Sort déjà lancé en action bonus : seul un sort mineur est possible avec votre action ce tour-ci."
+        if kind == "Action bonus" and self.per_turn_used(self.ACTION_SPELL):
+            return "Sort déjà lancé avec votre action : pas de sort en action bonus ce tour-ci (sauf après un sort mineur)."
+        return ""
+
     def spend_economy(self, kind: str, key: str = "") -> None:
         if kind == "Action":
             self.ch.tour_action = True
@@ -554,6 +567,9 @@ class TurnMixin:
                 ok, why = False, "Déjà utilisé — récupéré au {}.".format(
                     race_sp["recover"] if racial and race_sp.get("cle") == limit_key else
                     (grant or {}).get("recover") or "repos long")
+            if ok and not state.get(kind):
+                why = self.second_spell_block(kind, lvl)
+                ok = not why
             eff = self.default_slot_level(spell["nom"]) if lvl and needs_slot else lvl
             origin = ("sort mineur" if lvl == 0 else "sort niv. {}".format(lvl) + (
                 " ⇒ {}".format(eff) if eff > lvl else "")) + (" [Sort Racial]" if racial and not known_normally
@@ -1076,6 +1092,10 @@ class TurnMixin:
                        emplacement=ref.get("emplacement", True), limite=ref.get("limite", ""),
                        niveau_effectif=ref.get("niveau_effectif", 0), effet=ref.get("effet", ""))
             self.spend_economy(kind, "sort:" + ref["sort"])   # l'emplacement est dépensé par le lancement
+            if kind == "Action bonus":
+                self.mark_per_turn(self.BONUS_SPELL)
+            elif kind == "Action" and ref.get("niveau"):
+                self.mark_per_turn(self.ACTION_SPELL)
         elif tile_id == "classe:imposition":             # points et cible demandés par l'interface
             res.update(ok=False, imposition=True, message="Imposition des mains : choisissez les points et la cible.")
         elif tile_id.startswith("classe:") and cflags[0]:

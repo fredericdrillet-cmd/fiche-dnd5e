@@ -1,5 +1,6 @@
 """v93 — audit des sept spécialités de l'artificier (règles 2014)."""
 import unittest
+from unittest import mock
 
 from core.artificier import DESTINY, JOLT, JOLT_HEAL
 from core.rules import norm
@@ -211,6 +212,27 @@ class LethargieTests(unittest.TestCase):
         e.new_round()
         self.assertNotIn("lethargie", e.ch.effets_actifs)
         self.assertTrue([t for t in e.turn_actions() if t["type"] == "Action" and t["disponible"]])
+
+
+class DeuxSortsTests(unittest.TestCase):
+    """2014 : sort en action bonus -> seulement un sort mineur avec l'action, et l'inverse."""
+
+    def why(self, e, kind, level):
+        return bool(e.second_spell_block(kind, level))
+
+    def test_dans_les_deux_sens(self):
+        e = art("Cartomancien")
+        self.assertFalse(self.why(e, "Action", 1))
+        e.ensure_combat_started()
+        e.new_round()
+        e.mark_per_turn(e.BONUS_SPELL)
+        self.assertEqual([self.why(e, "Action", 1), self.why(e, "Action", 0), self.why(e, "Réaction", 1)], [True, False, False])
+        e.new_round()
+        self.assertFalse(self.why(e, "Action", 1))
+        e.mark_per_turn(e.ACTION_SPELL)
+        self.assertTrue(self.why(e, "Action bonus", 1))
+        with mock.patch.object(type(e), "_ed24", True):
+            self.assertFalse(self.why(e, "Action bonus", 1))
 
 
 if __name__ == "__main__":
