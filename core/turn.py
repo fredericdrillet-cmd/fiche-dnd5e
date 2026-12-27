@@ -160,11 +160,15 @@ class TurnMixin:
             incap = "Inconscient (0 PV)"
         return incap
 
+    LETHARGY = "Léthargie (fin de Hâte) : ni action ni déplacement jusqu'à la fin de votre prochain tour."
+
     def weapon_action_state(self, row: dict) -> tuple[bool, str]:
         """(disponible, raison) : économie d'action du tour et utilisation par repos court."""
         kind = row.get("action", "")
         if self.turn_incapacitated():                    # v54 : neutralisé ; v55 : à 0 PV, tout est grisé
             return False, "{} : ni action, ni action bonus, ni réaction.".format(self.turn_incapacitated())
+        if kind in ("Action", "Action bonus") and "lethargie" in self.ch.effets_actifs:
+            return False, self.LETHARGY
         if kind in ("Action", "Action bonus") and self.turn_state().get(kind):
             return False, "{} déjà utilisée ce tour.".format(kind)
         if norm(row.get("recharge", "")).startswith("repos") and self.resource_used(self.weapon_action_key(row)) >= 1:
@@ -719,6 +723,10 @@ class TurnMixin:
                     continue
                 if t["disponible"] and not t["id"].startswith("inspiration:"):
                     t["disponible"], t["raison"] = False, "{} : ni action, ni action bonus, ni réaction.".format(incap)
+        elif "lethargie" in self.ch.effets_actifs:       # fin de Hâte : ni action (donc ni action bonus) ; réactions gardées
+            for t in out:
+                if t["disponible"] and t["type"] in ("Action", "Action bonus"):
+                    t["disponible"], t["raison"] = False, self.LETHARGY
         order = {k: i for i, k in enumerate(ECONOMY)}
         actions = {a["id"]: a for a in self.class_actions()}
         rules = self.full_rule_texts()                    # v53 : règle complète sous le résumé de la tuile

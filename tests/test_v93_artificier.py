@@ -194,5 +194,24 @@ class Divers(unittest.TestCase):
             self.assertEqual(e.ch.emplacements_utilises[4], used + 1)
 
 
+class LethargieTests(unittest.TestCase):
+    """Fin de Hâte : ni action ni action bonus pendant tout le tour suivant, puis plus rien."""
+
+    def test_un_tour_entier(self):
+        e = art("Cartomancien")
+        e.add_effect("hate")
+        e.ch.concentration, e.ch.concentration_effet = "Hâte", "hate"
+        e.break_concentration()
+        self.assertIn("lethargie", e.ch.effets_actifs)
+        e.new_round()
+        self.assertIn("lethargie", e.ch.effets_actifs)
+        rows = [t for t in e.turn_actions() if t["type"] in ("Action", "Action bonus")]
+        self.assertTrue(rows)
+        self.assertFalse([t["nom"] for t in rows if t["disponible"]])
+        e.new_round()
+        self.assertNotIn("lethargie", e.ch.effets_actifs)
+        self.assertTrue([t for t in e.turn_actions() if t["type"] == "Action" and t["disponible"]])
+
+
 if __name__ == "__main__":
     unittest.main()

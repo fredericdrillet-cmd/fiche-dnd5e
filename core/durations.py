@@ -42,6 +42,8 @@ class DurationsMixin:
     """Mélangé à Engine."""
 
     def effect_full_rounds(self, key: str) -> Optional[int]:
+        if key == "lethargie":                             # fin de Hâte : couvre tout son prochain tour
+            return 2
         return parse_rounds(FX.EFFECTS.get(key, {}).get("duree", ""))
 
     def start_effect_timer(self, key: str, rounds: Optional[int] = None) -> None:
