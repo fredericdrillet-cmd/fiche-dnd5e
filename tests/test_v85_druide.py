@@ -21,6 +21,18 @@ def use(e, aid, choice="", n=None):
 
 
 class CerclesTests(unittest.TestCase):
+    def test_pv_mis_de_cote_pendant_la_forme(self):
+        """La Constitution de la bête (aigle : 10) ne réduit pas les PV du druide, retrouvés tels quels ensuite."""
+        e = druid("de la Lune", 8)
+        top = e.hp_max()
+        e.ch.pv_actuels = top - 1
+        self.assertTrue(e.assume_form("Aigle"))
+        self.assertLess(e.score("Constitution"), e.score_parts("Constitution", True)["total"])
+        e.normalize()
+        self.assertEqual((e.hp_max(), e.ch.pv_actuels), (top, top - 1))
+        e.end_form()
+        self.assertEqual((e.hp_max(), e.ch.pv_actuels), (top, top - 1))
+
     def test_lune_elementaire(self):
         self.assertIsNone(act(druid("de la Lune", 9), "forme_elementaire"))
         e = druid("de la Lune", 10)

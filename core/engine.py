@@ -844,9 +844,10 @@ class Engine(ArtificierMixin, RoublardMixin, RodeurMixin, PaladinMixin, Occultis
         return "?", text
 
     @memo
-    def score_parts(self, ab: str) -> dict[str, int]:
+    def score_parts(self, ab: str, own: bool = False) -> dict[str, int]:
+        """Valeur d'une caractéristique et sa composition ; `own` : celle du personnage, même transformé."""
         ch = self.ch
-        beast = self.wild_form()
+        beast = None if own else self.wild_form()
         mental_too = self.ch.forme_type == "metamorphose"               # Métamorphose : les 6 caractéristiques
         if beast is not None and (mental_too or ab in ("Force", "Dextérité", "Constitution")):
             score = beast["carac"][R.ABBR[ab].upper()][0]                       # de la bête
@@ -1324,7 +1325,8 @@ class Engine(ArtificierMixin, RoublardMixin, RodeurMixin, PaladinMixin, Occultis
 
     @memo
     def hp_breakdown(self) -> list[dict]:
-        con = self.mod("Constitution")
+        # PV du personnage, mis de côté pendant une transformation : jamais comptés avec la Constitution de la bête
+        con = R.ability_modifier(self.score_parts("Constitution", True)["total"])
         out = []
         for ci, e in enumerate(self.ch.classes):
             sides = R.die_sides(self.db.start_info(e["nom"])["de_vie"])
